@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { FluentLoadRefusedError } from "@snagentic/core";
 import {
   type ApiBody,
   ApiFluentInstaller,
@@ -54,6 +55,21 @@ describe("Fluent installer (ServiceNow IDE endpoints)", () => {
     const { api } = fakeApi({ targetUpdateSetId: "default" });
     await expect(new ApiFluentInstaller(api).load("global", [], "set1", signal)).rejects.toThrow(
       "not the batch's update set set1",
+    );
+  });
+
+  // pdi15, 2026-11-28: HTTP 400 {"result":{"error":"Found cmn_schedule_span_<id>.xml with invalid
+  // scope."}}. An answer, so the push can read back what the load wrote (ADR-0050, A3).
+  it("answers the instance's refusal as a refused load, with its message", async () => {
+    const error = "Found cmn_schedule_span_31806709.xml with invalid scope.";
+    const { api, calls } = fakeApi({ error });
+    const load = new ApiFluentInstaller(api).load("global", [], "set1", signal);
+    await expect(load).rejects.toBeInstanceOf(FluentLoadRefusedError);
+    await expect(load).rejects.toThrow(error);
+    expect(calls[0]?.post?.answers).toEqual([400]);
+    const { api: other } = fakeApi({ error: { message: "Invalid payload", detail: "" } });
+    await expect(new ApiFluentInstaller(other).load("global", [], "set1", signal)).rejects.toThrow(
+      "the instance refused the load: Invalid payload",
     );
   });
 

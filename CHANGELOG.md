@@ -4,12 +4,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.26.0] - 2026-11-28
+
 ### Fixed
 
-- A record saved without a change to its content is also not drift when the build now reads fewer
-  of its fields than when it agreed, for example after `adopt --refresh` wrote fields the
-  project's source then dropped (ADR-0033, amendment of 2026-11-28). The ledger keeps the content
-  per field.
 - Plan refuses to update or delete a record whose table has no application scope, such as a
   schedule span (`cmn_schedule_span`), naming the table and saying to change it as data
   (ADR-0060). The platform's load creates such a record and refuses every later change to it with
@@ -24,9 +22,11 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 - A record saved on the instance without a change to its content is no longer drift. A data load
   writing the values a record already holds, or a restamp, moves its version, and plan used to
   refuse the next source change to it, asking for `adopt --refresh` (pdi15, 2026-11-27). The
-  ledger now keeps the content the instance held when it agreed, and plan compares it when the
-  version moved (ADR-0033, amendment of 2026-11-28). Older ledger entries gain it the next time
-  they are written; until then they behave as before.
+  ledger now keeps the content the instance held when it agreed, one token per field and row, and
+  plan compares it when the version moved (ADR-0033, amendment of 2026-11-28). A build that reads
+  fewer fields than when it agreed, as after `adopt --refresh` and restoring the project's source,
+  still compares. Older ledger entries gain it the next time they are written; until then they
+  behave as before.
 
 ## [2.25.0] - 2026-11-27
 

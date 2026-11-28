@@ -134,6 +134,21 @@ describe("plan refuses to change a record whose table has no application scope (
     expect(plan.units.find((u) => u.updateName === SPAN_UNIT)?.operation).toBe("load");
   });
 
+  it("releases a removed definition of such a record: the record stays, as data", async () => {
+    const { deps, build } = adopted();
+    build(schedule("8-17"));
+    const { plan } = await computeUnitPlan(deps, QUERY);
+    expect(plan.problems).toEqual([]);
+    expect(plan.units.map((u) => [u.updateName, u.operation])).toEqual([[SPAN_UNIT, "forget"]]);
+  });
+
+  it("still refuses a removed definition of a record whose table has a scope", async () => {
+    const { deps, build } = adopted();
+    build(span("20260105T080000"));
+    const { plan } = await computeUnitPlan(deps, QUERY);
+    expect(plan.problems.map((p) => [p.updateName, p.kind])).toEqual([[SCHEDULE_UNIT, "removed"]]);
+  });
+
   it("reads no tables for a plan that changes nothing", async () => {
     const { deps, fake, build } = adopted();
     build(schedule("8-17"), span("20260105T080000"));

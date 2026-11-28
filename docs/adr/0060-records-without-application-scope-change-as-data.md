@@ -45,8 +45,14 @@ file: the load can add one and cannot change or remove one.
    created, or a reply an access rule shortened, is not refused on no evidence.
 4. **A pack ships such records as data.** An accelerator's data entity (business key, import set)
    loads them on every install, as holidays already are. Changing them later is a data load.
-5. **Reads:** the check runs only when the plan updates or deletes something: a plan with no
-   changes reads nothing more (ADR-0016).
+5. **A definition of such a record removed from source is released.** Elsewhere a removed
+   definition whose record is still the project's own is refused until a `Now.del` deletes it
+   (ADR-0031 item 7). For a table with no application scope that deletion is refused too, so the
+   plan releases the record instead: push drops its ledger entry, and the record stays on the
+   instance, now data. A pack moves a record from source to data this way, with the data entity
+   that takes it over by its business key.
+6. **Reads:** the check runs only when the plan updates, deletes or releases something: a plan
+   with no changes reads nothing more (ADR-0016).
 
 ## Consequences
 

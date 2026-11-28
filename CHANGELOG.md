@@ -10,7 +10,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   schedule span (`cmn_schedule_span`), naming the table and saying to change it as data
   (ADR-0060). The platform's load creates such a record and refuses every later change to it with
   "invalid scope", so a push used to stop part way, after other units were written. Creating one
-  is still planned.
+  is still planned. A definition of such a record removed from source is released (its ledger
+  entry goes, the record stays, as data) instead of asking for a `Now.del` the platform refuses.
 
 ## [2.25.0] - 2026-11-27
 

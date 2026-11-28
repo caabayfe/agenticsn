@@ -11,8 +11,13 @@ import { listRows, tableAncestry } from "./table-ancestry";
 
 const CHANGES: ReadonlySet<string> = new Set(["load", "delete"]);
 
-async function unscopedOf(reader: InstanceReader, tables: readonly string[], signal: AbortSignal) {
-  if (tables.length === 0) return new Set<string>();
+// The tables of these whose whole ancestry the instance describes, none of it declaring sys_scope.
+export async function unscopedOf(
+  reader: InstanceReader,
+  tables: readonly string[],
+  signal: AbortSignal,
+): Promise<ReadonlySet<string>> {
+  if (tables.length === 0) return new Set();
   const pager = new KeysetPager(reader);
   const { parents, known } = await tableAncestry(pager, tables, signal);
   const all = [...new Set([...tables, ...parents.values()])];

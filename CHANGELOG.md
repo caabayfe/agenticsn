@@ -12,6 +12,11 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   "invalid scope", so a push used to stop part way, after other units were written. Creating one
   is still planned. A definition of such a record removed from source is released (its ledger
   entry goes, the record stays, as data) instead of asking for a `Now.del` the platform refuses.
+- A push whose load the instance refused part way (HTTP 400) reads every unit back. It keeps
+  pending only what the load wrote, and releases the rest (ADR-0050, amendment A3). Until now
+  every unit of the load stayed pending with an unknown outcome, so changing any of them in
+  source was refused and the only exit was abandoning the delivery. A timeout still keeps every
+  receipt.
 
 ## [2.25.0] - 2026-11-27
 

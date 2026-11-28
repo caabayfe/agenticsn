@@ -1,6 +1,6 @@
 # 0050. Push requires content and durable capture evidence
 
-- Status: Accepted; amendments A1 (2026-11-21) and A2 (2026-11-22) accepted
+- Status: Accepted; amendments A1 (2026-11-21), A2 (2026-11-22) and A3 (2026-11-28) accepted
 - Date: 2026-11-14
 - Requirements: G1, G3, ASR-02, ASR-08, ASR-10
 - Amends: ADR-0033 items 3, 4 and 6; implements ADR-0028's published-capture requirement
@@ -255,3 +255,31 @@ since, so the load overwrites only the push's own write.
 
 Item 5 now reads "changed source blocks delivery unless the instance still holds the push's own
 observed write (A2)". No new command, flag or MCP tool.
+
+### A3. A load the instance refused is read back (Accepted, 2026-11-28)
+
+Evidence: pdi15, 2026-11-27. An itsm install loaded seven units in one `fluent/load`. The
+instance wrote the schedule, then answered HTTP 400 "Found cmn_schedule_span_<id>.xml with
+invalid scope." and wrote nothing after it. The push stopped without reading anything back, so
+all seven receipts had an unknown outcome. Item 5 then blocked any change to any of them,
+including the five the load never touched, and the only exit left was abandoning (A1). Owner
+decision of 2026-11-28 (the delivery robustness plan, fix 4).
+
+A refusal is the instance's answer, not a lost request: when it arrives, the load is over.
+
+1. The installer reports an HTTP 400 from `fluent/load` as a refused load
+   (`FluentLoadRefusedError`), with the instance's message. A timeout, a lost connection or any
+   other failure stays an unknown outcome, as before.
+2. After a refused load, the push reads every unit of the load back, and checks captures, as
+   after a load that returned. Each receipt gets its observed version and whether it was
+   verified.
+3. A unit the load neither wrote nor captured (its observed version is the one the plan saw, or
+   it is still absent for a create, or still present for a deletion) holds no delivery to finish:
+   its receipt is released. The next plan treats it as if the push had never started.
+4. A unit with a receipt from an earlier push keeps it, whatever this read shows: this push
+   replaced that receipt, and the earlier evidence is not its to drop.
+5. A unit the load wrote keeps its receipt, now with evidence. A verified one is recorded by the
+   next plan; one not applied as built follows A2.
+6. If the read-back fails as well, every receipt keeps its unknown outcome.
+
+No new command, flag or MCP tool.

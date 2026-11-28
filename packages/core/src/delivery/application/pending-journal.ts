@@ -122,3 +122,28 @@ export async function finishPending(run: JournalRun, units: readonly PushedUnit[
   if (pending.length === 0 && run.journal.current.preferences.length === 0) await run.store.clear();
   else await run.store.write(run.journal.current);
 }
+
+// After a load the instance refused (an answer, not a timeout), a unit it neither wrote nor
+// captured holds no delivery to finish: its receipt goes. A receipt an earlier push left for the
+// unit stays: this push replaced it, and its evidence is not this push's to drop (ADR-0050, A3).
+export async function releaseUntouched(
+  run: JournalRun,
+  units: readonly PushedUnit[],
+  earlier: ReadonlySet<string>,
+) {
+  const untouched = (entry: PendingDelivery) => {
+    const key = `${entry.project}:${entry.updateName}`;
+    const unit = units.find((u) => `${u.project}:${u.updateName}` === key);
+    return (
+      unit !== undefined &&
+      !earlier.has(key) &&
+      !unit.applied &&
+      !unit.captured &&
+      entry.observed !== undefined &&
+      entry.observed === entry.before
+    );
+  };
+  const pending = (run.journal.current.pending ?? []).filter((entry) => !untouched(entry));
+  run.journal.current = { ...run.journal.current, pending };
+  await run.store.write(run.journal.current);
+}

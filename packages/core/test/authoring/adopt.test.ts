@@ -249,9 +249,12 @@ describe("adopt (ADR-0031 item 3)", () => {
       },
     );
     expect(result.units.map((unit) => unit.updateName)).toEqual([name]);
+    // The renewed entry keeps the content the instance holds, for a later restamp (ADR-0033,
+    // amendment of 2026-11-28).
     expect(ledgers.get(project.path)?.get("pdi2")?.get(name)).toEqual({
       ...stale,
       instance: "2|2026-10-16 13:45:26",
+      content: expect.stringMatching(/^[0-9a-f]{16}$/),
     });
   });
 

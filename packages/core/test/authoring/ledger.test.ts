@@ -42,6 +42,23 @@ describe("ledger (ADR-0033 item 3)", () => {
     );
   });
 
+  it("writes the content the instance held when it agreed, when the entry keeps one", () => {
+    const ledger = withEntries(
+      EMPTY_LEDGER,
+      "pdi2",
+      new Map([["u", { ...entry, content: "0123456789abcdef" }]]),
+    );
+    expect(JSON.stringify(ledgerDocument(ledger))).toBe(
+      JSON.stringify({
+        pdi2: { u: { build: "b1", instance: entry.instance, content: "0123456789abcdef" } },
+      }),
+    );
+    expect(ledgerOf(PATH, ledgerDocument(ledger))).toEqual(ledger);
+    expect(() => ledgerOf(PATH, { pdi2: { u: { ...entry, content: 7 } } })).toThrow(
+      InvalidLedgerError,
+    );
+  });
+
   it("removes an entry, and an instance left without entries", () => {
     const one = withEntries(EMPTY_LEDGER, "pdi2", new Map([["u", entry]]));
     expect(ledgerDocument(withEntries(one, "pdi2", new Map([["u", undefined]])))).toEqual({});
@@ -57,13 +74,17 @@ describe("ledger (ADR-0033 item 3)", () => {
   it("reads back what it writes", () => {
     const entries = fc.dictionary(
       fc.stringMatching(/^[a-z_0-9]{1,20}$/),
-      fc.record({
-        build: fc.stringMatching(/^[0-9a-f]{1,32}$/),
-        instance: fc.string(),
-        losses: fc.uniqueArray(
-          fc.constantFrom("api-default", "script-format", "form-columns" as const),
-        ),
-      }),
+      fc.record(
+        {
+          build: fc.stringMatching(/^[0-9a-f]{1,32}$/),
+          instance: fc.string(),
+          losses: fc.uniqueArray(
+            fc.constantFrom("api-default", "script-format", "form-columns" as const),
+          ),
+          content: fc.stringMatching(/^[0-9a-f]{16}$/),
+        },
+        { requiredKeys: ["build", "instance", "losses"] },
+      ),
     );
     fc.assert(
       fc.property(fc.dictionary(fc.stringMatching(/^[a-z0-9]{1,8}$/), entries), (document) => {

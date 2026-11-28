@@ -5,6 +5,7 @@ import type { LedgerEntry } from "./ledger";
 import { knownLoss, type LossId } from "./losses";
 import { type BuiltUnit, type InstanceCopy, isDeletion } from "./unit";
 import { unitSpec } from "./unit-specs";
+import { contentOf } from "./unit-version";
 
 // What plan does with one unit (ADR-0033 item 4).
 export type UnitDecision =
@@ -41,6 +42,12 @@ function lossesOf(differences: readonly Difference[], scope: string | undefined)
   return [...losses].sort();
 }
 
+// Saved since it agreed, with the content it held then: a data load writing the same values, or a
+// restamp. Only a comparable unit's content says so; an entry without content proves nothing.
+function savedUnchanged(entry: LedgerEntry, copy: InstanceCopy, comparable: boolean): boolean {
+  return comparable && entry.content !== undefined && entry.content === contentOf(copy);
+}
+
 function decideDeletion(copy: InstanceCopy | null, entry: LedgerEntry | undefined): UnitDecision {
   if (copy === null) return { kind: "none" };
   if (entry !== undefined && entry.instance !== copy.version) {
@@ -69,7 +76,9 @@ export function planUnit(
     return current ? { kind: "none" } : { kind: "record" };
   }
   if (entry === undefined) return { kind: "not-adopted", differences };
-  if (entry.instance !== copy.version) return { kind: "drift", differences };
+  if (entry.instance !== copy.version && !savedUnchanged(entry, copy, comparable)) {
+    return { kind: "drift", differences };
+  }
   if (entry.build === digest) return { kind: "none" };
   return decideLoad(unit, copy, differences);
 }

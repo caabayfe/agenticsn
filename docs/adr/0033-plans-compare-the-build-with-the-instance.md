@@ -2,7 +2,8 @@
 
 - Status: Accepted (product owner, 2026-10-16). Revised the same day, before any code: the
   comparison reads the instance's live copy, not the mirror (see Context). Items 4 and 5 amended
-  (records gone from the instance), accepted by the product owner 2026-10-22
+  (records gone from the instance), accepted by the product owner 2026-10-22; items 3 and 4
+  amended (a save that changes no content), accepted by the product owner 2026-11-28
 - Date: 2026-10-16
 - Requirements: ASR-02 (write safety), ASR-10 (reviewability), ASR-13 (determinism), ASR-16
 - Relates to: 0031 (Fluent authoring), 0032 (the SDK's connector), 0030 (stamping), 0027 (domains),
@@ -102,6 +103,30 @@ plugin's container shares.
   from the instance** is **forgotten**: the plan lists it as `forget`, and push drops the entry
   and loads nothing. A record still on the instance, or one the plan cannot read, is still a
   blocking finding.
+
+### Amendment (2026-11-28): a save that changes no content
+
+Accepted by the product owner on 2026-11-28, in the delivery robustness plan (fix 6: "the change
+check compares content, so a stamp-only change isn't treated as changed"). On pdi15, on
+2026-11-27, an itsm install's data load saved the business-hours schedule with the values it
+already held. Its version moved, so item 4 refused the next source change to it as drift, and
+`adopt --refresh` was the only way on, though nobody had changed it.
+
+The version (`sys_mod_count` and `sys_updated_on`) moves on every save, whether or not the save
+changes anything. Item 4 cannot tell a restamp from an edit.
+
+- **Item 3:** an entry also keeps the **content** of the instance's copy when they agreed: a
+  digest of the fields plan reads, without the stamps a save changes (`sys_mod_count`,
+  `sys_updated_on`, `sys_updated_by`), its rows in any order. Adopt and push write it, for units
+  whose content plan compares. A compiled unit (a flow) keeps the version alone, and an older
+  entry has no content until it is next written.
+- **Item 4:** a candidate whose version moved, and whose content still equals the entry's, is
+  not drift: it is planned as if the version had not moved (loaded, or recorded when it already
+  equals the build). The plan shows both versions, and the plan id covers them. A moved version
+  with other content, an entry without content, or a compiled unit, is drift as before.
+- The digest covers the fields the build writes. A source change that adds a field reads one
+  more, so its content differs and an earlier save still counts as drift: the change errs on
+  the side of refusing.
 
 ## Consequences
 

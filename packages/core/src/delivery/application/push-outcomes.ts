@@ -1,4 +1,5 @@
 import {
+  agreedEntry,
   type BuiltUnit,
   compiledCopyDifferences,
   isDeletion,
@@ -154,9 +155,5 @@ function recordDelivered(load: ProjectLoad, pushed: PushedUnit, back: ReadBack) 
     pushed.operation === "forget"
   )
     return;
-  back.ledger.set(unit.updateName, {
-    build: unit.digest,
-    instance: copy.version,
-    losses: unit.losses,
-  });
+  back.ledger.set(unit.updateName, agreedEntry(unit.table, unit.digest, copy, unit.losses));
 }

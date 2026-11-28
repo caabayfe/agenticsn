@@ -4,6 +4,15 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- A record saved on the instance without a change to its content is no longer drift. A data load
+  writing the values a record already holds, or a restamp, moves its version, and plan used to
+  refuse the next source change to it, asking for `adopt --refresh` (pdi15, 2026-11-27). The
+  ledger now keeps the content the instance held when it agreed, and plan compares it when the
+  version moved (ADR-0033, amendment of 2026-11-28). Older ledger entries gain it the next time
+  they are written; until then they behave as before.
+
 ## [2.25.0] - 2026-11-27
 
 ### Added

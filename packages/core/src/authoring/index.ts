@@ -30,6 +30,7 @@ export {
   SdkUnavailableError,
   TakeOverBuildFailedError,
 } from "./domain/adopt-errors";
+export { agreedEntry } from "./domain/agreed-entry";
 export {
   capturedContentAgrees,
   capturedContentDifferences,
@@ -96,7 +97,7 @@ export {
   type UnitSpec,
   unitSpec,
 } from "./domain/unit-specs";
-export { VERSION_FIELDS, versionOf } from "./domain/unit-version";
+export { contentOf, VERSION_FIELDS, versionOf } from "./domain/unit-version";
 export {
   comparedValue,
   isNamedReference,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { type LedgerEntry, planUnit, unitDigest } from "@snagentic/core";
+import { contentOf, type LedgerEntry, planUnit, unitDigest } from "@snagentic/core";
 import { copy, listCopy, record, revocationList, scriptInclude, unit } from "./units";
 
 const INSTANCE = {
@@ -38,6 +38,43 @@ describe("planUnit (ADR-0033 item 4)", () => {
       "2|2026-10-16 09:00:00",
     );
     expect(planUnit(edited, unitDigest(edited), moved, entry())).toMatchObject({ kind: "drift" });
+  });
+
+  // A save that changes nothing moves the version too: a data load writing the values a record
+  // already holds, or the platform restamping it (pdi15, 2026-11-27, cmn_schedule). The ledger
+  // keeps the content the instance held when it agreed, so such a save is not drift (fix 6).
+  it("loads an authored change when the instance was saved since without changing its content", () => {
+    const edited = scriptInclude("Edited in source.");
+    const agreed = entry({ content: contentOf(copy(INSTANCE, [], VERSION)) });
+    const restamped = copy(INSTANCE, [], "2|2026-10-16 09:00:00");
+    expect(planUnit(edited, unitDigest(edited), restamped, agreed)).toMatchObject({
+      kind: "load",
+    });
+  });
+
+  it("loads nothing for an adopted unit saved since without a change", () => {
+    const agreed = entry({ content: contentOf(copy(INSTANCE, [], VERSION)) });
+    const restamped = copy(INSTANCE, [], "2|2026-10-16 09:00:00");
+    expect(planUnit(adopted, unitDigest(adopted), restamped, agreed)).toEqual({ kind: "record" });
+  });
+
+  it("still refuses as drift when the content changed since it agreed", () => {
+    const edited = scriptInclude("Edited in source.");
+    const agreed = entry({ content: contentOf(copy(INSTANCE, [], VERSION)) });
+    const moved = copy(
+      { ...INSTANCE, description: "Edited on the instance." },
+      [],
+      "2|2026-10-16 09:00:00",
+    );
+    expect(planUnit(edited, unitDigest(edited), moved, agreed)).toMatchObject({ kind: "drift" });
+  });
+
+  it("refuses a moved version as drift when the ledger keeps no content (an older entry)", () => {
+    const edited = scriptInclude("Edited in source.");
+    const restamped = copy(INSTANCE, [], "2|2026-10-16 09:00:00");
+    expect(planUnit(edited, unitDigest(edited), restamped, entry())).toMatchObject({
+      kind: "drift",
+    });
   });
 
   it("loads nothing when the instance already holds the build, and records it when the ledger is behind", () => {
@@ -128,6 +165,34 @@ describe("planUnit (ADR-0033 item 4)", () => {
     expect(planUnit(flow, unitDigest(flow), published, { ...same, build: "older" })).toMatchObject({
       kind: "load",
     });
+  });
+});
+
+describe("contentOf", () => {
+  it("leaves out the stamps a save changes, and keeps every other field", () => {
+    const one = copy({ ...INSTANCE, sys_mod_count: "1", sys_updated_on: "a" }, [], "1|a");
+    const two = copy({ ...INSTANCE, sys_mod_count: "7", sys_updated_on: "b" }, [], "7|b");
+    expect(contentOf(one)).toBe(contentOf(two));
+    expect(contentOf(copy({ ...INSTANCE, active: "false" }))).not.toBe(contentOf(one));
+  });
+
+  it("does not depend on the order the instance lists a composite's rows in", () => {
+    const a = { sys_id: "1", element: "number", position: "0", sys_mod_count: "1" };
+    const b = { sys_id: "2", element: "state", position: "1", sys_mod_count: "4" };
+    expect(contentOf(copy(INSTANCE, [a, b]))).toBe(
+      contentOf(copy(INSTANCE, [b, { ...a, sys_mod_count: "9" }])),
+    );
+    expect(contentOf(copy(INSTANCE, [a]))).not.toBe(contentOf(copy(INSTANCE, [a, b])));
+  });
+});
+
+describe("planUnit on a compiled unit saved since", () => {
+  it("keeps deciding it by its version: its content is not compared", () => {
+    const flow = unit("sys_hub_flow_x", record("sys_hub_flow", "a".repeat(32), { name: "Notify" }));
+    const held = copy({ name: "Notify", status: "published" }, [], VERSION);
+    const agreed = { build: "older", instance: VERSION, losses: [], content: contentOf(held) };
+    const restamped = { ...held, version: "2|2026-10-16 09:00:00" };
+    expect(planUnit(flow, unitDigest(flow), restamped, agreed)).toMatchObject({ kind: "drift" });
   });
 });
 

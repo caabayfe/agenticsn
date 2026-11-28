@@ -8,6 +8,7 @@ import {
   AdoptUnexplainedDifferenceError,
   NothingAdoptedError,
 } from "../domain/adopt-errors";
+import { agreedEntry } from "../domain/agreed-entry";
 import { compareUnit, type Difference } from "../domain/compare";
 import { unitDigest } from "../domain/digest";
 import { type LedgerEntry, withEntries } from "../domain/ledger";
@@ -134,7 +135,7 @@ function entryFor(
     else problems.push(describe(unit, explain(difference, catalog)));
   }
   return {
-    entry: { build: unitDigest(unit), instance: copy.version, losses: [...losses].sort() },
+    entry: agreedEntry(unit.head.table, unitDigest(unit), copy, [...losses].sort()),
     sets: lossSets(differences, unit.head.fields["sys_scope"]),
   };
 }

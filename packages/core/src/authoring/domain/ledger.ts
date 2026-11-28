@@ -11,6 +11,9 @@ export interface LedgerEntry {
   readonly instance: string;
   // Known SDK losses accepted then: what a load of this unit also sets.
   readonly losses: readonly LossId[];
+  // The instance copy's content then, without its stamps (contentOf): a later save that changes
+  // nothing moves the version and keeps this. Comparable units only; older entries have none.
+  readonly content?: string;
 }
 
 // The ledger's file in each project (source/<scope>/).
@@ -50,7 +53,12 @@ function entryOf(path: string, name: string, value: unknown): LedgerEntry {
   if (!Array.isArray(losses) || !losses.every(isLoss)) {
     throw new InvalidLedgerError(path, `entry ${name} has an unknown loss`);
   }
-  return { build: value["build"], instance: value["instance"], losses: [...losses].sort() };
+  const content = value["content"];
+  if (content !== undefined && typeof content !== "string") {
+    throw new InvalidLedgerError(path, `entry ${name} has a content that is not text`);
+  }
+  const entry = { build: value["build"], instance: value["instance"], losses: [...losses].sort() };
+  return content === undefined ? entry : { ...entry, content };
 }
 
 // A ledger from its parsed document (null when the file does not exist).
@@ -70,19 +78,22 @@ export function ledgerOf(path: string, document: unknown): Ledger {
 
 const sorted = <T>(map: ReadonlyMap<string, T>) => [...map].sort(([a], [b]) => (a < b ? -1 : 1));
 
+// One entry as written: content and losses only when it has them.
+function entryDocument(entry: LedgerEntry): Record<string, unknown> {
+  return {
+    build: entry.build,
+    instance: entry.instance,
+    ...(entry.content === undefined ? {} : { content: entry.content }),
+    ...(entry.losses.length === 0 ? {} : { losses: [...entry.losses].sort() }),
+  };
+}
+
 // The document a ledger is written as: sorted, so a change is a minimal diff.
 export function ledgerDocument(ledger: Ledger): Record<string, Record<string, unknown>> {
   return Object.fromEntries(
     sorted(ledger).map(([instance, units]) => [
       instance,
-      Object.fromEntries(
-        sorted(units).map(([name, entry]) => [
-          name,
-          entry.losses.length === 0
-            ? { build: entry.build, instance: entry.instance }
-            : { build: entry.build, instance: entry.instance, losses: [...entry.losses].sort() },
-        ]),
-      ),
+      Object.fromEntries(sorted(units).map(([name, entry]) => [name, entryDocument(entry)])),
     ]),
   );
 }

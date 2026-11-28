@@ -3,6 +3,7 @@ import { compareUnit } from "../../authoring/domain/compare";
 import type { LedgerEntry } from "../../authoring/domain/ledger";
 import type { BuiltUnit, InstanceCopy } from "../../authoring/domain/unit";
 import { unitSpec } from "../../authoring/domain/unit-specs";
+import { agreedEntry } from "../../authoring/index";
 import { mismatchesOf, type PlannedUnit } from "../domain/unit-plan";
 import type { ProjectLoad } from "./plan-units";
 import type { InstanceSession } from "./push-steps";
@@ -49,7 +50,7 @@ function loadedEntry(
   same: boolean,
 ): LedgerEntry | null {
   if (copy === null) return null;
-  if (same) return { build: unit.digest, instance: copy.version, losses: unit.losses };
+  if (same) return agreedEntry(unit.table, unit.digest, copy, unit.losses);
   return null;
 }
 

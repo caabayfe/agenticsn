@@ -45,7 +45,7 @@ export {
   UncommittedPlannedChangesError,
   UpdateSetScopeError,
 } from "./domain/errors";
-export { FlowPublishFailedError } from "./domain/fluent-errors";
+export { FlowPublishFailedError, FluentLoadRefusedError } from "./domain/fluent-errors";
 export {
   type FluentRecord,
   type FluentRecordKind,

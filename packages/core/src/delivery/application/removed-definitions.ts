@@ -6,6 +6,7 @@ import type { SourceProject } from "../../authoring/ports";
 import type { InstanceReader } from "../../connection/ports";
 import { TableName } from "../../kernel/table-name";
 import { deletionFor, type PlannedUnit, recordOf, type UnitProblem } from "../domain/unit-plan";
+import { unscopedOf } from "./unscoped-changes";
 
 // Definitions the ledger holds that the build no longer makes, with no Now.del for them
 // (ADR-0031 item 7): a configuration project never deletes, so a record still on the instance
@@ -16,6 +17,8 @@ import { deletionFor, type PlannedUnit, recordOf, type UnitProblem } from "../do
 // it and the instance keeps it as it is (ADR-0038 section 8, amended 2026-10-25). A project in
 // a plugin's scope shares that scope's package with the plugin's own records, so there a record
 // counts as shipped when one of its versions came with a store app, a plugin or an upgrade.
+// A record of a table with no application scope is data: the platform refuses to delete it
+// through a load, so the branch releases it too and it stays as data (ADR-0060).
 
 type Held = "absent" | "shipped" | "own" | "unknown";
 
@@ -128,6 +131,24 @@ function forget(
   };
 }
 
+type Removed = "forget" | "own" | "refuse";
+
+// What becomes of one removed definition, before the unscoped tables are known.
+async function removedOutcome(
+  reader: InstanceReader,
+  signal: AbortSignal,
+  project: SourceProject,
+  name: string,
+  record: Lookup | null,
+  renamed: ReadonlySet<string>,
+): Promise<Removed> {
+  if (record === null) return "refuse";
+  if (renamed.has(name)) return "forget";
+  const where = await held(reader, project, record, name, signal);
+  if (where === "absent" || where === "shipped") return "forget";
+  return where === "own" ? "own" : "refuse";
+}
+
 export async function removedDefinitions(
   reader: InstanceReader,
   signal: AbortSignal,
@@ -140,18 +161,22 @@ export async function removedDefinitions(
   // Names the SDK no longer builds whose records are still built, or still needed (ADR-0046).
   const renamed = new Set([...carriedNames(units), ...namedLists(units)]);
   const forgotten: PlannedUnit[] = [];
+  // The project's own records still on the instance: refused, unless their table is unscoped.
+  const own: { name: string; record: Lookup; entry: LedgerEntry }[] = [];
   const problems: UnitProblem[] = [];
   for (const [name, entry] of entries) {
     if (built.has(name) || deleting.has(name)) continue;
     const record = lookupOf(name);
-    if (record !== null && renamed.has(name)) {
+    const outcome = await removedOutcome(reader, signal, project, name, record, renamed);
+    if (record !== null && outcome === "forget")
       forgotten.push(forget(project, name, record, entry));
-      continue;
-    }
-    const where = record === null ? "unknown" : await held(reader, project, record, name, signal);
-    if (record !== null && (where === "absent" || where === "shipped")) {
-      forgotten.push(forget(project, name, record, entry));
-    } else problems.push(refusal(project, name));
+    else if (record !== null && outcome === "own") own.push({ name, record, entry });
+    else problems.push(refusal(project, name));
+  }
+  const unscoped = await unscopedOf(reader, [...new Set(own.map((o) => o.record.table))], signal);
+  for (const { name, record, entry } of own) {
+    if (unscoped.has(record.table)) forgotten.push(forget(project, name, record, entry));
+    else problems.push(refusal(project, name));
   }
   return { forgotten, problems };
 }

@@ -6,6 +6,15 @@ planning accepts changed source only over the push's own unchanged write (first 
 Do not remove that journal or edit the ledgers to bypass it: recover the delivery as below or,
 when recovery refuses, abandon it with `push --abandon-pending`.
 
+## The instance refused the load: fix the cause and plan again
+
+A load can write some records and then refuse one, for example with "Found <file>.xml with
+invalid scope.". The push then reads every record back. It keeps a receipt only for what the
+load wrote, and releases the rest. Fix the cause and plan again: the plan records what was
+written and delivered correctly, and plans the rest as if the push had never started. A timeout or a lost
+connection is different: nothing proves what the instance did, and every receipt stays. Use the
+sections below.
+
 ## The instance kept something else than the build: correct the source
 
 A push can write a record and then find, reading it back, that the instance holds something

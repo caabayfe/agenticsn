@@ -3,6 +3,7 @@ import type { InstanceCopy } from "../../authoring/domain/unit";
 import { unitSpec } from "../../authoring/index";
 import { GLOBAL } from "../domain/batch";
 import { RecordChangedOnInstanceError } from "../domain/errors";
+import { FluentLoadRefusedError } from "../domain/fluent-errors";
 import type { PlannedUnit } from "../domain/unit-plan";
 import { nextCount, stampedXml } from "../domain/unit-stamp";
 import type { PushJournal, SwitchedPreference } from "../ports";
@@ -13,6 +14,7 @@ import { publishLoaded } from "./publish-loaded";
 import { outcomes } from "./push-outcomes";
 import { settle, switchFor } from "./push-preferences";
 import { readBack } from "./push-read-back";
+import { afterRefusedLoad } from "./push-refused-load";
 import { openChild } from "./push-steps";
 import type { ProjectPush, ProjectRun, PushedUnit } from "./push-types";
 
@@ -138,6 +140,8 @@ export async function pushProject(run: ProjectRun, load: ProjectLoad): Promise<P
   const prefer = (name: string, value: string) =>
     switchFor(session, { user: run.user, name, value }, journal, save);
   const { units, project } = load;
+  // The update set the receipts were staged for, and the receipts earlier pushes left.
+  let staged: { readonly set: string; readonly earlier: ReadonlySet<string> } | null = null;
   try {
     const built = units.flatMap((u) => load.built.get(u.updateName)?.unit ?? []);
     const before = await readUnits(session.reader, built, session.signal);
@@ -149,7 +153,11 @@ export async function pushProject(run: ProjectRun, load: ProjectLoad): Promise<P
     await prefer("sys_update_set", project.scopeId === GLOBAL ? set.sysId : run.batch.sysId);
     if (project.scopeId !== GLOBAL) await prefer(`updateSetForScope${project.scopeId}`, set.sysId);
     const loadedAt = run.now();
+    const earlier = new Set(
+      (journal.current.pending ?? []).map((e) => `${e.project}:${e.updateName}`),
+    );
     await stagePending(run, load, set.sysId);
+    staged = { set: set.sysId, earlier };
     await loadAndPublish(run, load, set.sysId, filesFor(load, units, before, loadedAt));
     const back = await loadedAgain(run, load, set.sysId, await readBack(run.session, load, units));
     const arrived = await outcomes(run, load, set.sysId, back);
@@ -158,6 +166,9 @@ export async function pushProject(run: ProjectRun, load: ProjectLoad): Promise<P
     await settle(session, journal, save);
     return { updateSet: set, units: pushed, ledger: back.ledger };
   } catch (error) {
+    // A read-back that fails too leaves the receipts of unknown outcome, as a timeout does.
+    if (error instanceof FluentLoadRefusedError && staged !== null)
+      await afterRefusedLoad(run, load, staged.set, staged.earlier).catch(() => {});
     // The step that failed is what the user needs to see; a failed restore stays journaled.
     await settle(session, journal, save).catch(() => {});
     throw error;

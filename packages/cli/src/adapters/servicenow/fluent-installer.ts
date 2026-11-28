@@ -1,4 +1,9 @@
-import { type FluentInstaller, type FluentPublishResult, InstanceError } from "@snagentic/core";
+import {
+  type FluentInstaller,
+  FluentLoadRefusedError,
+  type FluentPublishResult,
+  InstanceError,
+} from "@snagentic/core";
 
 // A POST body for an instance API other than the Table API (ServiceNowClient.callApi).
 export interface ApiBody {
@@ -59,10 +64,15 @@ export class ApiFluentInstaller implements FluentInstaller {
     const { body, boundary } = multipart(files);
     const path = `/api/fluent/load/${encodeURIComponent(scopeId)}?targetUpdateSetId=${encodeURIComponent(updateSet)}`;
     const contentType = `multipart/form-data; boundary=${boundary}`;
+    // A 400 is the instance's answer (an invalid scope, for one), not a lost request.
     const result = await this.api.callApi("POST", path, "fluent load", signal, {
       body,
       contentType,
+      answers: [400],
     });
+    const error = field(result, "error");
+    const refusal = typeof error === "string" ? error : field(error, "message");
+    if (typeof refusal === "string") throw new FluentLoadRefusedError(refusal);
     if (field(result, "targetUpdateSetId") !== updateSet) {
       throw new InstanceError(
         `fluent load: the instance loaded into ${String(field(result, "targetUpdateSetId"))}, not the batch's update set ${updateSet}`,

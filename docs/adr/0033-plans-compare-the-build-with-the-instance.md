@@ -116,7 +116,7 @@ The version (`sys_mod_count` and `sys_updated_on`) moves on every save, whether 
 changes anything. Item 4 cannot tell a restamp from an edit.
 
 - **Item 3:** an entry also keeps the **content** of the instance's copy when they agreed: a
-  digest of the fields plan reads, without the stamps a save changes (`sys_mod_count`,
+  summary of the fields plan reads, without the stamps a save changes (`sys_mod_count`,
   `sys_updated_on`, `sys_updated_by`), its rows in any order. Adopt and push write it, for units
   whose content plan compares. A compiled unit (a flow) keeps the version alone, and an older
   entry has no content until it is next written.
@@ -124,9 +124,17 @@ changes anything. Item 4 cannot tell a restamp from an edit.
   not drift: it is planned as if the version had not moved (loaded, or recorded when it already
   equals the build). The plan shows both versions, and the plan id covers them. A moved version
   with other content, an entry without content, or a compiled unit, is drift as before.
-- The digest covers the fields the build writes. A source change that adds a field reads one
-  more, so its content differs and an earlier save still counts as drift: the change errs on
-  the side of refusing.
+- **The content is kept per field.** It is one short token (24 bits of a hash) per head field
+  and value, and one per row, as `<head tokens> / <row tokens>`. A copy agrees with it when every
+  head field plan reads now has a token the agreement holds, and the rows are exactly the same.
+  So a later build that reads **fewer** fields still compares: on pdi15, `adopt --refresh` wrote
+  four fields the pack's source does not set, the pack's source was restored, and the next
+  restamp was drift although nothing a load writes had changed. A field the agreement never
+  held, a row added or removed, or a row read with other fields, is still drift: a load could
+  overwrite or bring back what someone did, so the change errs on the side of refusing.
+- A token misses a changed value about once in 16 million. Content in any other form proves
+  nothing, so an entry written before this format is treated as one without content.
+- The tokens make a ledger entry longer: about seven characters per field plan reads.
 
 ## Consequences
 

@@ -26,15 +26,34 @@ const STAMPS: ReadonlySet<string> = new Set(["sys_mod_count", "sys_updated_on", 
 const unstamped = (fields: Fields): Fields =>
   Object.fromEntries(Object.entries(fields).filter(([field]) => !STAMPS.has(field)));
 
-// What the instance's copy holds, without its stamps: the same after a save that changes nothing
-// (a data load writing the values a record holds, a restamp), and different after any other.
-// A composite's rows count in any order.
+// A short token of one field and its value, or of one row: 24 bits, so a changed value goes unseen
+// once in about 16 million.
+const token = (material: string) => sha256Hex(material).slice(0, 6);
+
+// What the instance's copy holds, without its stamps, as one token per head field and one per row:
+// "<head tokens> / <row tokens>", each list sorted. The same after a save that changes nothing (a
+// data load writing the values a record holds, a restamp), and different after any other. A
+// composite's rows count in any order. Per-field tokens let a later build that reads fewer fields
+// still compare (ADR-0033, amendment of 2026-11-28).
 export function contentOf(copy: InstanceCopy): string {
-  const rows = copy.children.map((row) => canonicalJson(unstamped(row))).sort();
-  const material = canonicalJson({
-    head: unstamped(copy.head),
-    rows,
-    foreignRows: String(copy.foreignRows),
-  });
-  return sha256Hex(material).slice(0, 16);
+  const head = Object.entries(unstamped(copy.head))
+    .map(([field, value]) => token(`h\u0000${field}\u0000${value}`))
+    .sort();
+  const rows = [
+    ...copy.children.map((row) => token(`r\u0000${canonicalJson(unstamped(row))}`)),
+    `x${copy.foreignRows}`,
+  ].sort();
+  return `${head.join(" ")} / ${rows.join(" ")}`;
+}
+
+// Whether the copy still holds what the agreement recorded, for what a load could overwrite: every
+// head field read now has the value it had (fields the build no longer names are not written), and
+// the rows are exactly the same (a row removed on the instance would come back). Content in any
+// other form proves nothing.
+export function contentAgrees(agreed: string, copy: InstanceCopy): boolean {
+  const [agreedHead, agreedRows, extra] = agreed.split(" / ");
+  if (agreedHead === undefined || agreedRows === undefined || extra !== undefined) return false;
+  const [head = "", rows = ""] = contentOf(copy).split(" / ");
+  const held = new Set(agreedHead.split(" "));
+  return head.split(" ").every((t) => held.has(t)) && rows === agreedRows;
 }

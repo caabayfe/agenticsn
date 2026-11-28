@@ -77,6 +77,46 @@ describe("planUnit (ADR-0033 item 4)", () => {
     });
   });
 
+  // pdi15, 2026-11-28: adopt --refresh wrote four fields the pack's source does not set
+  // (is_legacy_schedule, read_only, sys_domain, sys_domain_path), and the pack's source was then
+  // restored. The plan reads fewer fields than the agreement held; a load never writes the others.
+  it("loads after a restamp when the build reads fewer fields than the agreement held", () => {
+    const edited = scriptInclude("Edited in source.");
+    const refreshed = { ...INSTANCE, read_only: "false", sys_domain_path: "/" };
+    const agreed = entry({ content: contentOf(copy(refreshed, [], VERSION)) });
+    const restamped = copy(INSTANCE, [], "2|2026-10-16 09:00:00");
+    expect(planUnit(edited, unitDigest(edited), restamped, agreed)).toMatchObject({
+      kind: "load",
+    });
+  });
+
+  it("refuses as drift when the build reads a field the agreement never held", () => {
+    const edited = scriptInclude("Edited in source.");
+    const { description: _, ...without } = INSTANCE;
+    const agreed = entry({ content: contentOf(copy(without, [], VERSION)) });
+    const restamped = copy(INSTANCE, [], "2|2026-10-16 09:00:00");
+    expect(planUnit(edited, unitDigest(edited), restamped, agreed)).toMatchObject({
+      kind: "drift",
+    });
+  });
+
+  it("refuses as drift when a row of a list was removed on the instance: a load would add it back", () => {
+    const list = revocationList(["number", "state", "outcome"]);
+    const agreed = { build: "older", instance: VERSION, losses: [], content: "" };
+    const before = { ...agreed, content: contentOf(listCopy(["number", "state"], VERSION)) };
+    const removed = listCopy(["number"], "2|2026-10-16 09:00:00");
+    expect(planUnit(list, unitDigest(list), removed, before)).toMatchObject({ kind: "drift" });
+  });
+
+  it("proves nothing with content it cannot read (an entry written before this format)", () => {
+    const edited = scriptInclude("Edited in source.");
+    const agreed = entry({ content: "0123456789abcdef" });
+    const restamped = copy(INSTANCE, [], "2|2026-10-16 09:00:00");
+    expect(planUnit(edited, unitDigest(edited), restamped, agreed)).toMatchObject({
+      kind: "drift",
+    });
+  });
+
   it("loads nothing when the instance already holds the build, and records it when the ledger is behind", () => {
     const edited = scriptInclude("Edited in source.");
     const applied = copy(

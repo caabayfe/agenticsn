@@ -46,11 +46,11 @@ describe("ledger (ADR-0033 item 3)", () => {
     const ledger = withEntries(
       EMPTY_LEDGER,
       "pdi2",
-      new Map([["u", { ...entry, content: "0123456789abcdef" }]]),
+      new Map([["u", { ...entry, content: "0a1b2c 3d4e5f / x0" }]]),
     );
     expect(JSON.stringify(ledgerDocument(ledger))).toBe(
       JSON.stringify({
-        pdi2: { u: { build: "b1", instance: entry.instance, content: "0123456789abcdef" } },
+        pdi2: { u: { build: "b1", instance: entry.instance, content: "0a1b2c 3d4e5f / x0" } },
       }),
     );
     expect(ledgerOf(PATH, ledgerDocument(ledger))).toEqual(ledger);
@@ -81,7 +81,9 @@ describe("ledger (ADR-0033 item 3)", () => {
           losses: fc.uniqueArray(
             fc.constantFrom("api-default", "script-format", "form-columns" as const),
           ),
-          content: fc.stringMatching(/^[0-9a-f]{16}$/),
+          content: fc.stringMatching(
+            /^[0-9a-f]{6}( [0-9a-f]{6}){0,4} \/ ([0-9a-f]{6} ){0,2}x[0-9]$/,
+          ),
         },
         { requiredKeys: ["build", "instance", "losses"] },
       ),

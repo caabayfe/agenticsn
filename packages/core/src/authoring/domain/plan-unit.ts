@@ -5,7 +5,7 @@ import type { LedgerEntry } from "./ledger";
 import { knownLoss, type LossId } from "./losses";
 import { type BuiltUnit, type InstanceCopy, isDeletion } from "./unit";
 import { unitSpec } from "./unit-specs";
-import { contentOf } from "./unit-version";
+import { contentAgrees } from "./unit-version";
 
 // What plan does with one unit (ADR-0033 item 4).
 export type UnitDecision =
@@ -45,7 +45,7 @@ function lossesOf(differences: readonly Difference[], scope: string | undefined)
 // Saved since it agreed, with the content it held then: a data load writing the same values, or a
 // restamp. Only a comparable unit's content says so; an entry without content proves nothing.
 function savedUnchanged(entry: LedgerEntry, copy: InstanceCopy, comparable: boolean): boolean {
-  return comparable && entry.content !== undefined && entry.content === contentOf(copy);
+  return comparable && entry.content !== undefined && contentAgrees(entry.content, copy);
 }
 
 function decideDeletion(copy: InstanceCopy | null, entry: LedgerEntry | undefined): UnitDecision {

@@ -254,7 +254,7 @@ describe("adopt (ADR-0031 item 3)", () => {
     expect(ledgers.get(project.path)?.get("pdi2")?.get(name)).toEqual({
       ...stale,
       instance: "2|2026-10-16 13:45:26",
-      content: expect.stringMatching(/^[0-9a-f]{16}$/),
+      content: expect.stringMatching(/^[0-9a-f]{6}( [0-9a-f]{6})* \/ ([0-9a-f]{6} )*x\d+$/),
     });
   });
 

@@ -22,7 +22,7 @@ describe("a save that changes no content is not drift", () => {
   it("records, on push, the content the instance holds", async () => {
     const context = await delivered();
     const entry = context.authoring.ledgers.get(context.project.path)?.get("dev")?.get(SI_UNIT);
-    expect(entry?.content).toMatch(/^[0-9a-f]{16}$/);
+    expect(entry?.content).toMatch(/^[0-9a-f]{6}( [0-9a-f]{6})* \/ ([0-9a-f]{6} )*x\d+$/);
   });
 
   it("loads a source change after the record was saved with the same values", async () => {

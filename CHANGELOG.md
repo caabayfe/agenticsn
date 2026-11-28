@@ -6,6 +6,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Fixed
 
+- A record saved without a change to its content is also not drift when the build now reads fewer
+  of its fields than when it agreed, for example after `adopt --refresh` wrote fields the
+  project's source then dropped (ADR-0033, amendment of 2026-11-28). The ledger keeps the content
+  per field.
 - Plan refuses to update or delete a record whose table has no application scope, such as a
   schedule span (`cmn_schedule_span`), naming the table and saying to change it as data
   (ADR-0060). The platform's load creates such a record and refuses every later change to it with

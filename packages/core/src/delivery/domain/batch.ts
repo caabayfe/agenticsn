@@ -3,14 +3,25 @@
 // with a child per other scope. The names are the link: found on the instance, they reach the
 // same batch from any machine or CI.
 
+import { fitUpdateSetName, UPDATE_SET_NAME_LIMIT } from "../../kernel/update-set-name";
+
 export const GLOBAL = "global";
 
+const fullName = (label: string) => `snagentic: ${label}`;
+
+// Each name fits the platform's 80 characters (kernel/update-set-name.ts).
 export function batchName(label: string): string {
-  return `snagentic: ${label}`;
+  return fitUpdateSetName(fullName(label));
 }
 
 export function updateSetName(label: string, scope: string): string {
-  return scope === GLOBAL ? batchName(label) : `${batchName(label)} [${scope}]`;
+  return scope === GLOBAL ? batchName(label) : childName(label, scope);
+}
+
+// A child keeps its scope whole; the label before it is what is shortened.
+function childName(label: string, scope: string): string {
+  const suffix = ` [${scope}]`;
+  return `${fitUpdateSetName(fullName(label), UPDATE_SET_NAME_LIMIT - suffix.length)}${suffix}`;
 }
 
 // The update sets a push of these scopes uses: the batch first, then its children.
@@ -19,9 +30,17 @@ export function batchUpdateSets(label: string, scopes: readonly string[]): strin
   return [batchName(label), ...children.map((scope) => updateSetName(label, scope))];
 }
 
-// Whether an update set belongs to this branch's batch (and not, say, to "<label>2"'s).
+// Whether an update set belongs to this branch's batch (and not, say, to "<label>2"'s). A set
+// made before names were shortened holds the platform's cut of its full name: still the batch's.
 export function inBatch(label: string, name: string): boolean {
-  return name === batchName(label) || name.startsWith(`${batchName(label)} [`);
+  if (name === batchName(label)) return true;
+  const child = /^.* \[([^\]]+)\]$/.exec(name)?.[1];
+  if (child !== undefined && name === childName(label, child)) return true;
+  return name.length === UPDATE_SET_NAME_LIMIT && platformCutOf(fullName(label), name);
+}
+
+function platformCutOf(full: string, name: string): boolean {
+  return full.startsWith(name) || name.startsWith(`${full} [`);
 }
 
 const DESCRIPTION = "Changes pushed by snagentic from a reviewed plan (snagentic plan_push).";

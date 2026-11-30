@@ -31,6 +31,7 @@ export {
   type UnitPushResult,
 } from "./application/push-units";
 export type { AbandonedOutcome, AbandonedUnit } from "./domain/abandoned-delivery";
+export { inBatch } from "./domain/batch";
 export {
   BranchNotPublishedError,
   IntegrationUserNotFoundError,

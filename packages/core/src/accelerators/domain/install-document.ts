@@ -1,3 +1,4 @@
+import { fitUpdateSetName } from "../../kernel/update-set-name";
 import { isFormFieldFact, isListFact } from "./ensure";
 import {
   componentNotes,
@@ -91,7 +92,7 @@ function modules(plan: InstallPlan): string[] {
       ["Module", "Update set", "Source files", "Projects"],
       plan.modules.map((m) => [
         m.id,
-        `snagentic: ${m.label}`,
+        fitUpdateSetName(`snagentic: ${m.label}`),
         String(m.files.length),
         [...new Set(m.files.map((f) => f.split("/").slice(0, 2).join("/")))].join(", "),
       ]),

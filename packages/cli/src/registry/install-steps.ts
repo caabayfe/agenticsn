@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { type InstallSteps, type InstanceName, LEDGER_FILE } from "@snagentic/core";
+import { type InstallSteps, type InstanceName, inBatch, LEDGER_FILE } from "@snagentic/core";
 import type { z } from "zod";
 import { acceleratorAdd } from "./accelerator-add";
 import { acceleratorLoad } from "./accelerator-load";
@@ -56,8 +56,7 @@ export const callerFor =
 
 // A collision with update sets this install named (an earlier run's, still open) is the
 // install changing its own records: such a plan is made again with those collisions allowed.
-const ownedBy = (own: readonly string[], set: string) =>
-  own.some((label) => set === `snagentic: ${label}` || set.startsWith(`snagentic: ${label} [`));
+const ownedBy = (own: readonly string[], set: string) => own.some((label) => inBatch(label, set));
 
 // The platform components, then the pull that brings in what they installed.
 function componentSteps(

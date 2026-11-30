@@ -154,3 +154,16 @@ describe("the install plan on an instance with or without domains", () => {
     expect(loads).toEqual(["ACME"]);
   });
 });
+
+describe("the install plan's update sets", () => {
+  it("names a module's update set as the instance holds it, within the platform's 80 characters", async () => {
+    const plan = await planInstall(deps(null, false), QUERY);
+    const label = "ITSM accelerator: incident swarming: knowledge in the discussion 0.19.0";
+    const long = { ...plan, modules: plan.modules.map((m) => ({ ...m, label })) };
+    const document = installPlanDocument(long);
+    expect(document).not.toContain(`snagentic: ${label}`);
+    expect(document).toMatch(
+      /\| snagentic: ITSM accelerator: incident swarming: [^|]{20,} ~[0-9a-f]{8} \|/,
+    );
+  });
+});

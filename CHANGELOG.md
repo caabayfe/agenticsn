@@ -4,6 +4,15 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- Update set names fit the platform's 80 characters (`sys_update_set.name`). A longer name is
+  shortened to its first characters and ` ~` plus a hash of the full name, and a child keeps its
+  ` [scope]`, so push finds its open update set again and two long labels never share one. Before,
+  the platform cut the name: an accelerator install stopped on its own records ("held in another
+  update set") for a module whose label made the name longer than 80 characters. An update set
+  holding the platform's cut of a batch's name still counts as that batch's.
+
 ## [2.26.0] - 2026-11-28
 
 ### Fixed

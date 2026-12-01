@@ -16,7 +16,8 @@ import type {
   InstallStepRecord,
   PlannedComponent,
 } from "./install-plan";
-import { installedResult } from "./refused-components";
+import { installedResult, leftOutModules } from "./refused-components";
+import { setupJobs, setupNext, setupSection, setupSummary } from "./setup-jobs";
 
 // The install plan and report as Markdown, written for the platform admin who approves the
 // install (ADR-0038, item 3). Pure.
@@ -46,6 +47,7 @@ function summary(plan: InstallPlan): string[] {
     ...(plan.licences === undefined
       ? []
       : [`- **Licences stated:** ${plan.licences.join(", ")} (ADR-0059)`]),
+    ...setupSummary(setupJobs(plan.modules)),
     `- **Changes:** ${activations} component(s) activated${installed}; ${plan.modules.length} module(s) delivered from ${files} source file(s), each into its own update set; ${rows} ${plan.data.source === "demo" ? "fictional demo" : "customer"} data row(s) loaded`,
     "",
     `**It will not:** delete a record other than ${listed}the form element of a field a module no longer adds, change a record the plan does not list, write to a test or production instance, move, commit or cancel an update set, or complete an update set the plan does not list. Customizations are promoted with the platform's own update set process.`,
@@ -114,6 +116,7 @@ function modules(plan: InstallPlan): string[] {
     ...formFields(plan),
     ...deletionsSection(plan),
     ...leftovers(plan),
+    ...setupSection(setupJobs(plan.modules)),
   ];
 }
 
@@ -268,6 +271,8 @@ export function installReportDocument(
   stopped: InstallStepRecord | null,
 ): string {
   const total = record.steps.reduce((n, s) => n + s.seconds, 0);
+  const left = new Set(leftOutModules(record));
+  const setup = stopped === null ? setupJobs(plan.modules.filter((m) => !left.has(m.id))) : [];
   return [
     `# Install report: ${plan.pack} ${plan.version} on ${plan.instance.name}`,
     "",
@@ -280,5 +285,6 @@ export function installReportDocument(
       record.steps.map((s) => [s.step, OUTCOME[s.outcome], s.detail, String(s.seconds)]),
     ),
     "",
+    ...setupNext(setup),
   ].join("\n");
 }

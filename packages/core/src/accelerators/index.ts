@@ -108,6 +108,7 @@ export type {
   DataEntity,
   Manifest,
   RequiredField,
+  SetupJob,
 } from "./domain/manifest-types";
 export {
   type Adoption,
@@ -142,6 +143,7 @@ export {
   requiredFields,
 } from "./domain/required-fields";
 export { type RowFailure, type RowProblem, rowProblems } from "./domain/row-problems";
+export { type PlannedSetupJob, setupJobs } from "./domain/setup-jobs";
 export {
   type EntityReport,
   stagingRow,

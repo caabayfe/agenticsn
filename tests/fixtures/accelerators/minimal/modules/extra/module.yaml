@@ -5,3 +5,6 @@ components:
     id: com.snc.on_call_rotation
     minVersion: null
     entitlement: free
+setup:
+  - job: "snagentic test: extra setup"
+    note: sets the extra module's group

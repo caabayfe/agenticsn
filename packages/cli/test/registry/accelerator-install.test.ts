@@ -97,6 +97,24 @@ describe("accelerator install (ADR-0038)", () => {
     expect(text).toContain(`--confirm ${planId}`);
   });
 
+  it("names the setup jobs the modules declare in module.yaml, to run once after the install (ADR-0062)", async () => {
+    const { context } = await installing();
+    const { output } = await executeUseCase(
+      acceleratorInstall,
+      { pack: "minimal", instance: "pdi", profile: "all", demo: true },
+      context,
+    );
+    expect(output).toMatchObject({
+      setup: [
+        {
+          job: "snagentic test: extra setup",
+          note: "sets the extra module's group",
+          modules: ["extra"],
+        },
+      ],
+    });
+  });
+
   it("blocks a module that reads a platform field until the mirror holds the instance's tables", async () => {
     const { context } = await installing();
     // A pack whose module declares the platform field it reads (plan gap G13).
@@ -335,6 +353,7 @@ describe("accelerator install (ADR-0038)", () => {
       },
     ],
     notes: ["tested on australia only"],
+    setup: [],
     steps: [],
     stopped: null,
     commit: null,
@@ -408,6 +427,58 @@ describe("accelerator install (ADR-0038)", () => {
         .replace(/\s+/g, " ")
         .trim(),
     ).toBe(`- incident-analytics: ${reason}`);
+  });
+
+  const SETUP = [
+    {
+      job: "ACC setup: major incident",
+      note: "sets the platform's major incident group, so the decision notices reach it",
+      modules: ["major-incident"],
+    },
+    {
+      job: "ACC setup: AI enablement",
+      note: "turns on the skills",
+      modules: ["incident-analytics"],
+    },
+  ];
+
+  it("shows the setup jobs to run once after the install, in order (ADR-0062)", () => {
+    const lines = acceleratorInstall.render({ ...VIEW, setup: SETUP }, "text").split("\n");
+    const at = lines.indexOf("After the install, run once (2): Execute Now on each, in this order");
+    expect(lines.slice(at, at + 6)).toEqual([
+      "After the install, run once (2): Execute Now on each, in this order",
+      "  1. ACC setup: major incident   for major-incident",
+      "       sets the platform's major incident group, so the decision notices reach it",
+      "  2. ACC setup: AI enablement   for incident-analytics",
+      "       turns on the skills",
+      "",
+    ]);
+  });
+
+  it("after a finished install, names the setup jobs to run next, but not those of a module it left out (ADR-0062)", () => {
+    const step = (name: string, outcome: "done" | "skipped" | "stopped") => ({
+      step: name,
+      outcome,
+      detail: "d",
+      seconds: 60,
+    });
+    const steps = [
+      step("skip module incident-analytics", "skipped"),
+      step("module foundation", "done"),
+    ];
+    const run = { ...VIEW, setup: SETUP, reportPath: "report.md", steps, commit: "c" };
+    expect(acceleratorInstall.render(run, "text").split("\n").slice(-6)).toEqual([
+      "Left out (1), the instance refused a component they need: incident-analytics",
+      "  run the install again once the instance is entitled",
+      "",
+      "Next: run once, in this order (Execute Now on each, under System Definition > Scheduled Jobs)",
+      "  1. ACC setup: major incident   for major-incident",
+      "       sets the platform's major incident group, so the decision notices reach it",
+    ]);
+    const stopped = step("module major-incident", "stopped");
+    expect(acceleratorInstall.render({ ...run, steps: [stopped], stopped }, "text")).not.toContain(
+      "run once",
+    );
   });
 
   it("shows a blocked plan's problems and exits 1", () => {

@@ -6,6 +6,12 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Fixed
 
+- An install plan no longer stops on a script a module dropped. The plan asked to `git rm` a server
+  or client script a newer module version no longer ships, but the workspace's old Fluent source
+  still included it, so the commit's build check failed and the only way through was to copy the
+  module's new source by hand. Only a dropped Fluent file (`.now.ts`, which can restate records)
+  stops the plan now; dropped scripts are listed to remove after the install, once the install has
+  replaced the source that included them.
 - Update set names fit the platform's 80 characters (`sys_update_set.name`). A longer name is
   shortened to its first characters and ` ~` plus a hash of the full name, and a child keeps its
   ` [scope]`, so push finds its open update set again and two long labels never share one. Before,

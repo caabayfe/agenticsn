@@ -17,6 +17,7 @@ import type {
   PlannedComponent,
 } from "./install-plan";
 import { installedResult } from "./refused-components";
+import { blocksInstall } from "./upgrade";
 
 // The install plan and report as Markdown, written for the platform admin who approves the
 // install (ADR-0038, item 3). Pure.
@@ -173,17 +174,32 @@ function formFields(plan: InstallPlan): string[] {
 }
 
 // Files an earlier version wrote that this one dropped (ADR-0026, M8): kept, so the user removes
-// them before the install runs.
+// them; Fluent files before the install runs, scripts after it (blocksInstall says why).
 function leftovers(plan: InstallPlan): string[] {
-  if (plan.leftovers.length === 0) return [];
-  return [
-    "",
-    "**Files this version no longer ships**, still in the workspace from an earlier add. snagentic never deletes them; remove each (`git rm`), commit, then plan again:",
-    "",
-    ...table(
+  const before = plan.leftovers.filter(blocksInstall);
+  const after = plan.leftovers.filter((path) => !blocksInstall(path));
+  const rows = (paths: readonly string[]) =>
+    table(
       ["File"],
-      plan.leftovers.map((path) => [`\`${path}\``]),
-    ),
+      paths.map((path) => [`\`${path}\``]),
+    );
+  return [
+    ...(before.length === 0
+      ? []
+      : [
+          "",
+          "**Files this version no longer ships**, still in the workspace from an earlier add. snagentic never deletes them; remove each (`git rm`), commit, then plan again:",
+          "",
+          ...rows(before),
+        ]),
+    ...(after.length === 0
+      ? []
+      : [
+          "",
+          "**Scripts this version no longer ships**, still in the workspace from an earlier add. Nothing includes them once the install has replaced the module's source; remove each (`git rm`) and commit after the install:",
+          "",
+          ...rows(after),
+        ]),
   ];
 }
 

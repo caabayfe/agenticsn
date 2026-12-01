@@ -6,6 +6,7 @@ import {
   deletionsSection,
   demoSettingsNote,
   fieldsSection,
+  leftoverSections,
   selectionFlags,
   selectionText,
   table,
@@ -17,7 +18,6 @@ import type {
   PlannedComponent,
 } from "./install-plan";
 import { installedResult } from "./refused-components";
-import { blocksInstall } from "./upgrade";
 
 // The install plan and report as Markdown, written for the platform admin who approves the
 // install (ADR-0038, item 3). Pure.
@@ -114,7 +114,7 @@ function modules(plan: InstallPlan): string[] {
     ...layouts(plan),
     ...formFields(plan),
     ...deletionsSection(plan),
-    ...leftovers(plan),
+    ...leftoverSections(plan),
   ];
 }
 
@@ -170,36 +170,6 @@ function formFields(plan: InstallPlan): string[] {
         f.note,
       ]),
     ),
-  ];
-}
-
-// Files an earlier version wrote that this one dropped (ADR-0026, M8): kept, so the user removes
-// them; Fluent files before the install runs, scripts after it (blocksInstall says why).
-function leftovers(plan: InstallPlan): string[] {
-  const before = plan.leftovers.filter(blocksInstall);
-  const after = plan.leftovers.filter((path) => !blocksInstall(path));
-  const rows = (paths: readonly string[]) =>
-    table(
-      ["File"],
-      paths.map((path) => [`\`${path}\``]),
-    );
-  return [
-    ...(before.length === 0
-      ? []
-      : [
-          "",
-          "**Files this version no longer ships**, still in the workspace from an earlier add. snagentic never deletes them; remove each (`git rm`), commit, then plan again:",
-          "",
-          ...rows(before),
-        ]),
-    ...(after.length === 0
-      ? []
-      : [
-          "",
-          "**Scripts this version no longer ships**, still in the workspace from an earlier add. Nothing includes them once the install has replaced the module's source; remove each (`git rm`) and commit after the install:",
-          "",
-          ...rows(after),
-        ]),
   ];
 }
 

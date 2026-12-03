@@ -185,7 +185,14 @@ export function unitSetup(
       defaultBranch: async () => "main",
       openDraft: async () => "",
     },
-    installer: installer(base.tables, () => [...builds.values()].flat(), calls, refused, payloads),
+    // Built units first; then the units payloads decode to, which a restore loads (ADR-0061).
+    installer: installer(
+      base.tables,
+      () => [...[...builds.values()].flat(), ...[...payloads.values()].map((c) => c.unit)],
+      calls,
+      refused,
+      payloads,
+    ),
   };
   return { ...base, deps, authoring, project, builds, calls, journal, xml, refused, payloads };
 }

@@ -19,11 +19,12 @@ import { deletionsOf } from "../domain/module-deletions";
 import { moduleOf } from "../domain/pack-layout";
 import type { PreflightReport } from "../domain/preflight";
 import { afterActivation, fieldIssues, requiredFields } from "../domain/required-fields";
-import { leftoverProblem, noLongerShipped } from "../domain/upgrade";
+import { leftoverProblem } from "../domain/upgrade";
 import { checkFields } from "./check-fields";
 import { checkPack, manifestOf, selectionOf } from "./check-pack";
 import type { InstallPlanDependencies, InstallQuery } from "./install-query";
 import { domainModules, plannedData } from "./plan-data";
+import { plannedLeftovers } from "./plan-leftovers";
 
 export type { InstallPlanDependencies, InstallQuery } from "./install-query";
 
@@ -96,21 +97,6 @@ function plannedModules(
     };
   });
   return { modules, problems };
-}
-
-// Files the pack's last add wrote that no module of this version ships, still in the workspace.
-async function plannedLeftovers(
-  deps: InstallPlanDependencies,
-  manifest: Manifest,
-  files: ReadonlyMap<string, string>,
-) {
-  const all = manifest.capabilities.map((c) => c.id);
-  const shipped = materialize({ selected: all, files, parse: (t) => deps.packs.parse(t) });
-  const gone = noLongerShipped(
-    await deps.workspace.previous(manifest.id),
-    shipped.files.map((f) => f.path),
-  );
-  return gone.length === 0 ? [] : [...(await deps.workspace.present(gone))].sort();
 }
 
 // A digest of the selected modules' files, so a change to the pack changes the plan id.

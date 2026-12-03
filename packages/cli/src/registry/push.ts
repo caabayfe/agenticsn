@@ -126,7 +126,7 @@ export const push = defineUseCase({
           updateName: z.string(),
           table: z.string(),
           name: z.string(),
-          operation: z.enum(["create", "load", "delete", "record", "forget"]),
+          operation: z.enum(["create", "load", "delete", "record", "forget", "restore"]),
           captured: z.boolean().describe("recorded in the update set under its update name"),
           applied: z.boolean().describe("read back, the instance holds what the build loaded"),
           refused: z

@@ -10,7 +10,9 @@ import type { GateResult } from "./gate";
 
 // forget: a ledger entry whose definition left the source, and whose record left the instance or
 // is a plugin's own record; push drops the entry and loads nothing.
-export type UnitOperation = "create" | "load" | "delete" | "record" | "forget";
+// restore: such a plugin's record, loaded with its newest shipped version, then forgotten
+// (ADR-0061).
+export type UnitOperation = "create" | "load" | "delete" | "record" | "forget" | "restore";
 
 export interface PlannedUnit {
   readonly project: string;
@@ -38,6 +40,8 @@ export interface PlannedUnit {
   // The load replaces what an unfinished delivery wrote and never verified: the ledger's version
   // is then older than the instance's (ADR-0050, amendment A2).
   readonly replacesUnfinished?: true;
+  // Why a removed definition of a shipped record is restored, or only released (ADR-0061).
+  readonly reason?: string;
 }
 
 export type UnitProblemKind = "drift" | "not-adopted" | "unsafe" | "removed" | "build";

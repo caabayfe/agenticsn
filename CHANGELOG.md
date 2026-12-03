@@ -6,6 +6,12 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Fixed
 
+- An install plan no longer stops on a script a module dropped. The plan asked to `git rm` a server
+  or client script a newer module version no longer ships, but the workspace's old Fluent source
+  still included it, so the commit's build check failed and the only way through was to copy the
+  module's new source by hand. Only a dropped Fluent file (`.now.ts`, which can restate records)
+  stops the plan now; dropped scripts are listed to remove after the install, once the install has
+  replaced the source that included them.
 - An accelerator install no longer stops on a file another pack still ships. Two packs can write the
   same project files (the itsm and ai packs both write `source/sn_std_tkt/now.config.json` and
   `package.json`); when one pack's newer version dropped them, its install plan asked to `git rm`

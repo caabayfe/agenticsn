@@ -1,4 +1,5 @@
 import type { InstallPlan, PlannedField } from "./install-plan";
+import { blocksInstall } from "./upgrade";
 
 // Sections of the install plan document (ADR-0038, item 2.1): the platform fields the modules
 // read, the records they delete, and the data the install loads.
@@ -159,4 +160,34 @@ export function selectionFlags(plan: InstallPlan): string {
     ...(plan.data.domain.separated ? [`--domain ${plan.data.domain.name} `] : []),
     ...(plan.licences === undefined ? [] : [`--licences ${plan.licences.join(" ")} `]),
   ].join("");
+}
+
+// Files an earlier version wrote that this one dropped (ADR-0026, M8): kept, so the user removes
+// them; Fluent files before the install runs, scripts after it (blocksInstall says why).
+export function leftoverSections(plan: InstallPlan): string[] {
+  const before = plan.leftovers.filter(blocksInstall);
+  const after = plan.leftovers.filter((path) => !blocksInstall(path));
+  const rows = (paths: readonly string[]) =>
+    table(
+      ["File"],
+      paths.map((path) => [`\`${path}\``]),
+    );
+  return [
+    ...(before.length === 0
+      ? []
+      : [
+          "",
+          "**Files this version no longer ships**, still in the workspace from an earlier add. snagentic never deletes them; remove each (`git rm`), commit, then plan again:",
+          "",
+          ...rows(before),
+        ]),
+    ...(after.length === 0
+      ? []
+      : [
+          "",
+          "**Scripts this version no longer ships**, still in the workspace from an earlier add. Nothing includes them once the install has replaced the module's source; remove each (`git rm`) and commit after the install:",
+          "",
+          ...rows(after),
+        ]),
+  ];
 }

@@ -32,7 +32,13 @@ export function carried(previous: PreviousAdd, written: readonly string[]): Carr
 export const noLongerShipped = (previous: PreviousAdd, shipped: readonly string[]) =>
   carried(previous, shipped).keep;
 
-export function leftoverProblem(paths: readonly string[]): string | null {
+// A dropped Fluent file can restate records, so it must go before the install. A dropped script
+// declares no record, and the workspace's old Fluent source still includes it until the install
+// replaces that source: removing it first fails the workspace's build, so it goes after.
+export const blocksInstall = (path: string): boolean => path.endsWith(".now.ts");
+
+export function leftoverProblem(all: readonly string[]): string | null {
+  const paths = all.filter(blocksInstall);
   if (paths.length === 0) return null;
   const files = paths.length === 1 ? "1 file" : `${paths.length} files`;
   const them = paths.length === 1 ? "it" : "them";

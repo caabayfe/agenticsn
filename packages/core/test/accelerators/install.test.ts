@@ -1249,6 +1249,24 @@ describe("files an earlier version wrote that this one no longer ships (ADR-0026
     expect(document).toContain(`| \`${OLD}\` |`);
   });
 
+  it("never counts a file another pack's last add wrote: both packs ship it (itsm and ai share a scope's project files)", async () => {
+    const base = leftoverDeps([OLD]);
+    const shared = {
+      ...base,
+      packs: memoryPacks({ itsm: packFiles(PACK), ai: packFiles(PACK) }),
+      workspace: {
+        ...base.workspace,
+        previous: async (pack: string) =>
+          pack === "itsm"
+            ? { written: ["source/global/src/fluent/incident.now.ts", OLD], kept: [] }
+            : { written: [OLD], kept: [] },
+      },
+    };
+    const plan = await planInstall(shared, QUERY);
+    expect(plan.leftovers).toEqual([]);
+    expect(plan.problems).toEqual([]);
+  });
+
   it("is clear once the file is removed, and never counts a file the pack still ships", async () => {
     const plan = await planInstall(leftoverDeps([]), QUERY);
     expect(plan.leftovers).toEqual([]);

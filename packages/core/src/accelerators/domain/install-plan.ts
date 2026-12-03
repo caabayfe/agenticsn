@@ -4,6 +4,7 @@ import type { Selection } from "./capability-graph";
 import type { DataDomain } from "./data-domain";
 import type { OpenSet } from "./earlier-sets";
 import type { EnsureFact } from "./ensure";
+import type { SetupJob } from "./manifest-types";
 import type { Adoption } from "./materialize";
 import type { PlannedDeletion } from "./module-deletions";
 import type { ComponentCheck, PreflightReport } from "./preflight";
@@ -45,6 +46,9 @@ export interface PlannedModule {
   readonly ensures: readonly EnsureFact[];
   // Records its source deletes (Now.del): the pack's own, deleted where the instance holds them.
   readonly deletions: readonly PlannedDeletion[];
+  // The on-demand jobs the admin runs once after the install, from its module.yaml (ADR-0062).
+  // Not in the plan id: module.yaml is part of the content it hashes.
+  readonly setup?: readonly SetupJob[];
 }
 
 export interface SkippedModule {

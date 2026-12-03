@@ -247,6 +247,10 @@ snagentic accelerator install itsm dev --demo --confirm <planId>   # runs exactl
 
 The plan lists components to activate, each module's update set, the out-of-box records changed, the
 data to load and the risks. Read it, hand it to the platform admin, and confirm only what they approved.
+Some modules ship setup jobs (`ACC setup: …`, scheduled jobs run on demand) that the install never
+runs: the plan, the report and the command's output list them under *run once*. After the install,
+open each under System Definition > Scheduled Jobs and click *Execute Now*, in the order listed
+([ADR-0062](../adr/0062-modules-name-the-setup-jobs-to-run-once.md)).
 For your own data instead of demo data, fill the CSV templates in a folder **outside** the workspace:
 
 ```sh

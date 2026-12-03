@@ -4,6 +4,15 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- A pack module names the on-demand setup jobs an admin runs once after the install, in its
+  `module.yaml` (`setup: [{ job, note }]`, ADR-0062). The install plan (summary and section 2),
+  the report of a finished install and the command's text output list them in install order,
+  each job once, with the modules that need it; a module the install skips or leaves out adds
+  none. On a demo instance nobody ran `ACC setup: major incident`, so the major incident group
+  stayed empty and the decision notices reached nobody. The install never runs the jobs itself.
+
 ### Fixed
 
 - An install plan no longer stops on a script a module dropped. The plan asked to `git rm` a server

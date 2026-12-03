@@ -1,4 +1,4 @@
-import { fieldIssues, type InstallPlan } from "@snagentic/core";
+import { fieldIssues, type InstallPlan, setupJobs } from "@snagentic/core";
 import { z } from "zod";
 
 // The plan's facts the text output shows in sections: the plugins it activates, and the missing
@@ -49,6 +49,12 @@ export const InstallViewOutput = {
     .readonly()
     .describe("platform fields the instance lacks, with what each module loses without them"),
   notes: z.array(z.string()).readonly().describe("warnings other than missing fields"),
+  setup: z
+    .array(z.object({ job: z.string(), note: z.string(), modules: z.array(z.string()).readonly() }))
+    .readonly()
+    .describe(
+      "the on-demand scheduled jobs to run once after the install, in order, and the modules that name them (ADR-0062)",
+    ),
 };
 
 // Several modules can read one field: one entry per field, with each module's loss.
@@ -105,5 +111,6 @@ export function installView(plan: InstallPlan) {
     skipped: plan.skipped,
     missingFields: missingFields(plan.fields),
     notes: notesOf(plan),
+    setup: setupJobs(plan.modules),
   };
 }

@@ -10,6 +10,12 @@ export interface MissingFieldView {
   readonly modules: readonly { readonly module: string; readonly effect: string | null }[];
 }
 
+export interface SetupJobView {
+  readonly job: string;
+  readonly note: string;
+  readonly modules: readonly string[];
+}
+
 export interface InstallView {
   readonly pack: string;
   readonly version: string;
@@ -31,6 +37,8 @@ export interface InstallView {
   readonly missingFields: readonly MissingFieldView[];
   // Warnings other than missing fields.
   readonly notes: readonly string[];
+  // The setup jobs to run once after the install, in order (ADR-0062).
+  readonly setup: readonly SetupJobView[];
   readonly steps: readonly {
     readonly step: string;
     readonly outcome: "done" | "skipped" | "stopped";
@@ -87,15 +95,16 @@ const FIELD_FIX = "  fix: repair or activate the plugin that ships each field, t
 const bullets = (sentences: readonly string[]) =>
   sentences.flatMap((s) => text(s, "  - ").map((l, i) => (i === 0 ? l : `    ${l.slice(4)}`)));
 
-export function renderPlan(view: InstallView): string {
-  const blocking = view.missingFields.filter((f) => f.blocking);
-  const lacking = view.missingFields.filter((f) => !f.blocking);
-  const fieldProblems = new Set(blocking.map((f) => f.field));
-  const others = view.problems.filter((p) => ![...fieldProblems].some((f) => p.includes(` ${f} `)));
-  const ready = view.problems.length === 0;
+// The setup jobs in the order to run them, each with what it sets up beneath it.
+const setupLines = (jobs: readonly SetupJobView[]) =>
+  jobs.flatMap((j, i) => [
+    `  ${i + 1}. ${j.job}   for ${j.modules.join(", ")}`,
+    ...text(j.note, "       "),
+  ]);
+
+// What the plan installs, activates and leaves out, and what it leaves to the admin.
+function contentSections(view: InstallView): string[] {
   return [
-    `Install plan ${view.planId}: ${view.pack} ${view.version} on ${view.instance}`,
-    `  review: ${view.planPath}`,
     ...section(`Modules (${view.modules.length})`, wrapped(view.modules, "  ", ", ")),
     ...section(
       `Activates (${view.activates.length})`,
@@ -116,9 +125,26 @@ export function renderPlan(view: InstallView): string {
       `Left out (${view.skipped.length})`,
       bullets(view.skipped.map((m) => `${m.id}: ${m.reason}`)),
     ),
+    ...section(
+      `After the install, run once (${view.setup.length}): Execute Now on each, in this order`,
+      setupLines(view.setup),
+    ),
     ...section("Settings", [
       "  ATF test execution: turned on where it is off, in an update set set to ignore (ADR-0047)",
     ]),
+  ];
+}
+
+export function renderPlan(view: InstallView): string {
+  const blocking = view.missingFields.filter((f) => f.blocking);
+  const lacking = view.missingFields.filter((f) => !f.blocking);
+  const fieldProblems = new Set(blocking.map((f) => f.field));
+  const others = view.problems.filter((p) => ![...fieldProblems].some((f) => p.includes(` ${f} `)));
+  const ready = view.problems.length === 0;
+  return [
+    `Install plan ${view.planId}: ${view.pack} ${view.version} on ${view.instance}`,
+    `  review: ${view.planPath}`,
+    ...contentSections(view),
     ...section(`Blocked (${view.problems.length})`, [
       ...bullets(others),
       ...fieldLines(blocking),
@@ -177,6 +203,18 @@ function leftOut(view: InstallView): string[] {
     .filter((m) => !installed.has(m));
 }
 
+// What a finished run leaves to the admin: the setup jobs of the modules it installed.
+function setupNext(view: InstallView): string[] {
+  const out = new Set(leftOut(view));
+  const jobs = view.setup
+    .map((j) => ({ ...j, modules: j.modules.filter((m) => !out.has(m)) }))
+    .filter((j) => j.modules.length > 0);
+  return section(
+    "Next: run once, in this order (Execute Now on each, under System Definition > Scheduled Jobs)",
+    setupLines(jobs),
+  );
+}
+
 function leftOutLines(view: InstallView): string[] {
   const out = leftOut(view);
   if (out.length === 0) return [];
@@ -207,7 +245,11 @@ export function renderRun(view: InstallView): string {
     ...view.steps.flatMap((s) => stepLines(s, width)),
     "",
     ...(view.stopped === null
-      ? [`Installed in ${total} min. Report: ${view.reportPath ?? ""}`, ...leftOutLines(view)]
+      ? [
+          `Installed in ${total} min. Report: ${view.reportPath ?? ""}`,
+          ...leftOutLines(view),
+          ...setupNext(view),
+        ]
       : [
           `Stopped at ${view.stopped.step}, ${total} min so far.`,
           ...pending(view),

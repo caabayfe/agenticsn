@@ -60,6 +60,16 @@ export interface DataEntity {
   readonly from: string | null;
 }
 
+// An on-demand scheduled job (sysauto_script) a module ships, which a platform admin runs once
+// after the install (Execute Now): no job or rule may apply the configuration by itself
+// (ADR-0062).
+export interface SetupJob {
+  // The job's name, as the admin finds it under Scheduled Jobs.
+  readonly job: string;
+  // What running it sets up, in one line.
+  readonly note: string;
+}
+
 export interface Capability {
   readonly id: string;
   // Names the module's update sets.
@@ -73,6 +83,8 @@ export interface Capability {
   readonly demo?: true;
   // A demo module's system properties and values, set with --demo on development (ADR-0049).
   readonly demoSettings?: Readonly<Record<string, string>>;
+  // Its setup jobs, in the order to run them; absent when it names none (ADR-0062).
+  readonly setup?: readonly SetupJob[];
 }
 
 export interface Manifest {

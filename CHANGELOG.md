@@ -4,8 +4,16 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.27.0] - 2026-12-04
+
 ### Added
 
+- A shipped record a module stops changing gets the platform's version back (ADR-0061). When a
+  pack's new version no longer restates a record the platform shipped, the plan reads the record's
+  newest shipped version and restores it, so an upgraded instance holds the same record as a fresh
+  install of that release. Only a record still as the pack left it is restored; one someone saved
+  since is released as before, with the reason. The plan shows the restore with the fields it
+  changes; push loads it into the update set and reads it back.
 - A pack module names the on-demand setup jobs an admin runs once after the install, in its
   `module.yaml` (`setup: [{ job, note }]`, ADR-0062). The install plan (summary and section 2),
   the report of a finished install and the command's text output list them in install order,

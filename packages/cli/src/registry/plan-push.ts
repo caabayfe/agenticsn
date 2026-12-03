@@ -31,10 +31,14 @@ export const PlanOutput = z.object({
         sysId: z.string(),
         name: z.string(),
         operation: z
-          .enum(["create", "load", "delete", "record", "forget"])
+          .enum(["create", "load", "delete", "record", "forget", "restore"])
           .describe(
-            "record: the instance already holds it as built; only the ledger is written. forget: gone from source, and from the instance or shipped by a plugin; only the ledger entry is dropped, the instance is not changed",
+            "record: the instance already holds it as built; only the ledger is written. forget: gone from source, and from the instance or shipped by a plugin; only the ledger entry is dropped, the instance is not changed. restore: gone from source and shipped by a plugin; its newest shipped version is loaded back, then the ledger entry is dropped (ADR-0061)",
           ),
+        reason: z
+          .string()
+          .optional()
+          .describe("for a shipped record gone from source: why it is restored, or only released"),
         ledger: z
           .string()
           .nullable()
@@ -188,7 +192,7 @@ export const planPush = defineUseCase({
         : []),
       ...output.units.map(
         (u) =>
-          `${u.operation.padEnd(6)} ${u.updateName}  ${u.project}${u.changes.length > 0 ? `  (${u.changes.join(", ")})` : ""}${u.alsoSets.length > 0 ? `  also sets: ${u.alsoSets.join(", ")}` : ""}${NOTES[noteOf(u)]}`,
+          `${u.operation.padEnd(6)} ${u.updateName}  ${u.project}${u.changes.length > 0 ? `  (${u.changes.join(", ")})` : ""}${u.alsoSets.length > 0 ? `  also sets: ${u.alsoSets.join(", ")}` : ""}${u.reason === undefined ? NOTES[noteOf(u)] : `  (${u.reason})`}`,
       ),
       ...output.problems.map((p) => `problem: ${p.updateName || p.project}: ${p.reason}`),
       ...output.gate.blocking.map(

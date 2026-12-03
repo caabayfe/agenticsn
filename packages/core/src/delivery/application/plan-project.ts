@@ -14,7 +14,7 @@ import type { InstanceReader } from "../../connection/index";
 import type { PlannedUnit, UnitProblem } from "../domain/unit-plan";
 import type { CaptureDecoder, PendingDelivery } from "../ports";
 import { planCandidate } from "./plan-candidate";
-import { removedDefinitions } from "./removed-definitions";
+import { type RemovedDefinitions, removedDefinitions } from "./removed-definitions";
 
 interface ProjectDependencies {
   readonly authoring: {
@@ -74,6 +74,21 @@ function deletionNames(units: readonly BuiltUnit[], copies: Awaited<ReturnType<t
   );
 }
 
+// The units a load sends, with their XML: the candidates' builds, and the shipped versions
+// restores load (ADR-0061).
+function builtOf(
+  candidates: readonly BuiltUnit[],
+  files: ReadonlyMap<string, string>,
+  restored: RemovedDefinitions["restored"],
+): ProjectLoad["built"] {
+  return new Map([
+    ...candidates.map(
+      (unit) => [unit.updateName, { unit, xml: files.get(unit.file) ?? "" }] as const,
+    ),
+    ...restored,
+  ]);
+}
+
 export async function planProject(
   deps: ProjectDependencies,
   project: SourceProject,
@@ -97,8 +112,8 @@ export async function planProject(
   );
   const copies = await readUnits(deps.reader, candidates, deps.signal);
   const deleted = deletionNames(candidates, copies);
-  const removed = recoverPending
-    ? { forgotten: [], problems: [] }
+  const removed: RemovedDefinitions = recoverPending
+    ? { forgotten: [], problems: [], restored: new Map() }
     : await removedDefinitions(
         deps.reader,
         deps.signal,
@@ -106,6 +121,7 @@ export async function planProject(
         entries,
         build.units,
         new Set(deleted.values()),
+        deps.decodeCapture,
       );
   const units: PlannedUnit[] = [...removed.forgotten];
   const problems = removed.problems;
@@ -129,8 +145,6 @@ export async function planProject(
     if (!("operation" in outcome)) problems.push(outcome);
     else units.push(outcome);
   }
-  const built = new Map(
-    candidates.map((unit) => [unit.updateName, { unit, xml: build.files.get(unit.file) ?? "" }]),
-  );
+  const built = builtOf(candidates, build.files, removed.restored);
   return { load: { project, ledger, units, built }, problems };
 }

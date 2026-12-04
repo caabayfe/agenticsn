@@ -52,6 +52,7 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(await packs.merge("minimal")).toEqual({
       branch: "accelerator/minimal/pdi",
       conflicts: [],
+      repeated: [],
     });
     expect(read(root, APP)).toBe("Record({ value: 'a' })\n");
     expect(read(root, CONFIG)).toBe('{ "scope": "x_min" }\n');
@@ -68,6 +69,7 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(await packs.merge("minimal")).toEqual({
       branch: "accelerator/minimal/pdi",
       conflicts: [],
+      repeated: [],
     });
     expect(await git(root, "rev-parse", "HEAD")).toBe(head);
   });
@@ -83,7 +85,80 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(await packs.merge("minimal")).toEqual({
       branch: "accelerator/minimal/pdi",
       conflicts: [APP],
+      repeated: [],
     });
+  });
+
+  it("leaves the merge open when it sets a property twice: each side added it in a different place", async () => {
+    const { root, packs } = await workspace();
+    const mirror = (await packs.mirrorCommit()) ?? "";
+    const job = (...lines: string[]) => [
+      file(CONFIG, '{ "scope": "x_min" }\n'),
+      file(APP, ["Job({", ...lines, "})", ""].join("\n")),
+    ];
+    const body = [
+      "    name: 'job',",
+      "    frequency: 'on_demand',",
+      "    runAs: 'system',",
+      "    script: 'x',",
+    ];
+    await packs.commit("minimal", mirror, job(...body), "1.0.0", []);
+    await packs.merge("minimal");
+    // The user's refresh appends the field; the next version sets it after the frequency.
+    writeFileSync(join(root, APP), ["Job({", ...body, "    month: 1,", "})", ""].join("\n"));
+    await git(root, "commit", "-qam", "refreshed from the instance");
+    const head = await git(root, "rev-parse", "HEAD");
+    const [name, frequency, ...rest] = body;
+    await packs.commit(
+      "minimal",
+      mirror,
+      job(name ?? "", frequency ?? "", "    month: 1,", ...rest),
+      "1.0.1",
+      [],
+    );
+    expect(await packs.merge("minimal")).toEqual({
+      branch: "accelerator/minimal/pdi",
+      conflicts: [],
+      repeated: [{ path: APP, property: "month", lines: [4, 7] }],
+    });
+    // Not committed: the user keeps one, then commits, as after a conflict.
+    expect(await git(root, "rev-parse", "HEAD")).toBe(head);
+    expect(await git(root, "rev-parse", "-q", "--verify", "MERGE_HEAD")).not.toBe("");
+  });
+
+  it("commits a clean merge of a file both sides changed", async () => {
+    const { root, packs } = await workspace();
+    const mirror = (await packs.mirrorCommit()) ?? "";
+    const app = (...lines: string[]) => [
+      file(CONFIG, '{ "scope": "x_min" }\n'),
+      file(APP, ["Job({", ...lines, "})", ""].join("\n")),
+    ];
+    await packs.commit(
+      "minimal",
+      mirror,
+      app("    a: 1,", "    b: 2,", "    c: 3,", "    d: 4,"),
+      "1.0.0",
+      [],
+    );
+    await packs.merge("minimal");
+    writeFileSync(
+      join(root, APP),
+      ["Job({", "    a: 1,", "    b: 2,", "    c: 3,", "    d: 5,", "})", ""].join("\n"),
+    );
+    await git(root, "commit", "-qam", "the user's d");
+    await packs.commit(
+      "minimal",
+      mirror,
+      app("    a: 0,", "    b: 2,", "    c: 3,", "    d: 4,"),
+      "1.0.1",
+      [],
+    );
+    // The workspace's pre-commit hook runs on the user's commits, never on a pack merge.
+    writeFileSync(join(root, ".git/hooks/pre-commit"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    expect((await packs.merge("minimal")).repeated).toEqual([]);
+    expect(read(root, APP)).toContain("a: 0,");
+    expect(read(root, APP)).toContain("d: 5,");
+    expect(await git(root, "status", "--porcelain")).toBe("");
   });
 
   it("remembers what each add wrote, and keeps a dropped file as the last add wrote it (M8)", async () => {
@@ -100,6 +175,7 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(await packs.merge("minimal")).toEqual({
       branch: "accelerator/minimal/pdi",
       conflicts: [],
+      repeated: [],
     });
     expect(read(root, APP)).toBe("Record({ value: 'a' })\n");
     expect(read(root, PROPERTY)).toBe("Record({ on: false })\n");

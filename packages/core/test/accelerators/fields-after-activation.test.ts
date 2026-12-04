@@ -71,7 +71,7 @@ const workspace: PackWorkspace = {
   parse: (text) => JSON.parse(text),
   previous: async () => ({ written: [], kept: [] }),
   commit: async () => "c",
-  merge: async () => ({ branch: "b", conflicts: [] }),
+  merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
 };
 const QUERY = {
   pack: "itsm",

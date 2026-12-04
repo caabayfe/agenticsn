@@ -106,7 +106,7 @@ export const FAKE_CONTEXT: UseCaseContext = {
     parse: () => null,
     previous: async () => ({ written: [], kept: [] }),
     commit: async () => "",
-    merge: async (pack) => ({ branch: `accelerator/${pack}`, conflicts: [] }),
+    merge: async (pack) => ({ branch: `accelerator/${pack}`, conflicts: [], repeated: [] }),
   }),
   authoring: () => ({
     workspace: {

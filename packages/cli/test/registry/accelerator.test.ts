@@ -171,7 +171,7 @@ describe("accelerator use cases", () => {
       parse: (text: string): unknown => parse(text),
       previous: async () => ({ written: [], kept: [] }),
       commit: async () => "c1",
-      merge: async () => ({ branch: "accelerator/minimal/pdi2", conflicts: [] }),
+      merge: async () => ({ branch: "accelerator/minimal/pdi2", conflicts: [], repeated: [] }),
     };
     const workspaces = {
       ...context.workspaces,
@@ -219,6 +219,14 @@ describe("accelerator use cases", () => {
     const conflicted = { ...(output as never as Record<string, unknown>), conflicts: ["a.yaml"] };
     expect(acceleratorAdd.render(conflicted as never, "text")).toContain("conflict: a.yaml");
     expect(acceleratorAdd.exitCode(conflicted as never)).toBe(1);
+    const repeated = {
+      ...(output as never as Record<string, unknown>),
+      repeated: [{ path: "a.now.ts", property: "month", lines: [4, 9] }],
+    };
+    expect(acceleratorAdd.render(repeated as never, "text")).toContain(
+      "conflict: a.now.ts: the merge sets month twice (lines 4, 9); keep one",
+    );
+    expect(acceleratorAdd.exitCode(repeated as never)).toBe(1);
     const upgraded = {
       ...(output as never as Record<string, unknown>),
       removed: ["x/old--a9.yaml"],

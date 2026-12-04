@@ -79,7 +79,7 @@ function deps(steps: InstallSteps = fakeSteps().steps, journal = memoryJournal()
       parse: (text: string) => JSON.parse(text),
       previous: async () => ({ written: [], kept: [] }),
       commit: async () => "c",
-      merge: async () => ({ branch: "b", conflicts: [] }),
+      merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
     updateSets: { open: async () => [] },
     catalog: {

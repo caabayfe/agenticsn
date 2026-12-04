@@ -11,7 +11,11 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
   install: { seconds: 77 },
   pull: {},
   integrate: {},
-  add: { copied: ["source/global/src/fluent/imports.now.ts"], conflicts: [] },
+  add: {
+    copied: ["source/global/src/fluent/imports.now.ts"],
+    conflicts: ["source/global/src/fluent/a.now.ts"],
+    repeated: [{ path: "source/global/src/fluent/b.now.ts", property: "month", lines: [4, 9] }],
+  },
   "fluent-keys": { written: [{ path: "source/global", added: ["a"] }] },
   "plan-push": {
     planId: "p1",
@@ -142,6 +146,11 @@ describe("an install's steps are the existing use cases (ADR-0038, item 2)", () 
   it("adds modules, then writes and commits the keys of the projects they changed", async () => {
     const { steps, calls, commits } = fakes();
     const added = await steps.add(["foundation"], signal);
+    // A property the merge set twice stops the install as a conflict does.
+    expect(added.conflicts).toEqual([
+      "source/global/src/fluent/a.now.ts",
+      "source/global/src/fluent/b.now.ts: the merge sets month twice (lines 4, 9); keep one",
+    ]);
     await steps.keys(added.copied, signal);
     await steps.keys([], signal);
     expect(calls).toEqual([

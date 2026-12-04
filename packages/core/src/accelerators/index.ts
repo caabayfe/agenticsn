@@ -158,8 +158,10 @@ export type {
   ImportStatus,
   InstallJournal,
   InstallSteps,
+  PackMerge,
   PackSource,
   PackWorkspace,
+  RepeatedProperty,
   SchemaReader,
   StoreCatalog,
 } from "./ports";

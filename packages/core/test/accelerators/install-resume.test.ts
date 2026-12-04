@@ -61,7 +61,7 @@ function deps(steps: InstallSteps, journal = memoryJournal().journal) {
       parse: (text: string) => JSON.parse(text),
       previous: async () => ({ written: [], kept: [] }),
       commit: async () => "c",
-      merge: async () => ({ branch: "b", conflicts: [] }),
+      merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
     updateSets: { open: async () => [] },
     catalog: { available: async () => [{ scope: "sn_dex", version: "5.3.2", blocked: false }] },

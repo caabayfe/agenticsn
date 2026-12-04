@@ -6,6 +6,7 @@ import { normalizeNativeDefaults } from "./native-input-defaults";
 import { type NativeTriggerContract, withNativeTriggerInputs } from "./native-trigger-capture";
 import type { BuiltUnit, Fields, InstanceCopy, UnitRecord } from "./unit";
 import { unitSpec } from "./unit-specs";
+import { builtRows } from "./unit-version";
 import { comparedValue, sameValue } from "./values";
 
 const SNAPSHOTS = new Set(["sys_hub_flow_snapshot", "sys_hub_action_type_snapshot"]);
@@ -46,9 +47,13 @@ function sameIdentity(built: BuiltUnit, actual: BuiltUnit): boolean {
 // A comparable unit's captured rows against the built ones.
 function comparableDifferences(expected: BuiltUnit, held: BuiltUnit): string[] {
   if (!completeChildren(expected, held)) return ["rows or fields of the build are absent"];
+  const spec = unitSpec(expected.head.table).children;
+  // The capture holds the SDK's delete instruction and other tables' records too, as the build
+  // does: only the unit's own rows are compared.
+  const rows = spec === undefined ? held.children : builtRows(held, spec.table);
   return compareUnit(expected, {
     head: instanceFields(held.head),
-    children: held.children.map(instanceFields),
+    children: rows.map(instanceFields),
     version: "",
     foreignRows: 0,
   }).map((d) =>

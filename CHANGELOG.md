@@ -40,6 +40,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   the platform cut the name: an accelerator install stopped on its own records ("held in another
   update set") for a module whose label made the name longer than 80 characters. An update set
   holding the platform's cut of a batch's name still counts as that batch's.
+- A change to an ATF test step's script, or to any of its inputs, is now delivered. A step's
+  inputs are `sys_variable_value` rows inside its update, and plans compared only the step's own
+  fields: a plan "recorded" the new build, push loaded nothing, and the instance kept running the
+  old script (pdi15, 2026-12-04). Plans, read-back and capture checks now compare the inputs, by
+  variable, apart from the SDK's delete instruction and the element mappings it writes beside them.
+  A ledger written before 2.27.0 agreed on a step without its inputs: the next plan reads such a
+  step again and loads its inputs when the step was not saved since, or reports drift when it was.
 
 ### Security
 

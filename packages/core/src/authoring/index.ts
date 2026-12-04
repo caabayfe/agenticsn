@@ -97,7 +97,14 @@ export {
   type UnitSpec,
   unitSpec,
 } from "./domain/unit-specs";
-export { contentAgrees, contentOf, VERSION_FIELDS, versionOf } from "./domain/unit-version";
+export {
+  agreedWithoutRows,
+  builtRows,
+  contentAgrees,
+  contentOf,
+  VERSION_FIELDS,
+  versionOf,
+} from "./domain/unit-version";
 export {
   comparedValue,
   isNamedReference,

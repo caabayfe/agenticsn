@@ -5,7 +5,7 @@ import type { LedgerEntry } from "./ledger";
 import { knownLoss, type LossId } from "./losses";
 import { type BuiltUnit, type InstanceCopy, isDeletion } from "./unit";
 import { unitSpec } from "./unit-specs";
-import { contentAgrees } from "./unit-version";
+import { agreedWithoutRows, contentAgrees } from "./unit-version";
 
 // What plan does with one unit (ADR-0033 item 4).
 export type UnitDecision =
@@ -48,6 +48,16 @@ function savedUnchanged(entry: LedgerEntry, copy: InstanceCopy, comparable: bool
   return comparable && entry.content !== undefined && contentAgrees(entry.content, copy);
 }
 
+// The ledger agreed on the head alone, and no one saved the head since: its build digest says
+// nothing about the rows, so the load sets them (an ATF step's inputs before 2.27.0).
+function headOnlyAgreement(entry: LedgerEntry, copy: InstanceCopy): boolean {
+  return (
+    copy.children.length > 0 &&
+    agreedWithoutRows(entry.instance) &&
+    copy.version.startsWith(`${entry.instance}|rows:`)
+  );
+}
+
 function decideDeletion(copy: InstanceCopy | null, entry: LedgerEntry | undefined): UnitDecision {
   if (copy === null) return { kind: "none" };
   if (entry !== undefined && entry.instance !== copy.version) {
@@ -76,6 +86,7 @@ export function planUnit(
     return current ? { kind: "none" } : { kind: "record" };
   }
   if (entry === undefined) return { kind: "not-adopted", differences };
+  if (headOnlyAgreement(entry, copy)) return decideLoad(unit, copy, differences);
   if (entry.instance !== copy.version && !savedUnchanged(entry, copy, comparable)) {
     return { kind: "drift", differences };
   }

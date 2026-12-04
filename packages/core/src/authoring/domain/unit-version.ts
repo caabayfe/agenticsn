@@ -1,6 +1,6 @@
 import { canonicalJson } from "../../kernel/canonical-json";
 import { sha256Hex } from "../../kernel/sha256";
-import type { Fields, InstanceCopy } from "./unit";
+import type { BuiltUnit, Fields, InstanceCopy } from "./unit";
 
 // The fields that say whether anyone saved a record since.
 export const VERSION_FIELDS = ["sys_id", "sys_mod_count", "sys_updated_on"] as const;
@@ -19,6 +19,15 @@ export function versionOf(head: Fields, rows: readonly Fields[]): string {
     .join(";");
   return `${stamp(head)}|rows:${rows.length}:${sha256Hex(material).slice(0, 16)}`;
 }
+
+// Whether an agreed version is a head's stamp alone, taken before the unit's rows were read: a
+// ledger written before 2.27.0 agreed on an ATF step without its inputs (pdi15, 2026-12-04).
+export const agreedWithoutRows = (agreed: string) => !agreed.includes("|rows:");
+
+// The rows of `table` a build carries: not the SDK's delete_multiple instruction (a row with no
+// sys_id), nor the records of other tables it writes beside them (an ATF step's element mappings).
+export const builtRows = (unit: BuiltUnit, table: string) =>
+  unit.children.filter((row) => row.table === table && row.sysId !== "");
 
 // The stamps a save changes whatever it writes: a save of the same values moves them too.
 const STAMPS: ReadonlySet<string> = new Set(["sys_mod_count", "sys_updated_on", "sys_updated_by"]);

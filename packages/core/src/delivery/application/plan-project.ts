@@ -1,6 +1,8 @@
 import {
   type AuthoringWorkspace,
+  agreedWithoutRows,
   type BuiltUnit,
+  builtRows,
   type FluentToolchain,
   isDeletion,
   type Ledger,
@@ -9,6 +11,7 @@ import {
   readUnits,
   type SourceProject,
   unitDigest,
+  unitSpec,
 } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
 import type { PlannedUnit, UnitProblem } from "../domain/unit-plan";
@@ -43,6 +46,17 @@ const problem = (project: string, kind: UnitProblem["kind"], reason: string) => 
   reason,
 });
 
+// A unit with rows whose ledger entry never saw them: its build digest proves nothing about them.
+function rowsUnseen(unit: BuiltUnit, entry: LedgerEntry | undefined): boolean {
+  const child = unitSpec(unit.head.table).children;
+  return (
+    entry !== undefined &&
+    child !== undefined &&
+    builtRows(unit, child.table).length > 0 &&
+    agreedWithoutRows(entry.instance)
+  );
+}
+
 function candidatesOf(
   units: readonly BuiltUnit[],
   digests: ReadonlyMap<string, string>,
@@ -59,6 +73,7 @@ function candidatesOf(
       : isDeletion(unit) ||
           recheck.has(unit.updateName) ||
           entries.get(unit.updateName)?.build !== digest ||
+          rowsUnseen(unit, entries.get(unit.updateName)) ||
           receipt !== undefined;
   });
 }

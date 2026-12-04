@@ -76,19 +76,25 @@ the developer's own project.
   pattern; the patterns are ESLint's and the SDK's own, and snagentic's script checker builds
   its ESLint configuration in code, so no pattern comes from a workspace or an instance.
 
-- **`picomatch` 4.0.7** (2026-11-17; review 2026-11-24) is pinned by SDK 4.14's API and
-  build plugins, also reached through SDK build-core's `tinyglobby`, and used by the
-  development-only `dependency-cruiser`. The [reviewed advisory](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
-  lists no patched version; the package registry's latest release is still 4.0.7. SDK calls
-  take patterns from the developer's local project settings, including `staticContent.assets`;
-  the architecture command uses the repository-owned `packages` input and configuration.
-  ServiceNow record content is not used as a glob pattern and there is no remote glob-pattern
-  input in the MCP interface. SDK serve/watch entry points are not called. The acceptance is
-  limited to this local, developer-controlled use and is reviewed in seven days, rather than
-  the maximum ninety. A hostile local project configuration can still stall its build worker:
-  this is not a fix for the dependency, and no worker deadline is claimed. Reassess immediately
-  if a patched release appears or a new caller accepts externally supplied patterns. The audit's
-  installed version and all four direct dependency paths are bound in the row below.
+
+- **`cross-spawn` 7.1.2, `ws` 8.23.1 and `fast-xml-parser` 5.12.1** (2026-12-04) override 7.0.6,
+  8.22.0 and 5.12.0. `cross-spawn` (GHSA-ghv9-86vm-4v8m, critical: command injection when a batch
+  file is spawned on Windows) reaches the MCP server through `@modelcontextprotocol/sdk` (`^7.0.5`)
+  and ESLint (`^7.0.6`); snagentic runs on Windows, so the compatible fix is applied. `ws`
+  (GHSA-37g9-w4hg-h9qr) comes with the SDK's development server (`@fastify/http-proxy`,
+  `livereload`), which snagentic never starts; both accept `^8`. `fast-xml-parser`
+  (GHSA-7cfw-w2rf-f3jc) moves one patch, the version snagentic's CLI already names.
+- **`tar` 7.5.22** (2026-12-04): twenty advisories, nearly all about extracting a hostile archive
+  (symlinks or paths escaping the target folder, forged PAX headers, memory exhaustion). It comes
+  only with `node-gyp` and its `cacache`, the tooling that compiles the SDK's optional native
+  `libxmljs2` while dependencies are installed. snagentic never runs `node-gyp` and extracts no
+  archive with it; the binary does not call it. Every fix is in 8.x (one also in 7.5.24), a major
+  neither `node-gyp` nor `cacache` accepts (`^7.4.3`), so an override would force it on them.
+- **`glob` 13.0.6** (2026-12-04, GHSA-qxr8-q827-836c) and **`minimatch` 9.0.9 and 10.2.6**
+  (GHSA-c859-jr93-m5j4) come with the SDK's `@fastify/static`, `ts-morph` and `glob`, as in the
+  rows above; the fixes are new majors (`glob` 14.0.6, `minimatch` 11.0.8). The flaws are a missing
+  brace-expansion limit on `ignore` patterns and an `escape()` that does not match its literal;
+  snagentic serves no files and every pattern is the tools' own or set in code.
 
 ## Register
 
@@ -99,5 +105,26 @@ the developer's own project.
 | GHSA-xhq7-xmqj-769h | fast-uri | 3.1.8, 4.2.2 | `@modelcontextprotocol/sdk`, `@servicenow/sdk`, `@servicenow/sdk-api` | low | accepted | Path equivalence in relative reference normalization; same reason | 2027-02-08 |
 | GHSA-333x-w4r6-6crp | fast-uri | 3.1.8, 4.2.2 | `@modelcontextprotocol/sdk`, `@servicenow/sdk`, `@servicenow/sdk-api` | low | accepted | Scheme injection via a first-segment colon; same reason | 2027-02-08 |
 | GHSA-3g3m-2fjr-6pw4 | glob | 10.5.0, 13.0.6 | `@servicenow/sdk`, `@servicenow/sdk-api` | moderate | accepted | AbortSignal cancellation ignored after a timeout; 13.x and 10.x come with the SDK and its optional build tooling, the only fix is a new major; snagentic serves no files and runs no node-gyp | 2027-02-01 |
-| GHSA-g3hv-75wg-m249 | minimatch | 9.0.9, 10.2.6 | `@servicenow/sdk`, `@servicenow/sdk-api`, `@servicenow/sdk-build-core`, `eslint` | moderate | accepted | Slow expansion of a hostile pattern; 9.x and 10.x come with ts-morph, ESLint and glob, the only fix is a new major; every pattern is the tools' own or set in code | 2027-02-01 |
-| GHSA-fc5q-39xc-vjpf | picomatch | 4.0.7 | `@servicenow/sdk`, `@servicenow/sdk-api`, `@servicenow/sdk-build-core`, `dependency-cruiser` | high | accepted | No patched release; patterns are local developer project settings or repository-owned architecture inputs, with no ServiceNow or remote MCP pattern input. Hostile local configuration can still stall its SDK build worker; seven-day review of this local availability exposure | 2026-11-24 |
+| GHSA-g3hv-75wg-m249 | minimatch | 9.0.9, 10.2.6 | `@servicenow/sdk`, `@servicenow/sdk-api`, `@servicenow/sdk-build-core` | moderate | accepted | Slow expansion of a hostile pattern; 9.x and 10.x come with ts-morph, ESLint and glob, the only fix is a new major; every pattern is the tools' own or set in code | 2027-02-01 |
+| GHSA-qxr8-q827-836c | glob | 13.0.6 | `@servicenow/sdk`, `@servicenow/sdk-api` | moderate | accepted | Ignore patterns lack the brace-expansion limit; 13.x comes with the SDK's static file server, the fix is a new major; snagentic serves no files and passes no pattern | 2027-03-04 |
+| GHSA-c859-jr93-m5j4 | minimatch | 9.0.9, 10.2.6 | `@servicenow/sdk`, `@servicenow/sdk-api`, `@servicenow/sdk-build-core` | moderate | accepted | escape() output matches more or less than its literal; 9.x and 10.x come with ts-morph and glob, the fix is a new major; every pattern is the tools' own or set in code | 2027-03-04 |
+| GHSA-25mm-r35j-6hgm | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | UnpackSync never completes sync-stream extraction after any failing entry (PEND/UNPEND imbalance); tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-wpwg-r92p-fjjh | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes name differentials and async crashes; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-rgjp-p5j7-w36x | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | parses PAX extended headers by newline-splitting instead of length-delimiting, causing record dropping and forged-field injection; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-qv2w-fc3h-pm27 | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Archive framing differential from PAX size still being applied to GNU/PAX meta entries via ReadEntry and related size/precedence inconsistencies; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-p96f-8xj2-g85p | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | moderate | accepted | ReadEntry pending PAX size reapplication permits metadata-body file smuggling; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-mpg7-vg3p-wc3m | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Newline injection in PAX extended-header records enables entry-attribute forgery (path overwrite → npm postinstall RCE on Windows); tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-mhqm-9wj8-w7r4 | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Symlink containment bypass via nested symlink + '..' (lexical linkpath check); tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-jmj2-9c5q-vw73 | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Symlink linkpath containment bypass via entry paths ending in '/.'; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-hqgx-p3r3-2cfg | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | SymbolicLink extraction escapes the extraction directory on non-Windows hosts via a backslash separator differential; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-gvrf-jx37-rjv5 | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Symlink linkpath escape check is lexical: '..' after an in-archive symlink creates symlinks outside the extraction directory; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-6wwr-g865-f46r | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Nested symlink target can escape node-tar extraction root; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-4pf9-5fpx-xmr6 | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Symlink target escapes the extraction directory through an in-archive symlink chain; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-3wwj-8j6r-q339 | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Symlink containment bypass via chained symlinks lets tar.x() create links that resolve outside the extraction directory (regression since 7.5.5); tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-98v3-7xjr-fg83 | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | async extraction deadlocks permanently when an entry's linkpath is a hierarchical relative of its own path; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-ffhw-4r4q-5cwv | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Global PAX extended header injects attacker-controlled linkpath into tar.Parser entries, bypassing strict-mode validation; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-7c32-79xj-j3jp | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | A small archive exhausts memory or CPU through path-reservation bookkeeping; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-72fp-85cc-g945 | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | crashes the process with an uncaught exception on a 4-byte zstd magic header when the Node runtime lacks native zstd; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-ph3c-p786-j4rp | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Non-finite PAX size (Infinity) bypasses validation, causing extraction entry loss and an uncaught exception when re-packing; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-xm6h-2993-3ch9 | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | PathReservations.getDirs() quadratic memory amplification via unbounded symlink linkpath depth — uncatchable OOM process kill; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
+| GHSA-9hmx-4f52-v64x | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Decompression within the ratio limit is buffered in memory without backpressure, and zero-size entries queue without bound; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |

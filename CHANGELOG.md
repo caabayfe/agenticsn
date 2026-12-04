@@ -4,6 +4,15 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Security
+
+- Dependencies patched for advisories published since 2.26.0: `cross-spawn` 7.1.2 (critical:
+  command injection when a batch file is spawned on Windows, through the MCP server and ESLint),
+  `ws` 8.23.1 and `fast-xml-parser` 5.12.1, as overrides. The twenty `tar` advisories, and new
+  ones for `glob` and `minimatch`, have dated decisions in `docs/security/advisories.md`: they come
+  only with the SDK's optional native build tooling and development server, which snagentic never
+  runs, and their fixes are new majors.
+
 ### Added
 
 - A pack module names the on-demand setup jobs an admin runs once after the install, in its

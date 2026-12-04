@@ -153,6 +153,8 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
       "1.0.1",
       [],
     );
+    // The workspace's pre-commit hook runs on the user's commits, never on a pack merge.
+    writeFileSync(join(root, ".git/hooks/pre-commit"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
     expect((await packs.merge("minimal")).repeated).toEqual([]);
     expect(read(root, APP)).toContain("a: 0,");
     expect(read(root, APP)).toContain("d: 5,");

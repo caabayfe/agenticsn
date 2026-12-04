@@ -208,7 +208,11 @@ export class GitPackWorkspace implements PackWorkspace {
     const open = await runGit(["rev-parse", "-q", "--verify", "MERGE_HEAD"], this.root);
     if (open.exitCode !== 0) return { branch, conflicts: [], repeated: [] };
     const repeated = await this.repeated();
-    if (repeated.length === 0) await runGitOrThrow(["commit", "--no-edit", "-q"], this.root);
+    // As git merge commits: the workspace's pre-commit hook (fluent-keys, validate) never ran on
+    // a pack merge; the install runs both itself, later.
+    if (repeated.length === 0) {
+      await runGitOrThrow(["commit", "--no-edit", "--no-verify", "-q"], this.root);
+    }
     return { branch, conflicts: [], repeated };
   }
 

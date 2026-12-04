@@ -4,17 +4,16 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
-### Security
-
-- Dependencies patched for advisories published since 2.26.0: `cross-spawn` 7.1.2 (critical:
-  command injection when a batch file is spawned on Windows, through the MCP server and ESLint),
-  `ws` 8.23.1 and `fast-xml-parser` 5.12.1, as overrides. The twenty `tar` advisories, and new
-  ones for `glob` and `minimatch`, have dated decisions in `docs/security/advisories.md`: they come
-  only with the SDK's optional native build tooling and development server, which snagentic never
-  runs, and their fixes are new majors.
+## [2.27.0] - 2026-12-04
 
 ### Added
 
+- A shipped record a module stops changing gets the platform's version back (ADR-0061). When a
+  pack's new version no longer restates a record the platform shipped, the plan reads the record's
+  newest shipped version and restores it, so an upgraded instance holds the same record as a fresh
+  install of that release. Only a record still as the pack left it is restored; one someone saved
+  since is released as before, with the reason. The plan shows the restore with the fields it
+  changes; push loads it into the update set and reads it back.
 - A pack module names the on-demand setup jobs an admin runs once after the install, in its
   `module.yaml` (`setup: [{ job, note }]`, ADR-0062). The install plan (summary and section 2),
   the report of a finished install and the command's text output list them in install order,
@@ -41,6 +40,15 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   the platform cut the name: an accelerator install stopped on its own records ("held in another
   update set") for a module whose label made the name longer than 80 characters. An update set
   holding the platform's cut of a batch's name still counts as that batch's.
+
+### Security
+
+- Dependencies patched for advisories published since 2.26.0: `cross-spawn` 7.1.2 (critical:
+  command injection when a batch file is spawned on Windows, through the MCP server and ESLint),
+  `ws` 8.23.1 and `fast-xml-parser` 5.12.1, as overrides. The twenty `tar` advisories, and new
+  ones for `glob` and `minimatch`, have dated decisions in `docs/security/advisories.md`: they come
+  only with the SDK's optional native build tooling and development server, which snagentic never
+  runs, and their fixes are new majors.
 
 ## [2.26.0] - 2026-11-28
 

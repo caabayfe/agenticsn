@@ -72,6 +72,7 @@ when the table is stale.
 | [0060](0060-records-without-application-scope-change-as-data.md) | Records of tables without an application scope change as data | Accepted |
 | [0061](0061-a-released-shipped-record-gets-the-platforms-version-back.md) | A released shipped record gets the platform's version back | Accepted |
 | [0062](0062-modules-name-the-setup-jobs-to-run-once.md) | A module names the setup jobs an admin runs once after the install | Accepted |
+| [0063](0063-drift-on-a-record-source-cannot-refresh.md) | Drift on a record that source cannot refresh | Proposed |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

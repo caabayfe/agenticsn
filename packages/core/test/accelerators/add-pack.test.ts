@@ -7,6 +7,7 @@ import {
   PackNotAddableError,
   type PackSource,
   type PackWorkspace,
+  type RepeatedProperty,
 } from "@snagentic/core";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
 
@@ -46,6 +47,7 @@ function fakeWorkspace(
     mirror?: string | null;
     integrated?: boolean;
     conflicts?: string[];
+    repeated?: RepeatedProperty[];
     previous?: { written: string[]; kept: string[] };
   } = {},
 ) {
@@ -70,6 +72,7 @@ function fakeWorkspace(
     merge: async (pack) => ({
       branch: `accelerator/${pack}/pdi2`,
       conflicts: state.conflicts ?? [],
+      repeated: state.repeated ?? [],
     }),
   };
   return { workspace, calls };
@@ -106,6 +109,7 @@ describe("accelerator add (ADR-0026, ADR-0031)", () => {
       ],
       removed: [],
       conflicts: [],
+      repeated: [],
     });
     expect(calls.kept).toEqual([]);
     expect(calls.message).toBe("snagentic accelerator add minimal 1.0.0: base, extra");
@@ -136,6 +140,20 @@ describe("accelerator add (ADR-0026, ADR-0031)", () => {
       QUERY,
     );
     expect(result.conflicts).toEqual(["source/global/src/fluent/rule.now.ts"]);
+  });
+
+  it("reports a property the merge set twice, so the user keeps one before the build", async () => {
+    const repeated = {
+      path: "source/global/src/fluent/rule.now.ts",
+      property: "month",
+      lines: [4, 9],
+    };
+    const { workspace } = fakeWorkspace({ repeated: [repeated] });
+    const result = await addPack(
+      { packs: packs(), inventory: inventory("active"), workspace },
+      QUERY,
+    );
+    expect(result.repeated).toEqual([repeated]);
   });
 
   it("refuses a selection that is not ready, naming why, and writes nothing", async () => {

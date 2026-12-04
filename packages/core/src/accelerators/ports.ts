@@ -47,8 +47,24 @@ export interface PackWorkspace {
     message: string,
     keep: readonly string[],
   ): Promise<string>;
-  // Merges the pack branch into the working branch; the files left in conflict, if any.
-  merge(pack: string): Promise<{ readonly branch: string; readonly conflicts: readonly string[] }>;
+  // Merges the pack branch into the working branch; the files left in conflict, if any. A merge
+  // without conflicts that sets a property twice in a Fluent file is left uncommitted, as a
+  // conflict is, with what it repeated.
+  merge(pack: string): Promise<PackMerge>;
+}
+
+export interface PackMerge {
+  readonly branch: string;
+  readonly conflicts: readonly string[];
+  readonly repeated: readonly RepeatedProperty[];
+}
+
+// A property a text merge set twice in one object: each side added it in a different place, so
+// git saw no conflict, and the build would refuse the file (ts1117).
+export interface RepeatedProperty {
+  readonly path: string;
+  readonly property: string;
+  readonly lines: readonly number[];
 }
 
 // A data directory's templates, one CSV per entity (ADR-0026, item 3). Customer data: read to

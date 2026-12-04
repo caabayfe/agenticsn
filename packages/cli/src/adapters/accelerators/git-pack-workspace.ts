@@ -1,14 +1,17 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   InstanceName,
   instancePaths,
   type MaterializedFile,
+  type PackMerge,
   type PackWorkspace,
   type PreviousAdd,
+  type RepeatedProperty,
 } from "@snagentic/core";
 import { childEnvironment } from "../child-environment";
+import { repeatedProperties } from "../fluent/repeated-properties";
 import { runGit, runGitOrThrow } from "../git/run-git";
 import { fromYamlStrings } from "../yaml/own-style";
 
@@ -185,19 +188,39 @@ export class GitPackWorkspace implements PackWorkspace {
     }
   }
 
-  async merge(
-    pack: string,
-  ): Promise<{ readonly branch: string; readonly conflicts: readonly string[] }> {
+  async merge(pack: string): Promise<PackMerge> {
     const branch = this.branch(pack);
-    const merged = await runGit(["merge", "--no-edit", "--no-ff", branch], this.root);
-    if (merged.exitCode === 0) return { branch, conflicts: [] };
-    const unmerged = await runGitOrThrow(["diff", "--name-only", "--diff-filter=U"], this.root);
-    const conflicts = unmerged.split("\n").filter(Boolean);
-    if (conflicts.length === 0) {
-      throw new Error(
-        `git merge ${branch} failed: ${merged.stderr.trim() || merged.stdout.trim()}`,
-      );
+    const merged = await runGit(
+      ["merge", "--no-edit", "--no-ff", "--no-commit", branch],
+      this.root,
+    );
+    if (merged.exitCode !== 0) {
+      const unmerged = await runGitOrThrow(["diff", "--name-only", "--diff-filter=U"], this.root);
+      const conflicts = unmerged.split("\n").filter(Boolean);
+      if (conflicts.length === 0) {
+        throw new Error(
+          `git merge ${branch} failed: ${merged.stderr.trim() || merged.stdout.trim()}`,
+        );
+      }
+      return { branch, conflicts, repeated: [] };
     }
-    return { branch, conflicts };
+    // Nothing to merge: the same version again.
+    const open = await runGit(["rev-parse", "-q", "--verify", "MERGE_HEAD"], this.root);
+    if (open.exitCode !== 0) return { branch, conflicts: [], repeated: [] };
+    const repeated = await this.repeated();
+    if (repeated.length === 0) await runGitOrThrow(["commit", "--no-edit", "-q"], this.root);
+    return { branch, conflicts: [], repeated };
+  }
+
+  // The properties the merge being made set twice, in the TypeScript files it changes.
+  private async repeated(): Promise<RepeatedProperty[]> {
+    const changed = await runGitOrThrow(["diff", "--cached", "--name-only", "HEAD"], this.root);
+    const found: RepeatedProperty[] = [];
+    for (const path of changed.split("\n").filter((p) => p.endsWith(".ts"))) {
+      const text = await readFile(join(this.root, path), "utf8").catch(() => null);
+      if (text === null) continue;
+      for (const r of repeatedProperties(path, text)) found.push({ path, ...r });
+    }
+    return found;
   }
 }

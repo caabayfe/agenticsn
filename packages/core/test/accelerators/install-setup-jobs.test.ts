@@ -62,7 +62,7 @@ function deps(extra: { offer?: readonly AvailableApp[] } = {}) {
       parse: (text: string) => JSON.parse(text),
       previous: async () => ({ written: [], kept: [] }),
       commit: async () => "c",
-      merge: async () => ({ branch: "b", conflicts: [] }),
+      merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
     updateSets: { open: async () => [] },
     catalog: { available: async () => extra.offer ?? OFFER },

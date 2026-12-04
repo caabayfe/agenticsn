@@ -36,7 +36,7 @@ async function installing(data: Parameters<typeof instanceWorkspace>[0] = {}) {
         parse: (text: string) => JSON.parse(text),
         previous: async () => ({ written: [], kept: [] }),
         commit: async () => "c",
-        merge: async () => ({ branch: "b", conflicts: [] }),
+        merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
       }),
       installJournal: () => ({
         read: async () => null,

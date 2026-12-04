@@ -52,6 +52,12 @@ export const acceleratorAdd = defineUseCase({
       .describe("out-of-box records to adopt, then edit as the note says"),
     removed: z.array(z.string()).readonly(),
     conflicts: z.array(z.string()).readonly(),
+    repeated: z
+      .array(
+        z.object({ path: z.string(), property: z.string(), lines: z.array(z.number()).readonly() }),
+      )
+      .readonly()
+      .describe("properties the merge set twice in one object: keep one, then commit"),
   }),
   flags: { readOnly: false, destructive: false, requiresDevelopmentInstance: false },
   mcp: false,
@@ -85,14 +91,24 @@ export const acceleratorAdd = defineUseCase({
       (a) =>
         `next (${a.capability}): snagentic adopt --instance ${output.instance} ${a.table}:${a.sysId}, then ${a.note}`,
     );
+    const open = [
+      ...output.conflicts.map((c) => `conflict: ${c}`),
+      ...output.repeated.map(repeatedLine),
+    ];
     const last =
-      output.conflicts.length === 0
+      open.length === 0
         ? ["next: snagentic validate, then snagentic plan-push"]
-        : [
-            ...output.conflicts.map((c) => `conflict: ${c}`),
-            "resolve the conflicts, commit, then snagentic validate",
-          ];
+        : [...open, "resolve the conflicts, commit, then snagentic validate"];
     return [...added, ...removed, ...adopt, ...last].join("\n");
   },
-  exitCode: (output) => (output.conflicts.length === 0 ? 0 : 1),
+  exitCode: (output) => (output.conflicts.length + output.repeated.length === 0 ? 0 : 1),
 });
+
+// git merged both sides cleanly, but each added the property: the build would refuse the file.
+export function repeatedLine(r: {
+  readonly path: string;
+  readonly property: string;
+  readonly lines: readonly number[];
+}): string {
+  return `conflict: ${r.path}: the merge sets ${r.property} twice (lines ${r.lines.join(", ")}); keep one`;
+}

@@ -4,6 +4,16 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- `accelerator add` (and so `accelerator install`) stops at the merge when it sets a property twice
+  in one Fluent object. When the user's copy and a pack's new version each add the same property
+  in a different place, git merges both without a conflict, and the build refused the file minutes
+  later with TypeScript's ts1117. On pdi15 the AI pack 0.2.0 met it in a job that an earlier
+  `adopt --refresh` had given the schedule fields the new version also sets. The merge is now left
+  uncommitted, as a conflict is, and the output names each file, property and line: keep one,
+  then commit.
+
 ## [2.27.0] - 2026-12-04
 
 ### Added

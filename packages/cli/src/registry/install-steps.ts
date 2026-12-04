@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { type InstallSteps, type InstanceName, inBatch, LEDGER_FILE } from "@snagentic/core";
 import type { z } from "zod";
-import { acceleratorAdd } from "./accelerator-add";
+import { acceleratorAdd, repeatedLine } from "./accelerator-add";
 import { acceleratorLoad } from "./accelerator-load";
 import { appsInstall } from "./apps-install";
 import { runUseCase } from "./execute";
@@ -168,7 +168,8 @@ export function installSteps(
     ...componentSteps(call, instance),
     async add(modules) {
       const out = await call(acceleratorAdd, { pack: where.pack, instance, modules: [...modules] });
-      return { copied: out.copied, conflicts: out.conflicts };
+      const repeated = out.repeated.map((r) => repeatedLine(r).replace("conflict: ", ""));
+      return { copied: out.copied, conflicts: [...out.conflicts, ...repeated] };
     },
     async keys(paths) {
       if (paths.length === 0) return;

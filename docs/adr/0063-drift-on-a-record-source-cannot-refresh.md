@@ -1,6 +1,6 @@
 # 0063. Drift on a record that source cannot refresh
 
-- Status: Proposed
+- Status: Accepted (product owner, 2026-12-04: "ok, i acept both")
 - Date: 2026-12-04
 - Requirements: G1, ASR-08
 - Amends: 0033 item 4 (drift is refused until `adopt --refresh`)

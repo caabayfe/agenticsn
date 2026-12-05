@@ -110,15 +110,29 @@ describe("a module's platform actions (ADR-0066)", () => {
     expect(
       problems(
         withModules({
-          a: { actions: [{ skills: { names: [] } }, { skills: { names: ["x", "x"] } }] },
-          b: { actions: [{ assistant: {} }, { assistant: { deployment: "y", portal: "esc" } }] },
+          a: {
+            actions: [
+              { skills: { names: [] } },
+              { skills: { names: ["x", "x"] } },
+              { skills: { names: ["a^b"] } },
+            ],
+          },
+          b: {
+            actions: [
+              { assistant: {} },
+              { assistant: { deployment: "y", portal: "esc" } },
+              { assistant: { deployment: "y^z" } },
+            ],
+          },
         }),
       ),
     ).toEqual([
       "module a: action 1 (skills) needs names, the shipped skills to activate",
       "module a: action 2 (skills) names x twice",
+      "module a: action 3 (skills) names cannot hold ^",
       "module b: action 1 (assistant) needs deployment, the Now Assist deployment to switch on",
       "module b: action 2 (assistant) does not take portal",
+      "module b: action 3 (assistant) deployment cannot hold ^",
     ]);
   });
 

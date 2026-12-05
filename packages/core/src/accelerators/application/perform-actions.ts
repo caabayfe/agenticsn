@@ -41,6 +41,22 @@ const ranBefore = (reports: readonly string[], name: string, script: string) =>
       .some((line) => line.startsWith(`| ${name} | done |`) && line.includes(script)),
   );
 
+type Count = { readonly count: number; readonly atLeast: boolean } | null;
+
+// A data job's records, counted before and after it runs (ADR-0066, jobs by risk, point 3).
+async function affectedOf(actions: PlatformActions, action: PlatformAction, signal: AbortSignal) {
+  if (action.type !== "run-job" || action.affects === undefined) return null;
+  return (await actions.affected?.count(action.affects, signal)) ?? null;
+}
+
+const shown = (n: { readonly count: number; readonly atLeast: boolean }) =>
+  `${n.atLeast ? "at least " : ""}${n.count}`;
+
+function changes(before: Count, after: Count): string {
+  if (before === null || after === null) return "";
+  return `; its query matched ${shown(before)} records before and ${shown(after)} after`;
+}
+
 async function perform(
   run: Performing,
   planned: PlannedAction,
@@ -55,9 +71,13 @@ async function perform(
   if (action.type === "run-job" && ranBefore(run.reports, actionStep(planned), script)) {
     return { outcome: "skipped", detail: `already done: ran in an earlier install (${script})` };
   }
+  const counted = await affectedOf(actions, action, signal);
   await actions.apply(action, signal);
   // A job's effect is its own: its run finishing is what the install can verify.
-  if (action.type === "run-job") return { outcome: "done", detail: `ran once (${script})` };
+  if (action.type === "run-job") {
+    const after = await affectedOf(actions, action, signal);
+    return { outcome: "done", detail: `ran once (${script})${changes(counted, after)}` };
+  }
   const after = await actions.check(action, signal);
   if (after.state !== "done") {
     throw new Error(`the instance does not show the action done after it ran (${after.state})`);

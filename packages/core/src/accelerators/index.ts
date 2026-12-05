@@ -168,6 +168,7 @@ export {
 export { type Carried, carried, leftoverProblem, type PreviousAdd } from "./domain/upgrade";
 export type {
   ActionCheck,
+  AffectedCounter,
   DataTemplates,
   ImportSetWriter,
   ImportStatus,

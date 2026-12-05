@@ -82,13 +82,14 @@ function deps(
   actions: PlatformActions | null,
   start: InstallRecord | null = null,
   reports: readonly string[] = [],
+  pack: PackFixture = PACK,
 ) {
   const clock = { ms: 0 };
   const memory = memoryJournal(start);
   return {
     memory,
     deps: {
-      packs: memoryPacks({ ai: packFiles(PACK) }),
+      packs: memoryPacks({ ai: packFiles(pack) }),
       inventory: { read: async () => [] },
       workspace: {
         mirrorCommit: async () => "m1",
@@ -205,6 +206,36 @@ describe("performing platform actions on development (ADR-0066)", () => {
       confirm: (await planInstall(third.deps, QUERY)).planId,
     });
     expect(changed.log).toContain(`apply ${NOW_ASSIST.job} (apart)`);
+  });
+
+  it("counts a data job's records before and after it runs, for the report", async () => {
+    const BACKFILL = {
+      job: "ACC backfill: problem risk approvals",
+      kind: "data",
+      affects: { table: "problem", query: "active=true^approval=not requested" },
+      note: "marks open problems that need approval",
+    };
+    const pack: PackFixture = {
+      ...PACK,
+      modules: {
+        core: { label: "AI: core", components: [], actions: [{ "run-job": BACKFILL }] },
+      },
+    };
+    const fake = memoryActions({});
+    const counts = [
+      { count: 12, atLeast: false },
+      { count: 0, atLeast: false },
+    ];
+    const counted: PlatformActions = {
+      ...fake.actions,
+      affected: { count: async () => counts.shift() ?? { count: -1, atLeast: false } },
+    };
+    const d = deps(counted, null, [], pack);
+    const plan = await planInstall(d.deps, QUERY);
+    const result = await installPack(d.deps, { ...QUERY, confirm: plan.planId });
+    expect(actionSteps(result.steps)[0]?.detail).toBe(
+      "ran once (script 0123456789ab); its query matched 12 records before and 0 after",
+    );
   });
 
   it("does not repeat an action an earlier run of the same plan finished", async () => {

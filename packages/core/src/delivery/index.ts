@@ -6,6 +6,11 @@ export {
   abandonPending,
 } from "./application/abandon-pending";
 export {
+  AFFECTED_COUNT_LIMIT,
+  type AffectedCount,
+  countAffected,
+} from "./application/count-affected";
+export {
   type AppliedSettings,
   applyDevelopmentSettings,
   DEMO_SETTINGS_SET,
@@ -19,6 +24,16 @@ export {
   installSettingWriter,
   writeInstallSetting,
 } from "./application/install-setting";
+export {
+  actionState,
+  activateSkill,
+  changedOnInstance,
+  checkAssistant,
+  checkSkill,
+  type InstanceApi,
+  type ItemCheck,
+  switchOnAssistant,
+} from "./application/now-assist-actions";
 export {
   computeUnitPlan,
   type HeldRecord,
@@ -49,6 +64,7 @@ export {
 export type { AbandonedOutcome, AbandonedUnit } from "./domain/abandoned-delivery";
 export { inBatch } from "./domain/batch";
 export {
+  AssistantRefusedError,
   BranchNotPublishedError,
   IntegrationUserNotFoundError,
   JobNotFoundError,

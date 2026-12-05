@@ -192,3 +192,15 @@ export class JobStillRunningError extends SnagenticError {
     );
   }
 }
+
+// ServiceNow refused to switch on a Now Assist assistant (ADR-0066): it is not set up yet.
+export class AssistantRefusedError extends SnagenticError {
+  constructor(name: string, reason: string) {
+    super(
+      "assistant-refused",
+      "precondition",
+      `ServiceNow refused to switch on the assistant ${name}: ${reason || "no reason given"}`,
+      "set the assistant up in Now Assist in Virtual Agent (its display experiences), then run the install again",
+    );
+  }
+}

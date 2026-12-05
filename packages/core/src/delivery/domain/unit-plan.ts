@@ -42,6 +42,8 @@ export interface PlannedUnit {
   readonly replacesUnfinished?: true;
   // Why a removed definition of a shipped record is restored, or only released (ADR-0061).
   readonly reason?: string;
+  // A deletion of a record someone changed on the instance since it agreed with source (ADR-0063).
+  readonly changedOnInstance?: true;
 }
 
 export type UnitProblemKind = "drift" | "not-adopted" | "unsafe" | "removed" | "build";
@@ -131,6 +133,7 @@ export function plannedOrProblem(
     | "losses"
     | "alsoSets"
     | "replacesUnfinished"
+    | "changedOnInstance"
   >,
 ): PlannedUnit | UnitProblem | null {
   const problem = (kind: UnitProblemKind, reason: string): UnitProblem => ({
@@ -158,6 +161,9 @@ export function plannedOrProblem(
     alsoSets: decision.kind === "load" ? lossSets(decision.differences, scopeOf(unit)) : [],
     ...(decision.kind === "load" && decision.replacesUnfinished
       ? { replacesUnfinished: true }
+      : {}),
+    ...(decision.kind === "delete" && decision.changedOnInstance
+      ? { changedOnInstance: true }
       : {}),
   };
 }

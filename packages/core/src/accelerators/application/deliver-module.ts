@@ -79,5 +79,13 @@ export async function deliverAs(
   if (!planned.ready) throw new Error(`plan not ready: ${planned.problems.join("; ")}`);
   const pushed = await deps.steps.push(planned.planId, label, signal);
   if (pushed.notApplied + pushed.notCaptured > 0) throw new Error(undelivered(pushed));
-  return { outcome: "done", detail: deliveredDetail(pushed.units, pushed.updateSets) };
+  // Before the update sets, which a resumed install reads back from the detail's end.
+  const changed =
+    planned.changedDeletions.length === 0
+      ? ""
+      : `deleted although changed on the instance since it last agreed with source: ${planned.changedDeletions.join(", ")}; `;
+  return {
+    outcome: "done",
+    detail: `${changed}${deliveredDetail(pushed.units, pushed.updateSets)}`,
+  };
 }

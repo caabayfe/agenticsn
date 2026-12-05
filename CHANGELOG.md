@@ -4,6 +4,20 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Changed
+
+- A record the source deletes is deleted even when someone changed it on the instance since it last
+  agreed with source (ADR-0063 item 1). The plan used to stop on drift and send the admin to
+  `adopt --refresh`, which can't express a deletion. The plan now shows the delete with "changed
+  on the instance since it last agreed with source", approving the plan approves it, and an
+  install's report names the record. On pdi15 a retired string property stopped the AI pack 0.2.0
+  install until it was deleted by hand.
+- `adopt --refresh` refreshes a property whose redacted value changed on the instance, such as a
+  string property a client edited (ADR-0063 item 2). It used to refuse with `adopt-secret`, so
+  every later install stopped on drift. It now keeps the value as source holds it, takes the rest
+  from the instance, and says so; the next plan loads the source's value. To keep the instance's
+  value, write it into source. A first adoption of such a property is still refused.
+
 ### Fixed
 
 - `accelerator add` (and so `accelerator install`) stops at the merge when it sets a property twice

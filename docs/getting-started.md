@@ -303,7 +303,12 @@ snagentic push --instance dev --plan <planId> --confirm
 - **Drift**: when someone changes an adopted record on the instance, pull it, then
   `snagentic adopt --instance dev --refresh <record>`. It converts the instance's copy as of your
   last ledger commit and merges it into your source as git merges: both sides kept, overlaps
-  marked as conflicts.
+  marked as conflicts. A value a pull redacts, such as a string property's, never comes into
+  source: the refresh keeps source's value and says so, and the next plan loads it. Write the
+  instance's value into source yourself to keep it (ADR-0063).
+- A record your source **deletes** is deleted even if someone changed it on the instance since it
+  last agreed with source. The plan shows that delete with "changed on the instance since it last
+  agreed with source", so approving the plan approves losing that change (ADR-0063).
 
 Each branch, and so each pull request, gets its own **update set batch**: the update set
 `snagentic: <branch>` holds the global changes, with a child `snagentic: <branch> [<scope>]`

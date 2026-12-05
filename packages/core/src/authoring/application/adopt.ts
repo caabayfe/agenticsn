@@ -11,6 +11,7 @@ import {
 import { agreedEntry } from "../domain/agreed-entry";
 import { compareUnit, type Difference } from "../domain/compare";
 import { unitDigest } from "../domain/digest";
+import { keptValues } from "../domain/kept-values";
 import { type LedgerEntry, withEntries } from "../domain/ledger";
 import { knownLoss, type LossId, lossSets } from "../domain/losses";
 import { conversionRefusal, knownRefusal } from "../domain/refusals";
@@ -62,6 +63,9 @@ export interface AdoptResult {
   readonly unmanaged: readonly string[];
   // Files a refresh left with conflict markers: resolve them as any git conflict.
   readonly conflicts: readonly string[];
+  // Redacted values a refresh left as source holds them, as "<update name>: <field>": the next
+  // plan loads the source's (ADR-0063 item 2).
+  readonly kept: readonly string[];
 }
 
 // Units the transform added or changed, and the units of the records asked for. A record saved
@@ -145,6 +149,7 @@ interface Adoption {
   readonly files: string[];
   readonly unmanaged: string[];
   readonly conflicts: string[];
+  readonly kept: string[];
 }
 
 // The ledger entries of the units a draft adds or changes, refusing any it cannot explain.
@@ -169,6 +174,19 @@ async function checkedEntries(
   return entries;
 }
 
+// Why a draft failed, as the error adopt throws.
+function draftFailure(
+  scope: string,
+  outcome: { readonly message: string; readonly refused?: readonly string[] },
+): Error {
+  if (outcome.refused !== undefined && outcome.refused.length > 0) {
+    return new AdoptRefusedError(outcome.refused.map((reason) => `${scope}: ${reason}`));
+  }
+  const refusal = conversionRefusal(outcome.message);
+  if (refusal !== null) return new AdoptRefusedError([`${scope}: ${refusal}`]);
+  return new AdoptTransformFailedError(scope, outcome.message);
+}
+
 // Adopts into the working tree; refreshing converts as of the commit that last wrote the
 // ledger, then merges into the working tree, so local work is kept as git keeps it (S16 F4).
 async function adoptInto(
@@ -180,18 +198,15 @@ async function adoptInto(
   const { toolchain, access, workspace } = dependencies;
   const base = input.refresh === true ? await workspace.ledgerCommit(project) : null;
   if (input.refresh === true && base === null) throw new NothingAdoptedError(project.path);
-  const outcome = await toolchain.draftTransform(project, targets, access, base ?? undefined);
-  if (!outcome.ok) {
-    if (outcome.refused !== undefined && outcome.refused.length > 0) {
-      throw new AdoptRefusedError(outcome.refused.map((reason) => `${project.scope}: ${reason}`));
-    }
-    const refusal = conversionRefusal(outcome.message);
-    if (refusal !== null) throw new AdoptRefusedError([`${project.scope}: ${refusal}`]);
-    throw new AdoptTransformFailedError(project.scope, outcome.message);
-  }
+  const keep = input.refresh === true ? keptValues : undefined;
+  const outcome = await toolchain.draftTransform(project, targets, access, base ?? undefined, keep);
+  if (!outcome.ok) throw draftFailure(project.scope, outcome);
   const units = adoptedUnits(outcome.draft, targets);
   const catalog = await unitCatalog(dependencies, units);
-  const secrets = unitSecrets(units, catalog, DEFAULT_REDACTION);
+  const kept = (keep?.(outcome.draft.before, outcome.draft.after) ?? []).map(
+    (k) => `${k.updateName}: value`,
+  );
+  const secrets = unitSecrets(units, catalog, DEFAULT_REDACTION).filter((s) => !kept.includes(s));
   const draftSecrets = draftFileSecrets(outcome.draft.files);
   if (secrets.length > 0 || draftSecrets.length > 0) {
     throw new AdoptSecretError([...secrets, ...draftSecrets]);
@@ -203,7 +218,7 @@ async function adoptInto(
   const ledger = withEntries(
     await workspace.readLedger(project),
     input.instance,
-    new Map([...entries].map(([name, checked]) => [name, checked.entry])),
+    new Map([...entries].map(([name, checked]) => [name, withoutKept(name, checked.entry, kept)])),
   );
   await workspace.writeLedger(project, ledger);
   const inProject = (file: string) => `${project.path}/${file}`;
@@ -218,7 +233,16 @@ async function adoptInto(
     files: [...outcome.draft.files.keys()].map(inProject),
     unmanaged: unexpressed(targets, outcome.draft.after),
     conflicts: conflicts.map(inProject),
+    kept,
   };
+}
+
+// A unit whose value stays as source holds it records no content: not even a token of the
+// instance's value reaches the ledger.
+function withoutKept(name: string, entry: LedgerEntry, kept: readonly string[]): LedgerEntry {
+  if (!kept.includes(`${name}: value`)) return entry;
+  const { content: _content, ...rest } = entry;
+  return rest;
 }
 
 function unexpressed(targets: readonly TransformTarget[], units: readonly BuiltUnit[]): string[] {
@@ -265,5 +289,6 @@ export async function adopt(
     files: results.flatMap((r) => r.files),
     unmanaged: results.flatMap((r) => r.unmanaged),
     conflicts: results.flatMap((r) => r.conflicts),
+    kept: results.flatMap((r) => r.kept),
   };
 }

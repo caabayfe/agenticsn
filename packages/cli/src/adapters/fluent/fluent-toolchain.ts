@@ -6,6 +6,7 @@ import type {
   BuiltUnit,
   DraftOutcome,
   FluentToolchain,
+  KeptValue,
   SdkAccess,
   SourceProject,
   TransformTarget,
@@ -14,6 +15,7 @@ import { fixConverted } from "@snagentic/core";
 import { fromCommit, fromWorkingTree } from "./build-in-copy";
 import { builtUnitOf, isEmptyUpdate } from "./built-units";
 import type { LoadFluentRuntime } from "./fluent-runtime-loader";
+import { keepValuesInFiles } from "./kept-values-source";
 import type { FluentBuildError } from "./sdk-runtime";
 import { sweepStaleScratch } from "./stale-scratch";
 
@@ -103,6 +105,7 @@ export class SdkToolchain implements FluentToolchain {
     records: readonly TransformTarget[],
     access: SdkAccess,
     commit?: string,
+    keep?: (before: readonly BuiltUnit[], after: readonly BuiltUnit[]) => readonly KeptValue[],
   ): Promise<DraftOutcome> {
     const runtime = await this.load();
     const source = join(this.workspace, project.path);
@@ -134,6 +137,15 @@ export class SdkToolchain implements FluentToolchain {
           message: `the converted source does not build: ${second.errors[0]?.message ?? ""}`,
         };
       const after = await unitsIn(copy);
+      const kept = keepValuesInFiles(
+        await sourceFiles(copy),
+        original,
+        keep?.(before, after) ?? [],
+      );
+      if (kept.unplaced.length > 0) {
+        return { ok: false, message: kept.unplaced.join("; "), refused: kept.unplaced };
+      }
+      for (const [path, text] of kept.changed) await writeFile(join(copy, path), text);
       const now = await sourceFiles(copy);
       const files = new Map([...now].filter(([path, text]) => original.get(path) !== text).sort());
       return { ok: true, draft: { before, after, files } };

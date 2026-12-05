@@ -1,3 +1,4 @@
+import type { KeptValue } from "./domain/kept-values";
 import type { Ledger } from "./domain/ledger";
 import type { BuiltUnit } from "./domain/unit";
 
@@ -75,11 +76,14 @@ export interface FluentToolchain {
   // Builds a copy of the project as the working tree holds it; the workspace is never written.
   build(project: SourceProject): Promise<BuildOutcome>;
   // In a copy of the project as the working tree holds it, or as `commit` held it: build,
-  // transform the records from the instance, build again.
+  // transform the records from the instance, build again. `keep` names, from the builds before
+  // and after the transform, the redacted values to set back as source held them before the
+  // files are read (ADR-0063 item 2); one it cannot place refuses the draft.
   draftTransform(
     project: SourceProject,
     records: readonly TransformTarget[],
     access: SdkAccess,
     commit?: string,
+    keep?: (before: readonly BuiltUnit[], after: readonly BuiltUnit[]) => readonly KeptValue[],
   ): Promise<DraftOutcome>;
 }

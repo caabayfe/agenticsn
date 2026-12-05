@@ -150,7 +150,7 @@ describe("GitDeliveryWorkspace", () => {
 });
 
 describe("plan-push rendering", () => {
-  it("says which units are created again, only forgotten, or replace an unverified write", () => {
+  it("says which units are created again, only forgotten, replace an unverified write, or delete a changed record", () => {
     const unit = {
       project: "source/global",
       scope: "global",
@@ -183,6 +183,13 @@ describe("plan-push rendering", () => {
             ledger: "2|t",
             replacesUnfinished: true,
           },
+          {
+            ...unit,
+            updateName: "sys_properties_e",
+            operation: "delete",
+            ledger: "3|t",
+            changedOnInstance: true,
+          },
         ],
         problems: [],
         gate: { passed: true, blocking: [], waived: [], warnings: 0, waiverProblems: [] },
@@ -201,6 +208,9 @@ describe("plan-push rendering", () => {
     expect(text).toContain("create sys_ui_related_list_entry_c  source/global\n");
     expect(text).toContain(
       "load   sys_script_d  source/global  (replaces what an unfinished delivery wrote and did not verify; unchanged on the instance since)",
+    );
+    expect(text).toContain(
+      "delete sys_properties_e  source/global  (changed on the instance since it last agreed with source: deleted all the same, with that change)",
     );
   });
 

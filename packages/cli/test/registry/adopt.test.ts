@@ -93,7 +93,7 @@ describe("adopt", () => {
     expect(text).toContain("review and commit them with the ledger");
   });
 
-  it("renders what a load also sets, what stays unmanaged, and conflicts", () => {
+  it("renders what a load also sets, what stays unmanaged, conflicts, and kept values", () => {
     const text = adopt.render(
       {
         instance: "pdi",
@@ -110,6 +110,7 @@ describe("adopt", () => {
         files: [],
         unmanaged: ["ua_table_licensing_config:1"],
         conflicts: ["p/a.now.ts"],
+        kept: ["sys_properties_x: value"],
       },
       "text",
     );
@@ -118,6 +119,7 @@ describe("adopt", () => {
       "  api-default: the SDK writes its API's default instead of the instance's value",
       "not adopted: ua_table_licensing_config:1 (the SDK cannot express it; it stays as it is)",
       "conflict: p/a.now.ts (local and instance edits overlap; resolve it)",
+      "kept as source holds it: sys_properties_x: value (the instance's value stays out of source; the next plan loads source's, so write the instance's into source to keep it)",
       "0 source file(s) written; review and commit them with the ledger",
     ]);
   });

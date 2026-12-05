@@ -17,6 +17,8 @@ export function fakeSteps(
     notTaken?: { reason: string; action: string; rows: string[] };
     refused?: Record<string, { table: string; reason: string; records: string[]; action: string }>;
     nothingFor?: string[];
+    // Records each module's plan deletes although someone changed them on the instance (ADR-0063).
+    changedDeletions?: Record<string, string[]>;
     customized?: string[];
     absent?: string[];
     layout?: ListState;
@@ -95,7 +97,15 @@ export function fakeSteps(
       calls.push(`plan ${label}`);
       owned.push(...own);
       const nothing = (options.nothingFor ?? []).some((m) => label.includes(m));
-      return { planId: `p-${label}`, ready: !nothing, units: nothing ? 0 : 5, problems: [] };
+      const changedDeletions =
+        Object.entries(options.changedDeletions ?? {}).find(([m]) => label.includes(m))?.[1] ?? [];
+      return {
+        planId: `p-${label}`,
+        ready: !nothing,
+        units: nothing ? 0 : 5,
+        problems: [],
+        changedDeletions,
+      };
     },
     push: async (planId, label) => {
       calls.push(`push ${planId}`);

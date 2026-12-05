@@ -66,6 +66,21 @@ and outside the update set.
   `docs/getting-started.md` and the command reference say so.
 - S2 is not loosened: nothing new flows from the instance into source.
 
+## Note on implementation (2026-12-04)
+
+- Item 1: a deletion whose record's version moved since the ledger agreed is planned as `delete`
+  with `changedOnInstance`. The plan prints "(changed on the instance since it last agreed with
+  source: deleted all the same, with that change)", and the install report puts the records
+  before its update sets: "deleted although changed on the instance since it last agreed with
+  source: <table> <name>".
+- Item 2 covers what the redaction policy hides by value: `sys_properties.value`, for a property
+  that source already held. Fields typed as passwords and records of classes the mirror never
+  holds are still refused. The SDK converts the record in a scratch copy of the project; the
+  refresh sets the value back there before reading the files, so the instance's value never
+  reaches the workspace. The ledger entry records the instance's version and the digest of the
+  converted unit, which matches the source's build only once source holds the instance's value.
+  It records no content tokens either, so not even a hash of the value is kept.
+
 ## Alternatives considered
 
 - **Keep refusing, and document the manual fix.** Rejected: it sends the admin to change the

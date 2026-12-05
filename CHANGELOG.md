@@ -23,6 +23,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   to finish (15 minutes at most), then puts the job's fields back as shipped. A job an earlier
   install ran with the same script is not run again; the report names the script's hash. A job the
   instance lacks, or has twice, stops the install (ADR-0066).
+- `skills` and `assistant` actions run on development. A skill is found by name among the skills
+  ServiceNow ships (a client's copy is not it) and activated as Now Assist Admin's console does; a
+  Now Assist deployment is switched on through Now Assist in Virtual Agent's toggle, called only
+  right after reading it off, and ServiceNow's refusal stops the install with its reason. Either is
+  left as it is when someone changed it on the instance (its current version came from an update
+  set other than snagentic's platform actions set), when a skill has a variant, or when two records
+  share the name; a missing one is reported (ADR-0066).
 
 ### Deprecated
 

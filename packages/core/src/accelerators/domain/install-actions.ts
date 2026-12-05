@@ -73,21 +73,12 @@ export function actionsSection(plan: InstallPlan): string[] {
   ];
 }
 
-// Until the build of ADR-0066 performs them, a plan that lists skills or assistant actions says
-// so; a module still naming setup jobs is told to move them.
+// A module still naming setup jobs is told to move them (ADR-0066, decision 9).
 export function actionWarnings(modules: Modules): string[] {
-  const typed = plannedActions(modules).some((p) => p.action.type !== "run-job");
-  return [
-    ...(typed
-      ? [
-          "skills and assistant actions are listed but not yet performed by this version of snagentic (ADR-0066 is being built): switch them on as before until it does",
-        ]
-      : []),
-    ...modules
-      .filter((m) => (m.setup ?? []).length > 0)
-      .map(
-        (m) =>
-          `module ${m.id}: setup jobs are superseded by platform actions (ADR-0066): move each one to actions as a run-job`,
-      ),
-  ];
+  return modules
+    .filter((m) => (m.setup ?? []).length > 0)
+    .map(
+      (m) =>
+        `module ${m.id}: setup jobs are superseded by platform actions (ADR-0066): move each one to actions as a run-job`,
+    );
 }

@@ -20,6 +20,16 @@ export {
   writeInstallSetting,
 } from "./application/install-setting";
 export {
+  actionState,
+  activateSkill,
+  changedOnInstance,
+  checkAssistant,
+  checkSkill,
+  type InstanceApi,
+  type ItemCheck,
+  switchOnAssistant,
+} from "./application/now-assist-actions";
+export {
   computeUnitPlan,
   type HeldRecord,
   type ProjectLoad,
@@ -49,6 +59,7 @@ export {
 export type { AbandonedOutcome, AbandonedUnit } from "./domain/abandoned-delivery";
 export { inBatch } from "./domain/batch";
 export {
+  AssistantRefusedError,
   BranchNotPublishedError,
   IntegrationUserNotFoundError,
   JobNotFoundError,

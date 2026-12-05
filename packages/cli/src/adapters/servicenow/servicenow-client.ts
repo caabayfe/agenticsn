@@ -165,22 +165,23 @@ export class ServiceNowClient implements InstanceReader, TableStatistics, Server
   }
 
   // Any other API of the instance: the parsed `result`, with the same error handling. `path` is
-  // absolute (/api/sn_cicd/progress/<id>); a POST sends `post.body` ({} by default). Statuses in
+  // absolute (/api/sn_cicd/progress/<id>); a POST or PUT sends `post.body` ({} by default). Statuses in
   // `post.answers` are answers, not errors (activate_flows answers 422 with per-flow results).
   async callApi(
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "PUT",
     path: string,
     what: string,
     signal: AbortSignal,
     post: ApiBody = {},
   ): Promise<unknown> {
-    if (method === "POST") ensureDevelopmentInstance(this.profile, what);
+    const write = method !== "GET";
+    if (write) ensureDevelopmentInstance(this.profile, what);
     const url = new URL(path, this.profile.url);
     const type = { "Content-Type": post.contentType ?? "application/json" };
-    const headers = method === "POST" ? { ...this.headers, ...type } : this.headers;
-    const body = method === "POST" ? { body: post.body ?? "{}" } : {};
+    const headers = write ? { ...this.headers, ...type } : this.headers;
+    const body = write ? { body: post.body ?? "{}" } : {};
     const response = await this.scheduler.send({ method, url: url.href, headers, ...body }, signal);
-    return this.result(response, what, method === "POST" ? "write" : "read", post.answers);
+    return this.result(response, what, write ? "write" : "read", post.answers);
   }
 
   // A request made on behalf of the embedded SDK (ADR-0032): signed and scheduled like every

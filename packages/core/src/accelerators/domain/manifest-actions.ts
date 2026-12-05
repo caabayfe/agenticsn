@@ -31,7 +31,9 @@ function skillsProblem(entry: Fields): string | null {
   const names = texts(entry["names"]);
   if (names.length === 0) return "needs names, the shipped skills to activate";
   const twice = names.find((name, i) => names.indexOf(name) !== i);
-  return twice === undefined ? null : `names ${twice} twice`;
+  if (twice !== undefined) return `names ${twice} twice`;
+  // Each is found by name with an encoded query, which a caret would split.
+  return names.some((name) => name.includes("^")) ? "names cannot hold ^" : null;
 }
 
 function affectsProblem(kind: string, affects: Fields | null): string | null {
@@ -63,10 +65,11 @@ function jobProblem(entry: Fields): string | null {
 
 const BODY: Readonly<Record<ActionType, (entry: Fields) => string | null>> = {
   skills: skillsProblem,
-  assistant: (entry) =>
-    text(entry["deployment"]) === ""
-      ? "needs deployment, the Now Assist deployment to switch on"
-      : null,
+  assistant: (entry) => {
+    const deployment = text(entry["deployment"]);
+    if (deployment === "") return "needs deployment, the Now Assist deployment to switch on";
+    return deployment.includes("^") ? "deployment cannot hold ^" : null;
+  },
   "run-job": jobProblem,
 };
 

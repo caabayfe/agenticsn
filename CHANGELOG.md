@@ -4,6 +4,20 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- `accelerator install` sets the ServiceNow settings a module names in `module.yaml` under
+  `settings:` (ADR-0064): each system property names one record (`table`, found `by` a business
+  key), from the module's `default` or the client's `settings.csv` (`property,value`) in the data
+  directory. After the data loads, on development only, the install writes a setting that is empty,
+  still holds a value ServiceNow ships (`shipped`), or is named in `settings.csv`, inside the
+  module's own update set (the child for the property's scope), puts the user's current
+  application and update sets back, and reads the value back. A value the instance chose is kept.
+  The plan lists each setting with its record and source, and the settings are part of the plan
+  id; the report says set, already set, kept, or not set because 0 or several records have that
+  name. A `settings.csv` row no installed module names, and a property whose scope the module has
+  no source in, stop the plan.
+
 ## [2.28.0] - 2026-12-05
 
 ### Changed

@@ -17,6 +17,7 @@ import type {
   InstallStepRecord,
   PlannedComponent,
 } from "./install-plan";
+import { settingsSection, settingsSummary } from "./install-settings-section";
 import { installedResult, leftOutModules } from "./refused-components";
 import { setupJobs, setupNext, setupSection, setupSummary } from "./setup-jobs";
 
@@ -49,6 +50,7 @@ function summary(plan: InstallPlan): string[] {
       ? []
       : [`- **Licences stated:** ${plan.licences.join(", ")} (ADR-0059)`]),
     ...setupSummary(setupJobs(plan.modules)),
+    ...settingsSummary(plan),
     `- **Changes:** ${activations} component(s) activated${installed}; ${plan.modules.length} module(s) delivered from ${files} source file(s), each into its own update set; ${rows} ${plan.data.source === "demo" ? "fictional demo" : "customer"} data row(s) loaded`,
     "",
     `**It will not:** delete a record other than ${listed}the form element of a field a module no longer adds, change a record the plan does not list, write to a test or production instance, move, commit or cancel an update set, or complete an update set the plan does not list. Customizations are promoted with the platform's own update set process.`,
@@ -118,6 +120,7 @@ function modules(plan: InstallPlan): string[] {
     ...deletionsSection(plan),
     ...leftoverSections(plan),
     ...setupSection(setupJobs(plan.modules)),
+    ...settingsSection(plan),
   ];
 }
 

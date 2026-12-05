@@ -97,6 +97,22 @@ export interface ImportSetWriter {
 
 // The steps an install runs, each one an existing use case (ADR-0038, item 2): the install only
 // orders them, skips what is done and records what happened. Every write goes through these.
+// A system property as the instance holds it, for a setting the install sets (ADR-0064).
+export interface SettingRow {
+  readonly sysId: string;
+  readonly value: string;
+  readonly scope: { readonly name: string; readonly id: string };
+}
+
+// The ServiceNow settings an install sets, and the records they name, read live (ADR-0064).
+export interface InstanceSettings {
+  // The property by name; null when the instance has none.
+  property(name: string, signal: AbortSignal): Promise<SettingRow | null>;
+  // The sys_ids of the records of `table` whose `by` field is `value`: at most two, enough to
+  // tell one from several.
+  find(table: string, by: string, value: string, signal: AbortSignal): Promise<readonly string[]>;
+}
+
 export interface InstallSteps {
   // Activates an installed, inactive plugin and waits for the platform's installer to finish.
   activatePlugin(id: string, signal: AbortSignal): Promise<{ readonly seconds: number }>;
@@ -120,6 +136,13 @@ export interface InstallSteps {
     signal: AbortSignal,
     purpose: "tests" | "demo",
   ): Promise<{ readonly changed: readonly string[]; readonly missing: readonly string[] }>;
+  // Writes a setting's value in the update set the `label` names: its batch for a global
+  // property, its child for the property's scope otherwise, with the user's current application
+  // and update sets put back (ADR-0064).
+  writeSetting(
+    target: { readonly label: string; readonly property: SettingRow; readonly value: string },
+    signal: AbortSignal,
+  ): Promise<void>;
   // accelerator add for these modules: the workspace files it wrote, and those the merge left in
   // conflict.
   add(

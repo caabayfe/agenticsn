@@ -100,6 +100,17 @@ export {
   type PlannedModule,
   plannedComponents,
 } from "./domain/install-plan";
+export {
+  chooseSettings,
+  decideSetting,
+  type PlannedSetting,
+  SETTINGS_FILE,
+  type SettingOutcome,
+  type SettingState,
+  settingLine,
+  settingState,
+} from "./domain/install-settings";
+export { settingRows } from "./domain/install-settings-section";
 export { type ManifestOutcome, parseManifest } from "./domain/manifest";
 export type {
   Capability,
@@ -107,6 +118,7 @@ export type {
   DataColumn,
   DataEntity,
   Manifest,
+  ModuleSetting,
   RequiredField,
   SetupJob,
 } from "./domain/manifest-types";
@@ -158,10 +170,12 @@ export type {
   ImportStatus,
   InstallJournal,
   InstallSteps,
+  InstanceSettings,
   PackMerge,
   PackSource,
   PackWorkspace,
   RepeatedProperty,
   SchemaReader,
+  SettingRow,
   StoreCatalog,
 } from "./ports";

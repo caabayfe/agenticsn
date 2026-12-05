@@ -4,6 +4,11 @@ import type { InstallRecord, InstallStepRecord } from "../domain/install-plan";
 import type { InstallJournal, InstallSteps } from "../ports";
 import type { InstallPlanDependencies } from "./plan-install";
 
+// The step that delivers the modules already installed together, and the update set it uses.
+export const UPGRADE_STEP = "modules already installed: ";
+export const upgradeLabel = (plan: { readonly pack: string; readonly version: string }) =>
+  `${plan.pack} ${plan.version} upgrade`;
+
 // Where a module step stands among the plan's modules: the modules already installed are
 // delivered together, as one step covering several places.
 export interface InstallPlace {

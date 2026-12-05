@@ -12,6 +12,12 @@ export {
   DEVELOPMENT_SETTINGS_SET,
 } from "./application/development-settings";
 export {
+  type InstallSettingRow,
+  installSettings,
+  installSettingWriter,
+  writeInstallSetting,
+} from "./application/install-setting";
+export {
   computeUnitPlan,
   type HeldRecord,
   type ProjectLoad,

@@ -4,6 +4,7 @@ import type { Selection } from "./capability-graph";
 import type { DataDomain } from "./data-domain";
 import type { OpenSet } from "./earlier-sets";
 import type { EnsureFact } from "./ensure";
+import type { PlannedSetting } from "./install-settings";
 import type { SetupJob } from "./manifest-types";
 import type { Adoption } from "./materialize";
 import type { PlannedDeletion } from "./module-deletions";
@@ -91,6 +92,8 @@ export interface InstallPlan {
   readonly demoOnly: readonly string[];
   // The kept demo modules' settings, set after the modules (ADR-0049); empty without --demo.
   readonly demoSettings: Readonly<Record<string, string>>;
+  // The ServiceNow settings the modules name, set after the data (ADR-0064); absent when none.
+  readonly settings?: readonly PlannedSetting[];
   readonly components: readonly PlannedComponent[];
   // The platform fields the modules read, each with its state on the instance.
   readonly fields: readonly PlannedField[];
@@ -201,6 +204,10 @@ export function installPlanId(plan: Omit<InstallPlan, "planId">): string {
     // Absent when empty, so plans without demo modules keep the ids they had.
     ...(plan.demoOnly.length === 0 ? {} : { demoOnly: [...plan.demoOnly] }),
     ...(Object.keys(plan.demoSettings).length === 0 ? {} : { demoSettings: plan.demoSettings }),
+    // Absent when no module names a setting, so those plans keep the ids they had.
+    ...(plan.settings === undefined
+      ? {}
+      : { settings: plan.settings.map((s) => [s.property, s.record, s.source]) }),
     components: plan.components.map((c) => ({
       key: `${c.kind}:${c.id}`,
       state: c.state,

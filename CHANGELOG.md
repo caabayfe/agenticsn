@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.29.0] - 2026-12-05
+
 ### Added
 
 - `accelerator install` sets the ServiceNow settings a module names in `module.yaml` under

@@ -104,7 +104,8 @@ The setup that remains after #290 (pack `main`, 2026-12-05):
      (0038 section 4). A workspace can be lost, or a second one can install, so the journal only
      saves runs; it is not the guarantee. The guarantee is that **every `run-job` job is
      idempotent**: running it again changes nothing already done (problem-review's backfill
-     already is). A pack review checks this, and the job's README states it. A missing journal
+     already is). The job's spec test runs it twice and shows the second run changes nothing, and
+     the job's README states it. A missing journal
      therefore costs a harmless second run, never a second change.
    - **"Still as shipped" needs evidence from the platform.** It cannot be guessed from who
      created a row. For each typed action, S-A1 must show how the platform tells "never touched"
@@ -224,6 +225,8 @@ The setup that remains after #290 (pack `main`, 2026-12-05):
 - **S-A4, run-job and atf-suite:**
   - a one-time trigger for an on-demand job, created through the Table API: check that it runs
     under the job's `run_as`, that its result can be read, and that nothing enters the update set;
+  - idempotence, the real guarantee (decision 3): run the same job twice and show that the second
+    run changes nothing. Each `run-job` job's spec test in its pack does the same;
   - whether the CI/CD API can refresh an ATF suite.
 - **S-A5, after promotion:** an action that needs a record arriving by update set is planned only
   once the set is committed.

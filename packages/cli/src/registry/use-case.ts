@@ -6,21 +6,15 @@ import type {
   CredentialStore,
   DataTemplates,
   DeliveryWorkspace,
-  DevelopmentProfile,
   DocumentationSources,
   EnvironmentProbe,
-  FluentInstaller,
   FluentProjects,
   FluentToolchain,
   IdentityStore,
-  ImportSetWriter,
   IncrementalMirror,
   InstalledBinary,
   InstallJournal,
   InstanceName,
-  InstanceProfile,
-  InstanceReader,
-  InstanceWriter,
   InventoryReader,
   KnowledgeStore,
   LiveQueryLog,
@@ -34,20 +28,15 @@ import type {
   MirrorRecords,
   PackSource,
   PackWorkspace,
-  PluginActivator,
   ProfileStore,
   ProvenanceVerifier,
   PullRequests,
   PushJournalStore,
   ReleaseSource,
-  SdkAccess,
-  ServerCostReader,
   SharedMirror,
   SiteOutput,
   SpillStore,
-  StoreAppInstaller,
   SyncStateStore,
-  TableStatistics,
   ValidateDependencies,
   WorkspaceFiles,
   WorkspaceLock,
@@ -74,35 +63,14 @@ export interface SecretReader {
   read(prompt: string): Promise<string>;
 }
 
-// What a connection reads, for every kind of instance.
-export type ReadConnection = InstanceReader &
-  TableStatistics &
-  ServerCostReader & {
-    // The embedded SDK's reads through this connection (ADR-0032); absent where it has none.
-    readonly sdkAccess?: (signal: AbortSignal) => SdkAccess;
-  };
+export type {
+  ConnectionFactory,
+  ReadConnection,
+  WriteConnection,
+  WritePorts,
+} from "./connection-ports";
 
-// What only a development instance's connection has (ADR-0012 layer 3).
-export interface WritePorts {
-  readonly plugins: PluginActivator;
-  readonly apps: StoreAppInstaller;
-  readonly writer: InstanceWriter;
-  // fluent/load and flow publishing (ADR-0031); absent from connections that cannot push.
-  readonly fluent?: FluentInstaller;
-  // Accelerator data loads (ADR-0026); absent from connections that cannot load.
-  readonly imports?: ImportSetWriter;
-}
-
-export type WriteConnection = ReadConnection & WritePorts;
-
-// Opens a connection to an instance: a run with its own statistics and request budget, on the
-// instance's one request scheduler (ADR-0053). Write
-// ports come only from openForWrite, which takes a profile proved to be a development one, and
-// executeUseCase withholds it from use cases not declared as changing an instance.
-export interface ConnectionFactory {
-  open(profile: InstanceProfile, secret: string): ReadConnection;
-  openForWrite(profile: DevelopmentProfile, secret: string): WriteConnection;
-}
+import type { ConnectionFactory } from "./connection-ports";
 
 // The ports use cases need, wired by the composition root (main.ts).
 export interface UseCaseContext {

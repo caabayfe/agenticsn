@@ -79,15 +79,20 @@ The setup that remains after #290 (pack `main`, 2026-12-05):
 2. **A module lists its actions**, in the order to run them:
    ```yaml
    actions:
-     - ai-search: {}
-     - now-assist: {}
-     - now-assist-panel: {}
+     - run-job: { job: "ACC action: Now Assist and its panel", note: "Now Assist and the panel setting on, through NowAssistConfig" }
      - skills: { names: ["Incident summarization", "Resolution notes generation"] }
-     - portal-assistant: { portals: [esc] }
-     - playbook: { publish: "Advanced Major Incident", deactivate: "Major Incident Process" }
-     - atf-suite: { refresh: "ACC shipped problem tests (PRB MGMT)", on: [development, test] }
+     - assistant: { deployment: "ServiceNow Otto panel - Platform (default)" }
+     - run-job: { job: "ACC action: publish the Advanced MI playbook", after: promotion, note: "through sn_pad.PDAutomationProvider" }
      - run-job: { job: "ACC backfill: problem risk approvals", after: promotion, note: "marks open problems that need approval" }
    ```
+   After the spikes (amendment below), the catalogue has three types:
+   - `skills`, which activates shipped skills;
+   - `assistant`, which switches on a Now Assist deployment;
+   - `run-job`, which runs a job the pack or ServiceNow ships, once.
+
+   Everything else (Now Assist, the panel setting, AI Search, playbooks, ATF suite refresh,
+   historic collections, backfills) is a small pack job that calls ServiceNow's own server API,
+   run by `run-job`.
    The catalogue is closed. A new type is an amendment to this ADR, with its spike. Each type has
    three parts, all in snagentic, each with contract tests over recorded HTTP:
    - **check**, read-only: done, still as shipped (so the action applies), set by someone (kept),
@@ -131,12 +136,11 @@ The setup that remains after #290 (pack `main`, 2026-12-05):
    - **Each type first checks that its route exists.** A missing route is a failure with a hint,
      never a guess.
 
-   | Type | Route (filled by the spikes) | Documented? |
+   | Type | Route (proven on pdi15, 2026-12-05) | Documented? |
    |---|---|---|
-   | ai-search, now-assist, now-assist-panel, skills, portal-assistant | S-A1 | to be found |
-   | playbook | S-A3: the SDK's or the designer's | to be found |
-   | atf-suite | S-A4: CI/CD API if it covers a refresh, else run-job | to be found |
-   | run-job | S-A4: the one-time trigger Execute Now creates | platform behaviour |
+   | skills | `POST /api/sn_nowassist_admin/now_assist_admin_console_api/util`, operations `ACTIVATE_SKILL_CONFIG` and `UPDATE_DELIVERY_MODE`: Now Assist Admin's own scripted REST API, the call its console makes | No: ServiceNow's scripted REST API, not in the public REST reference |
+   | assistant | `PUT /api/sn_nowassist_va/now_assist_in_virtual_agent/toggle-assistant/{id}`: Now Assist in Virtual Agent's own scripted REST API. It flips the state, so it is called only after reading the deployment off | No: the same |
+   | run-job | Table API on the job itself: `run_type` once, `run_start` a few seconds ahead, `run_as` the installer user. ServiceNow's own scheduler creates the trigger, as a save from *Execute Now* does. The job's fields are then put back as shipped | Yes: the Table API; scheduling is the platform's |
    - **`run-job`** creates the one-time trigger that *Execute Now* creates. It waits for the job
      within a budget, honours cancellation, and reads the result back.
    - **A lost response** leaves the state unknown. The journal holds the request, and the next run
@@ -175,7 +179,7 @@ The setup that remains after #290 (pack `main`, 2026-12-05):
 7. **The safety invariant this changes, by name.** AGENTS.md lists, under "Safety invariants
    (never weaken, always tested)": *"Never add production 'reads' that write: debug properties,
    background scripts, job, ATF or flow execution, cache flushes, impersonation, scripted REST
-   calls."* `run-job` and `atf-suite` are job and ATF execution on test and production. Calling
+   calls."* `run-job` is job execution on test and production, and ATF work (a suite refresh) runs through it. Calling
    them a bounded write does not get around this: a job runs server code as its `run_as`, often an
    admin. The product owner decided on 2026-12-05 to allow running a job once on test and
    production as an action. This ADR states that change explicitly, and its acceptance accepts it.
@@ -189,7 +193,7 @@ The setup that remains after #290 (pack `main`, 2026-12-05):
    - **Only jobs that ServiceNow or the pack ships, found by name and scope, may run.** No action
      takes a script as a parameter. Background scripts, flows, impersonation and cache flushes stay
      forbidden on test and production.
-   - **ATF runs on test only.** `atf-suite` never runs on production, which is ServiceNow's own
+   - **ATF runs on test only.** A `run-job` that touches ATF declares `on: [development, test]` and never runs on production, which is ServiceNow's own
      practice: ATF is not run on production.
    - **AGENTS.md and the safety tests are updated in the same change** that builds this.
 
@@ -207,6 +211,53 @@ The setup that remains after #290 (pack `main`, 2026-12-05):
      (0064).
    - **`ACC setup:` jobs become pack-internal.** A run-job's script is a job the pack ships, so an
      admin is no longer told to run it.
+
+## Amendment of 2026-12-05: what the spikes proved (pdi15)
+
+Report: `docs/reports/spike-0066-platform-actions-pdi15.md`. Everything ran in two update sets set
+to ignore, and was put back afterwards.
+
+1. **The catalogue shrinks from eight types to three** (decision 2): `skills`, `assistant` and
+   `run-job`.
+   - The routes the other five would have needed are refused or internal:
+     - a Table API write to Now Assist's settings values is refused by ServiceNow's ACLs;
+     - AI Admin Hub's settings go through a UI data broker, which is not usable over REST;
+     - `wfa_fluent/activate_flows` ignores playbooks (ServiceNow's SDK activates only flows and
+       actions).
+   - ServiceNow's server APIs do all of it (`NowAssistConfig`, `sn_ais.InfrastructureApi`,
+     `sn_pad.PDAutomationProvider`, `sn_atf.TestSuiteProcessor`), so a short pack job calls them
+     and `run-job` runs it.
+2. **`run-job` runs the job as the installer user** (decisions 1 and 4). A job's writes are
+   captured in its run-as user's current update set. Run as `admin`, the spike's write landed in
+   admin's *Default* set. Run as the installer user, it landed in snagentic's ignore set. So
+   `run-job` sets the job's `run_as` to the installer user for the run, then puts `run_type`,
+   `run_start` and `run_as` back as shipped.
+   - **A trigger added through the Table API is refused:** ServiceNow's field ACLs blank
+     `document`, `document_key`, `name` and `trigger_type`, and the scheduler never runs it. This
+     is the same as on everis2 (zero-touch notes); that route is out.
+3. **Idempotence held:** the same job run twice logged "created" then "unchanged".
+4. **The keep rule's signal** (decision 3) is the record's version history, the same evidence
+   ADR-0061 reads:
+   - the current version's source is the store app, an upgrade or a plugin: as shipped;
+   - it comes from an update set: changed on this instance;
+   - it comes from snagentic's own ignore set: changed by an action.
+
+   A row's creator is **not** a signal. On pdi15, ServiceNow's install created the skill status
+   rows as `admin`, so the current ai-enablement check (creator other than `system` means
+   someone's choice) is wrong there.
+5. **Writes spread across records.** One assistant toggle wrote three records: the deployment,
+   its context profile and its chat configuration. One skill activation wrote one, its status
+   row. This supports treating activation as an action, not as records to promote.
+6. **Records that can ship:**
+   - Usage rules (`sn_nowassist_usage_rules`) and Summary Fields rows are application files.
+   - A skill's input values (B10) are `sys_variable_value` rows, which have no application scope.
+     They travel inside their var set's update (`sn_nowassist_skill_config_var_set`, whose XML
+     embeds them). Whether ServiceNow's SDK can express that as source is open: **S-A2b**.
+
+**Not proven yet:**
+- **S-A5, after promotion:** needs a second instance with Now Assist; pdi15 is the only one.
+- **The AI Search request:** pdi15 is already provisioned, so only the check could run.
+- **S-A2b:** whether skill input values can ship as source (point 6).
 
 ## Spikes before acceptance (pdi15, throwaway update sets set to ignore, everything put back)
 

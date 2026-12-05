@@ -43,3 +43,70 @@ Promoting Default would carry them. ADR-0066's ignore set and its run-as rule ar
 - The two ignore sets, with their captured rows.
 - "Generate Trigger Summary" is off as shipped, but its version history shows the spike's two versions (in the ignore set).
 - Otto for Widget Builder is active, as before.
+
+## Follow-ups, 2026-12-05/06 night (pdi15 free after #291; both other sessions confirmed)
+
+### S-A1b: the portal assistant's save route (read-only)
+
+**Method.** Read only: the instance's scripted REST definitions and the script includes behind them. Nothing was saved. A live save would have to run as the browser user and would replace the demo's display locations.
+
+**The route** is `POST /api/sn_nowassist_va/now_assist_in_virtual_agent/save-assistant` with `{data: {assistantId, displaySources: [...]}}`. It calls `AssistantDataUtils.saveAssistant`, which hands the display locations to `NowAssistHandleSaveAndContinue._updateDisplayLocation`.
+
+**Why it is not usable as an action.** It replaces the whole list rather than adding to it:
+- every location sent with `sourceSelected: false` has its `sys_now_assist_deployment_channel` row deleted;
+- the agent chat's portal list is rebuilt from the portals selected in that call alone;
+- public access comes from the last element of the list;
+- the items are the console's own row shapes.
+
+So adding one portal means reading every location, rebuilding the console's list and sending it back. That breaks whenever ServiceNow changes the console.
+
+**What it writes:**
+- `sys_now_assist_deployment_channel` (the portal as a display experience);
+- `sp_agent_chat_config` (its portal list);
+- `sys_now_assist_deployment_config_attributes`;
+- for the self-service and integrated chat experiences, a call to `sn_ais_assist.AISNowAssistAPI.upgradeAISApp`.
+
+All three tables extend `sys_metadata`.
+
+**Result.** The portal assistant is a **settings `run-job`**: today's `ACCAIPortal` code, which adds the channel row, adds the portal to the agent chat's list while keeping the others, and upgrades the search application. It is followed by an **`assistant` action** to switch the default Virtual Agent assistant on. The REST save route is not used. The channel row could ship as a record, but the agent chat list belongs to ServiceNow's record and needs a merge, and the search upgrade is an API call. Neither fits a record.
+
+### S-A2b: skill input values (B10) as source (desk)
+
+**Fluent can express the values.** The itsm pack already ships `sys_variable_value` rows as Fluent `Record`s for its own records (`incident-predictive-recommendations.now.ts`), and they install.
+
+**B10 does not fit.** Its values are rows of var sets that ServiceNow ships (for example *Change request summarization › Closed*, scope `sn_itsm_gen_ai`, created 2024). A var set's update carries its values inline: `delete_multiple` on `sys_variable_value`, then one `INSERT_OR_UPDATE` per value. As source:
+- **Upgrades revert it.** A row written by our app leaves the var set itself unchanged, so an upgrade that ships the var set again deletes and reinserts its values, silently undoing ours.
+- **The keep rule is lost.** Source always overwrites, while `ACCAIInputs` writes a value only where the row still holds what ServiceNow ships.
+- **The skill cache is not flushed.** ServiceNow's rule *Flush skill config cache* runs when the var set is saved, which a row write does not do.
+
+**Result.** Per owner decision D7, B10 stays a small **settings `run-job`** (today's `ACCAIInputs`, which already saves each changed var set again).
+
+**The cost:** the run-job's save leaves a customer version on ServiceNow's var set, so an upgrade skips that var set. That is the same trade-off as a run-job on a ServiceNow-shipped job, and it is listed for the owner.
+
+### A6: the ai pack's stray updates in global *Default* (owner decision D6)
+
+**Found:** 374 customer updates the ai pack's setup runs left in global *Default* between 2026-11-28 and 2026-12-03, created by `ghcopilot_api` or `acc.ai.setup`:
+
+| Type | Rows |
+|---|---|
+| Gen AI control setting data | 162 |
+| Now Assist usage rules | 108 |
+| Generative AI control data | 49 |
+| Skill statuses | 30 |
+| Skill var sets | 21 |
+| Deployments and channel | 3 |
+| Panel settings | 1 |
+
+**Not touched:**
+- the request pack's properties and categories;
+- updates created by `system`, `admin` or other people;
+- *Default*'s other rows (2,929 remain).
+
+**Steps:**
+1. Every payload was saved locally first.
+2. 324 rows moved to "ACC ai: stray Default updates (A6, …)". The other 50 belong to ServiceNow scoped applications (Otto for ITSM, AI Admin Hub, AI Control Tower and others), and the business rule *Handle updates moving between sets* refuses to move them into a global set.
+3. Deleting the set was refused by an ACL, as on every Brazil instance.
+4. All 374 `sys_update_xml` rows were deleted (204 each). None remain in the set or among *Default*'s ai rows.
+5. The set is now empty, renamed "ACC ai: stray Default updates (A6, deleted, empty)" and set to *ignore*.
+
+The AI configuration itself is unchanged: only what could have been promoted was removed.

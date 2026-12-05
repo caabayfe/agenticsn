@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.29.1] - 2026-12-05
+
 ### Fixed
 
 - `push` and `accelerator install` delete a scheduled job (`sysauto`, `sysauto_*`) that exists on

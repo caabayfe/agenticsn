@@ -3,7 +3,8 @@
 - Status: Proposed. The product owner chose the direction on 2026-12-05 (option D: "split by kind").
   The same day the owner answered: running a job once on test and production is allowed as an
   action; problem-review's backfill is an action; zero-touch is included. Spikes S-A1 to S-A5 must
-  pass before this is accepted.
+  pass before this is accepted. Accepting it also accepts the specific change to the safety
+  invariant in decision 7, by name.
 - Date: 2026-12-05
 - Requirements: G1, ASR-15, ASR-16
 - Amends: 0012 and 0038 section 5 (a second, bounded write on test and production), ASR-15
@@ -96,19 +97,44 @@ The setup that remains after #290 (pack `main`, 2026-12-05):
 3. **The keep rule.** An action applies only to what is still as ServiceNow shipped it, or not yet
    done. Something someone switched off is never switched back on, and nothing is re-applied later
    (owner, 2026-12-01: no automation re-applies configuration).
-   - **`run-job` runs once per instance and module version.** The instance's journal records the
-     run. The same version never runs it again. A new version runs it again only when the job's
-     script changed.
+   - **`run-job` runs once per instance and module version.** The journal records the run. The
+     same version never runs it again. A new version runs it again only when the job's script
+     changed.
+   - **Where the journal lives.** It is the install's journal in the workspace, as for components
+     (0038 section 4). A workspace can be lost, or a second one can install, so the journal only
+     saves runs; it is not the guarantee. The guarantee is that **every `run-job` job is
+     idempotent**: running it again changes nothing already done (problem-review's backfill
+     already is). A pack review checks this, and the job's README states it. A missing journal
+     therefore costs a harmless second run, never a second change.
+   - **"Still as shipped" needs evidence from the platform.** It cannot be guessed from who
+     created a row. For each typed action, S-A1 must show how the platform tells "never touched"
+     apart from "switched off by someone": a version history entry, an audit row, or a status
+     field. The type's check uses exactly that signal. Where no such signal exists, the check
+     treats the item as someone's choice and leaves it, so an action never switches back on
+     something an admin turned off (owner, 2026-12-01).
    - **Jobs a run may name.** Only jobs that ServiceNow or the pack ships, found by name and scope,
      never an arbitrary script. The plan shows the hash of the job's script, so approving the plan
      approves that code.
 
-4. **How actions reach the instance.**
-   - **Typed actions** call the REST endpoints that ServiceNow's own pages call (Now Assist Admin,
-     AI Admin Center, the guided setups, AI Search Status), as the installer user. They don't use
-     a script include from global.
-   - **Each type first checks that its endpoint exists.** A missing endpoint is a failure with a
-     hint, never a guess.
+4. **How actions reach the instance, in order of preference.** ADR-0038 section 8 keeps modules
+   on ServiceNow's supported practice, so each type uses the first route that exists:
+   1. **A documented API or the SDK:** for example the CI/CD API (`sn_cicd`), or what ServiceNow's
+      SDK documents for activating a deployed playbook.
+   2. **Only where no documented route exists, the REST endpoint ServiceNow's own page calls**
+      (Now Assist Admin, AI Admin Center, the guided setups, AI Search Status), as the installer
+      user. This route is not supported by ServiceNow, and a patch can change it. The ADR names
+      each such endpoint, per type, in the table below, which the spikes fill in, so accepting this
+      ADR accepts each one by name.
+   - **No type uses a script include from global.**
+   - **Each type first checks that its route exists.** A missing route is a failure with a hint,
+     never a guess.
+
+   | Type | Route (filled by the spikes) | Documented? |
+   |---|---|---|
+   | ai-search, now-assist, now-assist-panel, skills, portal-assistant | S-A1 | to be found |
+   | playbook | S-A3: the SDK's or the designer's | to be found |
+   | atf-suite | S-A4: CI/CD API if it covers a refresh, else run-job | to be found |
+   | run-job | S-A4: the one-time trigger Execute Now creates | platform behaviour |
    - **`run-job`** creates the one-time trigger that *Execute Now* creates. It waits for the job
      within a budget, honours cancellation, and reads the result back.
    - **A lost response** leaves the state unknown. The journal holds the request, and the next run
@@ -128,8 +154,13 @@ The setup that remains after #290 (pack `main`, 2026-12-05):
      provisioning (hours), reports "requested". Later actions that need it wait for a later run.
 
 6. **Test and production: the second bounded write.** Section 5 of 0038 is extended, not loosened:
-   - **The command:** `install --components-only` becomes `install --platform`: components and
-     actions.
+   - **The command:** a new `install --platform` does components and actions.
+     `install --components-only` stays, unchanged, for a client who wants no actions.
+   - **Verified after, at parity of results.** After actions on test or production, a read-only
+     check runs each action's check again and compares the result with what development's journal
+     recorded: the same skills on, the same playbook published, the job run. The report lists any
+     difference as drift; nothing is applied to fix it. The plan's parity rule covers what is
+     planned, and this check covers what actually happened.
    - **Same separate installer credential:** supplied at run time, never stored, the only use case
      that can use it.
    - **Same registration:** not an MCP tool, not a hook, the only write use case registered for
@@ -139,14 +170,35 @@ The setup that remains after #290 (pack `main`, 2026-12-05):
    ASR-15 is amended: the exceptions are installing components and performing a module's actions,
    at parity with development, under these conditions.
 
-7. **The plan and the report.**
+7. **The safety invariant this changes, by name.** AGENTS.md lists, under "Safety invariants
+   (never weaken, always tested)": *"Never add production 'reads' that write: debug properties,
+   background scripts, job, ATF or flow execution, cache flushes, impersonation, scripted REST
+   calls."* `run-job` and `atf-suite` are job and ATF execution on test and production. Calling
+   them a bounded write does not get around this: a job runs server code as its `run_as`, often an
+   admin. The product owner decided on 2026-12-05 to allow running a job once on test and
+   production as an action. This ADR states that change explicitly, and its acceptance accepts it.
+   - **The invariant becomes:** reads never write, without exception. The only writes on test and
+     production are the two bounded ones of 0038 section 5 and this ADR: components, and the
+     actions a completed development install recorded, run through `install --platform` with the
+     separate credential.
+   - **A job may run on production only when its module says so**, with
+     `on: [development, test, production]`; the default is development and test. The plan shows
+     the job's name, scope, `run_as` and script hash, and the hash is part of the plan id.
+   - **Only jobs that ServiceNow or the pack ships, found by name and scope, may run.** No action
+     takes a script as a parameter. Background scripts, flows, impersonation and cache flushes stay
+     forbidden on test and production.
+   - **ATF runs on test only.** `atf-suite` never runs on production, which is ServiceNow's own
+     practice: ATF is not run on production.
+   - **AGENTS.md and the safety tests are updated in the same change** that builds this.
+
+8. **The plan and the report.**
    - **One line per action and instance:** would do, done, kept (with who set it), waiting
      (promotion or ServiceNow), failed.
    - **The plan id** covers the actions, their parameters, and the hashes of the scripts of
      `run-job` jobs.
    - **The report** says what each action changed, read back.
 
-8. **ADR-0062 is superseded.**
+9. **ADR-0062 is superseded.**
    - **`setup:` stays readable for one release.** The plan then warns: "a setup job: move it to
      `actions: run-job`".
    - **Packs move each setup job to an action**, or drop it when the route is records or settings
@@ -157,16 +209,22 @@ The setup that remains after #290 (pack `main`, 2026-12-05):
 ## Spikes before acceptance (pdi15, throwaway update sets set to ignore, everything put back)
 
 - **S-A1, AI activations from outside:** Now Assist, the panel (setting and deployment), one skill
-  as Now Assist Admin's *Activate* does, the Employee Center assistant. Each through the REST
-  endpoint ServiceNow's page calls, as an admin over the API. For each: what it writes, and that
-  none of it lands in the current update set.
+  as Now Assist Admin's *Activate* does, the Employee Center assistant. First look for a documented
+  route; otherwise use the REST endpoint ServiceNow's page calls, as an admin over the API. For
+  each:
+  - the route, and whether it is documented;
+  - what it writes, and that none of it lands in the current update set;
+  - the signal that tells "never touched" apart from "switched off by someone" (decision 3):
+    switch the item off in ServiceNow's page, then read what changed.
 - **S-A2, records next to actions:** a usage rule, a skill's input value, a Summary Fields row and
   `sn_nowassist_va.websearch_fallback_enabled` load as records and work whether the skill was
   activated before or after them.
-- **S-A3, playbook:** publish and deactivate through the REST endpoint the playbook designer calls.
-- **S-A4, run-job:** a one-time trigger for an on-demand job, created through the Table API.
-  Check that it runs under the job's `run_as`, that its result can be read, and that nothing
-  enters the update set.
+- **S-A3, playbook:** publish and deactivate through what ServiceNow's SDK documents; only if
+  there is nothing documented, through the REST endpoint the playbook designer calls.
+- **S-A4, run-job and atf-suite:**
+  - a one-time trigger for an on-demand job, created through the Table API: check that it runs
+    under the job's `run_as`, that its result can be read, and that nothing enters the update set;
+  - whether the CI/CD API can refresh an ATF suite.
 - **S-A5, after promotion:** an action that needs a record arriving by update set is planned only
   once the set is committed.
 
@@ -178,9 +236,15 @@ The setup that remains after #290 (pack `main`, 2026-12-05):
   setup job, `acc.ai.setup` and the properties that copied ServiceNow's settings; its skill lists
   become `module.yaml` data. itsm and zero-touch keep their backfill and supervision scripts as
   jobs, but nobody runs them by hand.
-- **snagentic takes on ServiceNow-specific knowledge**, limited to the closed catalogue. Each
-  type follows ServiceNow's pages, so a ServiceNow release can break it. The endpoint check turns
-  that into a clear failure, and each type has a contract test.
+- **snagentic takes on ServiceNow-specific knowledge**, limited to the closed catalogue, and each
+  type has a contract test.
+- **Some types may run on routes ServiceNow does not support.** Where no documented API exists, a
+  type uses the endpoint ServiceNow's own page calls. A ServiceNow patch can change that endpoint,
+  and ServiceNow support will not stand behind a change made through it. The route check turns a
+  change into a clear failure, but it does not make the route supported. That is the price of no
+  manual step. The alternative, for each such type, is the manual step in ServiceNow's page that
+  this ADR removes. Each unsupported endpoint is named in decision 4's table, so accepting the
+  ADR accepts each one.
 - **A second write on test and production**, bounded like the first. It runs jobs only by name,
   shipped by ServiceNow or the pack, and the plan approves each job's script hash.
 - **The client's change process still sees every configuration change**, because records still

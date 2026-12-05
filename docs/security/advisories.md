@@ -95,6 +95,13 @@ the developer's own project.
   rows above; the fixes are new majors (`glob` 14.0.6, `minimatch` 11.0.8). The flaws are a missing
   brace-expansion limit on `ignore` patterns and an `escape()` that does not match its literal;
   snagentic serves no files and every pattern is the tools' own or set in code.
+- **Three more on 2026-12-05**, published after 2.27.0, with no compatible fix:
+  - `glob` 10.5.0 and 13.0.6 (GHSA-c6wh-w8c3-cv3g): an absolute `ignore` pattern is skipped when
+    the root path holds braces. The same SDK tooling as above; snagentic passes no pattern.
+  - `tar` 7.5.22 (GHSA-9239-v992-p74f): memory exhaustion while extracting. Only `node-gyp`, as
+    above.
+  - `minimatch` 11.0.9 (GHSA-3924-r96c-gp9w, low): a crafted pattern can skew the matcher cache. It
+    comes with ESLint's config matching, fed only the rule pack's own file patterns.
 
 ## Register
 
@@ -108,6 +115,9 @@ the developer's own project.
 | GHSA-g3hv-75wg-m249 | minimatch | 9.0.9, 10.2.6 | `@servicenow/sdk`, `@servicenow/sdk-api`, `@servicenow/sdk-build-core`, `ts-morph` | moderate | accepted | Slow expansion of a hostile pattern; 9.x and 10.x come with ts-morph, ESLint and glob, the only fix is a new major; every pattern is the tools' own or set in code; the CLI declares the SDK's own ts-morph (2026-12-04) only for its TypeScript parser, which takes no pattern | 2027-02-01 |
 | GHSA-qxr8-q827-836c | glob | 13.0.6 | `@servicenow/sdk`, `@servicenow/sdk-api` | moderate | accepted | Ignore patterns lack the brace-expansion limit; 13.x comes with the SDK's static file server, the fix is a new major; snagentic serves no files and passes no pattern | 2027-03-04 |
 | GHSA-c859-jr93-m5j4 | minimatch | 9.0.9, 10.2.6 | `@servicenow/sdk`, `@servicenow/sdk-api`, `@servicenow/sdk-build-core`, `ts-morph` | moderate | accepted | escape() output matches more or less than its literal; 9.x and 10.x come with ts-morph and glob, the fix is a new major; every pattern is the tools' own or set in code; the CLI declares the SDK's own ts-morph (2026-12-04) only for its TypeScript parser | 2027-03-04 |
+| GHSA-c6wh-w8c3-cv3g | glob | 10.5.0, 13.0.6 | `@servicenow/sdk`, `@servicenow/sdk-api` | moderate | accepted | An absolute ignore pattern is bypassed when the root path contains braces; 10.x and 13.x come with the SDK's tooling, the fix is a new major; snagentic passes no pattern | 2027-03-05 |
+| GHSA-9239-v992-p74f | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Denial of service via unbounded memory allocation while extracting; tar comes only with node-gyp, the optional native build tooling snagentic never runs; the fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-05 |
+| GHSA-3924-r96c-gp9w | minimatch | 11.0.9 | `eslint` | low | accepted | A proto key bypasses the matcher cache's key weighting; it comes with ESLint's config matching, which sees only the rule pack's own file patterns; no fixed 11.x is published | 2027-03-05 |
 | GHSA-25mm-r35j-6hgm | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | UnpackSync never completes sync-stream extraction after any failing entry (PEND/UNPEND imbalance); tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
 | GHSA-wpwg-r92p-fjjh | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes name differentials and async crashes; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |
 | GHSA-rgjp-p5j7-w36x | tar | 7.5.22 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | parses PAX extended headers by newline-splitting instead of length-delimiting, causing record dropping and forged-field injection; tar comes only with node-gyp, the optional native build tooling snagentic never runs; every fix is in 8.x, which node-gyp and cacache do not accept | 2027-03-04 |

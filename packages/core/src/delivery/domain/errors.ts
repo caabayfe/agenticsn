@@ -162,3 +162,33 @@ export class BranchNotPublishedError extends SnagenticError {
     );
   }
 }
+
+// A platform action names a scheduled job the instance does not have, or has more than once
+// (ADR-0066): the module did not deliver it, or its name is ambiguous.
+export class JobNotFoundError extends SnagenticError {
+  constructor(name: string, count: number) {
+    super(
+      "job-not-found",
+      "precondition",
+      count === 0
+        ? `the instance has no scheduled script job named ${name}`
+        : `${count} scheduled script jobs are named ${name}`,
+      count === 0
+        ? "check that the module that ships the job is installed and its update set committed, then run the install again"
+        : "rename the copies on the instance so that one job has the name, then run the install again",
+    );
+  }
+}
+
+// A job run once has not finished within the install's time limit (ADR-0066): it may still be
+// running, and its changes then land in the installer's current update set.
+export class JobStillRunningError extends SnagenticError {
+  constructor(name: string, minutes: number) {
+    super(
+      "job-still-running",
+      "remote",
+      `the job ${name} has not finished ${minutes} minutes after it was scheduled to run once`,
+      "follow the job in the instance's system log; once it has finished, move any of its changes out of the installer's current update set into the set named \"snagentic: platform actions (never promote)\", then run the install again (the job is idempotent)",
+    );
+  }
+}

@@ -10,6 +10,8 @@ export {
   applyDevelopmentSettings,
   DEMO_SETTINGS_SET,
   DEVELOPMENT_SETTINGS_SET,
+  PLATFORM_ACTIONS_SET,
+  writeApart,
 } from "./application/development-settings";
 export {
   type InstallSettingRow,
@@ -36,11 +38,21 @@ export {
   type UnitPushQuery,
   type UnitPushResult,
 } from "./application/push-units";
+export {
+  JOB_RUN_LIMITS,
+  type JobClock,
+  type JobRunLimits,
+  runJobOnce,
+  type ShippedJob,
+  shippedJob,
+} from "./application/run-job";
 export type { AbandonedOutcome, AbandonedUnit } from "./domain/abandoned-delivery";
 export { inBatch } from "./domain/batch";
 export {
   BranchNotPublishedError,
   IntegrationUserNotFoundError,
+  JobNotFoundError,
+  JobStillRunningError,
   NoPendingDeliveryError,
   PendingDeliveryPlanError,
   PlanChangedError,

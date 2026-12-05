@@ -25,16 +25,39 @@ function nameOf(action: PlatformAction): string {
 export const actionStep = (planned: PlannedAction) =>
   `platform action (${planned.module}): ${nameOf(planned.action)}`;
 
+interface Performing {
+  readonly actions: PlatformActions;
+  // The pack's earlier install reports on this instance: a job they show run with the same
+  // script is not run again (ADR-0066, decision 3).
+  readonly reports: readonly string[];
+  readonly signal: AbortSignal;
+}
+
+// A job whose run shows in an earlier report, with the same script.
+const ranBefore = (reports: readonly string[], name: string, script: string) =>
+  reports.some((report) =>
+    report
+      .split("\n")
+      .some((line) => line.startsWith(`| ${name} | done |`) && line.includes(script)),
+  );
+
 async function perform(
-  actions: PlatformActions,
-  action: PlatformAction,
-  signal: AbortSignal,
+  run: Performing,
+  planned: PlannedAction,
 ): Promise<{ outcome: "done" | "skipped"; detail: string }> {
+  const { actions, signal } = run;
+  const { action } = planned;
   const before = await actions.check(action, signal);
   if (before.state !== "applies") {
     return { outcome: "skipped", detail: `${SKIPPED[before.state]}: ${before.detail}` };
   }
+  const script = before.detail ?? "";
+  if (action.type === "run-job" && ranBefore(run.reports, actionStep(planned), script)) {
+    return { outcome: "skipped", detail: `already done: ran in an earlier install (${script})` };
+  }
   await actions.apply(action, signal);
+  // A job's effect is its own: its run finishing is what the install can verify.
+  if (action.type === "run-job") return { outcome: "done", detail: `ran once (${script})` };
   const after = await actions.check(action, signal);
   if (after.state !== "done") {
     throw new Error(`the instance does not show the action done after it ran (${after.state})`);
@@ -64,9 +87,10 @@ export async function performActions(
   }
   const pending = planned.filter((p) => !finished.has(actionStep(p)));
   if (pending.length === 0) return;
+  const run = { actions, reports: await deps.workspace.installReports(plan.pack), signal };
   await actions.apart(async () => {
     for (const p of pending) {
-      await step(deps, record, actionStep(p), () => perform(actions, p.action, signal));
+      await step(deps, record, actionStep(p), () => perform(run, p));
     }
   }, signal);
 }

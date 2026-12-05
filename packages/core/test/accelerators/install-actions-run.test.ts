@@ -52,7 +52,11 @@ function memoryActions(start: Record<string, ActionCheck>, stuck: readonly strin
   const actions: PlatformActions = {
     async check(action) {
       log.push(`check ${keyOf(action)}`);
-      return states.get(keyOf(action)) ?? { state: "applies" };
+      const known = states.get(keyOf(action));
+      if (known !== undefined) return known;
+      return action.type === "run-job"
+        ? { state: "applies", detail: "script 0123456789ab" }
+        : { state: "applies" };
     },
     async apply(action) {
       log.push(`apply ${keyOf(action)}${apart ? " (apart)" : ""}`);
@@ -64,7 +68,7 @@ function memoryActions(start: Record<string, ActionCheck>, stuck: readonly strin
       log.push("open the ignore set");
       apart = true;
       try {
-        return await work();
+        await work();
       } finally {
         apart = false;
         log.push("ignore set closed, preferences back");
@@ -74,7 +78,11 @@ function memoryActions(start: Record<string, ActionCheck>, stuck: readonly strin
   return { actions, log };
 }
 
-function deps(actions: PlatformActions | null, start: InstallRecord | null = null) {
+function deps(
+  actions: PlatformActions | null,
+  start: InstallRecord | null = null,
+  reports: readonly string[] = [],
+) {
   const clock = { ms: 0 };
   const memory = memoryJournal(start);
   return {
@@ -84,7 +92,7 @@ function deps(actions: PlatformActions | null, start: InstallRecord | null = nul
       inventory: { read: async () => [] },
       workspace: {
         mirrorCommit: async () => "m1",
-        installReports: async () => [],
+        installReports: async () => reports,
         includes: async () => true,
         present: async () => [],
         parse: (text: string) => JSON.parse(text),
@@ -125,7 +133,6 @@ describe("performing platform actions on development (ADR-0066)", () => {
       "open the ignore set",
       `check ${NOW_ASSIST.job}`,
       `apply ${NOW_ASSIST.job} (apart)`,
-      `check ${NOW_ASSIST.job}`,
       "check Incident summarization",
       "apply Incident summarization (apart)",
       "check Incident summarization",
@@ -169,6 +176,35 @@ describe("performing platform actions on development (ADR-0066)", () => {
     );
     expect(fake.log.at(-1)).toBe("ignore set closed, preferences back");
     expect(fake.log).not.toContain(`apply ${OTTO.deployment} (apart)`);
+  });
+
+  it("runs a job once, and not again when an earlier install ran the same script", async () => {
+    const fresh = memoryActions({});
+    const first = deps(fresh.actions);
+    const plan = await planInstall(first.deps, QUERY);
+    const result = await installPack(first.deps, { ...QUERY, confirm: plan.planId });
+    const ran = actionSteps(result.steps)[0];
+    expect([ran?.outcome, ran?.detail]).toEqual(["done", "ran once (script 0123456789ab)"]);
+    const report = `| platform action (core): run-job ${NOW_ASSIST.job} | done | ran once (script 0123456789ab) | 20 |`;
+    const again = memoryActions({});
+    const second = deps(again.actions, null, [report]);
+    const repeat = await installPack(second.deps, {
+      ...QUERY,
+      confirm: (await planInstall(second.deps, QUERY)).planId,
+    });
+    expect(again.log).not.toContain(`apply ${NOW_ASSIST.job} (apart)`);
+    expect(actionSteps(repeat.steps)[0]?.detail).toBe(
+      "already done: ran in an earlier install (script 0123456789ab)",
+    );
+    const changed = memoryActions({
+      [NOW_ASSIST.job]: { state: "applies", detail: "script fedcba987654" },
+    });
+    const third = deps(changed.actions, null, [report]);
+    await installPack(third.deps, {
+      ...QUERY,
+      confirm: (await planInstall(third.deps, QUERY)).planId,
+    });
+    expect(changed.log).toContain(`apply ${NOW_ASSIST.job} (apart)`);
   });
 
   it("does not repeat an action an earlier run of the same plan finished", async () => {

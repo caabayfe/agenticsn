@@ -24,6 +24,7 @@ import { DataSourceInput, dataSourceOf, SelectionInput, selectionOf } from "./ac
 import { connectForWrite } from "./connect";
 import { callerFor, installSteps } from "./install-steps";
 import { knowledgeSession } from "./knowledge-session";
+import { platformActions } from "./platform-actions";
 import { defineUseCase } from "./use-case";
 import { HELP_GROUPS } from "./use-case-help";
 
@@ -160,6 +161,7 @@ export const acceleratorInstall = defineUseCase({
             ...connectedSteps(connection),
           },
           journal: context.installJournal(root, name),
+          actions: platformActions(connection, { clock: context.clock, sleep: context.sleep }),
           now: context.clock,
           progress: (event) => run.progress(installProgress(event)),
         },

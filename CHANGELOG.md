@@ -4,6 +4,20 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- A module may list its platform actions in `module.yaml` under `actions:`, from a closed catalogue
+  of three types: `skills` (activate shipped skills), `assistant` (switch on a Now Assist
+  deployment) and `run-job` (run a shipped scheduled job once, declared `kind: settings` or
+  `kind: data`; a data job declares the records it `affects`). The install plan lists them, with
+  where and when each runs on the planned instance. This version lists them without performing
+  them, and says so in the plan's warnings (ADR-0066).
+
+### Deprecated
+
+- `setup:` in `module.yaml` (ADR-0062, superseded by ADR-0066). The plan warns each module that
+  still names setup jobs to move them to `actions:` as `run-job`.
+
 ## [2.29.1] - 2026-12-05
 
 ### Fixed

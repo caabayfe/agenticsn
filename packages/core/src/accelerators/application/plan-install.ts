@@ -3,6 +3,7 @@ import { selectCapabilities } from "../domain/capability-graph";
 import type { DataDomain } from "../domain/data-domain";
 import { demoChoice, demoDataWarnings, demoSettings, loadsDemoData } from "../domain/demo-modules";
 import { earlierSets, recordedSets } from "../domain/earlier-sets";
+import { actionWarnings } from "../domain/install-actions";
 import {
   blockingProblems,
   type InstallPlan,
@@ -85,7 +86,7 @@ function plannedModules(
   const modules = selected.map((id) => {
     const result = materialize({ selected: [id], files, parse });
     problems.push(...result.problems);
-    const { dependsOn = [], setup } = manifest.capabilities.find((c) => c.id === id) ?? {};
+    const { dependsOn = [], setup, actions } = manifest.capabilities.find((c) => c.id === id) ?? {};
     return {
       id,
       label: `${labelOf(manifest, id)} ${manifest.version}`,
@@ -95,6 +96,7 @@ function plannedModules(
       ensures: result.ensures,
       deletions: result.files.flatMap((f) => deletionsOf(f.text)),
       ...(setup === undefined ? {} : { setup }),
+      ...(actions === undefined ? {} : { actions }),
     };
   });
   return { modules, problems };
@@ -227,6 +229,10 @@ async function plannedSelection(
 
 // The install plan (ADR-0038, item 2.1): reads the pack, the mirror and the store's offer for
 // the applications it needs; writes nothing.
+// The warnings of the plan's parts, which do not stop it.
+const warningsOf = (...parts: readonly { readonly warnings: readonly string[] }[]) =>
+  parts.flatMap((p) => p.warnings);
+
 export async function planInstall(
   deps: InstallPlanDependencies,
   query: InstallQuery,
@@ -276,7 +282,7 @@ export async function planInstall(
     data: planned.data,
     leftovers,
     problems,
-    warnings: [...licensed.warnings, ...report.warnings, ...required.warnings, ...demo.warnings],
+    warnings: [...warningsOf(licensed, report, required, demo), ...actionWarnings(built.modules)],
     basis: {
       mirrorCommit: (await deps.workspace.mirrorCommit()) ?? "",
       content: contentOf(files, selected),

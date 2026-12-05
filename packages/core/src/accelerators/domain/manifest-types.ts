@@ -86,6 +86,39 @@ export interface ModuleSetting {
   readonly note: string;
 }
 
+// The instances an action runs on (ADR-0066): development always, since test and production only
+// repeat what a development install recorded.
+export type InstanceKind = "development" | "test" | "production";
+
+interface ActionBase {
+  readonly on: readonly InstanceKind[];
+  // It needs records only promotion brings to test and production (ADR-0066, decision 5).
+  readonly after?: "promotion";
+}
+
+// The records a data job changes: the plan counts them before it runs (ADR-0066, jobs by risk).
+export interface AffectedRecords {
+  readonly table: string;
+  // An encoded query on indexed fields (ADR-0016).
+  readonly query: string;
+}
+
+// One action of the closed catalogue (ADR-0066): activate shipped skills, switch on a Now Assist
+// deployment, or run a scheduled job the pack or ServiceNow ships, once.
+export type PlatformAction =
+  | (ActionBase & { readonly type: "skills"; readonly names: readonly string[] })
+  | (ActionBase & { readonly type: "assistant"; readonly deployment: string })
+  | (ActionBase & {
+      readonly type: "run-job";
+      readonly job: string;
+      // settings: it only configures, through ServiceNow's own API; data: it changes records.
+      readonly kind: "settings" | "data";
+      // A data job's records; a settings job has none.
+      readonly affects?: AffectedRecords;
+      // What running the job does, in one line.
+      readonly note: string;
+    });
+
 export interface Capability {
   readonly id: string;
   // Names the module's update sets.
@@ -103,6 +136,8 @@ export interface Capability {
   readonly setup?: readonly SetupJob[];
   // The ServiceNow settings it names, set by the install (ADR-0064); absent when it names none.
   readonly settings?: readonly ModuleSetting[];
+  // What the install performs on every instance, in order (ADR-0066); absent when it names none.
+  readonly actions?: readonly PlatformAction[];
 }
 
 export interface Manifest {

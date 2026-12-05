@@ -113,12 +113,14 @@ export {
 export { settingRows } from "./domain/install-settings-section";
 export { type ManifestOutcome, parseManifest } from "./domain/manifest";
 export type {
+  AffectedRecords,
   Capability,
   Component,
   DataColumn,
   DataEntity,
   Manifest,
   ModuleSetting,
+  PlatformAction,
   RequiredField,
   SetupJob,
 } from "./domain/manifest-types";

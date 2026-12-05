@@ -82,6 +82,28 @@ describe("WorkspaceAuthoring", () => {
     );
   });
 
+  it("names a file the merge left setting a property twice: each side added it elsewhere", async () => {
+    const { root, authoring, project } = await repository();
+    const FLUENT = "src/fluent/job.now.ts";
+    const body = [
+      "Job({",
+      "    name: 'job',",
+      "    frequency: 'on_demand',",
+      "    runAs: 'system',",
+      "    script: 'x',",
+    ];
+    await authoring.writeFiles(project, new Map([[FLUENT, lines(...body, "})")]]));
+    const base = await commitAll(root, "adopt");
+    writeFileSync(
+      join(root, "source/x_app", FLUENT),
+      lines(...body.slice(0, 3), "    month: 1,", ...body.slice(3), "})"),
+    );
+    const instance = lines(...body, "    month: 1,", "})");
+    expect(await authoring.mergeFiles(project, base, new Map([[FLUENT, instance]]))).toEqual([
+      FLUENT,
+    ]);
+  });
+
   it("leaves conflict markers where local and instance edits overlap", async () => {
     const { root, authoring, project } = await repository();
     await authoring.writeFiles(project, new Map([[SCRIPT, lines("var a = 1;")]]));

@@ -13,6 +13,9 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   `adopt --refresh` had given the schedule fields the new version also sets. The merge is now left
   uncommitted, as a conflict is, and the output names each file, property and line: keep one,
   then commit.
+- `adopt --refresh` names a file as a conflict when its merge sets a property twice in one Fluent
+  object (the same case, between your edits and the instance's), instead of leaving a file the
+  build refuses.
 
 ## [2.27.0] - 2026-12-04
 

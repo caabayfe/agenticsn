@@ -5,7 +5,8 @@
   invariant. The direction (option D, "split by kind") and the answers were given the same day:
   running a job once on test and production is allowed as an action; problem-review's backfill is
   an action; zero-touch is included. Spikes S-A1 to S-A5 prove it before the build. A spike that
-  fails reopens the decision it touches, as an amendment to this ADR.
+  fails reopens the decision it touches, as an amendment to this ADR. Amended the same day with the
+  spike results and, by the product owner's choice ("option D"), jobs split by risk.
 - Date: 2026-12-05
 - Requirements: G1, ASR-15, ASR-16
 - Amends: 0012 and 0038 section 5 (a second, bounded write on test and production), ASR-15
@@ -79,11 +80,11 @@ The setup that remains after #290 (pack `main`, 2026-12-05):
 2. **A module lists its actions**, in the order to run them:
    ```yaml
    actions:
-     - run-job: { job: "ACC action: Now Assist and its panel", note: "Now Assist and the panel setting on, through NowAssistConfig" }
+     - run-job: { job: "ACC action: Now Assist and its panel", kind: settings, on: [development, test, production], note: "Now Assist and the panel setting on, through NowAssistConfig" }
      - skills: { names: ["Incident summarization", "Resolution notes generation"] }
      - assistant: { deployment: "ServiceNow Otto panel - Platform (default)" }
-     - run-job: { job: "ACC action: publish the Advanced MI playbook", after: promotion, note: "through sn_pad.PDAutomationProvider" }
-     - run-job: { job: "ACC backfill: problem risk approvals", after: promotion, note: "marks open problems that need approval" }
+     - run-job: { job: "ACC action: publish the Advanced MI playbook", kind: settings, after: promotion, on: [development, test, production], note: "through sn_pad.PDAutomationProvider" }
+     - run-job: { job: "ACC backfill: problem risk approvals", kind: data, after: promotion, on: [development, test, production], affects: { table: problem, query: "active=true^approval=not requested" }, note: "marks open problems that need approval" }
    ```
    After the spikes (amendment below), the catalogue has three types:
    - `skills`, which activates shipped skills;
@@ -188,7 +189,8 @@ The setup that remains after #290 (pack `main`, 2026-12-05):
      actions a completed development install recorded, run through `install --platform` with the
      separate credential.
    - **A job may run on production only when its module says so**, with
-     `on: [development, test, production]`; the default is development and test. The plan shows
+     `on: [development, test, production]`; the default is development and test. A job that
+     changes data needs a further approval there (amendment "Jobs split by risk" below). The plan shows
      the job's name, scope, `run_as` and script hash, and the hash is part of the plan id.
    - **Only jobs that ServiceNow or the pack ships, found by name and scope, may run.** No action
      takes a script as a parameter. Background scripts, flows, impersonation and cache flushes stay
@@ -258,6 +260,46 @@ to ignore, and was put back afterwards.
 - **S-A5, after promotion:** needs a second instance with Now Assist; pdi15 is the only one.
 - **The AI Search request:** pdi15 is already provisioned, so only the check could run.
 - **S-A2b:** whether skill input values can ship as source (point 6).
+
+## Amendment of 2026-12-05: jobs split by risk (product owner, "option D")
+
+Decision 7 allowed a job on production when its module says so. The product owner chose to keep
+that, with an extra, traceable approval for the jobs that change data. Most jobs only switch on
+what ServiceNow ships, and blocking them on production would bring back manual steps. A job that
+changes records is the real risk on production, because no update set backs it out.
+
+1. **Every `run-job` declares its kind,** with no default:
+   - **`settings`:** it switches on, publishes or configures through ServiceNow's own API
+     (`NowAssistConfig`, `sn_ais.InfrastructureApi`, `sn_pad.PDAutomationProvider`, and the
+     like). Its writes are configuration, which an update set captures; on an action they land
+     in snagentic's ignore set (spike amendment, point 2).
+   - **`data`:** it writes records that are not configuration: business records (a backfill) or
+     collected data (historic analytics collection).
+2. **A settings job cannot write data, enforced in code.** A rule in `rules-basic` reads the job's
+   script: every write must go to a configuration table (one that extends `sys_metadata`, or one
+   of the settings tables the rule names) or through a ServiceNow API on the rule's list. A write
+   it cannot resolve fails the rule, so an unclear job must be declared `data`. The pack's CI gate
+   runs the rule, and the install refuses a module whose settings job fails it.
+3. **A data job declares what it affects:** `affects: { table, query }`, an encoded query on
+   indexed fields (ADR-0016).
+   - **The plan counts it, read-only:** a keyset listing of sys_ids only, within the request
+     budget, so the plan says "would change 12 problems", or "at least 500" when the budget ends
+     first. No row count is requested, and nothing runs to preview it.
+   - **The job uses the same table and query.** The `rules-basic` rule checks that the script
+     holds them, so the count and the run cannot drift.
+   - **The report** counts again after the run and says how many records were changed.
+4. **On production, a data job needs its own approval:**
+   - the run passes `--data-jobs` and `--change <reference>`, the client's change record (free
+     text; snagentic does not read the client's change system);
+   - both are recorded in the journal and the report, and the reference is part of the plan id;
+   - without them, the plan shows the job as "held: needs --data-jobs and --change", the rest
+     of the install proceeds, and the report lists it as held, not failed. A later run with the
+     approval runs only what was held.
+5. **On development and test,** data jobs run with the plan's normal approval, as settings jobs
+   do. Settings jobs on production need no extra flag.
+6. **Everything else in decision 7 stands:** only shipped jobs, no scripts as parameters, the
+   plan shows name, scope, `run_as` and script hash, ATF never on production, and AGENTS.md and the
+   safety tests change in the build.
 
 ## Spikes before acceptance (pdi15, throwaway update sets set to ignore, everything put back)
 

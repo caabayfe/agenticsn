@@ -5,7 +5,7 @@ import type { DataDomain } from "./data-domain";
 import type { OpenSet } from "./earlier-sets";
 import type { EnsureFact } from "./ensure";
 import type { PlannedSetting } from "./install-settings";
-import type { SetupJob } from "./manifest-types";
+import type { PlatformAction, SetupJob } from "./manifest-types";
 import type { Adoption } from "./materialize";
 import type { PlannedDeletion } from "./module-deletions";
 import type { ComponentCheck, PreflightReport } from "./preflight";
@@ -50,6 +50,8 @@ export interface PlannedModule {
   // The on-demand jobs the admin runs once after the install, from its module.yaml (ADR-0062).
   // Not in the plan id: module.yaml is part of the content it hashes.
   readonly setup?: readonly SetupJob[];
+  // Its platform actions, in order (ADR-0066); in the plan id through module.yaml, as setup is.
+  readonly actions?: readonly PlatformAction[];
 }
 
 export interface SkippedModule {

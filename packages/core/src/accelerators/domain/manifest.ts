@@ -1,4 +1,5 @@
 import { graphProblems } from "./capability-graph";
+import { actionsOf, repeatedJobs } from "./manifest-actions";
 import { repeatedSettings, settingsOf } from "./manifest-settings";
 import type {
   Capability,
@@ -198,6 +199,7 @@ function capability(
     ...demoSettingsOf(fields, say),
     ...setupOf(fields, say),
     ...settingsOf(fields, say),
+    ...actionsOf(fields, say),
   };
 }
 
@@ -248,7 +250,11 @@ export function parseManifest(document: unknown): ManifestOutcome {
     .map(([id, value]) => capability(head, id, value, problems))
     .sort((a, b) => a.id.localeCompare(b.id));
   const profiles = profilesOf(fields["profiles"], new Set(entries.map(([id]) => id)), problems);
-  problems.push(...demoDependencyProblems(capabilities), ...repeatedSettings(capabilities));
+  problems.push(
+    ...demoDependencyProblems(capabilities),
+    ...repeatedSettings(capabilities),
+    ...repeatedJobs(capabilities),
+  );
   if (problems.length > 0) return { ok: false, problems };
   const graph = graphProblems(capabilities);
   return graph.length > 0

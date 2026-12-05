@@ -5,7 +5,7 @@ import { GLOBAL } from "../domain/batch";
 import { RecordChangedOnInstanceError } from "../domain/errors";
 import { FluentLoadRefusedError } from "../domain/fluent-errors";
 import type { PlannedUnit } from "../domain/unit-plan";
-import { nextCount, stampedXml } from "../domain/unit-stamp";
+import { deletedXml, nextCount, stampedXml } from "../domain/unit-stamp";
 import type { PushJournal, SwitchedPreference } from "../ports";
 import { readRefusals } from "./load-refusals";
 import { observePending, stagePending } from "./pending-journal";
@@ -51,7 +51,9 @@ function filesFor(
     const xml = built?.xml ?? "";
     const count = copies.get(unit.updateName)?.head["sys_mod_count"];
     const content =
-      unit.operation === "delete" ? xml : stampedXml(xml, unit.table, nextCount(count), now);
+      unit.operation === "delete"
+        ? deletedXml(xml, unit.table)
+        : stampedXml(xml, unit.table, nextCount(count), now);
     return { name: unit.file.slice(unit.file.lastIndexOf("/") + 1), content };
   });
 }

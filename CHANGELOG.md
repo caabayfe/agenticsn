@@ -4,6 +4,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- `push` and `accelerator install` delete a scheduled job (`sysauto`, `sysauto_*`) that exists on
+  the instance. The platform's loader reads `active` on such a delete and the SDK leaves it out, so
+  the load deleted the job and answered HTTP 500 before recording the delete in the update set;
+  push now gives the delete `active` (ADR-0065).
+
 ## [2.29.0] - 2026-12-05
 
 ### Added

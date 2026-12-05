@@ -1,7 +1,7 @@
 import { UnknownOutcomeError } from "../../plugins/index";
 import { InstallStepStoppedError } from "../domain/errors";
 import type { InstallRecord, InstallStepRecord } from "../domain/install-plan";
-import type { InstallJournal, InstallSteps } from "../ports";
+import type { InstallJournal, InstallSteps, PlatformActions } from "../ports";
 import type { InstallPlanDependencies } from "./plan-install";
 
 // The step that delivers the modules already installed together, and the update set it uses.
@@ -35,6 +35,8 @@ export interface InstallRunDependencies extends InstallPlanDependencies {
   readonly journal: InstallJournal;
   readonly now: () => Date;
   readonly progress?: (event: InstallProgress) => void;
+  // Absent: this snagentic cannot perform platform actions, and the install says so (ADR-0066).
+  readonly actions?: PlatformActions;
 }
 
 // Runs one step, timed, recorded in the journal as it finishes.

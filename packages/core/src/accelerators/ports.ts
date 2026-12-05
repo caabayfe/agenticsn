@@ -3,6 +3,7 @@ import type { OpenSet } from "./domain/earlier-sets";
 import type { ListFact, ListState } from "./domain/ensure";
 import type { FormFieldFact, SectionState } from "./domain/ensure-form";
 import type { InstallRecord } from "./domain/install-plan";
+import type { PlatformAction } from "./domain/manifest-types";
 import type { MaterializedFile } from "./domain/materialize";
 import type { AvailableApp } from "./domain/preflight";
 import type { RowProblem } from "./domain/row-problems";
@@ -111,6 +112,22 @@ export interface InstanceSettings {
   // The sys_ids of the records of `table` whose `by` field is `value`: at most two, enough to
   // tell one from several.
   find(table: string, by: string, value: string, signal: AbortSignal): Promise<readonly string[]>;
+}
+
+// An action's state on the instance (ADR-0066, decision 2): still as shipped or not yet done, so it
+// applies; done; changed by someone, so kept; or not possible yet, and why.
+export type ActionCheck =
+  | { readonly state: "applies" }
+  | { readonly state: "done" | "kept" | "not-yet"; readonly detail: string };
+
+// The platform actions an install performs on the instance (ADR-0066).
+export interface PlatformActions {
+  // Read-only.
+  check(action: PlatformAction, signal: AbortSignal): Promise<ActionCheck>;
+  apply(action: PlatformAction, signal: AbortSignal): Promise<void>;
+  // Runs `work` with snagentic's platform actions update set, set to ignore, as the installer's
+  // current one, and puts the installer's current application and update set back afterwards.
+  apart<T>(work: () => Promise<T>, signal: AbortSignal): Promise<T>;
 }
 
 export interface InstallSteps {

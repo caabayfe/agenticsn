@@ -14,6 +14,7 @@ import { deliverAs } from "./deliver-module";
 import { components } from "./install-components";
 import { setSettings } from "./install-settings-step";
 import { type InstallRunDependencies, step, UPGRADE_STEP, upgradeLabel } from "./install-step";
+import { performActions } from "./perform-actions";
 import { type InstallQuery, planInstall } from "./plan-install";
 import { turnOnDemoModules, turnOnTests } from "./test-execution";
 
@@ -231,6 +232,7 @@ async function run(
     await turnOnDemoModules(deps, kept, record, query.signal);
     await load(deps, kept, query, record, query.signal);
     await setSettings(deps, kept, record, query.signal);
+    await performActions(deps, kept, record, query.signal);
     await step(deps, record, "pull and integrate", async () => {
       await deps.steps.refresh(query.signal);
       return { outcome: "done", detail: "the mirror shows the installed modules" };

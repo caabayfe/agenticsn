@@ -167,6 +167,7 @@ export {
 } from "./domain/templates";
 export { type Carried, carried, leftoverProblem, type PreviousAdd } from "./domain/upgrade";
 export type {
+  ActionCheck,
   DataTemplates,
   ImportSetWriter,
   ImportStatus,
@@ -176,6 +177,7 @@ export type {
   PackMerge,
   PackSource,
   PackWorkspace,
+  PlatformActions,
   RepeatedProperty,
   SchemaReader,
   SettingRow,

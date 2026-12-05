@@ -24,7 +24,7 @@ import { DataSourceInput, dataSourceOf, SelectionInput, selectionOf } from "./ac
 import { connectForWrite } from "./connect";
 import { callerFor, installSteps } from "./install-steps";
 import { knowledgeSession } from "./knowledge-session";
-import { platformActions } from "./platform-actions";
+import { affectedCounter, platformActions } from "./platform-actions";
 import { defineUseCase } from "./use-case";
 import { HELP_GROUPS } from "./use-case-help";
 
@@ -84,6 +84,7 @@ function liveFacts(connection: Connection, now: () => Date) {
         storeOffers(pager, scopes, signal),
     },
     settings: installSettings(reader),
+    affected: affectedCounter(pager),
   };
 }
 

@@ -23,6 +23,11 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   to finish (15 minutes at most), then puts the job's fields back as shipped. A job an earlier
   install ran with the same script is not run again; the report names the script's hash. A job the
   instance lacks, or has twice, stops the install (ADR-0066).
+- A data job's records are counted read-only: the plan says how many records of the table its
+  `affects` query matches ("would change 12 records of problem", or "at least 500" when the
+  listing reaches its limit), with a keyset listing of sys_ids and no row count; the count is not
+  part of the plan id. The report counts again before and after the job runs (ADR-0066, jobs by
+  risk).
 - `skills` and `assistant` actions run on development. A skill is found by name among the skills
   ServiceNow ships (a client's copy is not it) and activated as Now Assist Admin's console does; a
   Now Assist deployment is switched on through Now Assist in Virtual Agent's toggle, called only

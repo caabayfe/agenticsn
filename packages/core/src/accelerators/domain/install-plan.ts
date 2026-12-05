@@ -67,6 +67,16 @@ export interface PlannedEntity {
   readonly anchors: boolean;
 }
 
+// The records a data job would change on the planned instance, counted read-only when the plan
+// was made (ADR-0066, jobs by risk, point 3). Informative: records change, so it is not part of
+// the plan's id.
+export interface AffectedCount {
+  readonly module: string;
+  readonly job: string;
+  readonly count: number;
+  readonly atLeast: boolean;
+}
+
 // A platform field a module reads, as the mirror shows it (plan gap G13).
 export type PlannedField = FieldCheck;
 
@@ -96,6 +106,8 @@ export interface InstallPlan {
   readonly demoSettings: Readonly<Record<string, string>>;
   // The ServiceNow settings the modules name, set after the data (ADR-0064); absent when none.
   readonly settings?: readonly PlannedSetting[];
+  // The records each data job would change, counted when planned; absent when none is counted.
+  readonly affected?: readonly AffectedCount[];
   readonly components: readonly PlannedComponent[];
   // The platform fields the modules read, each with its state on the instance.
   readonly fields: readonly PlannedField[];

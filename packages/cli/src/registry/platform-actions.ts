@@ -1,11 +1,14 @@
 import {
+  type AffectedCounter,
   actionState,
   activateSkill,
   checkAssistant,
   checkSkill,
+  countAffected,
   type InstanceApi,
   type InstanceReader,
   type InstanceWriter,
+  type KeysetPager,
   PLATFORM_ACTIONS_SET,
   type PlatformAction,
   type PlatformActions,
@@ -18,8 +21,9 @@ import {
 // The install's platform actions (ADR-0066) over the open connection: wiring only, the rules are
 // in the core's accelerators and delivery contexts.
 
-// The open connection's reader and writer, and the user it signs in as: the installer.
+// The open connection's reader, writer and pager, and the user it signs in as: the installer.
 interface Connection {
+  readonly pager: KeysetPager;
   readonly reader: InstanceReader & {
     readonly writer: InstanceWriter;
     readonly api?: InstanceApi;
@@ -31,6 +35,11 @@ interface Timing {
   readonly clock: () => Date;
   readonly sleep: (milliseconds: number, signal: AbortSignal) => Promise<void>;
 }
+
+// Counts a data job's records through the connection's pager, for the plan and the report.
+export const affectedCounter = (pager: KeysetPager): AffectedCounter => ({
+  count: (affects, signal) => countAffected(pager, affects, signal),
+});
 
 export function platformActions(connection: Connection, timing: Timing): PlatformActions {
   const { reader } = connection;
@@ -64,6 +73,7 @@ export function platformActions(connection: Connection, timing: Timing): Platfor
       }
     },
     apart: (work, signal) => writeApart(session(signal), username, PLATFORM_ACTIONS_SET, work),
+    affected: affectedCounter(connection.pager),
   };
 }
 

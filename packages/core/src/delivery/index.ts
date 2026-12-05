@@ -6,6 +6,11 @@ export {
   abandonPending,
 } from "./application/abandon-pending";
 export {
+  AFFECTED_COUNT_LIMIT,
+  type AffectedCount,
+  countAffected,
+} from "./application/count-affected";
+export {
   type AppliedSettings,
   applyDevelopmentSettings,
   DEMO_SETTINGS_SET,

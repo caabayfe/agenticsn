@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { createHash } from "node:crypto";
-import type { InstanceApi, PlatformAction, Row } from "@snagentic/core";
+import { type InstanceApi, KeysetPager, type PlatformAction, type Row } from "@snagentic/core";
 import { fakeInstance } from "../../../core/test/support/fake-instance";
 import { platformActions } from "../../src/registry/platform-actions";
 
@@ -44,7 +44,7 @@ function connected(extra: Record<string, Row[]> = {}, calls: string[] | null = [
   };
   const reader = calls === null ? fake.reader : { ...fake.reader, api };
   const actions = platformActions(
-    { reader, profile: { auth: { username: "installer" } } },
+    { reader, pager: new KeysetPager(fake.reader), profile: { auth: { username: "installer" } } },
     {
       clock: () => new Date(ms),
       sleep: async (wait) => {
@@ -103,6 +103,12 @@ describe("platform actions over the connection (ADR-0066)", () => {
       'POST /api/sn_nowassist_admin/now_assist_admin_console_api/util {"operation":"ACTIVATE_SKILL_CONFIG","skillConfigId":"sk1","hasVarSet":false}',
       "PUT /api/sn_nowassist_va/now_assist_in_virtual_agent/toggle-assistant/d1 {}",
     ]);
+  });
+
+  it("counts a data job's records through the connection's pager", async () => {
+    const { actions } = connected({ problem: [{ sys_id: "p1", active: "true" }] });
+    const counted = await actions.affected?.count({ table: "problem", query: "active=true" }, LIVE);
+    expect(counted).toEqual({ count: 1, atLeast: false });
   });
 
   it("refuses skills and assistant actions over a connection that cannot call the instance's APIs", async () => {

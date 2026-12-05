@@ -24,6 +24,7 @@ import { leftoverProblem } from "../domain/upgrade";
 import { checkFields } from "./check-fields";
 import { checkPack, manifestOf, selectionOf } from "./check-pack";
 import type { InstallPlanDependencies, InstallQuery } from "./install-query";
+import { plannedAffected } from "./plan-affected";
 import { domainModules, plannedData } from "./plan-data";
 import { plannedLeftovers } from "./plan-leftovers";
 import { plannedSettings } from "./plan-settings";
@@ -276,6 +277,7 @@ export async function planInstall(
     demoOnly: choice.leftOut,
     demoSettings: demo.settings,
     ...(named.settings.length === 0 ? {} : { settings: named.settings }),
+    ...(await plannedAffected(deps, built.modules, query.instance, query.signal)),
     components: demo.components,
     fields: required.fields,
     earlierSets: await plannedEarlierSets(deps, manifest, query.signal),

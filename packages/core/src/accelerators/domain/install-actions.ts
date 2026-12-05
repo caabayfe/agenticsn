@@ -1,5 +1,5 @@
 import { table } from "./install-document-sections";
-import type { InstallPlan } from "./install-plan";
+import type { AffectedCount, InstallPlan } from "./install-plan";
 import type { PlatformAction, SetupJob } from "./manifest-types";
 
 // The plan's account of the modules' platform actions (ADR-0066): what each does, and where and
@@ -21,13 +21,15 @@ export interface PlannedAction {
 export const plannedActions = (modules: Modules): PlannedAction[] =>
   modules.flatMap((m) => (m.actions ?? []).map((action) => ({ module: m.id, action })));
 
-function what(action: PlatformAction): string {
+const records = (n: AffectedCount) =>
+  `${n.atLeast ? "at least " : ""}${n.count} record${n.count === 1 && !n.atLeast ? "" : "s"}`;
+
+function what(action: PlatformAction, counted?: AffectedCount): string {
   if (action.type === "skills") return `activate the skills ${action.names.join(", ")}`;
   if (action.type === "assistant") return `switch on the assistant ${action.deployment}`;
-  const affects =
-    action.affects === undefined
-      ? ""
-      : ` (changes ${action.affects.table} where ${action.affects.query})`;
+  if (action.affects === undefined) return `run the job **${action.job}** once: ${action.note}`;
+  const how = counted === undefined ? "changes" : `would change ${records(counted)} of`;
+  const affects = ` (${how} ${action.affects.table} where ${action.affects.query})`;
   return `run the job **${action.job}** once: ${action.note}${affects}`;
 }
 
@@ -65,7 +67,12 @@ export function actionsSection(plan: InstallPlan): string[] {
       planned.map(({ module, action }, i) => [
         String(i + 1),
         module,
-        what(action),
+        what(
+          action,
+          plan.affected?.find(
+            (a) => a.module === module && action.type === "run-job" && a.job === action.job,
+          ),
+        ),
         action.type === "run-job" ? action.kind : "–",
         when(action, plan.instance.kind),
       ]),

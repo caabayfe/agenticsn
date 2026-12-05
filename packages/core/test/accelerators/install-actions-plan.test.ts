@@ -127,6 +127,48 @@ describe("platform actions in the install plan (ADR-0066)", () => {
     );
   });
 
+  it("counts the records a data job would change, read-only, and keeps the count out of the plan id", async () => {
+    const asked: string[] = [];
+    const counting = (count: number, atLeast: boolean) => ({
+      ...deps(),
+      affected: {
+        count: async (affects: { table: string; query: string }) => {
+          asked.push(`${affects.table}: ${affects.query}`);
+          return { count, atLeast };
+        },
+      },
+    });
+    const twelve = await planInstall(counting(12, false), query("development"));
+    expect(asked).toEqual(["problem: active=true^approval=not requested"]);
+    expect(twelve.affected).toEqual([
+      { module: "problem", job: BACKFILL.job, count: 12, atLeast: false },
+    ]);
+    expect(installPlanDocument(twelve)).toContain(
+      "| 4 | problem | run the job **ACC backfill: problem risk approvals** once: marks open problems that need approval (would change 12 records of problem where active=true^approval=not requested) | data | after the modules |",
+    );
+    const onTest = await planInstall(counting(3, false), query("test"));
+    expect(onTest.affected?.map((a) => a.count)).toEqual([3]);
+    const many = await planInstall(counting(500, true), query("development"));
+    expect(installPlanDocument(many)).toContain("(would change at least 500 records of problem");
+    expect(many.planId).toBe(twelve.planId);
+  });
+
+  it("counts nothing when no module it installs has a data job", async () => {
+    const asked: string[] = [];
+    const counter = {
+      count: async (affects: { table: string }) => {
+        asked.push(affects.table);
+        return { count: 1, atLeast: false };
+      },
+    };
+    const plan = await planInstall(
+      { ...deps(), affected: counter },
+      { ...query("development"), modules: ["ai"] },
+    );
+    expect(asked).toEqual([]);
+    expect(plan.affected).toBeUndefined();
+  });
+
   it("warns a module that still names setup jobs to move them to actions", async () => {
     const plan = await planInstall(deps(), query("development"));
     expect(plan.warnings).toEqual([

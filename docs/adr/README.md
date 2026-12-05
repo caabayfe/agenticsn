@@ -73,6 +73,7 @@ when the table is stale.
 | [0061](0061-a-released-shipped-record-gets-the-platforms-version-back.md) | A released shipped record gets the platform's version back | Accepted |
 | [0062](0062-modules-name-the-setup-jobs-to-run-once.md) | A module names the setup jobs an admin runs once after the install | Accepted |
 | [0063](0063-drift-on-a-record-source-cannot-refresh.md) | Drift on a record that source cannot refresh | Accepted |
+| [0064](0064-install-sets-the-servicenow-settings-a-module-names.md) | The install sets the ServiceNow settings a module names, from the client's data or a default | Proposed |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

@@ -423,6 +423,21 @@ tables, in dependency order, never retrying, and stops after the first entity wi
 instance did not take. Loading again updates or leaves rows unchanged; it never duplicates them.
 On test and production, load the same templates on the instance itself.
 
+Some ServiceNow settings a module needs name one record, such as the major incident group or
+the knowledge base knowledge from incidents goes to. `accelerator install` sets them after the
+data, in the module's own update set, so they are promoted with it (ADR-0064). Each comes from
+the module's default unless the data directory holds a `settings.csv` naming its record by its
+business key:
+
+```csv
+property,value
+sn_major_inc_mgmt.major_incident_management_group,Major Incident Managers
+```
+
+A setting the instance already set to its own record is kept, unless `settings.csv` names one.
+The plan lists each setting, the record it names and what it will do; the report says whether
+each was set, already set, kept, or not set because no single record has that name.
+
 ## 8. Use it from your coding agent
 
 To document a process, the agent uses the `servicenow-document` skill: see

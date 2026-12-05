@@ -354,6 +354,7 @@ describe("accelerator install (ADR-0038)", () => {
     ],
     notes: ["tested on australia only"],
     setup: [],
+    settings: [],
     steps: [],
     stopped: null,
     commit: null,
@@ -479,6 +480,39 @@ describe("accelerator install (ADR-0038)", () => {
     expect(acceleratorInstall.render({ ...run, steps: [stopped], stopped }, "text")).not.toContain(
       "run once",
     );
+  });
+
+  it("shows the ServiceNow settings the install sets, and one line per setting in the run (ADR-0064)", () => {
+    const settings = [
+      {
+        property: "glide.knowman.task_kb",
+        module: "incident-knowledge",
+        names: 'kb_knowledge_base title "IT Self-Help"',
+        from: "the module's default",
+        onInstance: "ServiceNow's shipped value: set",
+      },
+    ];
+    const lines = acceleratorInstall.render({ ...VIEW, settings }, "text").split("\n");
+    const at = lines.indexOf("Settings");
+    expect(lines.slice(at, at + 5)).toEqual([
+      "Settings",
+      "  glide.knowman.task_kb   for incident-knowledge",
+      `    kb_knowledge_base title "IT Self-Help", from the module's default; ServiceNow's`,
+      "    shipped value: set",
+      "  ATF test execution: turned on where it is off, in an update set set to ignore (ADR-0047)",
+    ]);
+    const step = {
+      step: "set the ServiceNow settings",
+      outcome: "done" as const,
+      detail: "a: set to x; b: kept the instance's own value",
+      seconds: 2,
+    };
+    const run = { ...VIEW, reportPath: "report.md", steps: [step], commit: "c" };
+    expect(acceleratorInstall.render(run, "text").split("\n").slice(2, 5)).toEqual([
+      "  ✓ set the ServiceNow settings      2 s",
+      "      a: set to x",
+      "      b: kept the instance's own value",
+    ]);
   });
 
   it("shows a blocked plan's problems and exits 1", () => {

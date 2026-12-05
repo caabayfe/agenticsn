@@ -4,6 +4,7 @@ import type {
   InstallJournal,
   InstallRecord,
   InstallSteps,
+  InstanceSettings,
   ListState,
   SectionState,
 } from "@snagentic/core";
@@ -34,6 +35,8 @@ export function fakeSteps(
     installFails?: Error;
     // The instance's answers to progress reads, in order.
     progress?: ActivationProgress[];
+    // The instance's settings, which writeSetting changes (ADR-0064).
+    instanceSettings?: MemorySettings;
   } = {},
 ) {
   const calls: string[] = [];
@@ -71,6 +74,10 @@ export function fakeSteps(
       }
       settings.push(...Object.keys(values));
       return { changed: Object.keys(values), missing: [] };
+    },
+    writeSetting: async (target) => {
+      calls.push(`setting ${target.property.sysId} in ${target.label}`);
+      options.instanceSettings?.write(target.property.sysId, target.value);
     },
     add: async (modules) => {
       calls.push(`add ${modules.join("+")}`);
@@ -215,4 +222,43 @@ export function memoryJournal(start: InstallRecord | null = null) {
     },
   };
   return { journal, state };
+}
+
+// The instance's system properties and records in memory, for the settings an install sets
+// (ADR-0064): `records` holds the sys_ids found by "table by value".
+export interface MemorySettings {
+  readonly settings: InstanceSettings;
+  write(sysId: string, value: string): void;
+  value(name: string): string | undefined;
+}
+
+export function memorySettings(
+  properties: Record<string, { value: string; scope?: string }>,
+  records: Record<string, string[]> = {},
+): MemorySettings {
+  const rows = new Map(
+    Object.entries(properties).map(([name, p], i) => [
+      name,
+      {
+        sysId: `prop${i}`,
+        value: p.value,
+        scope: {
+          name: p.scope ?? "global",
+          id: p.scope === undefined ? "global" : `id-${p.scope}`,
+        },
+      },
+    ]),
+  );
+  return {
+    settings: {
+      property: async (name) => rows.get(name) ?? null,
+      find: async (table, by, value) => (records[`${table} ${by} ${value}`] ?? []).slice(0, 2),
+    },
+    write(sysId, value) {
+      for (const [name, row] of rows) {
+        if (row.sysId === sysId) rows.set(name, { ...row, value });
+      }
+    },
+    value: (name) => rows.get(name)?.value,
+  };
 }

@@ -25,6 +25,7 @@ import { checkPack, manifestOf, selectionOf } from "./check-pack";
 import type { InstallPlanDependencies, InstallQuery } from "./install-query";
 import { domainModules, plannedData } from "./plan-data";
 import { plannedLeftovers } from "./plan-leftovers";
+import { plannedSettings } from "./plan-settings";
 
 export type { InstallPlanDependencies, InstallQuery } from "./install-query";
 
@@ -240,6 +241,7 @@ export async function planInstall(
   const { skipped, selected, kept } = keptModules(report, chosen);
   const built = plannedModules(manifest, selected, files, (t) => deps.packs.parse(t));
   const planned = await plannedData(deps, query, manifest, selected);
+  const named = await plannedSettings(deps, query, manifest, built.modules);
   const platform = await plannedPlatform(deps, query, manifest, selected, {
     report: kept,
     domain: planned.data.domain,
@@ -254,6 +256,7 @@ export async function planInstall(
     ...required.problems,
     ...built.problems,
     ...planned.problems,
+    ...named.problems,
     ...(leftover === null ? [] : [leftover]),
   ];
   const plan = {
@@ -266,6 +269,7 @@ export async function planInstall(
     skipped: [...licensed.leftOut, ...skipped],
     demoOnly: choice.leftOut,
     demoSettings: demo.settings,
+    ...(named.settings.length === 0 ? {} : { settings: named.settings }),
     components: demo.components,
     fields: required.fields,
     earlierSets: await plannedEarlierSets(deps, manifest, query.signal),

@@ -12,7 +12,8 @@ import type { RowProblem } from "../domain/row-problems";
 import { checkEnsured, ensuredDetail } from "./check-ensured";
 import { deliverAs } from "./deliver-module";
 import { components } from "./install-components";
-import { type InstallRunDependencies, step } from "./install-step";
+import { setSettings } from "./install-settings-step";
+import { type InstallRunDependencies, step, UPGRADE_STEP, upgradeLabel } from "./install-step";
 import { type InstallQuery, planInstall } from "./plan-install";
 import { turnOnDemoModules, turnOnTests } from "./test-execution";
 
@@ -80,10 +81,10 @@ async function deliver(
     (m) => !journaled.has(`module ${m.id}`),
   );
   const done = before.map((m) => m.id);
-  const upgradeLabel = `${plan.pack} ${plan.version} upgrade`;
+  const upgradeSet = upgradeLabel(plan);
   // Every update set this install names, in this run or an earlier one.
-  const own = [...plan.modules.map((m) => m.label), upgradeLabel];
-  const upgrade = `modules already installed: ${done.join(", ")}`;
+  const own = [...plan.modules.map((m) => m.label), upgradeSet];
+  const upgrade = `${UPGRADE_STEP}${done.join(", ")}`;
   if (before.length > 0 && !finished.has(upgrade)) {
     const changes = {
       pack: plan.pack,
@@ -96,7 +97,7 @@ async function deliver(
       deps,
       record,
       upgrade,
-      () => deliverAs(deps, done, changes, { label: upgradeLabel, own }, signal),
+      () => deliverAs(deps, done, changes, { label: upgradeSet, own }, signal),
       place,
     );
   }
@@ -229,6 +230,7 @@ async function run(
     await deliver(deps, kept, record, query.signal);
     await turnOnDemoModules(deps, kept, record, query.signal);
     await load(deps, kept, query, record, query.signal);
+    await setSettings(deps, kept, record, query.signal);
     await step(deps, record, "pull and integrate", async () => {
       await deps.steps.refresh(query.signal);
       return { outcome: "done", detail: "the mirror shows the installed modules" };

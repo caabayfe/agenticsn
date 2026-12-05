@@ -174,7 +174,12 @@ export function installSteps(
   call: CallUseCase,
 ): Omit<
   InstallSteps,
-  "completeUpdateSets" | "developmentSettings" | "layouts" | "progress" | "sections"
+  | "completeUpdateSets"
+  | "developmentSettings"
+  | "layouts"
+  | "progress"
+  | "sections"
+  | "writeSetting"
 > {
   const instance = String(where.instance);
   const delivery = () => context.delivery(where.root, where.instance);

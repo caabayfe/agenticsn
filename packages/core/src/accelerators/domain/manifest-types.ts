@@ -70,6 +70,22 @@ export interface SetupJob {
   readonly note: string;
 }
 
+// A ServiceNow setting a module needs that names one record, set by the install from the
+// client's data or the default (ADR-0064): the record's sys_id differs from instance to instance.
+export interface ModuleSetting {
+  // The system property, which holds the record's sys_id.
+  readonly property: string;
+  // The record's table, and the field that finds it by its business key.
+  readonly table: string;
+  readonly by: string;
+  // The `by` value of the record named when the client's data names none.
+  readonly default?: string;
+  // The sys_ids ServiceNow ships the property with: treated as unset, as an empty value is.
+  readonly shipped: readonly string[];
+  // What the setting does, in one line.
+  readonly note: string;
+}
+
 export interface Capability {
   readonly id: string;
   // Names the module's update sets.
@@ -85,6 +101,8 @@ export interface Capability {
   readonly demoSettings?: Readonly<Record<string, string>>;
   // Its setup jobs, in the order to run them; absent when it names none (ADR-0062).
   readonly setup?: readonly SetupJob[];
+  // The ServiceNow settings it names, set by the install (ADR-0064); absent when it names none.
+  readonly settings?: readonly ModuleSetting[];
 }
 
 export interface Manifest {

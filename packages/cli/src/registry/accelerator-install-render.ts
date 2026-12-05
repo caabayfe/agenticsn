@@ -16,6 +16,14 @@ export interface SetupJobView {
   readonly modules: readonly string[];
 }
 
+export interface SettingView {
+  readonly property: string;
+  readonly module: string;
+  readonly names: string;
+  readonly from: string;
+  readonly onInstance: string;
+}
+
 export interface InstallView {
   readonly pack: string;
   readonly version: string;
@@ -39,6 +47,8 @@ export interface InstallView {
   readonly notes: readonly string[];
   // The setup jobs to run once after the install, in order (ADR-0062).
   readonly setup: readonly SetupJobView[];
+  // The ServiceNow settings the install sets after the data (ADR-0064).
+  readonly settings: readonly SettingView[];
   readonly steps: readonly {
     readonly step: string;
     readonly outcome: "done" | "skipped" | "stopped";
@@ -130,6 +140,10 @@ function contentSections(view: InstallView): string[] {
       setupLines(view.setup),
     ),
     ...section("Settings", [
+      ...view.settings.flatMap((s) => [
+        `  ${s.property}   for ${s.module}`,
+        ...text(`${s.names}, from ${s.from}; ${s.onInstance}`, "    "),
+      ]),
       "  ATF test execution: turned on where it is off, in an update set set to ignore (ADR-0047)",
     ]),
   ];
@@ -177,9 +191,14 @@ function stepLines(step: InstallView["steps"][number], width: number): string[] 
   return [
     `  ${MARK[step.outcome]} ${first.padEnd(width)}  ${time}`,
     ...rest.map((line) => `    ${line}`),
-    ...text(step.detail, "      "),
+    // The settings step names one setting per line (ADR-0064).
+    ...(step.step === SETTINGS_STEP ? step.detail.split("; ") : [step.detail]).flatMap((d) =>
+      text(d, "      "),
+    ),
   ];
 }
+
+const SETTINGS_STEP = "set the ServiceNow settings";
 
 const ALREADY = "modules already installed: ";
 

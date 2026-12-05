@@ -6,6 +6,8 @@ import {
   type FormFieldFact,
   InstanceName,
   installPack,
+  installSettings,
+  installSettingWriter,
   type ListFact,
   mirrorSchema,
   openUpdateSets,
@@ -35,7 +37,9 @@ const Step = z.object({
 });
 
 // The install steps that read or write the instance directly, through the open connection.
-function connectedSteps(connection: Awaited<ReturnType<typeof connectForWrite>>) {
+type Connection = Awaited<ReturnType<typeof connectForWrite>>;
+
+function connectedSteps(connection: Connection) {
   const { reader, profile } = connection;
   return {
     completeUpdateSets: (sets: readonly { readonly sysId: string }[], signal: AbortSignal) =>
@@ -55,6 +59,7 @@ function connectedSteps(connection: Awaited<ReturnType<typeof connectForWrite>>)
         values,
         purpose === "demo" ? DEMO_SETTINGS_SET : DEVELOPMENT_SETTINGS_SET,
       ),
+    writeSetting: installSettingWriter({ reader, writer: reader.writer }, profile.auth.username),
     // Plugin activations and store installs share the CI/CD progress resource.
     progress: (progressId: string, signal: AbortSignal) =>
       reader.plugins.progress(progressId, signal),
@@ -62,6 +67,22 @@ function connectedSteps(connection: Awaited<ReturnType<typeof connectForWrite>>)
       readLayouts(reader, facts, signal),
     sections: (facts: readonly FormFieldFact[], signal: AbortSignal) =>
       readSections(reader, facts, signal),
+  };
+}
+
+// What the plan reads live on the instance: update sets in progress (ADR-0018), the store's
+// offer for the pack's applications (spec 011, I3) and the settings the modules name (ADR-0064).
+function liveFacts(connection: Connection, now: () => Date) {
+  const { reader, pager } = connection;
+  return {
+    updateSets: {
+      open: (signal: AbortSignal) => openUpdateSets({ pager, statistics: reader, now }, signal),
+    },
+    catalog: {
+      available: (scopes: readonly string[], signal: AbortSignal) =>
+        storeOffers(pager, scopes, signal),
+    },
+    settings: installSettings(reader),
   };
 }
 
@@ -117,7 +138,7 @@ export const acceleratorInstall = defineUseCase({
   async handle(input, context, run) {
     // Update sets are read live (ADR-0018): the plan lists the pack's earlier ones in progress.
     const connection = await connectForWrite(context, input.instance, run.signal);
-    const { root, profile, reader, pager } = connection;
+    const { root, profile } = connection;
     const name = InstanceName.parse(input.instance);
     // The field check opens the knowledge index; it is closed whatever the install does.
     const schema = mirrorSchema(() => knowledgeSession(context, String(name), run.progress));
@@ -129,12 +150,7 @@ export const acceleratorInstall = defineUseCase({
           workspace: context.packWorkspace(root, name),
           templates: context.dataTemplates,
           schema,
-          updateSets: {
-            open: (signal) =>
-              openUpdateSets({ pager, statistics: reader, now: context.clock }, signal),
-          },
-          // The store's offer for the pack's applications, read live (spec 011, I3).
-          catalog: { available: (scopes, signal) => storeOffers(pager, scopes, signal) },
+          ...liveFacts(connection, context.clock),
           steps: {
             ...installSteps(
               context,

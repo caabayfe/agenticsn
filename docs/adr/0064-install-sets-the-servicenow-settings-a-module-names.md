@@ -1,6 +1,6 @@
 # 0064. The install sets the ServiceNow settings a module names, from the client's data or a default
 
-- Status: Proposed (direction decided by the product owner, 2026-12-05: "I don't want copies, we
+- Status: Accepted (product owner, 2026-12-05: "go for it"; direction: "I don't want copies, we
   use what is native" and "ideally it should be automatic with some defaults")
 - Date: 2026-12-05
 - Requirements: G1

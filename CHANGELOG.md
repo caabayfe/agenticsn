@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.28.0] - 2026-12-05
+
 ### Changed
 
 - A record the source deletes is deleted even when someone changed it on the instance since it last

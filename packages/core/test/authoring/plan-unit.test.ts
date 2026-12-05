@@ -197,6 +197,21 @@ describe("planUnit (ADR-0033 item 4)", () => {
     expect(planUnit(deletion, unitDigest(deletion), null, undefined)).toEqual({ kind: "none" });
   });
 
+  it("deletes a record changed on the instance since it agreed, and says so (ADR-0063)", () => {
+    const deletion = unit("sys_properties_x", {
+      ...record("sys_properties", "a".repeat(32), {}),
+      action: "DELETE",
+    });
+    const agreed = { build: "b", instance: VERSION, losses: [] };
+    const changed = copy({ name: "x", value: "high" }, [], "9|later");
+    expect(planUnit(deletion, unitDigest(deletion), changed, agreed)).toEqual({
+      kind: "delete",
+      changedOnInstance: true,
+    });
+    const unchanged = copy({ name: "x" }, [], VERSION);
+    expect(planUnit(deletion, unitDigest(deletion), unchanged, agreed)).toEqual({ kind: "delete" });
+  });
+
   it("decides a compiled unit (a flow) by the ledger alone", () => {
     const flow = unit("sys_hub_flow_x", record("sys_hub_flow", "a".repeat(32), { name: "Notify" }));
     const published = copy({ name: "Notify", status: "published" }, [], VERSION);

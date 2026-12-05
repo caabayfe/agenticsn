@@ -23,7 +23,9 @@ export type UnitDecision =
       // The load replaces what an unfinished delivery wrote and never verified (ADR-0050, A2).
       readonly replacesUnfinished?: true;
     }
-  | { readonly kind: "delete" }
+  // A record the source deletes. Changed on the instance since it agreed: deleted all the same,
+  // and the plan says so, since approving it approves losing that change (ADR-0063 item 1).
+  | { readonly kind: "delete"; readonly changedOnInstance?: true }
   // Someone changed the unit on the instance since it last agreed with source.
   | { readonly kind: "drift"; readonly differences: readonly Difference[] }
   // The instance holds the unit, and this branch never adopted it from this instance.
@@ -61,7 +63,7 @@ function headOnlyAgreement(entry: LedgerEntry, copy: InstanceCopy): boolean {
 function decideDeletion(copy: InstanceCopy | null, entry: LedgerEntry | undefined): UnitDecision {
   if (copy === null) return { kind: "none" };
   if (entry !== undefined && entry.instance !== copy.version) {
-    return { kind: "drift", differences: [] };
+    return { kind: "delete", changedOnInstance: true };
   }
   return { kind: "delete" };
 }

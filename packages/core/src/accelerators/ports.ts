@@ -156,6 +156,9 @@ export interface InstallSteps {
     readonly ready: boolean;
     readonly units: number;
     readonly problems: readonly string[];
+    // Records the plan deletes although someone changed them on the instance since they agreed
+    // with source, as "<table> <name>" (ADR-0063): the report names them.
+    readonly changedDeletions: readonly string[];
   }>;
   push(
     planId: string,

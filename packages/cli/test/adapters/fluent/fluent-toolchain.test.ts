@@ -114,6 +114,20 @@ describe("SdkToolchain", () => {
       ]);
       expect([...outcome.draft.files.keys()].some((f) => f.endsWith(".server.js"))).toBe(true);
       expect(existsSync(join(dir, "src/fluent/generated"))).toBe(false);
+      // A value to keep that the conversion does not hold refuses the draft (ADR-0063 item 2).
+      const kept = [{ updateName: "sys_properties_x", property: "x.gone", value: "" }];
+      const unplaced = await new SdkToolchain(root, loadFluentRuntime).draftTransform(
+        project,
+        recording.records,
+        access,
+        undefined,
+        () => kept,
+      );
+      expect(unplaced).toEqual({
+        ok: false,
+        message: "sys_properties_x: its value could not be kept as source holds it",
+        refused: ["sys_properties_x: its value could not be kept as source holds it"],
+      });
       const refused = await new SdkToolchain(root, loadFluentRuntime).draftTransform(
         project,
         recording.records,

@@ -104,7 +104,14 @@ function deliverySteps(
           .filter(() => !allowed.has(label))
           .map((c) => `${c.record} is held in another update set`),
       ];
-      return { planId: out.planId, ready: out.ready, units: out.units.length, problems };
+      const changedDeletions = changedDeletionsOf(out.units);
+      return {
+        planId: out.planId,
+        ready: out.ready,
+        units: out.units.length,
+        problems,
+        changedDeletions,
+      };
     },
     async push(planId, label) {
       const allowCollisions = allowed.has(label);
@@ -148,6 +155,13 @@ async function projectFor(
   const made = await workspace.scaffold(scope);
   const files = ["now.config.json", "package.json", ".gitignore"];
   return { path: made.path, written: files.map((f) => `${made.path}/${f}`) };
+}
+
+// The records a plan deletes although someone changed them on the instance (ADR-0063).
+function changedDeletionsOf(
+  units: readonly { table: string; name: string; changedOnInstance?: true | undefined }[],
+): string[] {
+  return units.filter((u) => u.changedOnInstance).map((u) => `${u.table} ${u.name}`);
 }
 
 // An install's steps as the use cases that already do them (ADR-0038, item 2): no logic here,

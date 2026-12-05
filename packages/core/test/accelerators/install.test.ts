@@ -620,6 +620,24 @@ describe("running an install (ADR-0038, item 2)", () => {
     expect(second.settings).toEqual([]);
   });
 
+  it("reports a record it deleted although someone changed it on the instance (ADR-0063)", async () => {
+    const { journal } = memoryJournal();
+    const plan = await planInstall(deps(READY), QUERY);
+    const fake = fakeSteps({
+      changedDeletions: { incident: ["sys_properties acc.old_threshold"] },
+    });
+    const done = await installPack(deps(READY, { steps: fake.steps, journal }), {
+      ...QUERY,
+      confirm: plan.planId,
+    });
+    const details = done.steps.map((s) => s.detail);
+    expect(details).toContainEqual(
+      expect.stringMatching(
+        /^deleted although changed on the instance since it last agreed with source: sys_properties acc\.old_threshold; 5 unit\(s\) into snagentic: /,
+      ),
+    );
+  });
+
   it("counts the modules an earlier run finished when it resumes", async () => {
     const { journal } = memoryJournal();
     const plan = await planInstall(deps(READY), QUERY);

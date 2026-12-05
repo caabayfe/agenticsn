@@ -74,6 +74,12 @@ export const adopt = defineUseCase({
       .array(z.string())
       .readonly()
       .describe("files a refresh left with conflict markers: resolve them as any git conflict"),
+    kept: z
+      .array(z.string())
+      .readonly()
+      .describe(
+        "redacted values a refresh left as source holds them: the instance's never enters source, and the next plan loads the source's (ADR-0063)",
+      ),
   }),
   flags: { readOnly: false, destructive: false, requiresDevelopmentInstance: true },
   mcp: true,
@@ -116,6 +122,10 @@ export const adopt = defineUseCase({
       ),
       ...output.conflicts.map(
         (f) => `conflict: ${f} (local and instance edits overlap; resolve it)`,
+      ),
+      ...output.kept.map(
+        (k) =>
+          `kept as source holds it: ${k} (the instance's value stays out of source; the next plan loads source's, so write the instance's into source to keep it)`,
       ),
       `${output.files.length} source file(s) written; review and commit them with the ledger`,
     ].join("\n");

@@ -147,6 +147,46 @@ describe("adopt: secrets", () => {
     await expect(run.result).rejects.toThrow("sys_properties_x: value");
   });
 
+  it("refreshes a property whose redacted value changed, keeping the source's (ADR-0063)", async () => {
+    const property = (value: string) =>
+      unit(
+        "sys_properties_x",
+        record("sys_properties", "c".repeat(32), {
+          name: "x_acme.fields",
+          type: "string",
+          is_private: "false",
+          value,
+        }),
+      );
+    const fake = instance();
+    const { workspace, ledgers, merged, add } = memoryWorkspace("c0");
+    add("x_2222332_s11", SCOPE_ID);
+    const toolchain = memoryToolchain({ before: [property("a,b")], after: [property(SECRET)] });
+    const result = await adopt(
+      { reader: fake.reader, workspace, toolchain: toolchain.chain, access, signal },
+      {
+        instance: "pdi2",
+        records: [{ table: "sys_properties", sysId: "c".repeat(32) }],
+        refresh: true,
+      },
+    );
+    expect(toolchain.asked).toEqual([
+      expect.objectContaining({
+        commit: "c0",
+        kept: [{ updateName: "sys_properties_x", property: "x_acme.fields", value: "a,b" }],
+      }),
+    ]);
+    expect(result.kept).toEqual(["sys_properties_x: value"]);
+    expect(merged).toHaveLength(1);
+    const entry = ledgers.get("source/x_2222332_s11")?.get("pdi2")?.get("sys_properties_x");
+    expect(entry?.instance).toBeDefined();
+    // Not even a token of the instance's value is recorded.
+    expect(entry?.content).toBeUndefined();
+    // A first adoption of the same property is still refused.
+    const first = await adopting([property(SECRET)], "sys_properties", "c".repeat(32));
+    await expect(first.result).rejects.toThrow("sys_properties_x: value");
+  });
+
   it("refuses a record of a class the mirror never holds, such as credentials", async () => {
     const credential = unit("sys_cred_x", record("sys_cred", "d".repeat(32), { name: "Basic" }));
     const run = await adopting([credential], "sys_cred", "d".repeat(32));

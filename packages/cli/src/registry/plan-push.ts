@@ -63,6 +63,12 @@ export const PlanOutput = z.object({
           .describe(
             "the load replaces what an unfinished delivery wrote and did not verify; the record is unchanged since that write",
           ),
+        changedOnInstance: z
+          .literal(true)
+          .optional()
+          .describe(
+            "a deletion of a record changed on the instance since it last agreed with source: approving the plan approves losing that change (ADR-0063)",
+          ),
       }),
     )
     .readonly(),
@@ -114,6 +120,8 @@ const NOTES = {
     "  (gone from source, and from the instance or shipped by a plugin: only its ledger entry is dropped)",
   replaces:
     "  (replaces what an unfinished delivery wrote and did not verify; unchanged on the instance since)",
+  changed:
+    "  (changed on the instance since it last agreed with source: deleted all the same, with that change)",
   none: "",
 } as const;
 
@@ -121,9 +129,11 @@ function noteOf(u: {
   operation: string;
   ledger?: string | null | undefined;
   replacesUnfinished?: true | undefined;
+  changedOnInstance?: true | undefined;
 }): keyof typeof NOTES {
   if (u.operation === "forget") return "forget";
   if (u.replacesUnfinished) return "replaces";
+  if (u.changedOnInstance) return "changed";
   return u.operation === "create" && u.ledger !== undefined && u.ledger !== null ? "again" : "none";
 }
 

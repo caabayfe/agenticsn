@@ -12,6 +12,11 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   `kind: data`; a data job declares the records it `affects`). The install plan lists them, with
   where and when each runs on the planned instance. This version lists them without performing
   them, and says so in the plan's warnings (ADR-0066).
+- On a development instance, `accelerator install` performs the platform actions after the
+  modules, their data and their settings: each is checked, applied only where it still applies,
+  and checked again, all in snagentic's own update set set to *ignore*. A resumed install does
+  not repeat a finished action. The instance operations behind each type come in the next steps;
+  until then the install records the actions as not performed (ADR-0066).
 
 ### Deprecated
 

@@ -1,10 +1,11 @@
 # 0066. Platform actions: the install performs, on every instance, the setup an update set cannot carry
 
-- Status: Proposed. The product owner chose the direction on 2026-12-05 (option D: "split by kind").
-  The same day the owner answered: running a job once on test and production is allowed as an
-  action; problem-review's backfill is an action; zero-touch is included. Spikes S-A1 to S-A5 must
-  pass before this is accepted. Accepting it also accepts the specific change to the safety
-  invariant in decision 7, by name.
+- Status: Accepted (product owner, 2026-12-05: "let's approve ADR-0066 and start running the
+  spikes to prove that it will work"). That includes decision 7, the change to the safety
+  invariant. The direction (option D, "split by kind") and the answers were given the same day:
+  running a job once on test and production is allowed as an action; problem-review's backfill is
+  an action; zero-touch is included. Spikes S-A1 to S-A5 prove it before the build. A spike that
+  fails reopens the decision it touches, as an amendment to this ADR.
 - Date: 2026-12-05
 - Requirements: G1, ASR-15, ASR-16
 - Amends: 0012 and 0038 section 5 (a second, bounded write on test and production), ASR-15

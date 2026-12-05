@@ -17,6 +17,12 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   and checked again, all in snagentic's own update set set to *ignore*. A resumed install does
   not repeat a finished action. The instance operations behind each type come in the next steps;
   until then the install records the actions as not performed (ADR-0066).
+- `run-job` actions run on development: the install saves the shipped scheduled script job to run
+  once, 15 seconds ahead, as the installer user, so ServiceNow's own scheduler runs it and its
+  changes land in snagentic's platform actions update set (set to *ignore*). It waits for the run
+  to finish (15 minutes at most), then puts the job's fields back as shipped. A job an earlier
+  install ran with the same script is not run again; the report names the script's hash. A job the
+  instance lacks, or has twice, stops the install (ADR-0066).
 
 ### Deprecated
 

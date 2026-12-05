@@ -10,12 +10,16 @@ import { withPreferences } from "./switched-preferences";
 export const DEVELOPMENT_SETTINGS_SET = "snagentic: ATF test execution (development only)";
 // The demo modules' settings that --demo turns on (ADR-0049).
 export const DEMO_SETTINGS_SET = "snagentic: demo settings (development only)";
+// What an install's platform actions change on an instance (ADR-0066).
+export const PLATFORM_ACTIONS_SET = "snagentic: platform actions (never promote)";
 
 const DESCRIPTIONS: Readonly<Record<string, string>> = {
   [DEVELOPMENT_SETTINGS_SET]:
     "Development-only settings snagentic turned on (ADR-0047). Set to ignore: never promote it.",
   [DEMO_SETTINGS_SET]:
     "Demo modules snagentic turned on with --demo (ADR-0049). Set to ignore: never promote it.",
+  [PLATFORM_ACTIONS_SET]:
+    "Platform actions snagentic performed on this instance (ADR-0066). Set to ignore: never promote it; every instance performs its own.",
 };
 
 export interface AppliedSettings {
@@ -36,7 +40,9 @@ async function propertiesOf(session: InstanceSession, names: readonly string[]) 
   );
 }
 
-async function writeApart(
+// Runs `write` with an update set of its own, named `name`, as the user's current one, in global;
+// the set is set to ignore afterwards, whatever happens, and the user's preferences put back.
+export async function writeApart(
   session: InstanceSession,
   username: string,
   name: string,

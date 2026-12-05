@@ -127,10 +127,10 @@ describe("platform actions in the install plan (ADR-0066)", () => {
     );
   });
 
-  it("warns that this version lists actions without performing them yet, and that setup jobs are superseded", async () => {
+  it("warns that this version does not perform skills and assistant actions yet, and that setup jobs are superseded", async () => {
     const plan = await planInstall(deps(), query("development"));
     expect(plan.warnings).toContain(
-      "Platform actions are listed but not yet performed by this version of snagentic (ADR-0066 is being built): run them as before until it does",
+      "skills and assistant actions are listed but not yet performed by this version of snagentic (ADR-0066 is being built): switch them on as before until it does",
     );
     expect(plan.warnings).toContain(
       "module problem: setup jobs are superseded by platform actions (ADR-0066): move each one to actions as a run-job",

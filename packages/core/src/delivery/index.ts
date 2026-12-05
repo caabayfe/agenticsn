@@ -78,7 +78,7 @@ export {
   unitName,
   unitPlanId,
 } from "./domain/unit-plan";
-export { nextCount, stampedXml } from "./domain/unit-stamp";
+export { deletedXml, nextCount, stampedXml } from "./domain/unit-stamp";
 export {
   acceptedWaivers,
   type BranchWaivers,

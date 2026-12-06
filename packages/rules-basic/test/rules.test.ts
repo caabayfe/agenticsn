@@ -153,6 +153,18 @@ const CASES: [string, Settings, string, string][] = [
     "function onLoad() { var ga = new GlideAjax('U'); g_form.setMandatory('x', true); }",
   ],
   ["SN-UX-003", {}, "alert('Saved');", "g_form.addInfoMessage('Saved');"],
+  [
+    "SN-MNT-020",
+    { jobKind: "settings" },
+    "var gr = new GlideRecord('incident'); gr.insert();",
+    "gs.setProperty('x.y', 'true');",
+  ],
+  [
+    "SN-MNT-021",
+    { jobKind: "data", affectsTable: "problem", affectsQuery: "active=true" },
+    "var gr = new GlideRecord('problem'); gr.query();",
+    "var gr = new GlideRecord('problem'); gr.addEncodedQuery('active=true'); gr.query();",
+  ],
 ];
 
 describe("script rules", () => {

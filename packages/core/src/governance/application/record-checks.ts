@@ -12,7 +12,7 @@ import { serializedObjectHits } from "../domain/built-values";
 import { evidenceOf, type Finding } from "../domain/findings";
 import { flowTriggerHits } from "../domain/flow-checks";
 import { roleHits } from "../domain/role-checks";
-import type { RecordVersion, ScriptChecker } from "../ports";
+import type { JobKind, RecordVersion, ScriptChecker } from "../ports";
 import { type ChangedUnit, rolesOf } from "./unit-versions";
 
 // The checks validate runs on one record: its scripts against the rule pack, a new script
@@ -49,10 +49,24 @@ export interface Checked {
   readonly skipped: Skipped[];
 }
 
+// What validate knows about a record beyond its own fields.
+export interface RecordFacts {
+  readonly privileges: readonly string[];
+  // Job name -> the kind a module declares for it (ADR-0066).
+  readonly jobs: ReadonlyMap<string, JobKind>;
+}
+
+// A scheduled job's kind, when a module's actions name it.
+function jobOf(version: RecordVersion, jobs: ReadonlyMap<string, JobKind>): JobKind | null {
+  return version.className === "sysauto_script"
+    ? (jobs.get(version.fields["name"] ?? "") ?? null)
+    : null;
+}
+
 function checkScript(
   checker: ScriptChecker,
   version: RecordVersion,
-  privileges: readonly string[],
+  facts: RecordFacts,
   [field, kind]: readonly [string, ScriptKind],
 ): Checked {
   const path = version.files[field] ?? field;
@@ -72,7 +86,8 @@ function checkScript(
       type: version.fields["type"] ?? "",
       name: version.fields["name"] ?? "",
       scope: version.scope,
-      privileges,
+      privileges: facts.privileges,
+      job: jobOf(version, facts.jobs),
     },
   );
   const evidence = evidenceOf(source, result.parsed ? result.hits : []);
@@ -98,12 +113,12 @@ function checkScript(
 export function checkVersion(
   checker: ScriptChecker,
   version: RecordVersion,
-  privileges: readonly string[],
+  facts: RecordFacts,
 ): Checked {
   const scripts = Object.entries(scriptFieldsOf(version.className, version.fields)).filter(
     ([field]) => (version.fields[field] ?? "").trim() !== "",
   );
-  const checked = scripts.map((script) => checkScript(checker, version, privileges, script));
+  const checked = scripts.map((script) => checkScript(checker, version, facts, script));
   return {
     findings: checked.flatMap((c) => c.findings),
     skipped: checked.flatMap((c) => c.skipped),

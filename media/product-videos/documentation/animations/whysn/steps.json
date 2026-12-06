@@ -26,8 +26,8 @@
   },
   {
     "t": "Guardrails",
-    "c": "<b>41 rules</b> and the push gate, enforced in code.",
-    "say": "41 platform rules check every change, and report only what that change introduced. They run in code, not in a prompt the agent can ignore."
+    "c": "<b>43 rules</b> and the push gate, enforced in code.",
+    "say": "43 platform rules check every change, and report only what that change introduced. They run in code, not in a prompt the agent can ignore."
   },
   {
     "t": "Deliver",

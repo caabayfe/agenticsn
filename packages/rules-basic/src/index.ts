@@ -2,11 +2,13 @@
 import type { Rule } from "eslint";
 import { MANAGEABILITY_RULES } from "./rules/manageability";
 import { PERFORMANCE_RULES } from "./rules/performance";
+import { PLATFORM_JOB_RULES } from "./rules/platform-jobs";
 import { SECURITY_RULES } from "./rules/security";
 import { UPGRADABILITY_RULES } from "./rules/upgradability";
 import { USER_EXPERIENCE_RULES } from "./rules/user-experience";
 
-export type { RecordSettings } from "./ast";
+export type { JobSettings, RecordSettings } from "./ast";
+export { SETTINGS_TABLES } from "./rules/platform-jobs";
 
 // Rule id -> its ESLint rule (script checks only; record checks live in core).
 export const SCRIPT_RULES: Readonly<Record<string, Rule.RuleModule>> = {
@@ -15,4 +17,5 @@ export const SCRIPT_RULES: Readonly<Record<string, Rule.RuleModule>> = {
   ...UPGRADABILITY_RULES,
   ...MANAGEABILITY_RULES,
   ...USER_EXPERIENCE_RULES,
+  ...PLATFORM_JOB_RULES,
 };

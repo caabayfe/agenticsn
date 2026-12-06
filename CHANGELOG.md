@@ -6,6 +6,15 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Added
 
+- Two rules check the jobs a module's actions run against the kind `module.yaml` declares
+  (ADR-0066, jobs by risk). SN-MNT-020: a settings job writes configuration only: GlideRecord
+  writes on a literal table from the rule's list (system properties and the Now Assist settings
+  tables), `gs.setProperty`, and ServiceNow's settings APIs (`NowAssistConfig`,
+  `sn_ais.InfrastructureApi`, `sn_pad.PDAutomationProvider`); any other table, a table it cannot
+  read, a write it cannot trace, or a script include it does not know fails the rule, so an unclear
+  job must be declared `data`. SN-MNT-021: a data job's script opens its `affects` table and uses
+  its query, so the plan's count and the run agree. `validate --pack <id>` checks the pack's jobs
+  this way, as the pack's CI gate runs it.
 - A module may list its platform actions in `module.yaml` under `actions:`, from a closed catalogue
   of three types: `skills` (activate shipped skills), `assistant` (switch on a Now Assist
   deployment) and `run-job` (run a shipped scheduled job once, declared `kind: settings` or

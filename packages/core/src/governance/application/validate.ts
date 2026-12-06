@@ -7,7 +7,13 @@ import {
   ordered,
 } from "../domain/findings";
 import { type FluentBuild, type FluentProject, fluentFindings } from "../domain/fluent-findings";
-import type { DocumentedRecords, FluentProjects, MirrorState, ScriptChecker } from "../ports";
+import type {
+  DocumentedRecords,
+  FluentProjects,
+  JobKind,
+  MirrorState,
+  ScriptChecker,
+} from "../ports";
 import { documentationFindings, type TouchedRecord } from "./documentation-checks";
 import {
   aclFindings,
@@ -38,6 +44,9 @@ export interface ValidateQuery {
   // commit that last wrote its ledger, so adopted code counts as already there (decision D).
   // null: the project never agreed with the instance, so all of it is new.
   readonly bases?: Readonly<Record<string, string | null>>;
+  // Job name -> the kind a module's actions declare for it (ADR-0066): those jobs' scripts are
+  // checked against it. No job is when absent.
+  readonly jobs?: ReadonlyMap<string, JobKind>;
   readonly signal?: AbortSignal;
 }
 
@@ -72,6 +81,12 @@ const RULES_NOT_CHECKED = [
 // Each application's declared privileges, read once per validation.
 type Privileges = (scope: string) => Promise<readonly string[]>;
 
+// What every unit's checks share: the privileges reader, and the module's jobs.
+interface Facts {
+  readonly privilegesOf: Privileges;
+  readonly jobs: ReadonlyMap<string, JobKind>;
+}
+
 function privilegesOnce(mirror: MirrorState): Privileges {
   const read = new Map<string, Promise<readonly string[]>>();
   return (scope) => {
@@ -102,7 +117,7 @@ export interface ProjectCheck {
 
 async function checkUnits(
   deps: ValidateDependencies,
-  privilegesOf: Privileges,
+  facts: Facts,
   project: { readonly path: string; readonly scope: string },
   builds: {
     readonly now: Extract<FluentBuild, { built: true }>;
@@ -111,7 +126,7 @@ async function checkUnits(
 ): Promise<ProjectCheck> {
   const base = builds.base?.built === true ? builds.base : null;
   const changed = changedUnits(project, builds.now, base);
-  const privileges = await privilegesOf(project.scope);
+  const known = { privileges: await facts.privilegesOf(project.scope), jobs: facts.jobs };
   const findings: Finding[] = [];
   const kept: Finding[] = [];
   const skipped: Skipped[] = [];
@@ -133,9 +148,9 @@ async function checkUnits(
       ...roleFindings(item, path),
     );
     if (item.unit.head.action === "DELETE") continue;
-    const current = checkVersion(deps.checker, item.now, privileges);
+    const current = checkVersion(deps.checker, item.now, known);
     const previous =
-      item.before === null ? [] : checkVersion(deps.checker, item.before, privileges).findings;
+      item.before === null ? [] : checkVersion(deps.checker, item.before, known).findings;
     findings.push(...introduced(current.findings, previous));
     kept.push(...inherited(current.findings, previous));
     if (item.before === null) findings.push(...undescribed(path, item.now));
@@ -157,7 +172,7 @@ const scopeOf = (project: FluentProject) => project.path.slice(project.path.last
 
 async function checkProject(
   deps: ValidateDependencies,
-  privilegesOf: Privileges,
+  facts: Facts,
   project: FluentProject,
   commit: string | null,
 ): Promise<ProjectCheck> {
@@ -170,7 +185,7 @@ async function checkProject(
   if (!build.built) return { units: 0, findings, inherited: [], skipped: [], touched: [] };
   const base = commit === null ? null : await deps.fluent.buildAt(project, commit);
   const scope = { path: project.path, scope: scopeOf(project) };
-  const units = await checkUnits(deps, privilegesOf, scope, { now: build, base });
+  const units = await checkUnits(deps, facts, scope, { now: build, base });
   return { ...units, findings: [...findings, ...units.findings] };
 }
 
@@ -232,11 +247,11 @@ export async function checkSince(
     throw new UnknownBaseError(query.base);
   }
   const projects = await projectsOf(deps, query, resolved);
-  const privilegesOf = privilegesOnce(deps.mirror);
+  const facts = { privilegesOf: privilegesOnce(deps.mirror), jobs: query.jobs ?? new Map() };
   const checked: ProjectCheck[] = [];
   for (const project of projects) {
     checked.push(
-      await checkProject(deps, privilegesOf, project, await baseOf(deps, query, project, resolved)),
+      await checkProject(deps, facts, project, await baseOf(deps, query, project, resolved)),
     );
   }
   return { resolved, projects, checked };

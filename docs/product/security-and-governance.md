@@ -188,7 +188,7 @@ config or the host's settings file sets one.
 
 ## Guardrail content
 
-`validate` applies 41 rules, each with an id, severity, rationale and remediation, in five
+`validate` applies 43 rules, each with an id, severity, rationale and remediation, in five
 categories:
 
 - **Security**, for example no dynamic code evaluation, no credentials in scripts, no

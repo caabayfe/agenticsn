@@ -41,6 +41,14 @@ export class EslintScriptChecker implements ScriptChecker {
   }
 }
 
+// A job's declared kind as the rules read it (rules-basic's RecordSettings.job).
+function jobSettings(job: ScriptContext["job"]): Record<string, string> {
+  if (job === null) return {};
+  return job.kind === "settings"
+    ? { jobKind: job.kind }
+    : { jobKind: job.kind, affectsTable: job.table, affectsQuery: job.query };
+}
+
 function configFor(ruleIds: readonly string[], context: ScriptContext): LinterType.Config[] {
   const rules = ruleIds.filter((id) => SCRIPT_RULES[id] !== undefined);
   return [
@@ -66,6 +74,7 @@ function configFor(ruleIds: readonly string[], context: ScriptContext): LinterTy
           name: context.name,
           scope: context.scope,
           privileges: [...context.privileges],
+          ...jobSettings(context.job),
         },
       },
     },

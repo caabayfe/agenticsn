@@ -7,6 +7,7 @@ import { type SecretRedaction, sortSecretRedactions } from "../../metadata/domai
 import { classesToPull } from "../domain/pull-scope";
 import { chunks, type RecordChanges } from "../domain/record-changes";
 import { type UnreturnedRecord, unreturnedRecords } from "../domain/unstored-records";
+import { readCapturedDeletes } from "./captured-deletes";
 import { forEachConcurrently } from "./concurrently";
 import type { IncrementalDependencies } from "./incremental-dependencies";
 import { replaceRecord } from "./replace-record";
@@ -95,7 +96,7 @@ async function readInstalled(
   }
 }
 
-// The change feed, the install feed and the delete feed (ADR-0016): identities only.
+// The change feed, the install feed and the delete feeds (ADR-0016): identities only.
 export async function readRecordChanges(
   deps: IncrementalDependencies,
   window: ChangeWindow,
@@ -130,8 +131,17 @@ export async function readRecordChanges(
     deleted.push(row["sys_metadata"] ?? "");
     deletedBetween += between(window, row["sys_created_on"]) ? 1 : 0;
   }
+  // A changed record is still there: the change feed returned it.
+  const known = new Set([...deleted, ...into.seen]);
+  const captured = await readCapturedDeletes(deps, window, known, signal);
   const { changed, scopes, createdBetween } = into;
-  return { changed, scopes, deleted, createdBetween, deletedBetween };
+  return {
+    changed,
+    scopes,
+    deleted: [...deleted, ...captured.gone],
+    createdBetween,
+    deletedBetween: deletedBetween + captured.goneBetween,
+  };
 }
 
 type DownloadOutcome = {

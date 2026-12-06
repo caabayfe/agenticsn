@@ -50,6 +50,17 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 - `setup:` in `module.yaml` (ADR-0062, superseded by ADR-0066). The plan warns each module that
   still names setup jobs to move them to `actions:` as `run-job`.
 
+### Fixed
+
+- An incremental `pull` removes the records a push's update-set load deleted. Such a load deletes
+  records without a deletion record (`sys_metadata_delete`), and when it also creates records the
+  count check misses the loss, so the mirror kept them until `pull --verify` (pdi15, 2026-12-05:
+  10 of 11 deleted records). The pull now also reads the deletions update sets captured since the
+  last pull (`sys_update_xml`, action DELETE) and removes each record the instance no longer
+  holds; a record still there (a retrieved update set not committed, a record created again) is
+  kept. A pull with nothing new reads nothing more, and without read access to the captured
+  updates the count check alone stays (ADR-0016).
+
 ## [2.29.1] - 2026-12-05
 
 ### Fixed

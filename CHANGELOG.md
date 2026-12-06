@@ -14,9 +14,6 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Fixed
 
-
-### Fixed
-
 - The install plan says `already holds it` for a setting that holds a plain value, as the report
   and ADR-0067 do ("names" is for a setting that names a record) (#361).
 - When the install finds a setting's value changed since the plan read it, its report line says

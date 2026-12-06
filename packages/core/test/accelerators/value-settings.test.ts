@@ -86,6 +86,15 @@ describe("a setting that holds a plain value (ADR-0067)", () => {
       'glide.sys.default.tz: already holds "Europe/Madrid"',
     );
   });
+
+  it("says when the install found another value than the plan read (#361)", () => {
+    expect(settingLine({ ...planned(), current: "empty" }, { kind: "already" })).toBe(
+      'glide.sys.default.tz: already holds "Europe/Madrid" (the plan read it empty: the value changed after the plan)',
+    );
+    expect(settingLine({ ...planned(), current: "named" }, { kind: "already" })).toBe(
+      'glide.sys.default.tz: already holds "Europe/Madrid"',
+    );
+  });
 });
 
 const FIXTURE: PackFixture = {
@@ -151,6 +160,33 @@ describe("installing a plain-value setting (ADR-0067)", () => {
     const result = await installPack(d.deps, { ...QUERY, confirm: plan.planId });
     expect(result.stopped).toBeNull();
     expect(d.instance.value(TZ.property)).toBe("Europe/Madrid");
+  });
+
+  it("plans a value the instance already holds as held, not named (#361)", async () => {
+    const d = deps("Europe/Madrid");
+    const plan = await planInstall(d.deps, QUERY);
+    expect(installPlanDocument(plan)).toContain("already holds it: nothing to set");
+    expect(installPlanDocument(plan)).not.toContain("already names it");
+  });
+
+  it("says so when it writes a value the plan read as already held (#361)", async () => {
+    // A module's step puts ServiceNow's shipped version back (ADR-0061) after the plan read it.
+    const d = deps("Europe/Madrid");
+    const plan = await planInstall(d.deps, QUERY);
+    const push = d.deps.steps.push;
+    const steps = {
+      ...d.deps.steps,
+      push: async (...args: Parameters<typeof push>) => {
+        d.instance.write("prop0", "");
+        return push(...args);
+      },
+    };
+    const result = await installPack({ ...d.deps, steps }, { ...QUERY, confirm: plan.planId });
+    expect(d.instance.value(TZ.property)).toBe("Europe/Madrid");
+    const step = result.steps.find((s) => s.step === "set the ServiceNow settings");
+    expect(step?.detail).toBe(
+      'glide.sys.default.tz: set to "Europe/Madrid" (the plan read it as already holding it: the value changed after the plan, as when a module puts ServiceNow\'s version back)',
+    );
   });
 
   it("keeps a time zone the instance chose", async () => {

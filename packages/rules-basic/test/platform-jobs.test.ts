@@ -74,6 +74,14 @@ describe("a settings job writes configuration only (SN-MNT-020, ADR-0066)", () =
     expect(lint("SN-MNT-020", source, {})).toEqual([]);
   });
 
+  it("also accepts the configuration tables the instance names (ADR-0066, at install)", () => {
+    const source = "var u = new GlideRecord('sys_ui_policy');\nu.insert();";
+    expect(settings(source)).toEqual([2]);
+    expect(
+      lint("SN-MNT-020", source, { ...SETTINGS, configurationTables: ["sys_ui_policy"] }),
+    ).toEqual([]);
+  });
+
   it("names configuration tables only", () => {
     expect(SETTINGS_TABLES.has("sys_properties")).toBe(true);
     expect(SETTINGS_TABLES.has("incident")).toBe(false);

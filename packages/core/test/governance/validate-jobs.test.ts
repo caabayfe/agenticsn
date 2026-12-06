@@ -61,4 +61,60 @@ describe("validate and a module's jobs", () => {
     expect(seen[0]?.context.job).toBeNull();
     expect(seen[0]?.ruleIds).not.toContain("SN-MNT-020");
   });
+
+  it("passes a settings job the tables the instance's catalog says are configuration", async () => {
+    const seen: { ruleIds: readonly string[]; context: ScriptContext }[] = [];
+    let read = 0;
+    const catalog = async () => {
+      read += 1;
+      return {
+        parents: {
+          sys_metadata: null,
+          sys_ui_policy: "sys_metadata",
+          incident: "task",
+          task: null,
+        },
+        scopes: {},
+        typedFields: {},
+      };
+    };
+    await validate(
+      governanceOf(
+        {
+          [APP]: { now: [job("ACC action: switch on"), job("ACC backfill: approvals")], base: [] },
+        },
+        { checker: fakeChecker(seen), catalog },
+      ),
+      {
+        base: "HEAD",
+        jobs: new Map<string, JobKind>([
+          ["ACC action: switch on", SETTINGS],
+          ["ACC backfill: approvals", DATA],
+        ]),
+      },
+    );
+    expect(seen.map((s) => s.context.configurationTables)).toEqual([
+      ["sys_metadata", "sys_ui_policy"],
+      [],
+    ]);
+    expect(read).toBe(1);
+  });
+
+  it("reads no catalog when no settings job is checked", async () => {
+    let read = 0;
+    const catalog = async () => {
+      read += 1;
+      return null;
+    };
+    const seen: { ruleIds: readonly string[]; context: ScriptContext }[] = [];
+    await validate(
+      governanceOf(
+        { [APP]: { now: [job("ACC nightly")], base: [] } },
+        { checker: fakeChecker(seen), catalog },
+      ),
+      { base: "HEAD" },
+    );
+    expect(read).toBe(0);
+    expect(seen[0]?.context.configurationTables).toEqual([]);
+  });
 });

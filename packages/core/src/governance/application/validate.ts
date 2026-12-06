@@ -1,3 +1,4 @@
+import type { CatalogData } from "../../metadata/domain/catalog";
 import { UnknownBaseError } from "../domain/errors";
 import {
   type Finding,
@@ -27,6 +28,7 @@ import {
   withRule,
 } from "./record-checks";
 import { type ChangedUnit, changedUnits } from "./unit-versions";
+import { type Facts, factsOf } from "./validate-facts";
 
 export { MAX_SCRIPT_BYTES, type Skipped };
 
@@ -71,31 +73,15 @@ export interface ValidateDependencies {
   readonly fluent: FluentProjects;
   // The workspace's documentation, when it has any (ADR-0036): pages citing what changed.
   readonly documentation?: DocumentedRecords;
+  // The instance's catalog as last pulled; null before the first pull. A settings job may write
+  // the tables it says are configuration (ADR-0066).
+  readonly catalog?: () => Promise<CatalogData | null>;
 }
 
 // Rules no check covers yet, said rather than silently passed.
 const RULES_NOT_CHECKED = [
   { ruleId: "SN-UPG-002", reason: "needs the inventory of customized out-of-box records" },
 ];
-
-// Each application's declared privileges, read once per validation.
-type Privileges = (scope: string) => Promise<readonly string[]>;
-
-// What every unit's checks share: the privileges reader, and the module's jobs.
-interface Facts {
-  readonly privilegesOf: Privileges;
-  readonly jobs: ReadonlyMap<string, JobKind>;
-}
-
-function privilegesOnce(mirror: MirrorState): Privileges {
-  const read = new Map<string, Promise<readonly string[]>>();
-  return (scope) => {
-    if (scope === "global") return Promise.resolve([]);
-    const known = read.get(scope) ?? mirror.privileges(scope);
-    read.set(scope, known);
-    return known;
-  };
-}
 
 // The fields an edit changes; none for a unit the change adds or deletes, which affects every
 // piece of evidence on the record (ADR-0039).
@@ -126,7 +112,11 @@ async function checkUnits(
 ): Promise<ProjectCheck> {
   const base = builds.base?.built === true ? builds.base : null;
   const changed = changedUnits(project, builds.now, base);
-  const known = { privileges: await facts.privilegesOf(project.scope), jobs: facts.jobs };
+  const known = {
+    privileges: await facts.privilegesOf(project.scope),
+    jobs: facts.jobs,
+    configurationTables: await facts.configurationTables(),
+  };
   const findings: Finding[] = [];
   const kept: Finding[] = [];
   const skipped: Skipped[] = [];
@@ -247,7 +237,7 @@ export async function checkSince(
     throw new UnknownBaseError(query.base);
   }
   const projects = await projectsOf(deps, query, resolved);
-  const facts = { privilegesOf: privilegesOnce(deps.mirror), jobs: query.jobs ?? new Map() };
+  const facts = factsOf(deps, query.jobs);
   const checked: ProjectCheck[] = [];
   for (const project of projects) {
     checked.push(

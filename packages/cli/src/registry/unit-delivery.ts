@@ -1,5 +1,6 @@
 import {
   InstanceName,
+  knownJobs,
   packFindings,
   SdkUnavailableError,
   type UnitPlanDependencies,
@@ -38,6 +39,8 @@ export function unitPlanDependencies(
         { packs: context.packs, inventory: context.inventory },
         { instance: { root, name: instance }, paths, snagentic: VERSION, units },
       ),
+    // The jobs the packs run, so the gate checks each against its module's kind (ADR-0066).
+    jobs: () => knownJobs(context.packs),
     updateSets: { pager, statistics: reader, now: context.clock },
     now: context.clock,
     signal,

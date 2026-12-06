@@ -75,6 +75,7 @@ function configFor(ruleIds: readonly string[], context: ScriptContext): LinterTy
           scope: context.scope,
           privileges: [...context.privileges],
           ...jobSettings(context.job),
+          configurationTables: [...context.configurationTables],
         },
       },
     },

@@ -15,7 +15,7 @@ import { type PlannedUnit, type UnitProblem, unitPlanId } from "../domain/unit-p
 import type { CaptureDecoder, DeliveryWorkspace, PushJournal, PushJournalStore } from "../ports";
 import { planNext } from "./delivery-next";
 import { withoutCutValues } from "./field-lengths";
-import { gateFor } from "./plan-gate";
+import { type GateDependencies, gateFor } from "./plan-gate";
 import { deliveryTarget, orphanedPending, pendingJournal } from "./plan-pending";
 import { type ProjectLoad, planProject } from "./plan-project";
 import { withoutUnscopedChanges } from "./unscoped-changes";
@@ -57,6 +57,8 @@ export interface UnitPlanDependencies {
     paths: readonly string[],
     units: readonly { readonly project: string; readonly sysId: string }[],
   ) => Promise<readonly Finding[]>;
+  // The jobs the workspace's accelerator packs run, with each module's declared kind (ADR-0066).
+  readonly jobs?: NonNullable<GateDependencies["jobs"]>;
   readonly updateSets: UpdateSetDependencies;
   readonly now: () => Date;
   readonly signal: AbortSignal;

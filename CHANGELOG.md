@@ -56,6 +56,11 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   set other than snagentic's platform actions set), when a skill has a variant, or when two records
   share the name; a missing one is reported (ADR-0066).
 
+- A module's `settings` entry may hold a plain value instead of a record: with neither `table` nor
+  `by`, its `default` is the value, such as the instance time zone (`glide.sys.default.tz`). The
+  same keep rule applies: it is written while empty or holding what ServiceNow ships, or when the
+  client's `settings.csv` gives a value (ADR-0067).
+
 ### Deprecated
 
 - `setup:` in `module.yaml` (ADR-0062, superseded by ADR-0066). The plan warns each module that

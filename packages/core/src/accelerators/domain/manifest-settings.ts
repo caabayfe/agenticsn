@@ -1,7 +1,8 @@
 import type { Capability, ModuleSetting } from "./manifest-types";
 
 // A module's `settings` (ADR-0064): the ServiceNow settings it needs that name one record, each
-// found by a business key and set by the install. Pure: the manifest comes parsed.
+// found by a business key, or hold a plain value (ADR-0067), set by the install. Pure: the
+// manifest comes parsed.
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -16,11 +17,16 @@ const fieldsOf = (value: unknown): Fields | null =>
     : null;
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
+// A setting with neither table nor by holds a plain value (ADR-0067).
+const holdsValue = (entry: Fields) => entry["table"] === undefined && entry["by"] === undefined;
+
 // The first missing or malformed key of an entry, or null when it is whole.
 function missing(entry: Fields): string | null {
   if (!PROPERTY.test(text(entry["property"]))) return "property, the system property it sets";
-  if (!NAME.test(text(entry["table"]))) return "table, the table of the record it names";
-  if (!NAME.test(text(entry["by"]))) return "by, the field that finds that record";
+  if (!holdsValue(entry)) {
+    if (!NAME.test(text(entry["table"]))) return "table, the table of the record it names";
+    if (!NAME.test(text(entry["by"]))) return "by, the field that finds that record";
+  }
   if (text(entry["note"]) === "") return "note, what the setting does";
   return null;
 }
@@ -33,7 +39,8 @@ function setting(entry: Fields, say: (problem: string) => void): ModuleSetting |
   }
   const declared = entry["shipped"] ?? [];
   const shipped = Array.isArray(declared) ? declared.map(text) : [];
-  if (!Array.isArray(declared) || shipped.some((id) => !SYS_ID.test(id))) {
+  const value = holdsValue(entry);
+  if (!Array.isArray(declared) || (!value && shipped.some((id) => !SYS_ID.test(id)))) {
     say("shipped is a list of sys_ids (32 lowercase hexadecimal characters)");
     return null;
   }
@@ -45,8 +52,7 @@ function setting(entry: Fields, say: (problem: string) => void): ModuleSetting |
   }
   return {
     property: text(entry["property"]),
-    table: text(entry["table"]),
-    by: text(entry["by"]),
+    ...(value ? {} : { table: text(entry["table"]), by: text(entry["by"]) }),
     ...(fallback === "" ? {} : { default: fallback }),
     shipped,
     note: text(entry["note"]),

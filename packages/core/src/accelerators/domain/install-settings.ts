@@ -117,7 +117,12 @@ export function decideSetting(
   return sysId === value?.trim() ? { kind: "already" } : { kind: "set", sysId };
 }
 
-const named = (s: PlannedSetting) => `the ${s.table} ${s.by} "${s.record ?? ""}"`;
+// A setting that holds a plain value, not a record's sys_id (ADR-0067).
+export const holdsValue = (s: { readonly table?: string; readonly by?: string }): boolean =>
+  s.table === undefined || s.by === undefined;
+
+const named = (s: PlannedSetting) =>
+  holdsValue(s) ? `"${s.record ?? ""}"` : `the ${s.table} ${s.by} "${s.record ?? ""}"`;
 
 // One line of the report per setting, naming the record by its business key, never its sys_id.
 export function settingLine(setting: PlannedSetting, outcome: SettingOutcome): string {
@@ -126,7 +131,7 @@ export function settingLine(setting: PlannedSetting, outcome: SettingOutcome): s
     case "set":
       return `${p}: set to ${named(setting)}`;
     case "already":
-      return `${p}: already names ${named(setting)}`;
+      return `${p}: already ${holdsValue(setting) ? "holds" : "names"} ${named(setting)}`;
     case "kept":
       return `${p}: kept the instance's own value (name a record in ${SETTINGS_FILE} to replace it)`;
     case "unnamed":

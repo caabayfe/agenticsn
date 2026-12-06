@@ -2,6 +2,7 @@ import type { InstallPlan, InstallRecord } from "../domain/install-plan";
 import { decideSetting, type PlannedSetting, settingLine } from "../domain/install-settings";
 import type { InstanceSettings } from "../ports";
 import { type InstallRunDependencies, step, UPGRADE_STEP, upgradeLabel } from "./install-step";
+import { namedValues } from "./setting-lookup";
 
 // The ServiceNow settings the modules name, set after the data loads, since the records they
 // name are often data (ADR-0064). Development instances only; each write goes into the update
@@ -29,10 +30,7 @@ async function setOne(
 ): Promise<string> {
   const { setting, label } = target;
   const row = await reader.property(setting.property, signal);
-  const found =
-    row === null || setting.record === null
-      ? []
-      : await reader.find(setting.table, setting.by, setting.record, signal);
+  const found = row === null ? [] : await namedValues(reader, setting, signal);
   const outcome = decideSetting(setting, row?.value ?? null, found);
   if (outcome.kind === "set" && row !== null) {
     await deps.steps.writeSetting({ label, property: row, value: outcome.sysId }, signal);

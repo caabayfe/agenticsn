@@ -8,6 +8,7 @@ import {
 } from "../domain/install-settings";
 import type { Manifest } from "../domain/manifest-types";
 import type { InstallPlanDependencies, InstallQuery } from "./install-query";
+import { namedValues } from "./setting-lookup";
 
 // The ServiceNow settings the plan's modules name (ADR-0064): the record each names, from the
 // client's settings.csv or the module's default, and each setting as the instance holds it now.
@@ -50,10 +51,9 @@ export async function plannedSettings(
     }
     const value = row?.value ?? null;
     // Only a value of the instance's own needs the record, to tell "kept" from "already names".
-    const found =
-      setting.record !== null && needsRecord(setting, value)
-        ? await reader.find(setting.table, setting.by, setting.record, query.signal)
-        : [];
+    const found = needsRecord(setting, value)
+      ? await namedValues(reader, setting, query.signal)
+      : [];
     settings.push({ ...setting, current: plannedState(setting, value, found) });
   }
   return { settings, problems };

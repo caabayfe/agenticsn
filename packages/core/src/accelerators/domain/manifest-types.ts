@@ -73,14 +73,16 @@ export interface SetupJob {
 // A ServiceNow setting a module needs that names one record, set by the install from the
 // client's data or the default (ADR-0064): the record's sys_id differs from instance to instance.
 export interface ModuleSetting {
-  // The system property, which holds the record's sys_id.
+  // The system property, which holds the record's sys_id, or a plain value (ADR-0067).
   readonly property: string;
-  // The record's table, and the field that finds it by its business key.
-  readonly table: string;
-  readonly by: string;
-  // The `by` value of the record named when the client's data names none.
+  // The record's table, and the field that finds it by its business key; both absent for a
+  // setting that holds a plain value.
+  readonly table?: string;
+  readonly by?: string;
+  // The `by` value of the record named when the client's data names none, or the plain value.
   readonly default?: string;
-  // The sys_ids ServiceNow ships the property with: treated as unset, as an empty value is.
+  // What ServiceNow ships the property with (sys_ids for a record setting): treated as unset, as
+  // an empty value is.
   readonly shipped: readonly string[];
   // What the setting does, in one line.
   readonly note: string;

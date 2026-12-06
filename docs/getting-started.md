@@ -434,7 +434,11 @@ property,value
 sn_major_inc_mgmt.major_incident_management_group,Major Incident Managers
 ```
 
-A setting the instance already set to its own record is kept, unless `settings.csv` names one.
+A setting may hold a plain value instead of a record, such as the instance's default time zone
+(`glide.sys.default.tz`, ADR-0067): its `settings.csv` row gives the value itself.
+
+A setting the instance already set to its own record or value is kept, unless `settings.csv`
+names one.
 The plan lists each setting, the record it names and what it will do; the report says whether
 each was set, already set, kept, or not set because no single record has that name.
 

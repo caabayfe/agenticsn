@@ -1,8 +1,8 @@
 # 0067. A module's setting may hold a plain value
 
-- Status: Proposed (product owner, 2026-12-06, on the itsm property review: the instance time zone
-  becomes "an install-time decision: the install writes it only when the instance's value is
-  empty, with Europe/Madrid as the default": "ok")
+- Status: Accepted (product owner, 2026-12-06: "yes"; on the itsm property review the instance
+  time zone became "an install-time decision: the install writes it only when the instance's value
+  is empty, with Europe/Madrid as the default": "ok")
 - Date: 2026-12-06
 - Requirements: G1
 - Amends: 0064 (a `settings` entry without `table` and `by`)

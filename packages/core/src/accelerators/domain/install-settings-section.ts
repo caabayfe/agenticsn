@@ -32,6 +32,8 @@ function names(s: PlannedSetting): string {
 function onInstance(s: PlannedSetting): string {
   if (s.current === undefined) return "not read";
   if (s.current === "own" && s.source === "client") return "the instance's own value: replaced";
+  // A plain value is held, a record is named (ADR-0067), as the report says.
+  if (s.current === "named" && holdsValue(s)) return "already holds it: nothing to set";
   return CURRENT[s.current];
 }
 

@@ -4,6 +4,17 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- The install plan says `already holds it` for a setting that holds a plain value, as the report
+  and ADR-0067 do ("names" is for a setting that names a record) (#361).
+- When the install finds a setting's value changed since the plan read it, its report line says
+  so, instead of contradicting the plan with no reason given. On an upgrade, a module's step can
+  put ServiceNow's version of the property back (ADR-0061) before the settings step: the plan read
+  `glide.sys.default.tz` as already holding Europe/Madrid, the install found it empty and set it
+  again, and the report now reads `set to "Europe/Madrid" (the plan read it as already holding it:
+  the value changed after the plan, as when a module puts ServiceNow's version back)` (#361).
+
 ## [2.30.0] - 2026-12-06
 
 ### Added

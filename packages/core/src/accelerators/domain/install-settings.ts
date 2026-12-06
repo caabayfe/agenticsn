@@ -124,8 +124,38 @@ export const holdsValue = (s: { readonly table?: string; readonly by?: string })
 const named = (s: PlannedSetting) =>
   holdsValue(s) ? `"${s.record ?? ""}"` : `the ${s.table} ${s.by} "${s.record ?? ""}"`;
 
+// Whether the plan, from what it read, expected the install to write the setting; undefined when
+// it read nothing.
+function plannedWrite(s: PlannedSetting): boolean | undefined {
+  if (s.current === undefined) return undefined;
+  if (s.current === "empty" || s.current === "shipped") return s.record !== null;
+  return s.current === "own" && s.source === "client";
+}
+
+// When the install found another value than the plan read, the line says so: between the two, a
+// module's step can put ServiceNow's version of the property back (ADR-0061), so plan and report
+// would otherwise disagree with no reason given (#361).
+function sincePlan(setting: PlannedSetting, outcome: SettingOutcome): string {
+  const expected = plannedWrite(setting);
+  const wrote = outcome.kind === "set";
+  if (expected === undefined || expected === wrote) return "";
+  if (outcome.kind !== "set" && outcome.kind !== "already" && outcome.kind !== "kept") return "";
+  const read =
+    setting.current === "named"
+      ? `it as already ${holdsValue(setting) ? "holding" : "naming"} it`
+      : setting.current === "own"
+        ? "the instance's own value"
+        : `it ${setting.current === "empty" ? "empty" : "as ServiceNow ships it"}`;
+  const why = wrote ? ", as when a module puts ServiceNow's version back" : "";
+  return ` (the plan read ${read}: the value changed after the plan${why})`;
+}
+
 // One line of the report per setting, naming the record by its business key, never its sys_id.
 export function settingLine(setting: PlannedSetting, outcome: SettingOutcome): string {
+  return outcomeLine(setting, outcome) + sincePlan(setting, outcome);
+}
+
+function outcomeLine(setting: PlannedSetting, outcome: SettingOutcome): string {
   const p = setting.property;
   switch (outcome.kind) {
     case "set":

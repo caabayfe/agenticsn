@@ -28,10 +28,11 @@ export const SETTINGS_TABLES: ReadonlySet<string> = new Set([
 ]);
 
 // ServiceNow's own APIs that switch on, publish or configure (ADR-0066): global classes, and
-// classes reached through their application's namespace.
+// classes reached through their application's namespace. sn_ais.StatusApi only reads whether AI
+// Search is on, which the AI Search request asks first.
 const SETTINGS_APIS = new Set(["NowAssistConfig"]);
 const NAMESPACED_APIS = new Map<string, ReadonlySet<string>>([
-  ["sn_ais", new Set(["InfrastructureApi"])],
+  ["sn_ais", new Set(["InfrastructureApi", "StatusApi"])],
   ["sn_pad", new Set(["PDAutomationProvider"])],
   ["sn_atf", new Set(["TestSuiteProcessor"])],
 ]);

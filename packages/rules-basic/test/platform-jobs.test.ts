@@ -21,6 +21,13 @@ describe("a settings job writes configuration only (SN-MNT-020, ADR-0066)", () =
     expect(settings(source)).toEqual([]);
   });
 
+  it("allows ServiceNow's AI Search status read, as the AI Search request asks it first", () => {
+    const source = [
+      "if (!new sn_ais.StatusApi().isAisEnabled()) new sn_ais.InfrastructureApi().requestAis();",
+    ].join("\n");
+    expect(settings(source)).toEqual([]);
+  });
+
   it("allows reading any table, and the script's own functions", () => {
     const source = [
       "function count(table) { var a = new GlideAggregate(table); a.addAggregate('COUNT'); a.query(); return a; }",

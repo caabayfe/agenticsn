@@ -6,6 +6,9 @@ import { runGitOrThrow } from "../../../src/adapters/git/run-git";
 import { EslintScriptChecker } from "../../../src/adapters/governance/eslint-script-checker";
 import { GitMirrorState } from "../../../src/adapters/governance/git-mirror-state";
 import { toYaml } from "../../../src/adapters/yaml/own-style";
+import { allowSlowGitOnWindows } from "../../support/slow-git";
+
+allowSlowGitOnWindows();
 
 const temporary: string[] = [];
 afterEach(async () => {

@@ -8,6 +8,9 @@ export const SETTINGS_FILE = "settings.csv";
 
 // The setting as the plan or the install found it on the instance.
 export type SettingState = "empty" | "shipped" | "own" | "missing";
+// As the plan reports it: "named" is a value of the instance's own that already names the
+// record the module's default names, so the install has nothing to set.
+export type PlannedState = SettingState | "named";
 
 export interface PlannedSetting extends ModuleSetting {
   readonly module: string;
@@ -15,7 +18,7 @@ export interface PlannedSetting extends ModuleSetting {
   readonly record: string | null;
   readonly source: "client" | "default" | "none";
   // What the plan read on the instance; absent when it was not read.
-  readonly current?: SettingState;
+  readonly current?: PlannedState;
 }
 
 type Module = { readonly id: string; readonly settings?: readonly ModuleSetting[] };
@@ -66,6 +69,22 @@ export function settingState(setting: PlannedSetting, value: string | null): Set
   if (value.trim() === "") return "empty";
   return setting.shipped.includes(value.trim()) ? "shipped" : "own";
 }
+
+// The setting as the plan reports it: a value of the instance's own that is the one record the
+// setting names is "named", as the install will find it ("already names").
+export function plannedState(
+  setting: PlannedSetting,
+  value: string | null,
+  found: readonly string[],
+): PlannedState {
+  const state = settingState(setting, value);
+  const same = found.length === 1 && found[0] === value?.trim();
+  return state === "own" && setting.source !== "client" && same ? "named" : state;
+}
+
+// Whether the plan needs the record the setting names to say what the install will do.
+export const needsRecord = (setting: PlannedSetting, value: string | null): boolean =>
+  setting.record !== null && setting.source !== "client" && settingState(setting, value) === "own";
 
 // What the install does with one setting, once it has read the instance (ADR-0064, item 3).
 export type SettingOutcome =

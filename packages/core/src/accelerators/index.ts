@@ -105,6 +105,7 @@ export {
   chooseSettings,
   decideSetting,
   type PlannedSetting,
+  plannedState,
   SETTINGS_FILE,
   type SettingOutcome,
   type SettingState,

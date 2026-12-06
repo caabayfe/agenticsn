@@ -1,11 +1,12 @@
 import { table } from "./install-document-sections";
 import type { InstallPlan } from "./install-plan";
-import { type PlannedSetting, SETTINGS_FILE, type SettingState } from "./install-settings";
+import { type PlannedSetting, type PlannedState, SETTINGS_FILE } from "./install-settings";
 
 // The plan's account of the ServiceNow settings the install sets (ADR-0064). Pure.
 
-const CURRENT: Readonly<Record<SettingState, string>> = {
+const CURRENT: Readonly<Record<PlannedState, string>> = {
   empty: "empty: set",
+  named: "already names it: nothing to set",
   shipped: "ServiceNow's shipped value: set",
   own: "the instance's own value: kept",
   missing: "**no such property**: not set",

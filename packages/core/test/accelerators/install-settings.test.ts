@@ -4,6 +4,7 @@ import {
   decideSetting,
   type ModuleSetting,
   type PlannedSetting,
+  plannedState,
   settingLine,
   settingState,
 } from "@snagentic/core";
@@ -97,6 +98,15 @@ describe("the keep rule (ADR-0064, item 3)", () => {
     expect(settingState(kb, " ")).toBe("empty");
     expect(settingState(kb, SHIPPED_KB)).toBe("shipped");
     expect(settingState(kb, ID)).toBe("own");
+  });
+
+  it("plans a value of the instance's own that is the record the default names as named", () => {
+    const kb = planned(TASK_KB);
+    expect(plannedState(kb, ID, [ID])).toBe("named");
+    expect(plannedState(kb, ID, ["0f0e0d0c0b0a09080706050403020100"])).toBe("own");
+    expect(plannedState(kb, ID, [])).toBe("own");
+    expect(plannedState({ ...kb, source: "client" }, ID, [ID])).toBe("own");
+    expect(plannedState(kb, SHIPPED_KB, [ID])).toBe("shipped");
   });
 
   it("sets an empty setting, or one still holding ServiceNow's value", () => {

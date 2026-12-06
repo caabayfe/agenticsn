@@ -19,6 +19,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   packs run against its module's kind: a module whose settings job writes data is not pushed
   (SN-MNT-020 blocks). With the instance's catalog from the last pull, a settings job may also
   write any table whose chain reaches `sys_metadata` (ADR-0066, jobs by risk).
+- The job rules read a job with the pack's own script includes it reaches, and those they reach,
+  as one program: a pack job may call its includes, and their writes count as the job's. Each
+  finding points to the file and line it is in; a job is checked whether or not the change touched
+  it, so an edit to an include alone is checked too. The settings rule also accepts
+  `global.<include>` for those includes, the read and log helpers `Class`, `GlideStringUtil`,
+  `GSLog`, `gs.logWarning`, `gs.logError` and `gs.isInteractive`, and ServiceNow's
+  `sn_atf.TestSuiteProcessor` (ADR-0066).
 - A module may list its platform actions in `module.yaml` under `actions:`, from a closed catalogue
   of three types: `skills` (activate shipped skills), `assistant` (switch on a Now Assist
   deployment) and `run-job` (run a shipped scheduled job once, declared `kind: settings` or

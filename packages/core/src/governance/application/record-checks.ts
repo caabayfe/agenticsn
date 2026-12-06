@@ -21,6 +21,10 @@ import { type ChangedUnit, rolesOf } from "./unit-versions";
 // Scripts above this size are reported as not checked rather than parsed (v1's limit).
 export const MAX_SCRIPT_BYTES = 512_000;
 
+// The job rules (ADR-0066) read a job with the includes it reaches (job-programs.ts), never one
+// script alone.
+export const JOB_RULES: readonly string[] = ["SN-MNT-020", "SN-MNT-021"];
+
 export interface Skipped {
   readonly path: string;
   readonly reason: string;
@@ -76,7 +80,7 @@ function checkScript(
   if (source.length > MAX_SCRIPT_BYTES) {
     return { findings: [], skipped: [{ path, reason: `over ${MAX_SCRIPT_BYTES} bytes` }] };
   }
-  const rules = rulesForScript(version.className, kind);
+  const rules = rulesForScript(version.className, kind).filter((r) => !JOB_RULES.includes(r.id));
   const job = jobOf(version, facts.jobs);
   const result = checker.check(
     source,

@@ -82,6 +82,17 @@ describe("a settings job writes configuration only (SN-MNT-020, ADR-0066)", () =
     ).toEqual([]);
   });
 
+  it("reads a job with the pack's own script includes it reaches, as validate joins them", () => {
+    const source = [
+      "var ACCLog = Class.create();",
+      "ACCLog.prototype = { initialize: function () {}, info: function (m) { if (!gs.isInteractive()) gs.logWarning(m, 'ACC'); new GSLog('acc', 'ACC').logInfo(GlideStringUtil.escapeHTML(m)); }, type: 'ACCLog' };",
+      "new global.ACCLog().info('on');",
+      "new sn_atf.TestSuiteProcessor().refreshTestSuite('s', false);",
+    ].join("\n");
+    expect(settings(source)).toEqual([]);
+    expect(settings("new global.ACCMissing().run();")).toEqual([1]);
+  });
+
   it("names configuration tables only", () => {
     expect(SETTINGS_TABLES.has("sys_properties")).toBe(true);
     expect(SETTINGS_TABLES.has("incident")).toBe(false);

@@ -16,6 +16,7 @@ import type {
   ScriptChecker,
 } from "../ports";
 import { documentationFindings, type TouchedRecord } from "./documentation-checks";
+import { jobFindings } from "./job-programs";
 import {
   aclFindings,
   builtValueFindings,
@@ -146,6 +147,7 @@ async function checkUnits(
     if (item.before === null) findings.push(...undescribed(path, item.now));
     skipped.push(...current.skipped);
   }
+  findings.push(...jobFindings(deps.checker, project, builds.now, known));
   // Paths name source files and units, relative to the workspace.
   const inWorkspace = (list: Finding[]) => list.map((f): Finding => ({ ...f, root: "workspace" }));
   return {

@@ -28,6 +28,14 @@ describe("a settings job writes configuration only (SN-MNT-020, ADR-0066)", () =
     expect(settings(source)).toEqual([]);
   });
 
+  it("allows Now Assist's settings API as a global script reaches it, through its namespace", () => {
+    const source = [
+      "var config = new sn_nowassist_admin.NowAssistConfig();",
+      "if (!config.isNowAssistEnabled()) config.enableNowAssist();",
+    ].join("\n");
+    expect(settings(source)).toEqual([]);
+  });
+
   it("allows reading any table, and the script's own functions", () => {
     const source = [
       "function count(table) { var a = new GlideAggregate(table); a.addAggregate('COUNT'); a.query(); return a; }",

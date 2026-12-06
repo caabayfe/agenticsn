@@ -8,6 +8,12 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Fixed
 
+- SN-MNT-020 accepts `sn_nowassist_admin.NowAssistConfig`, the way a global script reaches Now
+  Assist's settings API; it accepted only a bare `NowAssistConfig`, which a global script cannot
+  call.
+
+### Fixed
+
 - The install plan says `already holds it` for a setting that holds a plain value, as the report
   and ADR-0067 do ("names" is for a setting that names a record) (#361).
 - When the install finds a setting's value changed since the plan read it, its report line says

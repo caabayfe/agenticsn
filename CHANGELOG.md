@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.30.1] - 2026-12-06
+
 ### Fixed
 
 - The install plan says `already holds it` for a setting that holds a plain value, as the report

@@ -1,9 +1,10 @@
 import type { PlannedModule } from "../domain/install-plan";
 import {
   chooseSettings,
+  needsRecord,
   type PlannedSetting,
+  plannedState,
   SETTINGS_FILE,
-  settingState,
 } from "../domain/install-settings";
 import type { Manifest } from "../domain/manifest-types";
 import type { InstallPlanDependencies, InstallQuery } from "./install-query";
@@ -47,7 +48,13 @@ export async function plannedSettings(
         `module ${setting.module}: setting ${setting.property} is in scope ${row.scope.name}, where the module has no source, so its update set cannot hold it`,
       );
     }
-    settings.push({ ...setting, current: settingState(setting, row?.value ?? null) });
+    const value = row?.value ?? null;
+    // Only a value of the instance's own needs the record, to tell "kept" from "already names".
+    const found =
+      setting.record !== null && needsRecord(setting, value)
+        ? await reader.find(setting.table, setting.by, setting.record, query.signal)
+        : [];
+    settings.push({ ...setting, current: plannedState(setting, value, found) });
   }
   return { settings, problems };
 }

@@ -60,6 +60,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   holds; a record still there (a retrieved update set not committed, a record created again) is
   kept. A pull with nothing new reads nothing more, and without read access to the captured
   updates the count check alone stays (ADR-0016).
+- The install plan says "already names it: nothing to set" for a ServiceNow setting whose value
+  is the record the module's default names. It said "the instance's own value: kept", which the
+  install then reported as "already names" (pdi15, 2026-12-05). The plan now looks up the named
+  record only for a value of the instance's own (ADR-0064).
 
 ## [2.29.1] - 2026-12-05
 

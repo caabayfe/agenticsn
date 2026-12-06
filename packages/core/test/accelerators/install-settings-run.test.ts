@@ -135,7 +135,7 @@ describe("planning the ServiceNow settings (ADR-0064)", () => {
     expect(
       plan.settings?.map((s) => [s.module, s.property, s.record, s.source, s.current]),
     ).toEqual([
-      ["knowledge", TASK_KB.property, "IT Self-Help", "default", "own"],
+      ["knowledge", TASK_KB.property, "IT Self-Help", "default", "named"],
       ["major-incident", GROUP.property, "ITSM - Major Incident Management", "default", "empty"],
     ]);
     const document = installPlanDocument(plan);
@@ -146,9 +146,18 @@ describe("planning the ServiceNow settings (ADR-0064)", () => {
       [
         "| Setting | Module | Names | From | On the instance |",
         "|---|---|---|---|---|",
-        `| \`${TASK_KB.property}\` | knowledge | kb_knowledge_base title "IT Self-Help" | the module's default | the instance's own value: kept |`,
+        `| \`${TASK_KB.property}\` | knowledge | kb_knowledge_base title "IT Self-Help" | the module's default | already names it: nothing to set |`,
         `| \`${GROUP.property}\` | major-incident | sys_user_group name "ITSM - Major Incident Management" | the module's default | empty: set |`,
       ].join("\n"),
+    );
+  });
+
+  it("says it keeps a value the instance chose only when that value names another record", async () => {
+    const other = "0f0e0d0c0b0a09080706050403020100";
+    const plan = await planInstall(deps({ instance: instanceOf({ kb: other }) }).deps, QUERY);
+    expect(plan.settings?.[0]?.current).toBe("own");
+    expect(installPlanDocument(plan)).toContain(
+      `| the module's default | the instance's own value: kept |`,
     );
   });
 

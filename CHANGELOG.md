@@ -14,6 +14,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   `glide.sys.default.tz` as already holding Europe/Madrid, the install found it empty and set it
   again, and the report now reads `set to "Europe/Madrid" (the plan read it as already holding it:
   the value changed after the plan, as when a module puts ServiceNow's version back)` (#361).
+- SN-MNT-020 accepts `sn_ais.StatusApi`, ServiceNow's read of whether AI Search is on, in a
+  settings job: the AI Search request reads it first, and the rule reported it as an unknown API.
 
 ## [2.30.0] - 2026-12-06
 

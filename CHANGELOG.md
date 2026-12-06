@@ -4,13 +4,16 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
-## [2.30.1] - 2026-12-06
-
 ### Fixed
 
 - SN-MNT-020 accepts `sn_nowassist_admin.NowAssistConfig`, the way a global script reaches Now
   Assist's settings API; it accepted only a bare `NowAssistConfig`, which a global script cannot
   call.
+
+## [2.30.1] - 2026-12-06
+
+### Fixed
+
 
 ### Fixed
 

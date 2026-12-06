@@ -33,6 +33,7 @@ const SETTINGS_APIS = new Set(["NowAssistConfig"]);
 const NAMESPACED_APIS = new Map<string, ReadonlySet<string>>([
   ["sn_ais", new Set(["InfrastructureApi"])],
   ["sn_pad", new Set(["PDAutomationProvider"])],
+  ["sn_atf", new Set(["TestSuiteProcessor"])],
 ]);
 
 // Globals that only read, compute or log: JavaScript's own and the platform's.
@@ -44,6 +45,9 @@ const SAFE_GLOBALS = new Set([
   "GlideDateTime",
   "GlideDate",
   "GlideDuration",
+  "GlideStringUtil",
+  "GSLog",
+  "Class",
   "JSON",
   "Math",
   "String",
@@ -71,6 +75,9 @@ const GS_METHODS = new Set([
   "error",
   "debug",
   "log",
+  "logWarning",
+  "logError",
+  "isInteractive",
   "nil",
   "nowDateTime",
   "getUserID",
@@ -123,28 +130,42 @@ function writeProblem(
     : `a settings job writes table '${other}', which is neither on the rule's list of configuration tables nor, on the instance, under sys_metadata: ${DATA_HINT}`;
 }
 
-// A namespaced API reached as namespace.Class, with Class on the rule's list.
-function namespacedApi(context: Rule.RuleContext, id: ESTree.Identifier): boolean {
-  const members = NAMESPACED_APIS.get(id.name);
+// A namespaced API reached as namespace.Class: with Class on the rule's list, or, through global,
+// a script include the program declares (validate joins the job with the includes it reaches).
+function namespacedApi(
+  context: Rule.RuleContext,
+  id: ESTree.Identifier,
+  declared: ReadonlySet<string>,
+): boolean {
   const parent = context.sourceCode.getAncestors(id).at(-1);
-  return (
-    members !== undefined &&
-    parent?.type === "MemberExpression" &&
-    parent.object === id &&
-    !parent.computed &&
-    parent.property.type === "Identifier" &&
-    members.has(parent.property.name)
-  );
+  if (
+    parent?.type !== "MemberExpression" ||
+    parent.object !== id ||
+    parent.computed ||
+    parent.property.type !== "Identifier"
+  ) {
+    return false;
+  }
+  const member = parent.property.name;
+  return id.name === "global"
+    ? declared.has(member)
+    : NAMESPACED_APIS.get(id.name)?.has(member) === true;
 }
 
 // Globals the script uses that the rule cannot vouch for: a script include, another
 // application's API, a platform class that writes.
 function reportUnknownGlobals(context: Rule.RuleContext, program: ESTree.Program): void {
   const reported = new Set<string>();
-  for (const reference of context.sourceCode.getScope(program).through) {
+  const scope = context.sourceCode.getScope(program);
+  const declared = new Set(scope.variables.map((variable) => variable.name));
+  for (const reference of scope.through) {
     const id = reference.identifier;
     if (id.type !== "Identifier" || reported.has(id.name)) continue;
-    if (SAFE_GLOBALS.has(id.name) || SETTINGS_APIS.has(id.name) || namespacedApi(context, id)) {
+    if (
+      SAFE_GLOBALS.has(id.name) ||
+      SETTINGS_APIS.has(id.name) ||
+      namespacedApi(context, id, declared)
+    ) {
       continue;
     }
     reported.add(id.name);

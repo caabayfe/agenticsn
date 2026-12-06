@@ -25,7 +25,8 @@ describe("the gate and the packs' jobs", () => {
       },
     };
     await computeUnitPlan(gated, QUERY);
-    expect(seen.map((s) => s.context.job)).toEqual([{ kind: "settings" }]);
+    // The job's own script, then the job under the job rules.
+    expect(seen.map((s) => s.context.job)).toEqual([{ kind: "settings" }, { kind: "settings" }]);
     expect(asked).toBe(1);
   });
 

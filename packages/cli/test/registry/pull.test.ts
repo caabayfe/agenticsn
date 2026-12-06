@@ -28,7 +28,10 @@ import { pull } from "../../src/registry/pull";
 import { status } from "../../src/registry/status";
 import type { UseCaseContext } from "../../src/registry/use-case";
 import { FAKE_CONTEXT, TRUSTED_PASSWORD } from "../support/fakes";
+import { allowSlowGitOnWindows } from "../support/slow-git";
 import { TEAM_TIMEOUT } from "../support/team-workspace";
+
+allowSlowGitOnWindows();
 
 const temporary: string[] = [];
 afterEach(async () => {

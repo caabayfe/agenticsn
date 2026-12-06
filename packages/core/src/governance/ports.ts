@@ -42,6 +42,9 @@ export interface ScriptContext {
   readonly privileges: readonly string[];
   // The kind of job this script is, when a module's actions run it; null otherwise.
   readonly job: JobKind | null;
+  // For a settings job: the tables the instance's catalog says are configuration (their chain
+  // reaches sys_metadata). Empty otherwise, and when no catalog was pulled.
+  readonly configurationTables: readonly string[];
 }
 
 export interface ScriptHit {

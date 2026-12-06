@@ -143,6 +143,7 @@ describe("EslintScriptChecker", () => {
     scope: "global",
     privileges: [],
     job: null,
+    configurationTables: [],
   };
 
   it("passes a job's declared kind to the job rules (ADR-0066)", () => {
@@ -157,6 +158,12 @@ describe("EslintScriptChecker", () => {
     const data = { kind: "data" as const, table: "problem", query: "active=true" };
     expect(checker.check(source, rules, { ...job, job: data })).toEqual({ parsed: true, hits: [] });
     expect(checker.check(source, rules, job)).toEqual({ parsed: true, hits: [] });
+    const instance = {
+      ...job,
+      job: { kind: "settings" as const },
+      configurationTables: ["problem"],
+    };
+    expect(checker.check(source, rules, instance)).toEqual({ parsed: true, hits: [] });
   });
 
   it("passes a scoped script's declared privileges to the rules", () => {

@@ -150,6 +150,7 @@ describe("validate", () => {
       scope: "x_acme_app",
       privileges: [],
       job: null,
+      configurationTables: [],
     });
     expect(seen[0]?.ruleIds).toContain("SN-UX-001");
     expect(seen[0]?.ruleIds).not.toContain("SN-PERF-001");

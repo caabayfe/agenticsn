@@ -103,7 +103,11 @@ interface Write {
   readonly method: string;
 }
 
-function writeProblem(write: Write, bindings: ReadonlyMap<string, (string | null)[]>) {
+function writeProblem(
+  write: Write,
+  bindings: ReadonlyMap<string, (string | null)[]>,
+  instanceTables: ReadonlySet<string>,
+) {
   const tables = write.receiver === null ? undefined : bindings.get(write.receiver);
   if (tables === undefined) {
     return `a settings job calls ${write.method}() on a record the rule cannot trace to a configuration table: open it with new GlideRecord('<table>') in the job, or ${DATA_HINT}`;
@@ -111,10 +115,12 @@ function writeProblem(write: Write, bindings: ReadonlyMap<string, (string | null
   if (tables.includes(null)) {
     return `a settings job writes through a GlideRecord whose table is not a literal: name the table, or ${DATA_HINT}`;
   }
-  const other = tables.find((table) => table !== null && !SETTINGS_TABLES.has(table));
+  const other = tables.find(
+    (table) => table !== null && !SETTINGS_TABLES.has(table) && !instanceTables.has(table),
+  );
   return other === undefined || other === null
     ? null
-    : `a settings job writes table '${other}', which is not on the rule's list of configuration tables: ${DATA_HINT}`;
+    : `a settings job writes table '${other}', which is neither on the rule's list of configuration tables nor, on the instance, under sys_metadata: ${DATA_HINT}`;
 }
 
 // A namespaced API reached as namespace.Class, with Class on the rule's list.
@@ -151,6 +157,7 @@ function reportUnknownGlobals(context: Rule.RuleContext, program: ESTree.Program
 }
 
 function settingsJob(context: Rule.RuleContext): Rule.RuleListener {
+  const instanceTables = recordOf(context).configurationTables;
   const bindings = new Map<string, (string | null)[]>();
   const writes: Write[] = [];
   const bind = (name: string, table: string | null | undefined) => {
@@ -178,7 +185,7 @@ function settingsJob(context: Rule.RuleContext): Rule.RuleListener {
     },
     "Program:exit"(program) {
       for (const write of writes) {
-        const problem = writeProblem(write, bindings);
+        const problem = writeProblem(write, bindings, instanceTables);
         if (problem !== null) report(context, write.node, problem);
       }
       reportUnknownGlobals(context, program);

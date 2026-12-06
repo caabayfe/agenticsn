@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { packJobs } from "@snagentic/core";
+import { knownJobs, packJobs } from "@snagentic/core";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
 
 // The jobs a pack's modules run, with the kind each declares (ADR-0066, jobs by risk): validate
@@ -48,5 +48,36 @@ describe("packJobs", () => {
     await expect(packJobs(memoryPacks({ itsm: packFiles(PACK) }), "csdm")).rejects.toMatchObject({
       code: "pack-not-found",
     });
+  });
+
+  it("names the jobs of every known pack, the first pack's kind winning a shared name", async () => {
+    const other: PackFixture = {
+      pack: { id: "csdm", version: "0.1.0", requires: { snagentic: ">=2.30.0" } },
+      modules: {
+        base: {
+          label: "CSDM: base",
+          components: [],
+          actions: [
+            {
+              "run-job": {
+                job: "ACC action: Now Assist",
+                kind: "data",
+                affects: { table: "x", query: "a=b" },
+                note: "n",
+              },
+            },
+            { "run-job": { job: "ACC action: CSDM", kind: "settings", note: "n" } },
+          ],
+        },
+      },
+      files: {},
+    };
+    const jobs = await knownJobs(memoryPacks({ itsm: packFiles(PACK), csdm: packFiles(other) }));
+    expect([...jobs.keys()].sort()).toEqual([
+      "ACC action: CSDM",
+      "ACC action: Now Assist",
+      "ACC backfill: approvals",
+    ]);
+    expect(jobs.get("ACC action: Now Assist")).toEqual({ kind: "data", table: "x", query: "a=b" });
   });
 });

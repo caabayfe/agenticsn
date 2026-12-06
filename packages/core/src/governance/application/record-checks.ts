@@ -54,6 +54,8 @@ export interface RecordFacts {
   readonly privileges: readonly string[];
   // Job name -> the kind a module declares for it (ADR-0066).
   readonly jobs: ReadonlyMap<string, JobKind>;
+  // Tables the instance's catalog says are configuration, for settings jobs.
+  readonly configurationTables: readonly string[];
 }
 
 // A scheduled job's kind, when a module's actions name it.
@@ -75,6 +77,7 @@ function checkScript(
     return { findings: [], skipped: [{ path, reason: `over ${MAX_SCRIPT_BYTES} bytes` }] };
   }
   const rules = rulesForScript(version.className, kind);
+  const job = jobOf(version, facts.jobs);
   const result = checker.check(
     source,
     rules.map((rule) => rule.id),
@@ -87,7 +90,8 @@ function checkScript(
       name: version.fields["name"] ?? "",
       scope: version.scope,
       privileges: facts.privileges,
-      job: jobOf(version, facts.jobs),
+      job,
+      configurationTables: job?.kind === "settings" ? facts.configurationTables : [],
     },
   );
   const evidence = evidenceOf(source, result.parsed ? result.hits : []);

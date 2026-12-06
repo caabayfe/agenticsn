@@ -15,6 +15,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   job must be declared `data`. SN-MNT-021: a data job's script opens its `affects` table and uses
   its query, so the plan's count and the run agree. `validate --pack <id>` checks the pack's jobs
   this way, as the pack's CI gate runs it.
+- The push gate, and so `accelerator install` and a push of pack source, checks every job the known
+  packs run against its module's kind: a module whose settings job writes data is not pushed
+  (SN-MNT-020 blocks). With the instance's catalog from the last pull, a settings job may also
+  write any table whose chain reaches `sys_metadata` (ADR-0066, jobs by risk).
 - A module may list its platform actions in `module.yaml` under `actions:`, from a closed catalogue
   of three types: `skills` (activate shipped skills), `assistant` (switch on a Now Assist
   deployment) and `run-job` (run a shipped scheduled job once, declared `kind: settings` or

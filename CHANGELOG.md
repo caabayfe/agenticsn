@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.30.0] - 2026-12-06
+
 ### Added
 
 - Two rules check the jobs a module's actions run against the kind `module.yaml` declares

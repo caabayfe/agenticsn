@@ -1,6 +1,11 @@
 import { table } from "./install-document-sections";
 import type { InstallPlan } from "./install-plan";
-import { type PlannedSetting, type PlannedState, SETTINGS_FILE } from "./install-settings";
+import {
+  holdsValue,
+  type PlannedSetting,
+  type PlannedState,
+  SETTINGS_FILE,
+} from "./install-settings";
 
 // The plan's account of the ServiceNow settings the install sets (ADR-0064). Pure.
 
@@ -18,8 +23,10 @@ const SOURCE: Readonly<Record<PlannedSetting["source"], string>> = {
   none: "nothing",
 };
 
-const names = (s: PlannedSetting) =>
-  s.record === null ? `nothing: name it in ${SETTINGS_FILE}` : `${s.table} ${s.by} "${s.record}"`;
+function names(s: PlannedSetting): string {
+  if (s.record === null) return `nothing: name it in ${SETTINGS_FILE}`;
+  return holdsValue(s) ? `the value "${s.record}"` : `${s.table} ${s.by} "${s.record}"`;
+}
 
 // What the install will do with the setting, as the plan read it.
 function onInstance(s: PlannedSetting): string {

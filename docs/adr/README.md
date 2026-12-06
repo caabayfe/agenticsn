@@ -76,6 +76,7 @@ when the table is stale.
 | [0064](0064-install-sets-the-servicenow-settings-a-module-names.md) | The install sets the ServiceNow settings a module names, from the client's data or a default | Accepted |
 | [0065](0065-a-scheduled-job-delete-carries-active.md) | A scheduled job's delete carries the field the platform's loader reads | Accepted |
 | [0066](0066-platform-actions-on-every-instance.md) | Platform actions: the install performs, on every instance, the setup an update set cannot carry | Accepted |
+| [0067](0067-a-setting-may-hold-a-plain-value.md) | A module's setting may hold a plain value | Proposed |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

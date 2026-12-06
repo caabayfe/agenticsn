@@ -14,6 +14,20 @@ export interface RecordSettings {
   // "<target type>:<target name>" (for example "sys_db_object:sys_user").
   readonly scope: string;
   readonly privileges: ReadonlySet<string>;
+  // A scheduled job a module's actions run, with the kind module.yaml declares (ADR-0066);
+  // null for every other script.
+  readonly job: JobSettings | null;
+}
+
+export type JobSettings =
+  | { readonly kind: "settings" }
+  | { readonly kind: "data"; readonly table: string; readonly query: string };
+
+function jobOf(value: (key: string) => string): JobSettings | null {
+  const kind = value("jobKind");
+  if (kind === "settings") return { kind };
+  if (kind === "data") return { kind, table: value("affectsTable"), query: value("affectsQuery") };
+  return null;
 }
 
 export function recordOf(context: Rule.RuleContext): RecordSettings {
@@ -36,6 +50,7 @@ export function recordOf(context: Rule.RuleContext): RecordSettings {
     privileges: new Set(
       Array.isArray(declared) ? declared.filter((item) => typeof item === "string") : [],
     ),
+    job: jobOf(value),
   };
 }
 

@@ -1,0 +1,103 @@
+import { describe, expect, it } from "bun:test";
+import { SETTINGS_TABLES } from "../src/index";
+import { lint, lintMessages } from "./lint";
+
+const SETTINGS = { jobKind: "settings" };
+const DATA = { jobKind: "data", affectsTable: "problem", affectsQuery: "active=true^approval=" };
+
+describe("a settings job writes configuration only (SN-MNT-020, ADR-0066)", () => {
+  const settings = (source: string) => lint("SN-MNT-020", source, SETTINGS);
+
+  it("allows writes to the configuration tables it names, and ServiceNow's settings APIs", () => {
+    const source = [
+      "var p = new GlideRecord('sys_properties');",
+      "if (p.get('name', 'x.y')) { p.setValue('value', 'true'); p.update(); }",
+      "gs.setProperty('x.z', 'false');",
+      "new NowAssistConfig().enable();",
+      "new sn_ais.InfrastructureApi().configure();",
+      "new sn_pad.PDAutomationProvider().publish('p');",
+      "var s = new GlideRecordSecure('sn_nowassist_skill_config_status'); s.insert();",
+    ].join("\n");
+    expect(settings(source)).toEqual([]);
+  });
+
+  it("allows reading any table, and the script's own functions", () => {
+    const source = [
+      "function count(table) { var a = new GlideAggregate(table); a.addAggregate('COUNT'); a.query(); return a; }",
+      "var i = new GlideRecord('incident'); i.addQuery('active', true); i.query();",
+      "gs.info('open: ' + JSON.stringify(count('incident')));",
+    ].join("\n");
+    expect(settings(source)).toEqual([]);
+  });
+
+  it("reports a write to a table that is not configuration", () => {
+    expect(
+      settings("var gr = new GlideRecord('incident');\ngr.initialize();\ngr.insert();"),
+    ).toEqual([3]);
+    expect(
+      settings("var gr = new GlideRecord('problem'); gr.query(); gr.deleteMultiple();"),
+    ).toEqual([1]);
+  });
+
+  it("reports a write whose table it cannot read, or whose receiver it cannot trace", () => {
+    expect(
+      settings("var t = 'sys_properties';\nvar gr = new GlideRecord(t);\ngr.update();"),
+    ).toEqual([3]);
+    expect(settings("function save(r) {\n  r.update();\n}")).toEqual([2]);
+  });
+
+  it("reports a name bound to a configuration table and to another table", () => {
+    const source = [
+      "var gr = new GlideRecord('sys_properties');",
+      "gr = new GlideRecord('incident');",
+      "gr.updateMultiple();",
+    ].join("\n");
+    expect(settings(source)).toEqual([3]);
+  });
+
+  it("reports a global the rule does not know, and gs methods off its list", () => {
+    expect(settings("new ACCSetup().run();")).toEqual([1]);
+    expect(settings("gs.eventQueue('x.y', null);")).toEqual([1]);
+    expect(settings("new sn_ais.Other().run();")).toEqual([1]);
+  });
+
+  it("names the table in its message", () => {
+    expect(
+      lintMessages("SN-MNT-020", "var gr = new GlideRecord('incident'); gr.insert();", SETTINGS)[0]
+        ?.message,
+    ).toContain("'incident'");
+  });
+
+  it("leaves data jobs and scripts that are not jobs alone", () => {
+    const source = "var gr = new GlideRecord('incident'); gr.insert(); new ACCSetup().run();";
+    expect(lint("SN-MNT-020", source, DATA)).toEqual([]);
+    expect(lint("SN-MNT-020", source, {})).toEqual([]);
+  });
+
+  it("names configuration tables only", () => {
+    expect(SETTINGS_TABLES.has("sys_properties")).toBe(true);
+    expect(SETTINGS_TABLES.has("incident")).toBe(false);
+  });
+});
+
+describe("a data job uses the table and query it declares (SN-MNT-021, ADR-0066)", () => {
+  const data = (source: string) => lint("SN-MNT-021", source, DATA);
+
+  it("passes a job that opens the table and uses the query", () => {
+    const source =
+      "var p = new GlideRecord('problem');\np.addEncodedQuery('active=true^approval=');\np.query();";
+    expect(data(source)).toEqual([]);
+  });
+
+  it("reports a job that opens another table, or uses another query", () => {
+    expect(
+      data("var p = new GlideRecord('incident');\np.addEncodedQuery('active=true^approval=');"),
+    ).toEqual([1]);
+    expect(data("var p = new GlideRecord('problem');\np.addQuery('active', true);")).toEqual([1]);
+  });
+
+  it("leaves settings jobs and scripts that are not jobs alone", () => {
+    expect(lint("SN-MNT-021", "gs.info('x');", SETTINGS)).toEqual([]);
+    expect(lint("SN-MNT-021", "gs.info('x');", {})).toEqual([]);
+  });
+});

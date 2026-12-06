@@ -14,6 +14,7 @@ export { ensureLayouts, readLayouts } from "./application/ensure-layouts";
 export { type EntityLoad, type LoadResult, loadData } from "./application/load-data";
 export { mirrorSchema } from "./application/mirror-schema";
 export { packFindings } from "./application/pack-gate";
+export { type DeclaredJob, packJobs } from "./application/pack-jobs";
 export {
   type InstallPlanDependencies,
   type InstallQuery,

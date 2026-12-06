@@ -24,6 +24,12 @@ export interface MirrorState {
 }
 
 // What a rule pack needs to know about the record a script belongs to.
+// A scheduled job a module's actions run, with the kind its module.yaml declares (ADR-0066):
+// settings only configures; data changes the records of `table` that `query` selects.
+export type JobKind =
+  | { readonly kind: "settings" }
+  | { readonly kind: "data"; readonly table: string; readonly query: string };
+
 export interface ScriptContext {
   readonly className: string;
   readonly kind: ScriptKind;
@@ -34,6 +40,8 @@ export interface ScriptContext {
   readonly scope: string;
   // What the record's application declares it may reach in other scopes; empty in global.
   readonly privileges: readonly string[];
+  // The kind of job this script is, when a module's actions run it; null otherwise.
+  readonly job: JobKind | null;
 }
 
 export interface ScriptHit {

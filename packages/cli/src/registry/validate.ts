@@ -1,4 +1,9 @@
-import { EXIT_CODES, fluentSourcePath, validate as validateSource } from "@snagentic/core";
+import {
+  EXIT_CODES,
+  fluentSourcePath,
+  packJobs,
+  validate as validateSource,
+} from "@snagentic/core";
 import { z } from "zod";
 import { instanceFor } from "./knowledge-session";
 import { defineUseCase } from "./use-case";
@@ -44,6 +49,12 @@ export const validate = defineUseCase({
       .describe(
         "check only what is staged for commit, as the index holds it (the pre-commit hook)",
       ),
+    pack: z
+      .string()
+      .optional()
+      .describe(
+        "an accelerator pack id: check each job its modules run against the kind module.yaml declares (ADR-0066)",
+      ),
   }),
   output: z.object({
     instance: z.string(),
@@ -88,6 +99,7 @@ export const validate = defineUseCase({
     const result = await validateSource(governance, {
       base: input.base,
       ...(input.paths === undefined ? {} : { paths }),
+      ...(input.pack === undefined ? {} : { jobs: await packJobs(context.packs, input.pack) }),
       signal: run.signal,
     });
     return { instance, ...result, inherited: result.inherited.length };

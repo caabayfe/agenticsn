@@ -33,6 +33,9 @@ export interface PackWorkspace {
   parse(text: string): unknown;
   // The reports of the pack's earlier installs on this instance, as committed.
   installReports(pack: string): Promise<readonly string[]>;
+  // The pack's modules the committed install reports show installed on the instance, at any
+  // version, each with the report that shows it (ADR-0068, decision 4).
+  installedModules(pack: string, instance: string): Promise<readonly InstalledModule[]>;
   // Which of these workspace paths the working branch holds (tracked in git).
   present(paths: readonly string[]): Promise<readonly string[]>;
   // What the pack's last add wrote and kept; both empty before its first add.
@@ -51,6 +54,12 @@ export interface PackWorkspace {
   // without conflicts that sets a property twice in a Fluent file is left uncommitted, as a
   // conflict is, with what it repeated.
   merge(pack: string): Promise<PackMerge>;
+}
+
+export interface InstalledModule {
+  readonly module: string;
+  // The workspace path of the install report that shows it installed.
+  readonly report: string;
 }
 
 export interface PackMerge {

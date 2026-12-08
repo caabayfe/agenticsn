@@ -58,6 +58,7 @@ function fakeWorkspace(
   } = {};
   const workspace: PackWorkspace = {
     installReports: async () => [],
+    installedModules: async () => [],
     mirrorCommit: async () => (state.mirror === undefined ? "m1" : state.mirror),
     includes: async () => state.integrated ?? true,
     present: async () => [],

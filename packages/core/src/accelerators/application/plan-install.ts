@@ -27,6 +27,7 @@ import type { InstallPlanDependencies, InstallQuery } from "./install-query";
 import { plannedAffected } from "./plan-affected";
 import { domainModules, plannedData } from "./plan-data";
 import { plannedLeftovers } from "./plan-leftovers";
+import { plannedRequirements } from "./plan-requires";
 import { plannedSettings } from "./plan-settings";
 
 export type { InstallPlanDependencies, InstallQuery } from "./install-query";
@@ -249,12 +250,11 @@ export async function planInstall(
   const built = plannedModules(manifest, selected, files, (t) => deps.packs.parse(t));
   const planned = await plannedData(deps, query, manifest, selected);
   const named = await plannedSettings(deps, query, manifest, built.modules);
-  const platform = await plannedPlatform(deps, query, manifest, selected, {
+  const { components, required } = await plannedPlatform(deps, query, manifest, selected, {
     report: kept,
     domain: planned.data.domain,
   });
-  const { required } = platform;
-  const demo = withDemoData(manifest, selected, platform.components, query);
+  const demo = withDemoData(manifest, selected, components, query);
   const leftovers = await plannedLeftovers(deps, manifest, files);
   const leftover = leftoverProblem(leftovers);
   const problems = [
@@ -273,6 +273,7 @@ export async function planInstall(
     selection,
     ...(query.licences === undefined ? {} : { licences: [...new Set(query.licences)].sort() }),
     modules: built.modules,
+    ...(await plannedRequirements(deps.workspace, manifest, selected, query.instance.name)),
     skipped: [...licensed.leftOut, ...skipped],
     demoOnly: choice.leftOut,
     demoSettings: demo.settings,

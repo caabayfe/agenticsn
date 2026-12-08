@@ -191,3 +191,18 @@ export function leftoverSections(plan: InstallPlan): string[] {
         ]),
   ];
 }
+
+// Each requirement on another pack's module, and the install report that shows it met (ADR-0068).
+export function requirementsSection(plan: InstallPlan): string[] {
+  const met = plan.requirements ?? [];
+  if (met.length === 0) return [];
+  return [
+    "",
+    "**Modules of other packs they require** (ADR-0068): installed on the instance by another pack's install, never by this one.",
+    "",
+    ...table(
+      ["Module", "Requires", "Why", "Installed by"],
+      met.map((r) => [r.module, `${r.pack} ${r.requires}`, r.why, r.report]),
+    ),
+  ];
+}

@@ -95,7 +95,9 @@ async function shippedVersion(
 
 function refusal(project: SourceProject, name: string): UnitProblem {
   const line = deletionFor(name);
-  const add = line === null ? "add a Now.del" : `add ${line}`;
+  // A unit named by its keys is deleted by those keys: a Now.del by sys_id of it gets no name of
+  // its own from the SDK (unnamed-deletions.ts).
+  const add = line === null ? "add a Now.del by its keys" : `add ${line}`;
   // A removed entry of a typed array (a UI action's role) is a unit of its own: the SDK
   // emits no deletion for it (spec 009 B2).
   return {

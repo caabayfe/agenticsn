@@ -43,6 +43,14 @@ const NAMESPACED_APIS = new Map<string, ReadonlySet<string>>([
   ["sn_atf", new Set(["TestSuiteProcessor"])],
 ]);
 
+// Static calls of a platform class allowed one by one, not the class. SLACacheManager.flushDefinitionTables
+// clears the SLA engine's cache of the tables that have SLA definitions: it writes no record and no
+// update set entry. The shipped rule that calls it on a definition's save does not run when an
+// install loads definitions, so the engine would attach none on a table that had none before.
+const SETTINGS_CALLS = new Map<string, ReadonlySet<string>>([
+  ["SLACacheManager", new Set(["flushDefinitionTables"])],
+]);
+
 // Globals that only read, compute or log: JavaScript's own and the platform's.
 const SAFE_GLOBALS = new Set([
   "gs",
@@ -159,6 +167,22 @@ function namespacedApi(
     : NAMESPACED_APIS.get(id.name)?.has(member) === true;
 }
 
+// `Class.method(...)`, called, with the method on SETTINGS_CALLS for that class.
+function settingsCall(context: Rule.RuleContext, id: ESTree.Identifier): boolean {
+  const methods = SETTINGS_CALLS.get(id.name);
+  if (methods === undefined) return false;
+  const [call, member] = context.sourceCode.getAncestors(id).slice(-2);
+  return (
+    member?.type === "MemberExpression" &&
+    member.object === id &&
+    !member.computed &&
+    member.property.type === "Identifier" &&
+    methods.has(member.property.name) &&
+    call?.type === "CallExpression" &&
+    call.callee === member
+  );
+}
+
 // Globals the script uses that the rule cannot vouch for: a script include, another
 // application's API, a platform class that writes.
 function reportUnknownGlobals(context: Rule.RuleContext, program: ESTree.Program): void {
@@ -171,6 +195,7 @@ function reportUnknownGlobals(context: Rule.RuleContext, program: ESTree.Program
     if (
       SAFE_GLOBALS.has(id.name) ||
       SETTINGS_APIS.has(id.name) ||
+      settingsCall(context, id) ||
       namespacedApi(context, id, declared)
     ) {
       continue;

@@ -4,6 +4,14 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- SN-MNT-020 accepts `SLACacheManager.flushDefinitionTables()` in a settings job, that call only, not the
+  class. It clears the SLA engine's cache of which tables have SLA definitions and writes no record
+  and no update set entry. An install's load runs no rules, so ServiceNow's rule that clears this
+  cache when a definition is saved does not run, and the engine attaches nothing on a table that had
+  no definition before. The ITSM pack's SLA modules run the call once as a platform action.
+
 ## [2.30.2] - 2026-12-06
 
 ### Fixed

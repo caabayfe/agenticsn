@@ -28,6 +28,7 @@ export {
   type InstallRunDependencies,
   installPack,
 } from "./application/run-install";
+export { type PushedCapture, uncapturedNames } from "./application/uncaptured";
 export { type DataQuery, type DataSource, validateData } from "./application/validate-data";
 export { dataOrder, type Selection, selectCapabilities } from "./domain/capability-graph";
 export {

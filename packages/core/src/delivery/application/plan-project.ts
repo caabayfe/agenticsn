@@ -18,6 +18,7 @@ import type { PlannedUnit, UnitProblem } from "../domain/unit-plan";
 import type { CaptureDecoder, PendingDelivery } from "../ports";
 import { planCandidate } from "./plan-candidate";
 import { type RemovedDefinitions, removedDefinitions } from "./removed-definitions";
+import { isUnnamedDeletion, unnamedDeletionProblem } from "./unnamed-deletions";
 
 interface ProjectDependencies {
   readonly authoring: {
@@ -104,6 +105,21 @@ function builtOf(
   ]);
 }
 
+// The ledger's definitions the build no longer makes; none while recovering pending deliveries.
+async function removedOf(
+  deps: ProjectDependencies,
+  project: SourceProject,
+  entries: ReadonlyMap<string, LedgerEntry>,
+  units: readonly BuiltUnit[],
+  deleted: ReadonlyMap<string, string | null>,
+  recoverPending: boolean,
+): Promise<RemovedDefinitions> {
+  if (recoverPending) return { forgotten: [], problems: [], restored: new Map() };
+  const { reader, signal, decodeCapture } = deps;
+  const deleting = new Set(deleted.values());
+  return removedDefinitions(reader, signal, project, entries, units, deleting, decodeCapture);
+}
+
 export async function planProject(
   deps: ProjectDependencies,
   project: SourceProject,
@@ -127,26 +143,21 @@ export async function planProject(
   );
   const copies = await readUnits(deps.reader, candidates, deps.signal);
   const deleted = deletionNames(candidates, copies);
-  const removed: RemovedDefinitions = recoverPending
-    ? { forgotten: [], problems: [], restored: new Map() }
-    : await removedDefinitions(
-        deps.reader,
-        deps.signal,
-        project,
-        entries,
-        build.units,
-        new Set(deleted.values()),
-        deps.decodeCapture,
-      );
+  const removed = await removedOf(deps, project, entries, build.units, deleted, recoverPending);
   const units: PlannedUnit[] = [...removed.forgotten];
   const problems = removed.problems;
   const draftSchemas = new Map<string, Promise<ReadonlySet<string>>>();
   for (const unit of candidates) {
+    const copy = copies.get(unit.updateName) ?? null;
+    if (copy !== null && isUnnamedDeletion(unit)) {
+      problems.push(unnamedDeletionProblem(unit, copy.head, project.path));
+      continue;
+    }
     const outcome = await planCandidate(unit, {
       project,
       entries,
       digest: digests.get(unit.updateName) ?? "",
-      copy: copies.get(unit.updateName) ?? null,
+      copy,
       pending,
       removes: deleted.get(unit.updateName) ?? null,
       userDomain,

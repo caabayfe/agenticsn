@@ -1,5 +1,11 @@
 import { join } from "node:path";
-import { type InstallSteps, type InstanceName, inBatch, LEDGER_FILE } from "@snagentic/core";
+import {
+  type InstallSteps,
+  type InstanceName,
+  inBatch,
+  LEDGER_FILE,
+  uncapturedNames,
+} from "@snagentic/core";
 import type { z } from "zod";
 import { acceleratorAdd, repeatedLine } from "./accelerator-add";
 import { acceleratorLoad } from "./accelerator-load";
@@ -130,9 +136,7 @@ function deliverySteps(
         units: out.units.length,
         notApplied: out.notApplied,
         notCaptured: out.notCaptured,
-        uncaptured: out.units
-          .filter((u) => !u.captured && u.refused === null)
-          .map((u) => u.updateName),
+        uncaptured: uncapturedNames(out.units),
         updateSets: out.updateSets.map((u) => u.name),
         mismatched: out.units
           .filter((u) => !u.applied && u.refused === null)

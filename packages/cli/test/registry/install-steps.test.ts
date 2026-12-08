@@ -44,6 +44,15 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
         refused: null,
         mismatches: ['sc_cat_item.version: built "1", instance "3"', "x"],
       },
+      {
+        updateName: "sys_hub_flow_f1",
+        table: "sys_hub_flow",
+        name: "Daily",
+        captured: false,
+        applied: false,
+        refused: null,
+        mismatches: ["the captured definition does not match the reviewed build: y"],
+      },
     ],
     notApplied: 0,
     notCaptured: 2,
@@ -179,13 +188,16 @@ describe("an install's steps are the existing use cases (ADR-0038, item 2)", () 
       changedDeletions: ["sys_properties acc.old"],
     });
     expect(await steps.push("p1", "L", signal)).toEqual({
-      units: 3,
+      units: 4,
       notApplied: 0,
       notCaptured: 2,
-      // The refused record is explained by its refusal; only the other is named.
+      // The refused record is explained by its refusal, the flow by its mismatch line.
       uncaptured: ["sc_cat_item_p1"],
       updateSets: ["snagentic: L"],
-      mismatched: ['sc_cat_item Peripherals: sc_cat_item.version: built "1", instance "3"; x'],
+      mismatched: [
+        'sc_cat_item Peripherals: sc_cat_item.version: built "1", instance "3"; x',
+        "sys_hub_flow Daily: the captured definition does not match the reviewed build: y",
+      ],
       refused: [
         { table: "pa_indicators", reason: "permission denied", records: ["ACC MTTR"], action: "a" },
       ],

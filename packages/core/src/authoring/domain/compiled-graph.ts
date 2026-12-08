@@ -57,14 +57,29 @@ function snapshotRows(unit: BuiltUnit): ReadonlySet<string> {
 const POINTER_FIELDS = new Set(["sys_id", "latest_snapshot", "compiler_build", "version_record"]);
 const TRIGGER_INPUTS = new Set(["current", "table_name"]);
 
+const RUNTIME_TRIGGERS = new Set([
+  "sys_flow_record_trigger",
+  "sys_flow_timer_trigger",
+  "sys_flow_trigger_auto_script",
+]);
+
+// Publication writes the flow's runtime trigger under its remote trigger ID: a record or a timer
+// trigger, and for a scheduled flow the job that fires it (pdi15, 2026-12-08).
+function runtimeTrigger(row: UnitRecord, actual: BuiltUnit): boolean {
+  const remote = actual.head.fields["remote_trigger_id"] ?? "";
+  if (remote === "") return false;
+  return row.table === "sys_flow_trigger_auto_script"
+    ? row.fields["trigger"] === remote
+    : row.sysId === remote;
+}
+
 function generated(row: UnitRecord, built: BuiltUnit, actual: BuiltUnit): boolean {
   if (built.children.some((wanted) => wanted.sysId === row.sysId && wanted.table === row.table))
     return false;
   const id = actual.head.sysId;
   if (row.table === actual.head.table && row.sysId === id)
     return Object.keys(row.fields).every((field) => POINTER_FIELDS.has(field));
-  if (row.table === "sys_flow_record_trigger")
-    return row.sysId === actual.head.fields["remote_trigger_id"];
+  if (RUNTIME_TRIGGERS.has(row.table)) return runtimeTrigger(row, actual);
   if (row.table === "sys_trigger_runner_mapping")
     return (
       row.fields["identifier"] === id &&

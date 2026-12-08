@@ -65,6 +65,7 @@ const templates: DataTemplates = {
 };
 const workspace: PackWorkspace = {
   installReports: async () => [],
+  installedModules: async () => [],
   mirrorCommit: async () => "m1",
   includes: async () => true,
   present: async () => [],

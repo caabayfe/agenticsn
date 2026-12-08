@@ -2,9 +2,11 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  type InstalledModule,
   InstanceName,
   instancePaths,
   type MaterializedFile,
+  modulesInstalledBy,
   type PackMerge,
   type PackWorkspace,
   type PreviousAdd,
@@ -84,19 +86,39 @@ export class GitPackWorkspace implements PackWorkspace {
   // The install reports committed on the working branch (accelerators/installs/<instance>/
   // <pack>-<plan id>/report.md), read from HEAD.
   async installReports(pack: string): Promise<readonly string[]> {
-    const installs = `accelerators/installs/${this.instance}/`;
+    const paths = await this.reportPaths(pack, this.instance);
+    return Promise.all(paths.map((path) => this.show(path)));
+  }
+
+  // Every module those reports show installed on the instance, with the first report showing it
+  // (ADR-0068, decision 4).
+  async installedModules(pack: string, instance: string): Promise<readonly InstalledModule[]> {
+    const found = new Map<string, string>();
+    for (const report of await this.reportPaths(pack, instance)) {
+      for (const module of modulesInstalledBy(await this.show(report))) {
+        if (!found.has(module)) found.set(module, report);
+      }
+    }
+    return [...found].map(([module, report]) => ({ module, report }));
+  }
+
+  private async reportPaths(pack: string, instance: string): Promise<string[]> {
+    const installs = `accelerators/installs/${instance}/`;
     const folder = `${installs}${pack}-`;
     const listed = await runGitOrThrow(
       ["ls-tree", "-r", "--name-only", "HEAD", "--", installs],
       this.root,
     );
-    const paths = listed.split("\n").filter((path) => {
+    return listed.split("\n").filter((path) => {
       const [planId, file, ...rest] = path.startsWith(folder)
         ? path.slice(folder.length).split("/")
         : [];
       return /^[0-9a-f]+$/.test(planId ?? "") && file === "report.md" && rest.length === 0;
     });
-    return Promise.all(paths.map((path) => runGitOrThrow(["show", `HEAD:${path}`], this.root)));
+  }
+
+  private show(path: string): Promise<string> {
+    return runGitOrThrow(["show", `HEAD:${path}`], this.root);
   }
 
   parse(text: string): unknown {

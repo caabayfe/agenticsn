@@ -165,6 +165,7 @@ describe("accelerator use cases", () => {
     };
     const workspace = {
       installReports: async () => [],
+      installedModules: async () => [],
       mirrorCommit: async () => "m1",
       includes: async () => true,
       present: async () => [],

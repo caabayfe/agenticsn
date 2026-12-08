@@ -30,6 +30,7 @@ async function installing(data: Parameters<typeof instanceWorkspace>[0] = {}) {
       },
       packWorkspace: () => ({
         installReports: async () => [],
+        installedModules: async () => [],
         mirrorCommit: async () => "m1",
         includes: async () => true,
         present: async () => [],

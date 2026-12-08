@@ -67,6 +67,7 @@ const workspace: PackWorkspace = {
   present: async () => [],
   parse: (text) => JSON.parse(text),
   previous: async () => ({ written: [], kept: [] }),
+  pendingSource: async () => [],
   commit: async () => "c",
   merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
 };

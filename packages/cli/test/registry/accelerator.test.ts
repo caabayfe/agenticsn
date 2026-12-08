@@ -171,6 +171,7 @@ describe("accelerator use cases", () => {
       present: async () => [],
       parse: (text: string): unknown => parse(text),
       previous: async () => ({ written: [], kept: [] }),
+      pendingSource: async () => [],
       commit: async () => "c1",
       merge: async () => ({ branch: "accelerator/minimal/pdi2", conflicts: [], repeated: [] }),
     };

@@ -62,6 +62,7 @@ function deps(extra: { offer?: readonly AvailableApp[] } = {}) {
       present: async () => [],
       parse: (text: string) => JSON.parse(text),
       previous: async () => ({ written: [], kept: [] }),
+      pendingSource: async () => [],
       commit: async () => "c",
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },

@@ -150,6 +150,37 @@ describe("GitDeliveryWorkspace", () => {
 });
 
 describe("plan-push rendering", () => {
+  it("names the deletions an install's step withheld, as its approved plan does not list them", () => {
+    const text = planPush.render(
+      {
+        instance: "pdi",
+        planId: "0123456789abcdef",
+        label: "itsm 0.21.0 upgrade",
+        updateSets: [],
+        units: [],
+        withheld: [
+          {
+            project: "source/global",
+            updateName: "sys_properties_2439fef67885caf4e0ed244eacd6a012",
+            table: "sys_properties",
+            sysId: "2439fef67885caf4e0ed244eacd6a012",
+            name: "nttdata.acc.ai_enablement.usage_alert_assists",
+            changedOnInstance: true,
+          },
+        ],
+        problems: [],
+        gate: { passed: true, blocking: [], waived: [], warnings: 0, waiverProblems: [] },
+        collisions: [],
+        ready: false,
+        next: [],
+      },
+      "text",
+    );
+    expect(text).toContain(
+      "withheld sys_properties_2439fef67885caf4e0ed244eacd6a012  source/global  (the approved install plan does not list it)",
+    );
+  });
+
   it("says which units are created again, only forgotten, replace an unverified write, or delete a changed record", () => {
     const unit = {
       project: "source/global",

@@ -60,6 +60,13 @@ function memoryJournal() {
   };
 }
 
+// Now.del by keys: the record that has them goes; by sys_id, the record with that id.
+function deletes(unit: BuiltUnit, row: Row): boolean {
+  const keys = Object.entries(unit.head.fields).filter(([f]) => !f.startsWith("sys_"));
+  const match = keys.length > 0 ? keys : [["sys_id", unit.head.sysId] as const];
+  return match.every(([f, v]) => row[f] === v);
+}
+
 // fluent/load applied to the in-memory instance: each file's unit is written as built and
 // recorded in the target update set, as the platform does.
 function installer(
@@ -77,9 +84,7 @@ function installer(
         if (unit === undefined) continue;
         const rows = tables[unit.head.table] ?? [];
         if (unit.head.action === "DELETE") {
-          // Now.del by keys: the record that has them goes.
-          const keys = Object.entries(unit.head.fields).filter(([f]) => !f.startsWith("sys_"));
-          tables[unit.head.table] = rows.filter((r) => !keys.every(([f, v]) => r[f] === v));
+          tables[unit.head.table] = rows.filter((row) => !deletes(unit, row));
           payloads.set(unit.updateName, { unit, published: true });
           tables["sys_update_xml"] = [
             ...(tables["sys_update_xml"] ?? []),

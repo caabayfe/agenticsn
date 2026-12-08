@@ -121,11 +121,22 @@ export type PlatformAction =
       readonly note: string;
     });
 
+// A module of another pack a module needs installed on the instance first (ADR-0068): another
+// pack's install brings it, and the plan checks it is there, never installing it.
+export interface ModuleRequirement {
+  readonly pack: string;
+  readonly module: string;
+  // What the requiring module needs it for, in one line.
+  readonly why: string;
+}
+
 export interface Capability {
   readonly id: string;
   // Names the module's update sets.
   readonly label: string;
   readonly dependsOn: readonly string[];
+  // Modules of other packs it needs installed first (ADR-0068); absent when it names none.
+  readonly requires?: readonly ModuleRequirement[];
   readonly components: readonly Component[];
   readonly data: readonly DataEntity[];
   // Declared in module.yaml's `fields`; the data columns' fields are added when checked.

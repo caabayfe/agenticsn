@@ -94,6 +94,7 @@ function deps(
       workspace: {
         mirrorCommit: async () => "m1",
         installReports: async () => reports,
+        installedModules: async () => [],
         includes: async () => true,
         present: async () => [],
         parse: (text: string) => JSON.parse(text),

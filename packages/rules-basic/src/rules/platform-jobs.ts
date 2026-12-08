@@ -30,11 +30,15 @@ export const SETTINGS_TABLES: ReadonlySet<string> = new Set([
 // ServiceNow's own APIs that switch on, publish or configure (ADR-0066): global classes, and
 // classes reached through their application's namespace. sn_ais.StatusApi only reads whether AI
 // Search is on, which the AI Search request asks first. NowAssistConfig is Now Assist Admin's: a
-// global script reaches it as sn_nowassist_admin.NowAssistConfig.
-const SETTINGS_APIS = new Set(["NowAssistConfig"]);
+// global script reaches it as sn_nowassist_admin.NowAssistConfig. Now Assist in Virtual Agent's
+// guided setup is package-private; it calls NowAssistInVAAdminConsoleUtil (a global include,
+// the agent chat's portal list) and sn_ais_assist.AISNowAssistAPI (the assistant's AI Search
+// upgrade), which a settings job calls the same way.
+const SETTINGS_APIS = new Set(["NowAssistConfig", "NowAssistInVAAdminConsoleUtil"]);
 const NAMESPACED_APIS = new Map<string, ReadonlySet<string>>([
   ["sn_nowassist_admin", new Set(["NowAssistConfig"])],
   ["sn_ais", new Set(["InfrastructureApi", "StatusApi"])],
+  ["sn_ais_assist", new Set(["AISNowAssistAPI"])],
   ["sn_pad", new Set(["PDAutomationProvider"])],
   ["sn_atf", new Set(["TestSuiteProcessor"])],
 ]);
@@ -151,7 +155,7 @@ function namespacedApi(
   }
   const member = parent.property.name;
   return id.name === "global"
-    ? declared.has(member)
+    ? declared.has(member) || SETTINGS_APIS.has(member)
     : NAMESPACED_APIS.get(id.name)?.has(member) === true;
 }
 

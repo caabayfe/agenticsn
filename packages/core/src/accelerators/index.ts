@@ -84,6 +84,7 @@ export {
   LoadConfirmationRequiredError,
   PackNotAddableError,
   PackNotFoundError,
+  RequiredModulesMissingError,
   TemplatesInvalidError,
   TrackedDataError,
 } from "./domain/errors";
@@ -102,6 +103,7 @@ export {
   type PlannedModule,
   plannedComponents,
 } from "./domain/install-plan";
+export { type MetRequirement, modulesInstalledBy } from "./domain/install-requirements";
 export {
   chooseSettings,
   decideSetting,
@@ -122,6 +124,7 @@ export type {
   DataColumn,
   DataEntity,
   Manifest,
+  ModuleRequirement,
   ModuleSetting,
   PlatformAction,
   RequiredField,
@@ -175,6 +178,7 @@ export type {
   DataTemplates,
   ImportSetWriter,
   ImportStatus,
+  InstalledModule,
   InstallJournal,
   InstallSteps,
   InstanceSettings,

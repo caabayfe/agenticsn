@@ -1,5 +1,6 @@
 import { graphProblems } from "./capability-graph";
 import { actionsOf, repeatedJobs } from "./manifest-actions";
+import { requiresOf } from "./manifest-requires";
 import { repeatedSettings, settingsOf } from "./manifest-settings";
 import type {
   Capability,
@@ -192,6 +193,7 @@ function capability(
     id,
     label: text(fields["label"]) || `${pack.id}/${id}`,
     dependsOn: texts(fields["dependsOn"]),
+    ...requiresOf(fields, pack.id, say),
     components: components.filter((c): c is Component => typeof c === "object"),
     data: data.filter((d): d is DataEntity => typeof d === "object"),
     fields: required.filter((f): f is RequiredField => f !== null),

@@ -8,6 +8,7 @@ import {
   demoSettingsNote,
   fieldsSection,
   leftoverSections,
+  requirementsSection,
   selectionFlags,
   selectionText,
   table,
@@ -105,6 +106,7 @@ function modules(plan: InstallPlan): string[] {
       ]),
     ),
     ...skippedSection(plan),
+    ...requirementsSection(plan),
     ...promotionOrder(plan),
     "",
     "**Out-of-box records changed** (an upgrade skips a customized record: review each):",
@@ -276,6 +278,7 @@ export function installReportDocument(
       ["Step", "Outcome", "Detail", "Seconds"],
       record.steps.map((s) => [s.step, OUTCOME[s.outcome], s.detail, String(s.seconds)]),
     ),
+    ...requirementsSection(plan),
     "",
     ...setupNext(setup),
   ].join("\n");

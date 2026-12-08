@@ -6,7 +6,7 @@ import type { Capability, DataEntity, Manifest } from "./manifest-types";
 type Edges = ReadonlyMap<string, readonly string[]>;
 
 // A cycle as a path that ends where it starts, or null. Nodes in order, for a stable answer.
-function cycleIn(nodes: readonly string[], edges: Edges): string[] | null {
+export function cycleIn(nodes: readonly string[], edges: Edges): string[] | null {
   const state = new Map<string, "open" | "done">();
   const path: string[] = [];
   const visit = (node: string): string[] | null => {

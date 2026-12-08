@@ -1,11 +1,12 @@
 import { UnknownOutcomeError } from "../../plugins/index";
 import { InstallStepStoppedError } from "../domain/errors";
 import type { InstallRecord, InstallStepRecord } from "../domain/install-plan";
+import { UPGRADE_STEP } from "../domain/install-requirements";
 import type { InstallJournal, InstallSteps, PlatformActions } from "../ports";
 import type { InstallPlanDependencies } from "./plan-install";
 
 // The step that delivers the modules already installed together, and the update set it uses.
-export const UPGRADE_STEP = "modules already installed: ";
+export { UPGRADE_STEP };
 export const upgradeLabel = (plan: { readonly pack: string; readonly version: string }) =>
   `${plan.pack} ${plan.version} upgrade`;
 

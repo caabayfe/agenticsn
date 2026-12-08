@@ -4,6 +4,7 @@ import type { Selection } from "./capability-graph";
 import type { DataDomain } from "./data-domain";
 import type { OpenSet } from "./earlier-sets";
 import type { EnsureFact } from "./ensure";
+import type { MetRequirement } from "./install-requirements";
 import type { PlannedSetting } from "./install-settings";
 import type { PlatformAction, SetupJob } from "./manifest-types";
 import type { Adoption } from "./materialize";
@@ -97,6 +98,8 @@ export interface InstallPlan {
   readonly licences?: readonly string[];
   // Module ids, dependencies first.
   readonly modules: readonly PlannedModule[];
+  // Their requirements on other packs' modules, all met; absent when none (ADR-0068).
+  readonly requirements?: readonly MetRequirement[];
   // Selected modules the install leaves out: they need a component it cannot install, or
   // depend on such a module (owner, 2026-10-24; spec 011, section 16).
   readonly skipped: readonly SkippedModule[];

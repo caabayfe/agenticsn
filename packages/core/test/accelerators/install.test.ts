@@ -84,6 +84,7 @@ const workspace = (
 ): PackWorkspace => ({
   mirrorCommit: async () => mirror,
   installReports: async () => reports,
+  installedModules: async () => [],
   includes: async () => true,
   present: async (paths) => paths.filter((p) => held.includes(p)),
   parse: (text) => JSON.parse(text),

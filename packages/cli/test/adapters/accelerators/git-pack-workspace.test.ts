@@ -218,6 +218,47 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(await packs.installReports("itsm")).toEqual(["itsm on pdi"]);
   });
 
+  it("names the modules a pack's committed install reports show installed on an instance (ADR-0068)", async () => {
+    const { root, packs } = await workspace();
+    const report = (path: string, steps: readonly string[]) => {
+      mkdirSync(join(root, path, ".."), { recursive: true });
+      writeFileSync(
+        join(root, path),
+        [
+          "# Install report",
+          "",
+          "| Step | Outcome | Detail | Seconds |",
+          "|---|---|---|---|",
+          ...steps,
+        ].join("\n"),
+      );
+    };
+    const FIRST = "accelerators/installs/pdi15/itsm-1b594e036513a172/report.md";
+    const LATER = "accelerators/installs/pdi15/itsm-c005571e3a6fed3c/report.md";
+    report(FIRST, [
+      "| module ai-search | done | 2 unit(s) | 3 |",
+      "| module incident | **stopped** | x | 1 |",
+    ]);
+    report(LATER, [
+      "| modules already installed: ai-search | done | 1 unit(s) | 2 |",
+      "| module incident | skipped | held as built | 1 |",
+    ]);
+    report("accelerators/installs/pdi15/ai-76f7e1dc53dc27d5/report.md", [
+      "| module ai-enablement | done | x | 1 |",
+    ]);
+    report("accelerators/installs/pdi/itsm-0bf2d5af60c6bb0e/report.md", [
+      "| module problem | done | x | 1 |",
+    ]);
+    await git(root, "add", ".");
+    await git(root, "commit", "-q", "-m", "installs");
+    // Read for the instance asked, whichever the workspace was opened for.
+    expect(await packs.installedModules("itsm", "pdi15")).toEqual([
+      { module: "ai-search", report: FIRST },
+      { module: "incident", report: LATER },
+    ]);
+    expect(await packs.installedModules("csdm", "pdi15")).toEqual([]);
+  });
+
   it("parses an adopt file as YAML", async () => {
     const { packs } = await workspace();
     expect(packs.parse("- table: incident\n  sys_id: x\n")).toEqual([

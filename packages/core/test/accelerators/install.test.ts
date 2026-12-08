@@ -1411,6 +1411,47 @@ describe("files an earlier version wrote that this one no longer ships (ADR-0026
     expect(plan.problems).toEqual([]);
   });
 
+  // pdi15, 2026-12-08: the ai plan 1aa93b91375c9651 named source/sn_std_tkt/now.config.json and
+  // package.json for removal, while itsm's installed incident-quality still ships them. itsm's
+  // last add (change-core, incident-task) had not written them, so only its modules know.
+  it("never counts a file a module of another installed pack still ships, whatever that pack's last add wrote", async () => {
+    const CONFIG = "source/sn_std_tkt/now.config.json";
+    const PACKAGE = "source/sn_std_tkt/package.json";
+    const ai: PackFixture = {
+      ...PACK,
+      pack: { ...PACK.pack, id: "ai", profiles: { core: ["quality"] } },
+      modules: { quality: { label: "AI: quality", components: [] } },
+      files: {
+        [`modules/quality/${CONFIG}`]: "{}",
+        [`modules/quality/${PACKAGE}`]: "{}",
+        "modules/quality/source/sn_std_tkt/src/fluent/quality.now.ts": "// quality",
+      },
+    };
+    const base = leftoverDeps([CONFIG, PACKAGE]);
+    const shared = {
+      ...base,
+      packs: memoryPacks({ itsm: packFiles(PACK), ai: packFiles(ai) }),
+      workspace: {
+        ...base.workspace,
+        previous: async (pack: string) =>
+          pack === "itsm"
+            ? { written: ["source/global/src/fluent/incident.now.ts", CONFIG, PACKAGE], kept: [] }
+            : { written: ["source/global/src/fluent/other.now.ts"], kept: [] },
+        installedModules: async (pack: string) =>
+          pack === "ai" ? [{ module: "quality", report: "r.md" }] : [],
+      },
+    };
+    const plan = await planInstall(shared, QUERY);
+    expect(plan.leftovers).toEqual([]);
+
+    // Once no installed module of it ships them, they are the installing pack's leftovers.
+    const gone = {
+      ...shared,
+      workspace: { ...shared.workspace, installedModules: async () => [] },
+    };
+    expect((await planInstall(gone, QUERY)).leftovers).toEqual([CONFIG, PACKAGE]);
+  });
+
   it("is clear once the file is removed, and never counts a file the pack still ships", async () => {
     const plan = await planInstall(leftoverDeps([]), QUERY);
     expect(plan.leftovers).toEqual([]);

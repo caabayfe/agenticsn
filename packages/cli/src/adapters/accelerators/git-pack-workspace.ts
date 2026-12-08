@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -29,7 +29,14 @@ const WRITTEN = "Pack-Written";
 const KEPT = "Pack-Kept";
 
 // git with extra environment and an optional stdin, for plumbing on a private index.
-async function git(cwd: string, args: string[], env: Record<string, string>, input?: string) {
+export type Plumbing = (
+  cwd: string,
+  args: string[],
+  env: Record<string, string>,
+  input?: string,
+) => Promise<string>;
+
+export const plumbing: Plumbing = async (cwd, args, env, input) => {
   const child = Bun.spawn(["git", ...args], {
     cwd,
     stdin: input === undefined ? "ignore" : new TextEncoder().encode(input),
@@ -44,7 +51,9 @@ async function git(cwd: string, args: string[], env: Record<string, string>, inp
   ]);
   if (code !== 0) throw new Error(`git ${args[0]} failed: ${err.trim()}`);
   return out.trim();
-}
+};
+
+const lines = (text: string) => text.split("\n").filter(Boolean);
 
 // One instance's pack branches in a workspace (ADR-0026, item 2): accelerator/<pack>/<instance>,
 // built with plumbing on the instance's mirror, merged into the working branch. File paths are
@@ -55,6 +64,7 @@ export class GitPackWorkspace implements PackWorkspace {
   constructor(
     private readonly root: string,
     private readonly instance: string,
+    private readonly git: Plumbing = plumbing,
   ) {
     this.remote = instancePaths(InstanceName.parse(instance)).remoteBranch;
   }
@@ -127,7 +137,8 @@ export class GitPackWorkspace implements PackWorkspace {
 
   async previous(pack: string): Promise<PreviousAdd> {
     const head = await this.head(pack);
-    const body = head === null ? "" : await git(this.root, ["log", "-1", "--format=%B", head], {});
+    const body =
+      head === null ? "" : await this.git(this.root, ["log", "-1", "--format=%B", head], {});
     const trailer = (name: string) =>
       body
         .split("\n")
@@ -145,7 +156,10 @@ export class GitPackWorkspace implements PackWorkspace {
   ) {
     const head = await this.head(pack);
     const tree = await this.tree(mirror, files, head === null ? [] : keep.map((k) => [head, k]));
-    if (head !== null && (await git(this.root, ["rev-parse", `${head}^{tree}`], {})) === tree) {
+    if (
+      head !== null &&
+      (await this.git(this.root, ["rev-parse", `${head}^{tree}`], {})) === tree
+    ) {
       return head;
     }
     // Trailers record what this add wrote and kept, for the next version's `previous`.
@@ -154,7 +168,7 @@ export class GitPackWorkspace implements PackWorkspace {
       ...keep.map((k) => `${KEPT}: ${k}`),
     ];
     const parents = [...(head === null ? [] : ["-p", head]), "-p", mirror];
-    const commit = await git(
+    const commit = await this.git(
       this.root,
       [
         "commit-tree",
@@ -166,7 +180,7 @@ export class GitPackWorkspace implements PackWorkspace {
       ],
       IDENTITY,
     );
-    await git(this.root, ["update-ref", `refs/heads/${this.branch(pack)}`, commit], {});
+    await this.git(this.root, ["update-ref", `refs/heads/${this.branch(pack)}`, commit], {});
     return commit;
   }
 
@@ -179,7 +193,9 @@ export class GitPackWorkspace implements PackWorkspace {
   }
 
   // The mirror's tree with the files written and the kept paths as `[commit, path]` has them,
-  // built on a private index so the user's index is never touched.
+  // built on a private index so the user's index is never touched. The mirror's tree holds about
+  // a million files on a PDI, so the files are hashed and staged in one call each: a call per
+  // file rewrote that index each time (pdi15, 2026-12-08).
   private async tree(
     mirror: string,
     files: readonly MaterializedFile[],
@@ -187,27 +203,39 @@ export class GitPackWorkspace implements PackWorkspace {
   ): Promise<string> {
     const scratch = await mkdtemp(join(tmpdir(), "snagentic-pack-"));
     const env = { GIT_INDEX_FILE: join(scratch, "index") };
-    const stage = (blob: string, path: string) =>
-      git(this.root, ["update-index", "--add", "--cacheinfo", `100644,${blob},${path}`], env);
     try {
-      await git(this.root, ["read-tree", mirror], env);
-      for (const file of files) {
-        await stage(
-          await git(this.root, ["hash-object", "-w", "--stdin"], env, file.text),
-          file.path,
-        );
+      await this.git(this.root, ["read-tree", mirror], env);
+      const written = await this.blobs(scratch, files);
+      const entries = [...written, ...(await this.keptBlobs(kept))];
+      if (entries.length > 0) {
+        const info = entries.map(([blob, path]) => `100644 ${blob}\t${path}\n`).join("");
+        await this.git(this.root, ["update-index", "--index-info"], env, info);
       }
-      for (const [commit, path] of kept) {
-        const blob = await runGit(
-          ["rev-parse", "--verify", "--quiet", `${commit}:${path}`],
-          this.root,
-        );
-        if (blob.exitCode === 0) await stage(blob.stdout.trim(), path);
-      }
-      return await git(this.root, ["write-tree"], env);
+      return await this.git(this.root, ["write-tree"], env);
     } finally {
       await rm(scratch, { recursive: true, force: true });
     }
+  }
+
+  // Each file's text stored as a blob, as `hash-object --stdin` stores it: no filter applied.
+  private async blobs(scratch: string, files: readonly MaterializedFile[]) {
+    if (files.length === 0) return [];
+    const paths = files.map((_, i) => join(scratch, `blob-${i}`));
+    await Promise.all(files.map((f, i) => writeFile(paths[i] ?? "", f.text)));
+    const args = ["hash-object", "-w", "--no-filters", "--stdin-paths"];
+    const blobs = lines(await this.git(this.root, args, {}, `${paths.join("\n")}\n`));
+    return files.map((f, i): [string, string] => [blobs[i] ?? "", f.path]);
+  }
+
+  // The kept paths' blobs where their commit has them; a path it lacks is left out.
+  private async keptBlobs(kept: readonly (readonly [string, string])[]) {
+    if (kept.length === 0) return [];
+    const names = kept.map(([commit, path]) => `${commit}:${path}`).join("\n");
+    const found = lines(await this.git(this.root, ["cat-file", "--batch-check"], {}, `${names}\n`));
+    return kept.flatMap(([, path], i): [string, string][] => {
+      const [blob, type] = (found[i] ?? "").split(" ");
+      return type === "blob" && blob !== undefined ? [[blob, path]] : [];
+    });
   }
 
   async merge(pack: string): Promise<PackMerge> {

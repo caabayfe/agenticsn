@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { MaterializedFile } from "@snagentic/core";
-import { GitPackWorkspace } from "../../../src/adapters/accelerators/git-pack-workspace";
+import { GitPackWorkspace, plumbing } from "../../../src/adapters/accelerators/git-pack-workspace";
 import { runGitOrThrow } from "../../../src/adapters/git/run-git";
 import { allowSlowGitOnWindows } from "../../support/slow-git";
 
@@ -183,6 +183,41 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(read(root, APP)).toBe("Record({ value: 'a' })\n");
     expect(read(root, PROPERTY)).toBe("Record({ on: false })\n");
     expect(await packs.previous("minimal")).toEqual({ written: [CONFIG, PROPERTY], kept: [APP] });
+  });
+
+  // A PDI's mirror tree holds about a million files: an index rewrite per file made an add of 48
+  // modules (981 files) take 300 s (pdi15, 2026-12-08).
+  it("stages every file of an add, written or kept, in one pass over the index", async () => {
+    const { root } = await workspace();
+    const calls: string[] = [];
+    const packs = new GitPackWorkspace(root, "pdi", (cwd, args, env, input) => {
+      calls.push(args[0] ?? "");
+      return plumbing(cwd, args, env, input);
+    });
+    const mirror = (await packs.mirrorCommit()) ?? "";
+    const many = Array.from({ length: 30 }, (_, i) =>
+      file(`source/x_min/src/fluent/f${i}.now.ts`, `Record({ i: ${i} })\n`),
+    );
+    await packs.commit("minimal", mirror, [...files("a"), ...many], "1.0.0", []);
+    calls.length = 0;
+    const kept = [APP, "source/x_min/src/fluent/f3.now.ts", "source/x_min/never-written.ts"];
+    const next = [file(CONFIG, '{ "scope": "x_min" }\n'), ...many.slice(10)];
+    await packs.commit("minimal", mirror, next, "1.0.1", kept);
+    expect(calls.filter((c) => c === "update-index")).toHaveLength(1);
+    expect(calls.filter((c) => c === "hash-object")).toHaveLength(1);
+    const tree = await git(root, "ls-tree", "-r", "--name-only", "accelerator/minimal/pdi");
+    expect(tree.split("\n").filter((p) => p.startsWith("source/"))).toEqual(
+      [
+        CONFIG,
+        APP,
+        "source/x_min/src/fluent/f3.now.ts",
+        ...next.slice(1).map((f) => f.path),
+      ].sort(),
+    );
+    const show = (path: string) => git(root, "show", `accelerator/minimal/pdi:${path}`);
+    expect(await show(APP)).toBe("Record({ value: 'a' })\n");
+    expect(await show("source/x_min/src/fluent/f29.now.ts")).toBe("Record({ i: 29 })\n");
+    expect(await show("instances/pdi/metadata/global/p--a1.yaml")).toBe("name: p\n");
   });
 
   it("reports a merge that fails for another reason", async () => {

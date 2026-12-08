@@ -25,14 +25,18 @@ const OUTPUT = "dist/";
 const posix = (path: string) => (sep === "/" ? path : path.split(sep).join("/"));
 
 // Every file of the copy by project-relative path, or null when it holds anything but folders and
-// files (a link): its content would not show in the key.
+// files (a link): its content would not show in the key. Walked a folder at a time, so a link is
+// never followed (a link to the temporary folder would walk all of it).
 async function filesOf(dir: string): Promise<Map<string, Uint8Array> | null> {
   const files = new Map<string, Uint8Array>();
-  for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
-    if (entry.isDirectory()) continue;
-    if (!entry.isFile()) return null;
-    const path = join(entry.parentPath, entry.name);
-    files.set(posix(path.slice(dir.length + 1)), await readFile(path));
+  const folders = [dir];
+  for (let folder = folders.pop(); folder !== undefined; folder = folders.pop()) {
+    for (const entry of await readdir(folder, { withFileTypes: true })) {
+      const path = join(folder, entry.name);
+      if (entry.isDirectory()) folders.push(path);
+      else if (!entry.isFile()) return null;
+      else files.set(posix(path.slice(dir.length + 1)), await readFile(path));
+    }
   }
   return files;
 }

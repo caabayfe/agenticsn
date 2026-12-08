@@ -103,6 +103,18 @@ describe("builds reused by content (ADR-0069)", () => {
     expect(builds).toHaveLength(2);
   });
 
+  it("never follows a link to a folder, and never reuses that build", async () => {
+    const { runtime, builds } = sdk();
+    const reusing = reusedBuilds(runtime);
+    const outside = project({ "a.txt": "outside" });
+    for (let i = 0; i < 2; i++) {
+      const copy = project(SOURCE);
+      symlinkSync(outside, join(copy, "src/elsewhere"));
+      await reusing.build(copy);
+    }
+    expect(builds).toHaveLength(2);
+  });
+
   it("forgets the least recently used builds beyond its memory limit", async () => {
     const { runtime, builds } = sdk();
     // Room for one build's output only.

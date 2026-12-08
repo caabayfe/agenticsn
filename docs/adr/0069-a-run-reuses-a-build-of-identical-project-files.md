@@ -23,7 +23,9 @@ offline on a copy of that workspace, a step's time went to:
 
 Measured: one SDK build of global 15 to 31 s, of each other project 4 to 6 s; `validate` of the
 pdi15 workspace 110 to 140 s, of which the documentation evidence 73 to 106 s. The add's
-timestamps in the workspace's history put it at 306 s. The instance was not the bottleneck: a
+timestamps in the workspace's history put it at 306 s; rebuilt offline from the same files, 492 s.
+That one is fixed without a decision (one `update-index` for all files, the same tree); this record
+is about the builds. The instance was not the bottleneck: a
 plan reads only the units whose build moved from their ledger entry, plus the checks on them.
 
 Within one step, and across the steps of one install, the same projects are built again and again
@@ -68,8 +70,9 @@ plan and the push's own plan could each see a different one.
 
 - A module step builds each project once per distinct content: the projects the step changed
   (global, after the add) once now and once at the ledger commit, the others not at all after the
-  install's first step. On the pdi15 copy, three plans' worth of local work went from 6 to 8
-  minutes to about 90 s.
+  install's first step. On the pdi15 copy, three plans' worth of local work (builds and gate) went
+  from 456 s to 90 s, with the same 376 findings; with the documentation index (same pull request)
+  a gate whose builds are all reused takes about 20 s.
 - Memory grows by the output kept: 6 MB for pdi15's global project, bounded at 256 MB.
 - Each build reads its copy's files once more to compute the key and, when it may be kept, once
   after the build: under a second for pdi15's global.

@@ -36,6 +36,19 @@ describe("a settings job writes configuration only (SN-MNT-020, ADR-0066)", () =
     expect(settings(source)).toEqual([]);
   });
 
+  it("allows Now Assist in Virtual Agent's portal list and AI Search's assistant upgrade, as its guided setup calls them", () => {
+    const source = [
+      "new global.NowAssistInVAAdminConsoleUtil().updateAgentChatConfigPortalsList('c', 'p1,p2');",
+      "new NowAssistInVAAdminConsoleUtil().updateAgentChatConfigPortalsList('c', 'p1');",
+      "new sn_ais_assist.AISNowAssistAPI().upgradeAISApp('s', false, false);",
+    ].join("\n");
+    expect(settings(source)).toEqual([]);
+  });
+
+  it("allows through global only the settings APIs and the program's own includes", () => {
+    expect(settings("new global.SomeOtherUtil().run();")).toEqual([1]);
+  });
+
   it("allows reading any table, and the script's own functions", () => {
     const source = [
       "function count(table) { var a = new GlideAggregate(table); a.addAggregate('COUNT'); a.query(); return a; }",

@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.33.0] - 2026-12-09
+
 ### Fixed
 
 - An accelerator's `form_field` (ADR-0042) counts only the sections the view's form places. A field

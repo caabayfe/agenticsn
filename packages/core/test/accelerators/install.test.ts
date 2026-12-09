@@ -909,6 +909,41 @@ describe("a step's push deletes only what the approved install plan lists", () =
     expect(calls).toContain("push p-itsm 0.1.0 upgrade");
   });
 
+  // On pdi15 (2026-12-09) an itsm install committed the form sections its form_field facts add
+  // to, then stopped before pushing; the next itsm install took them for someone else's source.
+  const SECTION_ID = "21ab9ff5875823000e3dd61e36cb0b20";
+  const ensured = `source/global/src/fluent/ensure-section-${SECTION_ID}.now.ts`;
+  const sectionRecord = (module: string) =>
+    JSON.stringify({
+      sections: [
+        { module, sysId: SECTION_ID, table: "problem", view: "Default view", caption: "" },
+      ],
+    });
+
+  it("delivers the form sections a stopped install of this pack restated", async () => {
+    const { steps, calls } = fakeSteps({
+      workspace: {
+        "accelerators/installs/pdi2/itsm-form-sections.json": sectionRecord("incident"),
+      },
+    });
+    const ready = withPending(steps, [ensured]);
+    const plan = await planInstall(ready, QUERY);
+    const result = await installPack(ready, { ...QUERY, confirm: plan.planId });
+    expect(result.stopped).toBeNull();
+    expect(calls).toContain("push p-itsm 0.1.0 upgrade");
+  });
+
+  it("stops on a form section another pack's install restated, naming that pack", async () => {
+    const { steps, calls } = fakeSteps({
+      workspace: { "accelerators/installs/pdi2/ai-form-sections.json": sectionRecord("assist") },
+    });
+    const ready = withPending(steps, [ensured]);
+    const plan = await planInstall(ready, QUERY);
+    const result = await installPack(ready, { ...QUERY, confirm: plan.planId });
+    expect(result.stopped?.detail).toContain(`ai: ${ensured}`);
+    expect(calls.some((c) => c.startsWith("push"))).toBe(false);
+  });
+
   it("names the deletions it left pending when nothing else of the step needs pushing", async () => {
     const ai = "sysauto_script sysauto_script_12fde038edad51d83aaf10db1f312689";
     const { steps } = fakeSteps({ withheld: { upgrade: [ai] }, nothingFor: ["upgrade"] });

@@ -60,6 +60,8 @@ export async function deliverAs(
   ids: readonly string[],
   changes: {
     readonly pack: string;
+    // The instance installed on: where the packs' records of form sections are.
+    readonly instance: string;
     readonly adoptions: readonly Adoption[];
     readonly ensures: readonly EnsureFact[];
     readonly forms: FormDelivery;
@@ -72,7 +74,7 @@ export async function deliverAs(
   signal: AbortSignal,
 ): Promise<{ outcome: "done" | "skipped"; detail: string }> {
   const { label, own } = labels;
-  const foreign = await foreignSource(deps, changes.pack, changes.files);
+  const foreign = await foreignSource(deps, changes);
   if (foreign !== null) throw new Error(foreign);
   const added = await deps.steps.add(ids, signal);
   if (added.conflicts.length > 0) throw new Error(`merge conflicts: ${added.conflicts.join(", ")}`);

@@ -16,6 +16,19 @@ export interface FormSectionRecord {
   readonly caption: string;
 }
 
+// Where an install records the sections a pack's modules added fields to on an instance.
+export const formRecordPath = (instance: string, pack: string) =>
+  `accelerators/installs/${instance}/${pack}-form-sections.json`;
+
+// The file an install restates a section in, in the project of the scope that owns it.
+export const sectionFilePath = (project: string, sysId: string) =>
+  `${project}/src/fluent/ensure-section-${sysId}.now.ts`;
+
+const SECTION_FILE = /^source\/[^/]+\/src\/fluent\/ensure-section-([0-9a-f]{32})\.now\.ts$/;
+
+// The section a workspace file restates, when it is one an install writes; null otherwise.
+export const sectionOfFile = (path: string): string | null => SECTION_FILE.exec(path)?.[1] ?? null;
+
 const STRING_KEYS = ["module", "sysId", "table", "view", "caption"] as const;
 
 const fieldsOf = (value: unknown): Readonly<Record<string, unknown>> =>

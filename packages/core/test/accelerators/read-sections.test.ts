@@ -94,3 +94,51 @@ describe("reading the sections the form_field facts name (ADR-0042)", () => {
     ]);
   });
 });
+
+// The platform draws a view's form from its sys_ui_form's sections: a section of the view that the
+// form does not place (problem's shipped "Closure Information", which holds Major problem review
+// notes) is on no screen, so its fields are not on the form.
+describe("reading the sections the view's form places", () => {
+  const placing = (placed: readonly string[]) =>
+    fakeInstance({
+      sys_ui_view: [{ sys_id: SOW, name: "sow" }],
+      sys_ui_form: [
+        { sys_id: "f1", name: "sc_task", view: SOW, sys_domain: "global", sys_user: "" },
+        { sys_id: "f2", name: "sc_task", view: SOW, sys_domain: "global", sys_user: "u1" },
+      ],
+      sys_ui_form_section: [
+        ...placed.map((s, i) => ({
+          sys_id: `fs${i}`,
+          sys_ui_form: "f1",
+          sys_ui_section: s,
+          position: String(i),
+        })),
+        { sys_id: "fs9", sys_ui_form: "f2", sys_ui_section: "s5", position: "0" },
+      ],
+      sys_ui_section: [section("s1", "Catalog task"), section("s5", "Closure Information")],
+      sys_ui_element: [
+        element("e1", "s1", "work_notes", "0"),
+        element("e7", "s5", "comments", "0"),
+      ],
+    });
+
+  it("leaves a field on a section the form does not place out of the form's fields", async () => {
+    const [state] = await readSections(placing(["s1"]).reader, [fact()], signal);
+    expect(state?.sysId).toBe("s1");
+    expect(state?.onView).toEqual(["work_notes"]);
+  });
+
+  it("counts a field on every section the form places", async () => {
+    const [state] = await readSections(placing(["s1", "s5"]).reader, [fact()], signal);
+    expect(state?.onView).toEqual(["work_notes", "comments"]);
+  });
+
+  it("says a section the form does not place is not on the instance's form", async () => {
+    const [state] = await readSections(
+      placing(["s1"]).reader,
+      [fact({ section: "Closure Information" })],
+      signal,
+    );
+    expect(state?.sysId).toBeNull();
+  });
+});

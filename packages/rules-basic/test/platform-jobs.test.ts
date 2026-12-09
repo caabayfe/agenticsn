@@ -45,6 +45,18 @@ describe("a settings job writes configuration only (SN-MNT-020, ADR-0066)", () =
     expect(settings(source)).toEqual([]);
   });
 
+  it("allows AI Agent Studio's trigger switch, as its activate button calls it", () => {
+    const source = [
+      "var id = sn_aia.TriggerConfigOverrideDao.createRecord('68fd79f49f4f1210579fa9e9d90a1c2c');",
+      "gs.info('override ' + id);",
+    ].join("\n");
+    expect(settings(source)).toEqual([]);
+  });
+
+  it("allows only the trigger switch from AI Agent Studio's application", () => {
+    expect(settings("sn_aia.WorkerDAO.activateAIWorker('w');")).toEqual([1]);
+  });
+
   it("allows the SLA engine's definition cache flush, which writes no record (an install's load skips the shipped rule that flushes it)", () => {
     expect(settings("SLACacheManager.flushDefinitionTables();")).toEqual([]);
   });

@@ -33,7 +33,10 @@ export const SETTINGS_TABLES: ReadonlySet<string> = new Set([
 // global script reaches it as sn_nowassist_admin.NowAssistConfig. Now Assist in Virtual Agent's
 // guided setup is package-private; it calls NowAssistInVAAdminConsoleUtil (a global include,
 // the agent chat's portal list) and sn_ais_assist.AISNowAssistAPI (the assistant's AI Search
-// upgrade), which a settings job calls the same way.
+// upgrade), which a settings job calls the same way. sn_aia.TriggerConfigOverrideDao is AI Agent
+// Studio's trigger switch, the public include its activate button calls (the data broker transform
+// "Activate/Deactivate trigger"): it writes the trigger's override row and its mapping rows'
+// Active flag, all configuration (sys_metadata). AI Agent Studio has no documented route.
 const SETTINGS_APIS = new Set(["NowAssistConfig", "NowAssistInVAAdminConsoleUtil"]);
 const NAMESPACED_APIS = new Map<string, ReadonlySet<string>>([
   ["sn_nowassist_admin", new Set(["NowAssistConfig"])],
@@ -41,6 +44,7 @@ const NAMESPACED_APIS = new Map<string, ReadonlySet<string>>([
   ["sn_ais_assist", new Set(["AISNowAssistAPI"])],
   ["sn_pad", new Set(["PDAutomationProvider"])],
   ["sn_atf", new Set(["TestSuiteProcessor"])],
+  ["sn_aia", new Set(["TriggerConfigOverrideDao"])],
 ]);
 
 // Static calls of a platform class allowed one by one, not the class. SLACacheManager.flushDefinitionTables

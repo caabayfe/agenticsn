@@ -12,6 +12,7 @@ import {
   formRecordOf,
   formRecordText,
   probeOf,
+  sectionFilePath,
 } from "../domain/ensure-form-record";
 import type { Adoption } from "../domain/materialize";
 import type { InstallSteps } from "../ports";
@@ -151,7 +152,7 @@ async function restate(
   for (const [sysId, { state, facts, dropped }] of groups) {
     const project = await deps.steps.project(state.scope);
     written.push(...project.written);
-    const path = `${project.path}/src/fluent/ensure-section-${sysId}.now.ts`;
+    const path = sectionFilePath(project.path, sysId);
     const { elements } = placedElements(pack, without(state, leaving), facts, dropped);
     await deps.steps.writeFile(path, sectionSource(state, elements));
     written.push(path);

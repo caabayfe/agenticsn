@@ -10,7 +10,9 @@ import {
 // The first build and the drafted transform go through the worker snagentic uses (ADR-0044); the
 // rest load the SDK in-process, which is faster from source.
 import { SdkToolchain } from "../../../src/adapters/fluent/fluent-toolchain";
+import type { FluentRuntime } from "../../../src/adapters/fluent/sdk-runtime";
 import { SDK_BUILD_TIMEOUT } from "../../support/sdk-contract";
+import { SI_FILE, SI_UNIT } from "../../support/unit-workspace";
 
 // The embedded SDK on copies of a workspace's project (ADR-0031): builds and transform drafts
 // never write the workspace.
@@ -19,6 +21,7 @@ const SCOPE = { name: "x_2222332_s11", sysId: "489da54ae67c4a3e9f1e1e4347e9119b"
 const project = { path: `source/${SCOPE.name}`, scope: SCOPE.name, scopeId: SCOPE.sysId };
 const FIXTURES = join(import.meta.dir, "../../../../../tests/fixtures/sdk/transform");
 const RECORDING = join(FIXTURES, "script-include-pdi2.json");
+const SI_XML = join(import.meta.dir, "../../../../../tests/fixtures/sdk/units", SI_FILE);
 
 // The recorded global records convert into a global project.
 const GLOBAL = { path: "source/global", scope: "global", scopeId: "global" };
@@ -67,6 +70,24 @@ describe("SdkToolchain", () => {
     },
     SDK_BUILD_TIMEOUT,
   );
+
+  it("names each built file by its path under dist/app with /, as on every platform", async () => {
+    const { root } = workspace(PROPERTY);
+    // The SDK writes its records a folder below dist/app; readdir names them with \ on Windows.
+    const runtime: FluentRuntime = {
+      sdkVersion: "4.14.3",
+      build: async (dir) => {
+        mkdirSync(join(dir, "dist/app/update"), { recursive: true });
+        writeFileSync(join(dir, "dist/app/update", SI_FILE), readFileSync(SI_XML, "utf8"));
+        return { success: true, records: [`dist/app/update/${SI_FILE}`] };
+      },
+      transform: async () => ({ success: false, message: "unused" }),
+    };
+    const outcome = await new SdkToolchain(root, async () => runtime).build(project);
+    if (!outcome.ok) throw new Error(outcome.message);
+    expect([...outcome.files.keys()]).toEqual([`update/${SI_FILE}`]);
+    expect(outcome.units.map((u) => u.updateName)).toEqual([SI_UNIT]);
+  });
 
   it(
     "says why a project does not build",

@@ -1,3 +1,4 @@
+import { formRecordPath } from "../domain/ensure-form-record";
 import {
   InstallBlockedError,
   InstallPlanChangedError,
@@ -25,10 +26,6 @@ import { turnOnDemoModules, turnOnTests } from "./test-execution";
 
 const folderOf = (pack: string, instance: string, planId: string) =>
   `accelerators/installs/${instance}/${pack}-${planId}`;
-
-// The sections the pack's modules added fields to on the instance, committed (form_field removal).
-const formRecordPath = (plan: InstallPlan) =>
-  `accelerators/installs/${plan.instance.name}/${plan.pack}-form-sections.json`;
 
 export interface InstallResult {
   readonly plan: InstallPlan;
@@ -70,9 +67,13 @@ async function installedBefore(deps: InstallRunDependencies, plan: InstallPlan) 
 // lists for them. The files of every module the plan installs are the pack's own source.
 const stepChanges = (plan: InstallPlan, modules: readonly PlannedModule[]) => ({
   pack: plan.pack,
+  instance: plan.instance.name,
   adoptions: modules.flatMap((m) => m.adoptions),
   ensures: modules.flatMap((m) => m.ensures),
-  forms: { modules: modules.map((m) => m.id), record: formRecordPath(plan) },
+  forms: {
+    modules: modules.map((m) => m.id),
+    record: formRecordPath(plan.instance.name, plan.pack),
+  },
   deletions: modules.flatMap((m) => m.deletions),
   files: plan.modules.flatMap((m) => m.files),
 });

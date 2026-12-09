@@ -4,6 +4,16 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- An install no longer stops on the form sections an earlier install of the same pack restated
+  and committed but never pushed. The `form_field` step (ADR-0042) commits
+  `source/<scope>/src/fluent/ensure-section-<sys_id>.now.ts` before the step's push, so when that
+  push stopped, the next install of the pack took the files for source that was not from a pack
+  and refused to go on (pdi15, 2026-12-09). A section the pack's record of form sections
+  (`accelerators/installs/<instance>/<pack>-form-sections.json`) names is now the pack's own
+  pending source; one only another pack's record names still stops the install, naming that pack.
+
 ## [2.33.0] - 2026-12-09
 
 ### Fixed

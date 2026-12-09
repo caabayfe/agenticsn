@@ -177,7 +177,7 @@ export const push = defineUseCase({
     const instance = InstanceName.parse(input.instance);
     return pushUnits(
       {
-        ...unitPlanDependencies(context, connection, run.signal, run.recheckUnits),
+        ...unitPlanDependencies(context, connection, run.signal, run),
         decodeCapture: context.decodeCapture,
         workspace: context.delivery(root, instance),
         reader,

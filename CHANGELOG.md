@@ -12,6 +12,36 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   cache when a definition is saved does not run, and the engine attaches nothing on a table that had
   no definition before. The ITSM pack's SLA modules run the call once as a platform action.
 
+## [2.31.0] - 2026-12-08
+
+### Added
+
+- A module may require a module of another pack (ADR-0068): `requires: [{pack, module, why}]` in
+  module.yaml, separate from `dependsOn`. Validation checks that the pack and module exist, refuses
+  a requirement inside the module's own pack and a cycle between packs. The install plan checks the
+  workspace's install reports for the instance and, when the module is missing, stops with
+  `required-module-missing` and the exact command, for example
+  `snagentic accelerator install itsm <instance> --modules ai-search`; it never installs another
+  pack. plan.md and report.md list the requirements met. A `run-job` may name a job of its own
+  pack, of a module it requires, or a ServiceNow job (#367).
+
+### Fixed
+
+- SN-MNT-020 accepts `NowAssistInVAAdminConsoleUtil` (the agent chat's portal list) and
+  `sn_ais_assist.AISNowAssistAPI` (the assistant's AI Search upgrade), the public calls Now Assist
+  in Virtual Agent's guided setup makes, in a settings job; through `global.` it accepts its
+  settings APIs as well as the program's own includes (#369).
+- Install verification of a flow (#368):
+  - it accepts the label publication writes for a choice input whose value is unchanged
+    (Look Up Records sorts `sort_asc` as "a to z");
+  - it treats a scheduled flow's timer trigger and its job as runtime rows, as it does a record
+    trigger;
+  - it explains a flow not applied by its mismatch lines only;
+  - the report names only the loads the update set did not record.
+- The install plan refuses a `Now.del` by sys_id of a layout that SDK 4.14.3 cannot name (it writes
+  `sys_ui_list__`), while the record exists, and gives the `Now.del` by keys that keeps the sys_id
+  (#368).
+
 ## [2.30.2] - 2026-12-06
 
 ### Fixed

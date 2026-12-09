@@ -62,6 +62,7 @@ export {
   shippedJob,
 } from "./application/run-job";
 export type { AbandonedOutcome, AbandonedUnit } from "./domain/abandoned-delivery";
+export type { ApprovedDeletion } from "./domain/approved-deletions";
 export { inBatch } from "./domain/batch";
 export {
   AssistantRefusedError,
@@ -89,6 +90,7 @@ export {
   toPublish,
 } from "./domain/fluent-records";
 export { type GateFinding, type GateResult, gateOf } from "./domain/gate";
+export { pushLedgerSubject } from "./domain/ledger-commit";
 export {
   type LoadRefusal,
   type RefusedGroup,

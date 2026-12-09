@@ -4,6 +4,7 @@ import type { ListFact, ListState } from "./domain/ensure";
 import type { FormFieldFact, SectionState } from "./domain/ensure-form";
 import type { InstallRecord } from "./domain/install-plan";
 import type { MaterializedFile } from "./domain/materialize";
+import type { PlannedDeletion } from "./domain/module-deletions";
 import type { AvailableApp } from "./domain/preflight";
 import type { RowProblem } from "./domain/row-problems";
 import type { Template } from "./domain/templates";
@@ -40,6 +41,9 @@ export interface PackWorkspace {
   present(paths: readonly string[]): Promise<readonly string[]>;
   // What the pack's last add wrote and kept; both empty before its first add.
   previous(pack: string): Promise<PreviousAdd>;
+  // Fluent source files (workspace paths, deleted ones included, generated keys left out) changed
+  // since the last push to this instance: what the next push of the workspace would deliver.
+  pendingSource(): Promise<readonly string[]>;
   // Commits the files onto the mirror commit as the pack branch's next commit, with the `keep`
   // paths as the branch's last commit has them, and records both for `previous`; returns the
   // branch's commit, unchanged when its content would be the same.
@@ -179,12 +183,18 @@ export interface InstallSteps {
     readonly absent: readonly string[];
   }>;
   // plan_push under `label`. A record held only in update sets of `own` labels (this install's
-  // own, from an earlier run) is no collision: the install changes its own records.
+  // own, from an earlier run) is no collision: the install changes its own records. The plan
+  // builds the whole workspace, which other packs and modules share: it deletes only the records
+  // `scope.deletions` names, those the approved install plan lists for the step's modules.
   planPush(
     label: string,
     signal: AbortSignal,
     own: readonly string[],
-    recheckUnits?: readonly string[],
+    scope: {
+      readonly deletions: readonly PlannedDeletion[];
+      // Units observed missing on the instance, planned whatever their ledger says (ADR-0042).
+      readonly recheckUnits?: readonly string[];
+    },
   ): Promise<{
     readonly planId: string;
     readonly ready: boolean;
@@ -193,6 +203,9 @@ export interface InstallSteps {
     // Records the plan deletes although someone changed them on the instance since they agreed
     // with source, as "<table> <name>" (ADR-0063): the report names them.
     readonly changedDeletions: readonly string[];
+    // Deletions the workspace holds that `scope.deletions` does not name, as "<table> <name>":
+    // not pushed, left pending for the install that lists them.
+    readonly withheld: readonly string[];
   }>;
   push(
     planId: string,

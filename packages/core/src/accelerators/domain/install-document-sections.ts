@@ -1,4 +1,5 @@
 import type { InstallPlan, PlannedField } from "./install-plan";
+import type { PlannedDeletion } from "./module-deletions";
 import { blocksInstall } from "./upgrade";
 
 // Sections of the install plan document (ADR-0038, item 2.1): the platform fields the modules
@@ -95,7 +96,13 @@ function domainNote(plan: InstallPlan): string[] {
 // deleted where the instance still holds them. A record a plugin ships is never deleted (ADR-0038
 // section 8).
 export function deletionsSection(plan: InstallPlan): string[] {
-  const rows = plan.modules.flatMap((m) => m.deletions.map((d) => [m.id, d.table, d.sysId]));
+  const record = (d: PlannedDeletion) =>
+    "sysId" in d
+      ? d.sysId
+      : `by keys: ${Object.entries(d.keys)
+          .map(([key, value]) => `${key} ${value}`)
+          .join(", ")}`;
+  const rows = plan.modules.flatMap((m) => m.deletions.map((d) => [m.id, d.table, record(d)]));
   if (rows.length === 0) return [];
   return [
     "",

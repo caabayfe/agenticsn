@@ -7,6 +7,7 @@ import { FsDocumentationSources } from "../../../src/adapters/documentation/fs-d
 import { FsMirrorRecords } from "../../../src/adapters/documentation/fs-mirror-records";
 import { FsSiteOutput } from "../../../src/adapters/documentation/fs-site-output";
 import { resolveSitePath, serveSite } from "../../../src/adapters/documentation/static-site-server";
+import { scanPosix } from "../../../src/adapters/fs/posix-paths";
 
 let root: string;
 
@@ -186,6 +187,33 @@ describe("mirror records on disk", () => {
     expect(
       await new FsMirrorRecords(join(root, "missing"), async () => null).list("sys_script", signal),
     ).toEqual([]);
+  });
+
+  // A PDI's mirror holds about a million files: one search of it per documented record made each
+  // validate (and so each plan's gate and each commit's hook) spend minutes (pdi15, 2026-12-08).
+  it("searches a table's folders once however many of its records it reads", async () => {
+    const other = BASE.replace("/global/", "/sn_app/").replace("0c13", "9f9f");
+    write(`${BASE}.yaml`, "_meta:\n  hash: aa\nname: One\n");
+    write(`${BASE}.script.js`, "one();\n");
+    write(`${other}.yaml`, "_meta:\n  hash: bb\nname: Two\n");
+    write(`${other}.children.sys_x.yaml`, "rows: []\n");
+    const patterns: string[] = [];
+    const metadata = join(root, "instances/pdi2/metadata");
+    const mirror = new FsMirrorRecords(
+      metadata,
+      async () => null,
+      (pattern, cwd) => {
+        patterns.push(pattern);
+        return scanPosix(pattern, cwd);
+      },
+    );
+    const one = await mirror.read("sys_script", "0c1345dd0783f01028ef0a701ad300fa");
+    const two = await mirror.read("sys_script", "9f9f45dd0783f01028ef0a701ad300fa");
+    const none = await mirror.read("sys_script", "0000000000000000000000000000beef");
+    expect(one).toEqual({ hash: "aa", fields: { name: "One", script: "one();\n" }, children: {} });
+    expect(two).toEqual({ hash: "bb", fields: { name: "Two" }, children: { sys_x: "rows: []\n" } });
+    expect(none).toBeNull();
+    expect(patterns).toEqual(["*/sys_script/*"]);
   });
 
   it("finds nothing for a record that is not mirrored", async () => {

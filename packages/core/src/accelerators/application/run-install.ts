@@ -7,7 +7,12 @@ import {
 } from "../domain/errors";
 import { approvalChanges, installApproval } from "../domain/install-approval";
 import { installPlanDocument, installReportDocument } from "../domain/install-document";
-import type { InstallPlan, InstallRecord, InstallStepRecord } from "../domain/install-plan";
+import type {
+  InstallPlan,
+  InstallRecord,
+  InstallStepRecord,
+  PlannedModule,
+} from "../domain/install-plan";
 import type { RowProblem } from "../domain/row-problems";
 import { checkEnsured, ensuredDetail } from "./check-ensured";
 import { deliverAs } from "./deliver-module";
@@ -61,6 +66,17 @@ async function installedBefore(deps: InstallRunDependencies, plan: InstallPlan) 
   return plan.modules.filter((m) => m.files.some((f) => present.has(f)));
 }
 
+// What a step delivers for its modules: their records, and only the deletions the approved plan
+// lists for them. The files of every module the plan installs are the pack's own source.
+const stepChanges = (plan: InstallPlan, modules: readonly PlannedModule[]) => ({
+  pack: plan.pack,
+  adoptions: modules.flatMap((m) => m.adoptions),
+  ensures: modules.flatMap((m) => m.ensures),
+  forms: { modules: modules.map((m) => m.id), record: formRecordPath(plan) },
+  deletions: modules.flatMap((m) => m.deletions),
+  files: plan.modules.flatMap((m) => m.files),
+});
+
 // Each new module goes into its own update set, in dependency order. Modules already in the
 // workspace (a re-install or an upgrade) are refreshed and delivered first, together, under one
 // upgrade update set: a module's plan builds the whole workspace, so planning them one by one
@@ -87,12 +103,7 @@ async function deliver(
   const own = [...plan.modules.map((m) => m.label), upgradeSet];
   const upgrade = `${UPGRADE_STEP}${done.join(", ")}`;
   if (before.length > 0 && !finished.has(upgrade)) {
-    const changes = {
-      pack: plan.pack,
-      adoptions: before.flatMap((m) => m.adoptions),
-      ensures: before.flatMap((m) => m.ensures),
-      forms: { modules: [...done], record: formRecordPath(plan) },
-    };
+    const changes = stepChanges(plan, before);
     const place = { first: 1, last: before.length, total: plan.modules.length };
     await step(
       deps,
@@ -107,12 +118,7 @@ async function deliver(
     if (finished.has(`module ${module.id}`)) continue;
     // Every module up to this one: a later add never drops an earlier module's files.
     const ids = [...done];
-    const changes = {
-      pack: plan.pack,
-      adoptions: module.adoptions,
-      ensures: module.ensures,
-      forms: { modules: [module.id], record: formRecordPath(plan) },
-    };
+    const changes = stepChanges(plan, [module]);
     const place = { first: ids.length, last: ids.length, total: plan.modules.length };
     await step(
       deps,

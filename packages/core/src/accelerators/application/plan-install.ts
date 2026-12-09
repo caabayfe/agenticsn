@@ -255,7 +255,7 @@ export async function planInstall(
     domain: planned.data.domain,
   });
   const demo = withDemoData(manifest, selected, components, query);
-  const leftovers = await plannedLeftovers(deps, manifest, files);
+  const leftovers = await plannedLeftovers(deps, manifest, files, query.instance.name);
   const leftover = leftoverProblem(leftovers);
   const problems = [
     ...picked.problems,

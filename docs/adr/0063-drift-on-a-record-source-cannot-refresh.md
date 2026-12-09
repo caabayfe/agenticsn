@@ -81,6 +81,28 @@ and outside the update set.
   converted unit, which matches the source's build only once source holds the instance's value.
   It records no content tokens either, so not even a hash of the value is kept.
 
+## Note on implementation (2026-12-08): inside an install, the approved plan is the install plan
+
+Item 1 rests on the person approving the plan that lists the deletion. An install's step builds
+and pushes the whole workspace, which other packs and the pack's other modules share, and the
+admin approves the install plan, not the step's push plan. On pdi15 (2026-12-08) the itsm step
+"modules already installed" deleted four `nttdata.acc.ai_enablement` properties and the job
+"ACC setup: AI Search": the ai pack's add had put their `Now.del`s in the shared global project,
+the itsm install plan listed none of them, and all five had changed on the instance.
+
+A step's push now deletes only the records its approved install plan lists for the step's own
+modules ("Records the modules delete", by sys_id or by keys). Any other deletion is withheld: not
+pushed, its ledger entry kept, so it stays pending for the install that lists it, and the report
+names it. A changed record is therefore deleted only when the approved plan lists it. `plan-push`
+and `push` are unchanged: their plan is the one the person approves.
+
+The same run also loaded the ai pack's three modules, whose add had merged and whose own install
+had not pushed, into "snagentic: itsm 0.21.0 upgrade". A step's push still builds the whole
+workspace, so before it adds anything a step now stops when source changed since the last push
+to the instance is not the installing pack's (another pack's files, or the developer's own),
+naming the files and their pack: that pack's install, or the developer's own push, delivers them
+into its own update set first.
+
 ## Alternatives considered
 
 - **Keep refusing, and document the manual fix.** Rejected: it sends the admin to change the

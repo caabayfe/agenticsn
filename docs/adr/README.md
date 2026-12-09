@@ -78,6 +78,7 @@ when the table is stale.
 | [0066](0066-platform-actions-on-every-instance.md) | Platform actions: the install performs, on every instance, the setup an update set cannot carry | Accepted (amended by 0068) |
 | [0067](0067-a-setting-may-hold-a-plain-value.md) | A module's setting may hold a plain value | Accepted |
 | [0068](0068-a-module-may-require-a-module-of-another-pack.md) | A module may require a module of another pack | Accepted |
+| [0069](0069-a-run-reuses-a-build-of-identical-project-files.md) | A run reuses a build of identical project files | Proposed |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

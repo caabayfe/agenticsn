@@ -9,10 +9,12 @@ import {
   type RecordHolder,
   type UpdateSetDependencies,
 } from "../../updatesets/index";
+import type { ApprovedDeletion } from "../domain/approved-deletions";
 import { batchUpdateSets, inBatch } from "../domain/batch";
 import type { GateResult } from "../domain/gate";
 import { type PlannedUnit, type UnitProblem, unitPlanId } from "../domain/unit-plan";
 import type { CaptureDecoder, DeliveryWorkspace, PushJournal, PushJournalStore } from "../ports";
+import { withinApproved } from "./approved-scope";
 import { planNext } from "./delivery-next";
 import { withoutCutValues } from "./field-lengths";
 import { type GateDependencies, gateFor } from "./plan-gate";
@@ -37,6 +39,8 @@ export interface UnitPlanQuery {
 export interface UnitPlanDependencies {
   // Live ensure facts already observed missing by the installer (ADR-0042).
   readonly recheckUnits?: readonly string[];
+  // The deletions an installer's approved plan lists: no other deletion is sent (ADR-0038).
+  readonly approvedDeletions?: readonly ApprovedDeletion[];
   readonly authoring: {
     readonly workspace: AuthoringWorkspace;
     readonly toolchain: FluentToolchain;
@@ -78,6 +82,8 @@ export interface UnitPushPlan {
   readonly label: string;
   readonly updateSets: readonly string[];
   readonly units: readonly PlannedUnit[];
+  // Deletions the installer's approved plan does not list: not sent, still pending.
+  readonly withheld?: readonly PlannedUnit[];
   readonly problems: readonly UnitProblem[];
   readonly gate: GateResult;
   readonly collisions: readonly HeldRecord[];
@@ -194,8 +200,9 @@ export async function computeUnitPlan(
   problems.push(...orphanedPending(pending.journal, built));
   const scoped = await withoutUnscopedChanges(deps.reader, built, deps.signal);
   problems.push(...scoped.problems);
-  const { loads, problems: cut } = await withoutCutValues(deps.reader, scoped.loads, deps.signal);
-  problems.push(...cut);
+  const valued = await withoutCutValues(deps.reader, scoped.loads, deps.signal);
+  problems.push(...valued.problems);
+  const { loads, withheld } = withinApproved(valued.loads, deps.approvedDeletions);
   const units = loads.flatMap((load) => load.units);
   const base = (await deps.workspace.mirrorCommit()) ?? "HEAD";
   const loading = [...new Set(units.map((u) => u.project))];
@@ -221,6 +228,7 @@ export async function computeUnitPlan(
       units.map((unit) => unit.scope),
     ),
     units,
+    ...(withheld === undefined ? {} : { withheld }),
     problems,
     gate,
     collisions,

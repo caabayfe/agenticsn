@@ -24,6 +24,9 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
     problems: [{ updateName: "sys_x_1", project: "source/global", reason: "drift" }],
     gate: { blocking: [{ ruleId: "SN-MNT-010", path: "keys.ts", message: "new IDs" }] },
     collisions: [{ record: "sys_y_2", heldBy: [{ updateSetName: "someone's work" }] }],
+    withheld: [
+      { table: "sys_properties", name: "sys_properties_2439fef67885caf4e0ed244eacd6a012" },
+    ],
   },
   push: {
     units: [
@@ -120,10 +123,28 @@ describe("an install's steps are the existing use cases (ADR-0038, item 2)", () 
   it("carries observed missing entries into both planning and push without exposing a command override", async () => {
     const { steps, observations, calls } = fakes();
     const names = [`sys_ui_related_list_entry_${"e".repeat(32)}`];
-    await steps.planPush("L", signal, ["L"], names);
+    await steps.planPush("L", signal, ["L"], { deletions: [], recheckUnits: names });
     await steps.push("p1", "L", signal);
-    expect(observations).toEqual([{ recheckUnits: names }, { recheckUnits: names }]);
+    expect(observations).toEqual([
+      { recheckUnits: names, approvedDeletions: [] },
+      { recheckUnits: names, approvedDeletions: [] },
+    ]);
     expect(calls[0]?.[1]).toEqual({ instance: "pdi", label: "L" });
+  });
+
+  it("plans and pushes deleting only the records the approved install plan lists, never as a command override", async () => {
+    const { steps, observations, calls } = fakes();
+    const deletions = [{ table: "sys_properties", sysId: "f".repeat(32) }];
+    await steps.planPush("L", signal, ["L"], { deletions });
+    await steps.push("p1", "L", signal);
+    expect(observations).toEqual([
+      { recheckUnits: [], approvedDeletions: deletions },
+      { recheckUnits: [], approvedDeletions: deletions },
+    ]);
+    expect(calls.map(([, input]) => input)).toEqual([
+      { instance: "pdi", label: "L" },
+      { instance: "pdi", plan: "p1", confirm: true, label: "L", allowCollisions: false },
+    ]);
   });
   it("activates a plugin with the install's confirmation, and refreshes with pull then integrate", async () => {
     const { steps, calls } = fakes();
@@ -176,7 +197,7 @@ describe("an install's steps are the existing use cases (ADR-0038, item 2)", () 
 
   it("plans and pushes a module under its label, naming every reason it is not ready", async () => {
     const { steps, calls } = fakes();
-    expect(await steps.planPush("L", signal, ["L"])).toEqual({
+    expect(await steps.planPush("L", signal, ["L"], { deletions: [] })).toEqual({
       planId: "p1",
       ready: false,
       units: 2,
@@ -186,6 +207,7 @@ describe("an install's steps are the existing use cases (ADR-0038, item 2)", () 
         "sys_y_2 is held in another update set",
       ],
       changedDeletions: ["sys_properties acc.old"],
+      withheld: ["sys_properties sys_properties_2439fef67885caf4e0ed244eacd6a012"],
     });
     expect(await steps.push("p1", "L", signal)).toEqual({
       units: 4,
@@ -322,7 +344,7 @@ async function planAgainHeldBy(heldBy: string, own: readonly string[]) {
     { root: "/w", instance: InstanceName.parse("pdi"), pack: "itsm" },
     call,
   );
-  expect((await steps.planPush("U", signal, own)).problems).toEqual([]);
+  expect((await steps.planPush("U", signal, own, { deletions: [] })).problems).toEqual([]);
   await steps.push("p2", "U", signal);
   return calls;
 }

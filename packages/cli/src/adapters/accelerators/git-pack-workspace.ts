@@ -1,5 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   type InstalledModule,
@@ -10,12 +9,13 @@ import {
   type PackMerge,
   type PackWorkspace,
   type PreviousAdd,
+  pushLedgerSubject,
   type RepeatedProperty,
 } from "@snagentic/core";
-import { childEnvironment } from "../child-environment";
 import { repeatedProperties } from "../fluent/repeated-properties";
 import { runGit, runGitOrThrow } from "../git/run-git";
 import { fromYamlStrings } from "../yaml/own-style";
+import { type Plumbing, packTree, plumbing } from "./pack-tree";
 
 // Pack commits are snagentic's, as mirror commits are (ADR-0007).
 const IDENTITY = {
@@ -28,24 +28,6 @@ const IDENTITY = {
 const WRITTEN = "Pack-Written";
 const KEPT = "Pack-Kept";
 
-// git with extra environment and an optional stdin, for plumbing on a private index.
-async function git(cwd: string, args: string[], env: Record<string, string>, input?: string) {
-  const child = Bun.spawn(["git", ...args], {
-    cwd,
-    stdin: input === undefined ? "ignore" : new TextEncoder().encode(input),
-    stdout: "pipe",
-    stderr: "pipe",
-    env: childEnvironment({ GIT_TERMINAL_PROMPT: "0", ...env }),
-  });
-  const [out, err, code] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  if (code !== 0) throw new Error(`git ${args[0]} failed: ${err.trim()}`);
-  return out.trim();
-}
-
 // One instance's pack branches in a workspace (ADR-0026, item 2): accelerator/<pack>/<instance>,
 // built with plumbing on the instance's mirror, merged into the working branch. File paths are
 // workspace-relative (source/<scope>/..., ADR-0031).
@@ -55,6 +37,7 @@ export class GitPackWorkspace implements PackWorkspace {
   constructor(
     private readonly root: string,
     private readonly instance: string,
+    private readonly git: Plumbing = plumbing,
   ) {
     this.remote = instancePaths(InstanceName.parse(instance)).remoteBranch;
   }
@@ -127,13 +110,36 @@ export class GitPackWorkspace implements PackWorkspace {
 
   async previous(pack: string): Promise<PreviousAdd> {
     const head = await this.head(pack);
-    const body = head === null ? "" : await git(this.root, ["log", "-1", "--format=%B", head], {});
+    const body =
+      head === null ? "" : await this.git(this.root, ["log", "-1", "--format=%B", head], {});
     const trailer = (name: string) =>
       body
         .split("\n")
         .filter((line) => line.startsWith(`${name}: `))
         .map((line) => line.slice(name.length + 2));
     return { written: trailer(WRITTEN), kept: trailer(KEPT) };
+  }
+
+  // Fluent source changed since the last push to this instance committed its ledgers; all of it
+  // before the first. Generated keys build no record of their own.
+  async pendingSource(): Promise<readonly string[]> {
+    const subject = `^${pushLedgerSubject("[0-9a-f]*", this.instance)}$`;
+    const pushed = await runGitOrThrow(
+      ["log", "-1", "--format=%H", `--grep=${subject}`, "--", "source/*/snagentic.ledger.yaml"],
+      this.root,
+    );
+    const since = pushed.trim();
+    const listed =
+      since === ""
+        ? await runGitOrThrow(["ls-files", "--", "source"], this.root)
+        : await runGitOrThrow(
+            ["diff", "--name-only", "--no-renames", since, "HEAD", "--", "source"],
+            this.root,
+          );
+    return listed
+      .split("\n")
+      .filter((path) => /^source\/[^/]+\/src\//.test(path) && !path.includes("/generated/"))
+      .sort();
   }
 
   async commit(
@@ -144,8 +150,12 @@ export class GitPackWorkspace implements PackWorkspace {
     keep: readonly string[],
   ) {
     const head = await this.head(pack);
-    const tree = await this.tree(mirror, files, head === null ? [] : keep.map((k) => [head, k]));
-    if (head !== null && (await git(this.root, ["rev-parse", `${head}^{tree}`], {})) === tree) {
+    const kept = head === null ? [] : keep.map((k): [string, string] => [head, k]);
+    const tree = await packTree(this.git, this.root, mirror, files, kept);
+    if (
+      head !== null &&
+      (await this.git(this.root, ["rev-parse", `${head}^{tree}`], {})) === tree
+    ) {
       return head;
     }
     // Trailers record what this add wrote and kept, for the next version's `previous`.
@@ -154,7 +164,7 @@ export class GitPackWorkspace implements PackWorkspace {
       ...keep.map((k) => `${KEPT}: ${k}`),
     ];
     const parents = [...(head === null ? [] : ["-p", head]), "-p", mirror];
-    const commit = await git(
+    const commit = await this.git(
       this.root,
       [
         "commit-tree",
@@ -166,7 +176,7 @@ export class GitPackWorkspace implements PackWorkspace {
       ],
       IDENTITY,
     );
-    await git(this.root, ["update-ref", `refs/heads/${this.branch(pack)}`, commit], {});
+    await this.git(this.root, ["update-ref", `refs/heads/${this.branch(pack)}`, commit], {});
     return commit;
   }
 
@@ -176,38 +186,6 @@ export class GitPackWorkspace implements PackWorkspace {
       this.root,
     );
     return found.exitCode === 0 ? found.stdout.trim() : null;
-  }
-
-  // The mirror's tree with the files written and the kept paths as `[commit, path]` has them,
-  // built on a private index so the user's index is never touched.
-  private async tree(
-    mirror: string,
-    files: readonly MaterializedFile[],
-    kept: readonly (readonly [string, string])[],
-  ): Promise<string> {
-    const scratch = await mkdtemp(join(tmpdir(), "snagentic-pack-"));
-    const env = { GIT_INDEX_FILE: join(scratch, "index") };
-    const stage = (blob: string, path: string) =>
-      git(this.root, ["update-index", "--add", "--cacheinfo", `100644,${blob},${path}`], env);
-    try {
-      await git(this.root, ["read-tree", mirror], env);
-      for (const file of files) {
-        await stage(
-          await git(this.root, ["hash-object", "-w", "--stdin"], env, file.text),
-          file.path,
-        );
-      }
-      for (const [commit, path] of kept) {
-        const blob = await runGit(
-          ["rev-parse", "--verify", "--quiet", `${commit}:${path}`],
-          this.root,
-        );
-        if (blob.exitCode === 0) await stage(blob.stdout.trim(), path);
-      }
-      return await git(this.root, ["write-tree"], env);
-    } finally {
-      await rm(scratch, { recursive: true, force: true });
-    }
   }
 
   async merge(pack: string): Promise<PackMerge> {

@@ -72,6 +72,22 @@ export const PlanOutput = z.object({
       }),
     )
     .readonly(),
+  withheld: z
+    .array(
+      z.object({
+        project: z.string(),
+        updateName: z.string(),
+        table: z.string(),
+        sysId: z.string(),
+        name: z.string(),
+        changedOnInstance: z.literal(true).optional(),
+      }),
+    )
+    .readonly()
+    .optional()
+    .describe(
+      "an install's step only: deletions its approved install plan does not list; not pushed, left pending for the install that lists them",
+    ),
   problems: z
     .array(
       z.object({
@@ -185,7 +201,7 @@ export const planPush = defineUseCase({
     const connection = await connect(context, instance, run.signal);
     run.progress({ message: "building the source and reading the instance" });
     const { plan } = await computeUnitPlan(
-      unitPlanDependencies(context, connection, run.signal, run.recheckUnits),
+      unitPlanDependencies(context, connection, run.signal, run),
       {
         instance: connection.name,
         allowCollisions: input.allowCollisions,
@@ -203,6 +219,10 @@ export const planPush = defineUseCase({
       ...output.units.map(
         (u) =>
           `${u.operation.padEnd(6)} ${u.updateName}  ${u.project}${u.changes.length > 0 ? `  (${u.changes.join(", ")})` : ""}${u.alsoSets.length > 0 ? `  also sets: ${u.alsoSets.join(", ")}` : ""}${u.reason === undefined ? NOTES[noteOf(u)] : `  (${u.reason})`}`,
+      ),
+      ...(output.withheld ?? []).map(
+        (u) =>
+          `withheld ${u.updateName}  ${u.project}  (the approved install plan does not list it)`,
       ),
       ...output.problems.map((p) => `problem: ${p.updateName || p.project}: ${p.reason}`),
       ...output.gate.blocking.map(

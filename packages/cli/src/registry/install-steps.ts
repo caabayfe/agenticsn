@@ -13,7 +13,7 @@ import { appsInstall } from "./apps-install";
 import { runUseCase } from "./execute";
 import { fluentKeys } from "./fluent-keys";
 import { integrate } from "./integrate";
-import { planPush } from "./plan-push";
+import { type PlanOutput, planPush } from "./plan-push";
 import { pluginsActivate } from "./plugins-activate";
 import { pull } from "./pull";
 import { push } from "./push";
@@ -24,7 +24,7 @@ import type { RunControl, UseCase, UseCaseContext } from "./use-case";
 export type CallUseCase = <I extends z.ZodObject, O extends z.ZodObject>(
   useCase: UseCase<I, O>,
   input: z.input<I>,
-  observations?: { readonly recheckUnits: readonly string[] },
+  observations?: Pick<RunControl, "recheckUnits" | "approvedDeletions">,
 ) => Promise<z.output<O>>;
 
 // What each use case does for an install, in the admin's words.
@@ -85,16 +85,40 @@ function componentSteps(
   };
 }
 
+// What the install reads of a plan: every reason it is not ready, a collision only when the
+// install's own update sets do not explain it, and the deletions to report.
+function planAnswer(out: z.output<typeof PlanOutput>, collisionsAllowed: boolean) {
+  const problems = [
+    ...out.problems.map((p) => `${p.updateName || p.project}: ${p.reason}`),
+    ...out.gate.blocking.map((f) => `${f.ruleId} ${f.path}: ${f.message}`),
+    ...out.collisions
+      .filter(() => !collisionsAllowed)
+      .map((c) => `${c.record} is held in another update set`),
+  ];
+  return {
+    planId: out.planId,
+    ready: out.ready,
+    units: out.units.length,
+    problems,
+    changedDeletions: changedDeletionsOf(out.units),
+    withheld: (out.withheld ?? []).map((u) => `${u.table} ${u.name}`),
+  };
+}
+
 // plan_push and push for one module's update set.
 function deliverySteps(
   call: CallUseCase,
   instance: string,
 ): Pick<InstallSteps, "planPush" | "push"> {
   const allowed = new Set<string>();
-  const observed = new Map<string, { readonly recheckUnits: readonly string[] }>();
+  // What the install observed for each label's step, carried into its plan and its push alike.
+  const observed = new Map<string, Pick<RunControl, "recheckUnits" | "approvedDeletions">>();
   return {
-    async planPush(label, _signal, own, recheckUnits = []) {
-      observed.set(label, { recheckUnits });
+    async planPush(label, _signal, own, scope) {
+      observed.set(label, {
+        recheckUnits: scope.recheckUnits ?? [],
+        approvedDeletions: scope.deletions,
+      });
       let out = await call(planPush, { instance, label }, observed.get(label));
       const ours = out.collisions.every((c) =>
         c.heldBy.every((h) => ownedBy(own, h.updateSetName)),
@@ -103,21 +127,7 @@ function deliverySteps(
         allowed.add(label);
         out = await call(planPush, { instance, label, allowCollisions: true }, observed.get(label));
       }
-      const problems = [
-        ...out.problems.map((p) => `${p.updateName || p.project}: ${p.reason}`),
-        ...out.gate.blocking.map((f) => `${f.ruleId} ${f.path}: ${f.message}`),
-        ...out.collisions
-          .filter(() => !allowed.has(label))
-          .map((c) => `${c.record} is held in another update set`),
-      ];
-      const changedDeletions = changedDeletionsOf(out.units);
-      return {
-        planId: out.planId,
-        ready: out.ready,
-        units: out.units.length,
-        problems,
-        changedDeletions,
-      };
+      return planAnswer(out, allowed.has(label));
     },
     async push(planId, label) {
       const allowCollisions = allowed.has(label);

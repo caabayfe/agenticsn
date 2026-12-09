@@ -65,6 +65,7 @@ function deps(installed: Record<string, readonly InstalledModule[]>, asked: stri
         present: async () => [],
         parse: (text: string) => JSON.parse(text),
         previous: async () => ({ written: [], kept: [] }),
+        pendingSource: async () => [],
         commit: async () => "c",
         merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
       },

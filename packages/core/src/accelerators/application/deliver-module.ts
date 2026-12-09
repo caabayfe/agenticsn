@@ -1,8 +1,10 @@
 import { deliveredDetail } from "../domain/earlier-sets";
 import type { EnsureFact } from "../domain/ensure";
 import type { Adoption } from "../domain/materialize";
+import type { PlannedDeletion } from "../domain/module-deletions";
 import type { FormDelivery } from "./ensure-forms";
 import { ensureLayouts } from "./ensure-layouts";
+import { foreignSource } from "./foreign-source";
 import type { InstallRunDependencies } from "./install-step";
 
 // A module's out-of-box records become this branch's only where the client never changed them:
@@ -61,31 +63,58 @@ export async function deliverAs(
     readonly adoptions: readonly Adoption[];
     readonly ensures: readonly EnsureFact[];
     readonly forms: FormDelivery;
+    // The records the approved plan lists for the step's modules: the only ones it may delete.
+    readonly deletions: readonly PlannedDeletion[];
+    // Every file the approved plan's modules write: the pack's own pending source.
+    readonly files: readonly string[];
   },
   labels: { readonly label: string; readonly own: readonly string[] },
   signal: AbortSignal,
 ): Promise<{ outcome: "done" | "skipped"; detail: string }> {
   const { label, own } = labels;
+  const foreign = await foreignSource(deps, changes.pack, changes.files);
+  if (foreign !== null) throw new Error(foreign);
   const added = await deps.steps.add(ids, signal);
   if (added.conflicts.length > 0) throw new Error(`merge conflicts: ${added.conflicts.join(", ")}`);
   // The generated layout files first, so their records get keys with the module's (SN-MNT-010).
   const layouts = await ensureLayouts(deps, changes.pack, changes.ensures, changes.forms, signal);
   await deps.steps.keys([...added.copied, ...layouts.written], signal);
   await takeOver(deps, [...changes.adoptions, ...layouts.adoptions], signal);
-  const planned = await deps.steps.planPush(label, signal, own, layouts.recheckUnits);
+  const planned = await deps.steps.planPush(label, signal, own, {
+    deletions: changes.deletions,
+    recheckUnits: layouts.recheckUnits,
+  });
   if (planned.units === 0 && planned.problems.length === 0) {
-    return { outcome: "skipped", detail: "the instance already holds it as built" };
+    return {
+      outcome: "skipped",
+      detail: `${notes(planned)}the instance already holds it as built`,
+    };
   }
   if (!planned.ready) throw new Error(`plan not ready: ${planned.problems.join("; ")}`);
   const pushed = await deps.steps.push(planned.planId, label, signal);
   if (pushed.notApplied + pushed.notCaptured > 0) throw new Error(undelivered(pushed));
-  // Before the update sets, which a resumed install reads back from the detail's end.
-  const changed =
-    planned.changedDeletions.length === 0
-      ? ""
-      : `deleted although changed on the instance since it last agreed with source: ${planned.changedDeletions.join(", ")}; `;
   return {
     outcome: "done",
-    detail: `${changed}${deliveredDetail(pushed.units, pushed.updateSets)}`,
+    detail: `${notes(planned)}${deliveredDetail(pushed.units, pushed.updateSets)}`,
   };
+}
+
+// What the report says before the update sets, which a resumed install reads back from the
+// detail's end: deletions that lost a change (ADR-0063), and those left to another install.
+function notes(planned: {
+  readonly changedDeletions: readonly string[];
+  readonly withheld: readonly string[];
+}): string {
+  const line = (label: string, records: readonly string[]) =>
+    records.length === 0 ? "" : `${label}: ${records.join(", ")}; `;
+  return (
+    line(
+      "deleted although changed on the instance since it last agreed with source",
+      planned.changedDeletions,
+    ) +
+    line(
+      "not deleted, as the approved plan does not list them (left for the install that does)",
+      planned.withheld,
+    )
+  );
 }

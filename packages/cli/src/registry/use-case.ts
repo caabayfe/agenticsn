@@ -1,6 +1,7 @@
 // A use case is the single definition of one operation (ADR-0003). The CLI command, the MCP
 // tool and the JSON output are all generated from it; nothing is defined twice by hand.
 import type {
+  ApprovedDeletion,
   AuthoringWorkspace,
   CaptureDecoder,
   CredentialStore,
@@ -187,6 +188,9 @@ export interface ProgressEvent {
 export interface RunControl {
   // Internal install observations; never a CLI or MCP override.
   readonly recheckUnits?: readonly string[];
+  // The deletions an install's approved plan lists for the step: the plan deletes no other
+  // (ADR-0038). Absent for plan-push and push, whose own plan the user approves.
+  readonly approvedDeletions?: readonly ApprovedDeletion[];
   readonly signal: AbortSignal;
   progress(event: ProgressEvent): void;
 }

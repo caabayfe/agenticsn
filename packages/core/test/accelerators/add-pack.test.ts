@@ -64,6 +64,7 @@ function fakeWorkspace(
     present: async () => [],
     parse: (text) => JSON.parse(text),
     previous: async () => state.previous ?? { written: [], kept: [] },
+    pendingSource: async () => [],
     commit: async (_pack, _mirror, files, message, keep) => {
       calls.committed = files;
       calls.kept = keep;

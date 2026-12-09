@@ -9,6 +9,7 @@ import {
   PlanNotReadyError,
   PushConfirmationRequiredError,
 } from "../domain/errors";
+import { pushLedgerSubject } from "../domain/ledger-commit";
 import { type RefusedGroup, refusalGroups } from "../domain/load-refusals";
 import type {
   CaptureDecoder,
@@ -177,7 +178,7 @@ async function commitLedgers(
     paths.push(`${load.project.path}/${LEDGER_FILE}`);
   }
   if (paths.length === 0) return { commit: null, warnings: [] };
-  const message = `chore(snagentic): ledger after push ${planId} to ${instance}`;
+  const message = pushLedgerSubject(planId, instance);
   try {
     return { commit: await deps.workspace.commitFiles(paths, message), warnings: [] };
   } catch (error) {

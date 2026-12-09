@@ -294,6 +294,31 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(await packs.installedModules("csdm", "pdi15")).toEqual([]);
   });
 
+  it("names the source changed since the last push to its instance, deletions included", async () => {
+    const { root, packs } = await workspace();
+    const commitAll = async (message: string) => {
+      await git(root, "add", "-A");
+      await git(root, "commit", "-q", "-m", message);
+    };
+    mkdirSync(join(root, "source/x_min/src/fluent/generated"), { recursive: true });
+    writeFileSync(join(root, APP), "a\n");
+    writeFileSync(join(root, PROPERTY), "p\n");
+    await commitAll("add");
+    // Before any push to pdi, all of it is pending.
+    expect(await packs.pendingSource()).toEqual([APP, PROPERTY]);
+    writeFileSync(join(root, "source/x_min/snagentic.ledger.yaml"), "pdi: {}\n");
+    await commitAll("chore(snagentic): ledger after push 0123456789abcdef to pdi");
+    expect(await packs.pendingSource()).toEqual([]);
+    writeFileSync(join(root, APP), "b\n");
+    writeFileSync(join(root, "source/x_min/src/fluent/generated/keys.ts"), "k\n");
+    await git(root, "rm", "-q", PROPERTY);
+    await commitAll("ai add");
+    // A push to another instance delivered nothing to pdi.
+    writeFileSync(join(root, "source/x_min/snagentic.ledger.yaml"), "pdi: {}\npdi2: {}\n");
+    await commitAll("chore(snagentic): ledger after push fedcba9876543210 to pdi2");
+    expect(await packs.pendingSource()).toEqual([APP, PROPERTY]);
+  });
+
   it("parses an adopt file as YAML", async () => {
     const { packs } = await workspace();
     expect(packs.parse("- table: incident\n  sys_id: x\n")).toEqual([

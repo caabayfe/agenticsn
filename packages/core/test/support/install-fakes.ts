@@ -1,5 +1,6 @@
 import type {
   ActivationProgress,
+  ApprovedDeletion,
   FormFieldFact,
   InstallJournal,
   InstallRecord,
@@ -20,6 +21,8 @@ export function fakeSteps(
     nothingFor?: string[];
     // Records each module's plan deletes although someone changed them on the instance (ADR-0063).
     changedDeletions?: Record<string, string[]>;
+    // Deletions each module's plan left pending, as its approved plan does not list them.
+    withheld?: Record<string, string[]>;
     customized?: string[];
     absent?: string[];
     layout?: ListState;
@@ -41,6 +44,8 @@ export function fakeSteps(
 ) {
   const calls: string[] = [];
   const owned: string[] = [];
+  // The deletions each plan was allowed, by update set label.
+  const approved = new Map<string, readonly ApprovedDeletion[]>();
   // Development settings asked for, apart from `calls` (ADR-0047).
   const settings: string[] = [];
   // Demo modules' settings asked for (ADR-0049); `calls` records only that they were.
@@ -100,9 +105,12 @@ export function fakeSteps(
         absent,
       };
     },
-    planPush: async (label, _signal, own) => {
+    planPush: async (label, _signal, own, scope) => {
       calls.push(`plan ${label}`);
       owned.push(...own);
+      approved.set(label, scope.deletions);
+      const withheld =
+        Object.entries(options.withheld ?? {}).find(([m]) => label.includes(m))?.[1] ?? [];
       const nothing = (options.nothingFor ?? []).some((m) => label.includes(m));
       const changedDeletions =
         Object.entries(options.changedDeletions ?? {}).find(([m]) => label.includes(m))?.[1] ?? [];
@@ -112,6 +120,7 @@ export function fakeSteps(
         units: nothing ? 0 : 5,
         problems: [],
         changedDeletions,
+        withheld,
       };
     },
     push: async (planId, label) => {
@@ -206,7 +215,7 @@ export function fakeSteps(
       return "r1";
     },
   };
-  return { steps, calls, files, owned, settings, demoSettings };
+  return { steps, calls, files, owned, approved, settings, demoSettings };
 }
 
 export function memoryJournal(start: InstallRecord | null = null) {

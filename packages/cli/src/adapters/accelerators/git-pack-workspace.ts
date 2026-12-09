@@ -10,6 +10,7 @@ import {
   type PackMerge,
   type PackWorkspace,
   type PreviousAdd,
+  pushLedgerSubject,
   type RepeatedProperty,
 } from "@snagentic/core";
 import { childEnvironment } from "../child-environment";
@@ -145,6 +146,28 @@ export class GitPackWorkspace implements PackWorkspace {
         .filter((line) => line.startsWith(`${name}: `))
         .map((line) => line.slice(name.length + 2));
     return { written: trailer(WRITTEN), kept: trailer(KEPT) };
+  }
+
+  // Fluent source changed since the last push to this instance committed its ledgers; all of it
+  // before the first. Generated keys build no record of their own.
+  async pendingSource(): Promise<readonly string[]> {
+    const subject = `^${pushLedgerSubject("[0-9a-f]*", this.instance)}$`;
+    const pushed = await runGitOrThrow(
+      ["log", "-1", "--format=%H", `--grep=${subject}`, "--", "source/*/snagentic.ledger.yaml"],
+      this.root,
+    );
+    const since = pushed.trim();
+    const listed =
+      since === ""
+        ? await runGitOrThrow(["ls-files", "--", "source"], this.root)
+        : await runGitOrThrow(
+            ["diff", "--name-only", "--no-renames", since, "HEAD", "--", "source"],
+            this.root,
+          );
+    return listed
+      .split("\n")
+      .filter((path) => /^source\/[^/]+\/src\//.test(path) && !path.includes("/generated/"))
+      .sort();
   }
 
   async commit(

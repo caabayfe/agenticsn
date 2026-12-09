@@ -61,6 +61,7 @@ function deps(steps: InstallSteps, journal = memoryJournal().journal) {
       present: async () => [],
       parse: (text: string) => JSON.parse(text),
       previous: async () => ({ written: [], kept: [] }),
+      pendingSource: async () => [],
       commit: async () => "c",
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },

@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.34.0] - 2026-12-09
+
 ### Added
 
 - SN-MNT-020 accepts `sn_aia.TriggerConfigOverrideDao` in a settings job: AI Agent Studio's trigger

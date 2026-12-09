@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { MaterializedFile } from "@snagentic/core";
-import { GitPackWorkspace, plumbing } from "../../../src/adapters/accelerators/git-pack-workspace";
+import { GitPackWorkspace } from "../../../src/adapters/accelerators/git-pack-workspace";
+import { plumbing } from "../../../src/adapters/accelerators/pack-tree";
 import { runGitOrThrow } from "../../../src/adapters/git/run-git";
 import { allowSlowGitOnWindows } from "../../support/slow-git";
 

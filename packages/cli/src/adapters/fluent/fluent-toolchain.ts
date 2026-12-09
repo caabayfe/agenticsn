@@ -12,6 +12,7 @@ import type {
   TransformTarget,
 } from "@snagentic/core";
 import { fixConverted } from "@snagentic/core";
+import { posixPath } from "../fs/posix-paths";
 import { fromCommit, fromWorkingTree } from "./build-in-copy";
 import { builtUnitOf, isEmptyUpdate } from "./built-units";
 import type { LoadFluentRuntime } from "./fluent-runtime-loader";
@@ -58,12 +59,16 @@ async function fixConversion(root: string, original: ReadonlyMap<string, string>
   return refused;
 }
 
-// The files a build wrote under dist/app, by name relative to it.
+// The files a build wrote under dist/app, by name relative to it with / separators: readdir
+// gives \ on Windows, and a unit's update name is the part after the last /.
 export async function builtFiles(project: string): Promise<Map<string, string>> {
   const output = join(project, "dist", "app");
   const names = await readdir(output, { recursive: true }).catch(() => []);
   const files = new Map<string, string>();
-  for (const name of names.filter((n) => n.endsWith(".xml")).sort()) {
+  for (const name of names
+    .map((n) => posixPath(n))
+    .filter((n) => n.endsWith(".xml"))
+    .sort()) {
     const xml = await readFile(join(output, name), "utf8");
     if (!isEmptyUpdate(xml)) files.set(name, xml);
   }

@@ -4,6 +4,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- SN-MNT-020 accepts `sn_aia.TriggerConfigOverrideDao` in a settings job: AI Agent Studio's trigger
+  switch, the public include its activate button calls. It writes the trigger's override row and the
+  Active flag of its mapping rows, both configuration. The ITSM Advanced agents pack switches on four
+  shipped agent triggers with it as a platform action. AI Agent Studio documents no other route.
+
 ### Fixed
 
 - An install no longer stops on the form sections an earlier install of the same pack restated

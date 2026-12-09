@@ -45,6 +45,20 @@ describe("a settings job writes configuration only (SN-MNT-020, ADR-0066)", () =
     expect(settings(source)).toEqual([]);
   });
 
+  it("allows the SLA engine's definition cache flush, which writes no record (an install's load skips the shipped rule that flushes it)", () => {
+    expect(settings("SLACacheManager.flushDefinitionTables();")).toEqual([]);
+  });
+
+  it("reports any other use of the SLA cache manager", () => {
+    expect(
+      settings(
+        "var p = new GlideRecord('problem'); new SLACacheManager().hasDefinitionForRecord(p);",
+      ),
+    ).toEqual([1]);
+    expect(settings("SLACacheManager.flushBreakdownDefinitions();")).toEqual([1]);
+    expect(settings("var flush = SLACacheManager.flushDefinitionTables;")).toEqual([1]);
+  });
+
   it("allows through global only the settings APIs and the program's own includes", () => {
     expect(settings("new global.SomeOtherUtil().run();")).toEqual([1]);
   });

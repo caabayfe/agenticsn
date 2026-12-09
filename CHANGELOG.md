@@ -4,6 +4,17 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- An accelerator's `form_field` (ADR-0042) counts only the sections the view's form places. A field
+  on a section of the view that the form does not show counted as already on the form, so the
+  install added nothing and its form check reported the fact as holding. ServiceNow ships
+  problem's Major problem review notes in a *Closure Information* section the Default form does not
+  place, so the ITSM pack's problem-review never put them on the classic form, and a fixed major
+  problem could not be closed there (browser walk on pdi15, 2026-12-09, finding G4). The install
+  reads the view's form (`sys_ui_form` and its sections, global domain) once per fact; a view with
+  no form keeps every section, and a fact naming a section the form does not place is skipped.
+
 ## [2.32.0] - 2026-12-09
 
 ### Added

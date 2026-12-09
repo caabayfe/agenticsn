@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.32.0] - 2026-12-09
+
 ### Added
 
 - SN-MNT-020 accepts `SLACacheManager.flushDefinitionTables()` in a settings job, that call only, not the
@@ -11,6 +13,25 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   and no update set entry. An install's load runs no rules, so ServiceNow's rule that clears this
   cache when a definition is saved does not run, and the engine attaches nothing on a table that had
   no definition before. The ITSM pack's SLA modules run the call once as a platform action.
+
+### Changed
+
+- `accelerator install` is several times faster (ADR-0069). On pdi15 a 48-module step took 274 s
+  instead of 701 to 1,008 s, and a whole install 10 minutes instead of 47. The worker reuses a
+  build of byte-identical project files within one run, `accelerator add` stages a pack with one
+  batch of git plumbing calls instead of one per file, and the documentation check reads each
+  mirror table once. Instance requests are unchanged in number and rate, and a push still plans
+  again and refuses a changed plan or a record that moved on the instance (#370).
+
+### Fixed
+
+- An install step deletes only what the approved install plan lists for its modules. It planned
+  every project of the workspace, so an earlier, unfinished install of another pack could have
+  its records pushed or deleted (pdi15, 2026-12-08). A step now stops when the workspace holds
+  another pack's source not yet pushed, and the leftover-file list no longer counts files another
+  installed pack ships (#373).
+- Windows: a built record's update name used `\`, so it matched no ledger entry and a reused
+  build was reported as not adopted (#370).
 
 ## [2.31.0] - 2026-12-08
 

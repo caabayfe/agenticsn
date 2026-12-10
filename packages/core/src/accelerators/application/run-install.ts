@@ -14,6 +14,7 @@ import type {
   InstallStepRecord,
   PlannedModule,
 } from "../domain/install-plan";
+import { PARITY_FILE, parityRecordOf } from "../domain/parity-record";
 import type { RowProblem } from "../domain/row-problems";
 import { checkEnsured, ensuredDetail } from "./check-ensured";
 import { deliverAs } from "./deliver-module";
@@ -259,8 +260,15 @@ async function run(
   const { folder, planPath } = where;
   const reportPath = `${folder}/report.md`;
   await deps.steps.writeFile(reportPath, installReportDocument(plan, record.current, stopped));
+  // A completed development install is what test and production may repeat (ADR-0038 §5).
+  const parity =
+    stopped === null && plan.instance.kind === "development" ? [`${folder}/${PARITY_FILE}`] : [];
+  for (const path of parity) {
+    const done = parityRecordOf(kept, record.current, deps.now().toISOString());
+    await deps.steps.writeFile(path, `${JSON.stringify(done, null, 2)}\n`);
+  }
   const commit = await deps.steps.commit(
-    [planPath, reportPath],
+    [planPath, reportPath, ...parity],
     `snagentic accelerator install ${plan.pack} ${plan.version} on ${plan.instance.name}: ${stopped === null ? "done" : `stopped at ${stopped.step}`}`,
   );
   if (stopped === null) await deps.journal.clear();

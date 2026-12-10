@@ -1,6 +1,7 @@
 import { ComponentChangeFailedError, ComponentChangeRunningError } from "../../plugins/index";
 import type { InstallRecord, InstallStepRecord } from "../domain/install-plan";
-import { type InstallRunDependencies, step } from "./install-step";
+import type { InstallSteps } from "../ports";
+import { type StepDependencies, step } from "./install-step";
 
 // Each step's latest record, for the steps whose outcome an earlier run lost.
 function lost(record: InstallRecord): readonly (InstallStepRecord & { progressId: string })[] {
@@ -17,7 +18,7 @@ function lost(record: InstallRecord): readonly (InstallStepRecord & { progressId
 // is requested: asking again could activate or install twice (spec 011, I3 c). Whatever the plan
 // now says, since the plan was made from a mirror that has not seen the change.
 export async function resumeLost(
-  deps: InstallRunDependencies,
+  deps: StepDependencies & { readonly steps: Pick<InstallSteps, "progress"> },
   record: { current: InstallRecord },
   signal: AbortSignal,
 ) {

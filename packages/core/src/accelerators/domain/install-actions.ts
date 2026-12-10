@@ -21,6 +21,16 @@ export interface PlannedAction {
 export const plannedActions = (modules: Modules): PlannedAction[] =>
   modules.flatMap((m) => (m.actions ?? []).map((action) => ({ module: m.id, action })));
 
+function nameOf(action: PlatformAction): string {
+  if (action.type === "skills") return `skills ${action.names.join(", ")}`;
+  if (action.type === "assistant") return `assistant ${action.deployment}`;
+  return `run-job ${action.job}`;
+}
+
+// The journal's name for the action's step: its module and what it acts on.
+export const actionStep = (planned: PlannedAction) =>
+  `platform action (${planned.module}): ${nameOf(planned.action)}`;
+
 const records = (n: AffectedCount) =>
   `${n.atLeast ? "at least " : ""}${n.count} record${n.count === 1 && !n.atLeast ? "" : "s"}`;
 

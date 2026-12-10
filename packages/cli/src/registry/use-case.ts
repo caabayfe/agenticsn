@@ -29,6 +29,7 @@ import type {
   MirrorRecords,
   PackSource,
   PackWorkspace,
+  ParityRecords,
   ProfileStore,
   ProvenanceVerifier,
   PullRequests,
@@ -66,12 +67,15 @@ export interface SecretReader {
 
 export type {
   ConnectionFactory,
+  InstallerConnection,
+  InstallerCredential,
+  InstallerCredentialSource,
   ReadConnection,
   WriteConnection,
   WritePorts,
 } from "./connection-ports";
 
-import type { ConnectionFactory } from "./connection-ports";
+import type { ConnectionFactory, InstallerCredentialSource } from "./connection-ports";
 
 // The ports use cases need, wired by the composition root (main.ts).
 export interface UseCaseContext {
@@ -83,6 +87,9 @@ export interface UseCaseContext {
   readonly identities: IdentityStore;
   readonly secrets: SecretReader;
   readonly connections: ConnectionFactory;
+  readonly installerCredentials: InstallerCredentialSource;
+  // The completed development installs the workspace committed (ADR-0038 section 5).
+  readonly parityRecords: (root: string) => ParityRecords;
   // Per-instance local sync state (.snagentic/<name>/) and the git mirror of a workspace.
   readonly syncState: (root: string, instance: InstanceName) => SyncStateStore;
   // The team's copy of the mirror branch on a git remote (ADR-0052).
@@ -209,6 +216,9 @@ export interface UseCaseFlags {
   readonly readOnly: boolean;
   readonly destructive: boolean;
   readonly requiresDevelopmentInstance: boolean;
+  // The one write use case for test and production (ADR-0038 section 5, ADR-0066 decision 6):
+  // it alone gets the installer connection, and it refuses a development instance.
+  readonly installsOnTestAndProduction?: true;
   // Unset: the instance its `instance` input names, else the workspace (workspace-lock.ts).
   readonly lock?: LockScope;
 }
@@ -254,6 +264,14 @@ export function defineUseCase<Input extends z.ZodObject, Output extends z.ZodObj
     if (!USE_CASE_NAME.test(part)) {
       throw new Error(`use case name must be kebab-case: ${JSON.stringify(part)}`);
     }
+  }
+  // ADR-0038 section 5: the test and production installer is CLI only, never an MCP tool, and
+  // never a development use case.
+  if (
+    useCase.flags.installsOnTestAndProduction === true &&
+    (useCase.mcp || useCase.cli === false || useCase.flags.requiresDevelopmentInstance)
+  ) {
+    throw new Error(`${useCase.name}: the test and production installer is a CLI command only`);
   }
   return useCase;
 }

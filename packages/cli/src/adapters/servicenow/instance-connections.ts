@@ -7,8 +7,10 @@ import {
   type LoadSettings,
   SnagenticError,
 } from "@snagentic/core";
+import type { InstallerCredential } from "../../registry/connection-ports";
 import type { RequestSender } from "./authorization";
 import type { SchedulerClock, Transport } from "./http-types";
+import { InstallerClient } from "./installer-client";
 import { RequestScheduler } from "./request-scheduler";
 import { ServiceNowClient } from "./servicenow-client";
 import { ServiceNowWriteClient } from "./servicenow-write-client";
@@ -78,6 +80,12 @@ export class InstanceConnections {
   // sends anything.
   openForWrite(profile: DevelopmentProfile, secret: string): ServiceNowWriteClient {
     return new ServiceNowWriteClient(profile, secret, this.run(profile), this.settings.version);
+  }
+
+  // The installer credential's connection to a test or production instance (ADR-0038 §5): on
+  // the instance's one scheduler, like every other connection.
+  openInstaller(profile: InstanceProfile, credential: InstallerCredential): InstallerClient {
+    return new InstallerClient(profile, credential, this.run(profile), this.settings.version);
   }
 
   private run(profile: InstanceProfile): RequestSender {

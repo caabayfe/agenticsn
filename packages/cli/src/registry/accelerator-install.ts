@@ -20,7 +20,12 @@ import { z } from "zod";
 import { installProgress } from "./accelerator-install-progress";
 import { renderPlan, renderRun } from "./accelerator-install-render";
 import { InstallViewOutput, installView } from "./accelerator-install-view";
-import { DataSourceInput, dataSourceOf, SelectionInput, selectionOf } from "./accelerator-schemas";
+import {
+  DataSourceInput,
+  installSourceOf,
+  SelectionInput,
+  selectionOf,
+} from "./accelerator-schemas";
 import { connectForWrite } from "./connect";
 import { callerFor, installSteps } from "./install-steps";
 import { knowledgeSession } from "./knowledge-session";
@@ -96,7 +101,8 @@ export const acceleratorInstall = defineUseCase({
     details:
       "Without --confirm, create a local installation plan for review. With --confirm " +
       "PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data " +
-      "loads. Rerun the same command to resume a stopped installation.",
+      "loads. Rerun the same command to resume a stopped installation. --data or --demo names " +
+      "the data; a selection whose modules load no data needs neither.",
     effects:
       "Writes a local plan; confirmed execution changes the development instance and commits " +
       "an installation report.",
@@ -170,7 +176,7 @@ export const acceleratorInstall = defineUseCase({
           ...selectionOf(input),
           pack: input.pack,
           instance: { root, name: String(name), kind: profile.kind },
-          source: dataSourceOf(input, context.host.cwd),
+          source: installSourceOf(input, context.host.cwd),
           snagentic: VERSION,
           signal: run.signal,
           ...(input.domain === undefined ? {} : { domain: input.domain }),

@@ -9,10 +9,12 @@ import type { DataTemplates, PackSource } from "../ports";
 import { manifestOf, selectionOf } from "./check-pack";
 
 // Where the templates come from: a customer's directory outside git, or the pack's own
-// fictional demo set (modules/<module>/data/demo/, ADR-0038).
+// fictional demo set (modules/<module>/data/demo/, ADR-0038). An install whose selection has no
+// data to choose a source for names none: it reads no template.
 export type DataSource =
   | { readonly kind: "directory"; readonly directory: string }
-  | { readonly kind: "demo" };
+  | { readonly kind: "demo" }
+  | { readonly kind: "none" };
 
 export interface DataQuery extends Selection {
   readonly pack: string;

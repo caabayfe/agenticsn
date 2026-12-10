@@ -4,6 +4,15 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- `accelerator install` no longer asks for `--data` or `--demo` when the selected modules load no
+  data: no data templates, no settings a client's `settings.csv` chooses, no demo module, demo
+  settings or application demo data (the ITSM Advanced agents pack, for one). Such a selection
+  installs with neither flag, and its plan says no data is loaded. A selection that has data still
+  needs exactly one of the two, and `accelerator load` and `accelerator validate-data` still always
+  do.
+
 ## [2.34.0] - 2026-12-09
 
 ### Added

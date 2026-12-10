@@ -36,6 +36,14 @@ export function dataSourceOf(
     : { kind: "directory", directory: resolve(cwd, input.data) };
 }
 
+// An install may name no source: the plan then refuses only a selection that has data.
+export function installSourceOf(
+  input: { readonly data?: string | undefined; readonly demo: boolean },
+  cwd: string,
+): DataSource {
+  return !input.demo && input.data === undefined ? { kind: "none" } : dataSourceOf(input, cwd);
+}
+
 export const PackSummary = z.object({
   id: z.string(),
   version: z.string(),

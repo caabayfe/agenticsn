@@ -1,6 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import { join, resolve } from "node:path";
-import { type InstallApproval, InstallPlanChangedError, type InstallRecord } from "@snagentic/core";
+import {
+  DataSourceRequiredError,
+  type InstallApproval,
+  InstallPlanChangedError,
+  type InstallRecord,
+} from "@snagentic/core";
 import { CsvDataTemplates } from "../../src/adapters/accelerators/csv-data-templates";
 import { DirectoryPackSource } from "../../src/adapters/accelerators/directory-pack-source";
 import { fsWorkspaceFiles } from "../../src/adapters/fs/fs-workspace-files";
@@ -144,6 +149,44 @@ describe("accelerator install (ADR-0038)", () => {
     expect((output as { problems: string[] }).problems).toContain(
       "pull pdi first: the mirror holds no tables, so the fields the modules read cannot be checked",
     );
+  });
+
+  it("installs a pack whose modules load no data without --data or --demo", async () => {
+    const { context } = await installing();
+    // A pack like itsm-advanced-agents: source only, no data templates, no demo data.
+    const files = new Map([
+      [
+        "accelerator.yaml",
+        JSON.stringify({ id: "agents", version: "0.1.0", requires: { snagentic: ">=2.0.0" } }),
+      ],
+      ["modules/agents/module.yaml", JSON.stringify({ label: "Agents", components: [] })],
+      ["modules/agents/source/global/src/fluent/agents.now.ts", "// agents"],
+    ]);
+    const packs = {
+      ids: async () => ["agents"],
+      files: async () => files,
+      parse: (text: string) => JSON.parse(text),
+    };
+    const { output } = await executeUseCase(
+      acceleratorInstall,
+      { pack: "agents", instance: "pdi" },
+      { ...context, packs },
+    );
+    expect(output).toMatchObject({ modules: ["agents"], problems: [], reportPath: null });
+    await expect(
+      executeUseCase(
+        acceleratorInstall,
+        { pack: "agents", instance: "pdi", demo: true, data: "/d" },
+        { ...context, packs },
+      ),
+    ).rejects.toThrow(DataSourceRequiredError);
+  });
+
+  it("still needs --data or --demo for a pack whose modules load data", async () => {
+    const { context } = await installing();
+    await expect(
+      executeUseCase(acceleratorInstall, { pack: "minimal", instance: "pdi" }, context),
+    ).rejects.toThrow(DataSourceRequiredError);
   });
 
   it("completes the pack's earlier update sets on the instance before anything else", async () => {

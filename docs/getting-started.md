@@ -4,7 +4,8 @@ snagentic mirrors a ServiceNow instance's metadata into a git repository, so you
 coding agent (Claude Code, GitHub Copilot, Codex…) can read, search and change it as files.
 It syncs everything and keeps it fresh incrementally, explains and searches the mirror,
 checks changes against platform rules, and pushes reviewed changes to development update
-sets. It writes only to development instances; test and production are read-only.
+sets. It writes only to development instances; test and production are read-only, except
+for installing an accelerator's platform components and actions there (below).
 
 New to snagentic? The [product overview](product/overview.md) explains what it is for.
 Every command is described in the [command reference](reference/commands.md).
@@ -121,7 +122,8 @@ snagentic instance add prod --url acme --username svc_readonly --kind production
 ```
 
 Their credential must hold the `snc_read_only` role; snagentic checks it before every
-connection and refuses otherwise. Commands that change an instance do not exist for them.
+connection and refuses otherwise. Commands that change an instance do not exist for them, with
+one exception: `accelerator install-platform` (see [Accelerators](#accelerators)).
 
 ## 4. Pull, then integrate
 
@@ -422,6 +424,26 @@ snagentic accelerator load <pack> dev --data ~/customer-data --confirm  # develo
 tables, in dependency order, never retrying, and stops after the first entity with rows the
 instance did not take. Loading again updates or leaves rows unchanged; it never duplicates them.
 On test and production, load the same templates on the instance itself.
+
+On test and production, a pack's customizations arrive through your update set promotion, not
+through snagentic. What promotion cannot carry, the plugins, store applications and platform
+actions (skills, assistants, a shipped job run once), `accelerator install-platform` repeats from
+a completed development install, at the versions and with the parameters development used
+(ADR-0038 section 5, ADR-0066):
+
+```sh
+snagentic accelerator install-platform <pack> uat --from dev                 # the plan, read-only
+snagentic accelerator install-platform <pack> uat --from dev --confirm <id> --installer acme.installer
+```
+
+The plan reads with the instance's read-only credential. The run asks for the password of a
+separate installer account, used for that run only and never stored; a pipeline sets
+`SNAGENTIC_UAT_INSTALLER_USERNAME` and `SNAGENTIC_UAT_INSTALLER_PASSWORD` instead. It refuses
+the read-only user, any account holding `snc_read_only`, a development instance, and anything
+development's install did not do. `--components-only` installs the components alone. After the
+run it compares the instance with development, read-only, and reports what differs without
+fixing it. It loads no data, sets no settings and touches no update set of yours; a data job is
+held on production. Agents are denied the command: a person or a pipeline runs it.
 
 Some ServiceNow settings a module needs name one record, such as the major incident group or
 the knowledge base knowledge from incidents goes to. `accelerator install` sets them after the

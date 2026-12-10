@@ -234,6 +234,7 @@ describe("the workspace lock taken by every write command (REL-03)", () => {
     expect(scopes).toEqual({
       "accelerator add": "instance:instance",
       "accelerator install": "instance:instance",
+      "accelerator install-platform": "instance:instance",
       "accelerator load": "instance:instance",
       adopt: "instance:instance",
       "agent install": "workspace",

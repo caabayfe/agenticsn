@@ -6,6 +6,7 @@ import {
   InstanceName,
   type InstanceReader,
   type TableQuery,
+  verifyInstallerCredential,
   verifyReadOnlyCredential,
 } from "@snagentic/core";
 
@@ -75,5 +76,28 @@ describe("ensureDevelopmentInstance (ADR-0012 layer 3)", () => {
     expect(() =>
       ensureDevelopmentInstance(profile("development"), "plugin activation"),
     ).not.toThrow();
+  });
+});
+
+describe("verifyInstallerCredential (ADR-0038 section 5)", () => {
+  it("accepts a separate account that does not hold snc_read_only", async () => {
+    const { fake, queries } = reader(["admin"]);
+    await verifyInstallerCredential(profile("production"), "acme.installer", fake, LIVE);
+    expect(queries).toHaveLength(1);
+  });
+
+  it("refuses the instance's own read-only user, before asking anything", async () => {
+    const { fake, queries } = reader(["admin"]);
+    await expect(
+      verifyInstallerCredential(profile("production"), "SVC_snagentic", fake, LIVE),
+    ).rejects.toMatchObject({ code: "installer-credential-read-only", category: "not-permitted" });
+    expect(queries).toEqual([]);
+  });
+
+  it("refuses a credential the instance says is read-only", async () => {
+    const { fake } = reader(["snc_read_only"]);
+    await expect(
+      verifyInstallerCredential(profile("test"), "someone.else", fake, LIVE),
+    ).rejects.toMatchObject({ code: "installer-credential-read-only" });
   });
 });

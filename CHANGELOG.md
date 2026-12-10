@@ -4,6 +4,20 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- `accelerator install-platform <pack> <instance> --from <development>`: the one write snagentic
+  makes to a test or production instance (ADR-0038 section 5, ADR-0066 decisions 6 and 7). It
+  repeats a completed development install: the platform components at development's versions and,
+  unless `--components-only`, the platform actions development did, then checks the instance
+  against development read-only and reports drift without fixing it. No metadata, records, data,
+  settings or update set work. It plans with the instance's read-only credential; the run uses a
+  separate installer account (`--installer`, or `SNAGENTIC_<NAME>_INSTALLER_USERNAME` and
+  `SNAGENTIC_<NAME>_INSTALLER_PASSWORD`) that is never stored, must not be the read-only user and
+  must not hold `snc_read_only`. CLI only: not an MCP tool, denied to agents. A data job is held
+  on production. A completed development `accelerator install` now commits `parity.json` next to
+  its report: the record test and production repeat.
+
 ### Fixed
 
 - `accelerator install` no longer asks for `--data` or `--demo` when the selected modules load no

@@ -964,6 +964,38 @@ Examples:
 
 All commands also take `--format agent|json|text` and `--workspace <path>`.
 
+### `accelerator install-platform`
+
+```
+snagentic accelerator install-platform <pack> <instance> [options]
+```
+
+Install a pack's components and platform actions on test or production
+
+The one write snagentic makes to a test or production instance. It repeats a completed development install (--from): the platform components at development's versions and, unless --components-only, the platform actions development did. Nothing else: no metadata, records, data or update sets. Without --confirm it writes the plan; with --confirm PLAN_ID it runs it with the installer account's credential, supplied for this run and never stored, then checks the result against development and reports drift.
+
+**Effects:** Writes a local plan; confirmed execution installs components and performs platform actions on the test or production instance, and commits a report.
+
+MCP tool: none.
+
+Required:
+
+- `--from <from>`: the development instance whose completed install this one repeats
+
+Options:
+
+- `--profile <profile>`: install this profile's modules
+- `--modules <modules...>`: install these modules (with what they need)
+- `--components-only`: install the components only, and perform no platform action
+- `--installer <installer>`: the installer account (admin); its password is asked for, or read from SNAGENTIC_<NAME>_INSTALLER_PASSWORD
+- `--confirm <confirm>`: the plan id the admin approved
+
+Examples:
+
+- `snagentic accelerator install-platform itsm uat --from dev`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
 ### `accelerator load`
 
 ```

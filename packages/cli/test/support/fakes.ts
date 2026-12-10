@@ -144,6 +144,9 @@ export const FAKE_CONTEXT: UseCaseContext = {
   credentials: NO_CREDENTIALS,
   identities: NO_IDENTITIES,
   secrets: { read: async () => "" },
+  // No installer credential unless a test supplies one (ADR-0038 section 5).
+  installerCredentials: { read: async () => null, variables: () => [] },
+  parityRecords: () => ({ read: async () => [] }),
   connections: {
     open: () => {
       throw new Error("tests that need an instance provide their own connections");

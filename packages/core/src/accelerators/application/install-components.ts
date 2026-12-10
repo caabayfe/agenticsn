@@ -18,8 +18,8 @@ const isRefusal = (error: unknown): error is Error =>
 
 // Runs one component change. A licensed component the instance refuses is recorded as skipped,
 // for its modules to be left out; anything else stops the run, as before (owner, 2026-11-08).
-async function change(
-  c: PlannedComponent,
+export async function change(
+  c: Pick<PlannedComponent, "kind" | "id" | "entitlement">,
   refused: RefusedComponent[],
   request: () => Promise<{ readonly seconds: number }>,
   doneDetail: (seconds: number) => string,

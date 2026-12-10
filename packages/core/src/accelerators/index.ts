@@ -20,6 +20,17 @@ export {
   type InstallQuery,
   planInstall,
 } from "./application/plan-install";
+export {
+  type PlatformPlanDependencies,
+  type PlatformQuery,
+  planPlatform,
+} from "./application/plan-platform";
+export {
+  type BoundedApi,
+  type BoundedWriter,
+  boundedPlatformApi,
+  boundedPlatformWriter,
+} from "./application/platform-bounds";
 export { readSections } from "./application/read-sections";
 export {
   type InstallPlace,
@@ -28,6 +39,11 @@ export {
   type InstallRunDependencies,
   installPack,
 } from "./application/run-install";
+export {
+  installPlatform,
+  type PlatformResult,
+  type PlatformRunDependencies,
+} from "./application/run-platform";
 export { type PushedCapture, uncapturedNames } from "./application/uncaptured";
 export { type DataQuery, type DataSource, validateData } from "./application/validate-data";
 export { dataOrder, type Selection, selectCapabilities } from "./domain/capability-graph";
@@ -146,6 +162,30 @@ export {
   workspacePathOf,
 } from "./domain/pack-layout";
 export {
+  actionKey,
+  PARITY_FILE,
+  type ParityAction,
+  type ParityComponent,
+  type ParityRecord,
+  parityRecordOf,
+} from "./domain/parity-record";
+export { platformPlanDocument } from "./domain/platform-document";
+export {
+  ActionNotAtParityError,
+  InstallerCredentialRequiredError,
+  ParityRecordMissingError,
+  ParitySourceNotDevelopmentError,
+  PlatformInstallOnDevelopmentError,
+  PlatformWriteRefusedError,
+} from "./domain/platform-errors";
+export type {
+  ActionDisposition,
+  PlatformMode,
+  PlatformPlan,
+  PlatformPlannedAction,
+} from "./domain/platform-plan";
+export { PLATFORM_ACTIONS_SET_NAME } from "./domain/platform-writes";
+export {
   type AvailableApp,
   type CapabilityReport,
   type CapabilityState,
@@ -172,6 +212,7 @@ export {
   validateTemplates,
 } from "./domain/templates";
 export { type Carried, carried, leftoverProblem, type PreviousAdd } from "./domain/upgrade";
+export type { ParityRecords, PlatformInstaller } from "./platform-ports";
 export type {
   ActionCheck,
   AffectedCounter,

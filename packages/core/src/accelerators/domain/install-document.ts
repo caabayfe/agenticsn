@@ -33,6 +33,12 @@ const ACTION: Readonly<Record<PlannedComponent["action"], string>> = {
   blocked: "**blocked**",
 };
 
+// The data the install loads, in the summary's words.
+const dataChange = (source: InstallPlan["data"]["source"], rows: number) =>
+  source === "none"
+    ? "no data loaded"
+    : `${rows} ${source === "demo" ? "fictional demo" : "customer"} data row(s) loaded`;
+
 function summary(plan: InstallPlan): string[] {
   const activations = plan.components.filter((c) => c.action === "activate").length;
   const installs = plan.components.filter((c) => c.action === "install").length;
@@ -54,7 +60,7 @@ function summary(plan: InstallPlan): string[] {
     ...setupSummary(setupJobs(plan.modules)),
     ...settingsSummary(plan),
     ...actionsSummary(plan),
-    `- **Changes:** ${activations} component(s) activated${installed}; ${plan.modules.length} module(s) delivered from ${files} source file(s), each into its own update set; ${rows} ${plan.data.source === "demo" ? "fictional demo" : "customer"} data row(s) loaded`,
+    `- **Changes:** ${activations} component(s) activated${installed}; ${plan.modules.length} module(s) delivered from ${files} source file(s), each into its own update set; ${dataChange(plan.data.source, rows)}`,
     "",
     `**It will not:** delete a record other than ${listed}the form element of a field a module no longer adds, change a record the plan does not list, write to a test or production instance, move, commit or cancel an update set, or complete an update set the plan does not list. Customizations are promoted with the platform's own update set process.`,
   ];

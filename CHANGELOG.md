@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.34.1] - 2026-12-11
+
 ### Fixed
 
 - `accelerator install` no longer asks for `--data` or `--demo` when the selected modules load no

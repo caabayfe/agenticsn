@@ -187,6 +187,39 @@ describe("adopt: secrets", () => {
     await expect(first.result).rejects.toThrow("sys_properties_x: value");
   });
 
+  it("keeps no value of a property the refresh neither asked for nor changed (pdi15, 2026-12-11)", async () => {
+    // Refreshing one record of a project that also holds string properties in other files: those
+    // properties build as they did, so nothing of theirs is kept or placed, and none refuses it.
+    const unrelated = unit(
+      "sys_properties_x",
+      record("sys_properties", "c".repeat(32), {
+        name: "x_acme.fields",
+        type: "string",
+        is_private: "false",
+        value: "impact,urgency",
+      }),
+    );
+    const fake = instance();
+    const { workspace, ledgers, add } = memoryWorkspace("c0");
+    add("x_2222332_s11", SCOPE_ID);
+    const toolchain = memoryToolchain({
+      before: [unrelated, scriptInclude("Helpers.")],
+      after: [unrelated, scriptInclude("Changed.")],
+    });
+    const result = await adopt(
+      { reader: fake.reader, workspace, toolchain: toolchain.chain, access, signal },
+      {
+        instance: "pdi2",
+        records: [{ table: "sys_script_include", sysId: SCRIPT_INCLUDE_ID }],
+        refresh: true,
+      },
+    );
+    expect(toolchain.asked).toEqual([expect.not.objectContaining({ kept: expect.anything() })]);
+    expect(result.kept).toEqual([]);
+    const ledger = ledgers.get("source/x_2222332_s11")?.get("pdi2");
+    expect([...(ledger?.keys() ?? [])]).toEqual([`sys_script_include_${SCRIPT_INCLUDE_ID}`]);
+  });
+
   it("refuses a record of a class the mirror never holds, such as credentials", async () => {
     const credential = unit("sys_cred_x", record("sys_cred", "d".repeat(32), { name: "Basic" }));
     const run = await adopting([credential], "sys_cred", "d".repeat(32));

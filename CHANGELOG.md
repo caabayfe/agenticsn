@@ -4,6 +4,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- `adopt --refresh` of named records no longer refuses with "its value could not be kept as
+  source holds it" for string properties elsewhere in the project. Only the properties the refresh
+  adopts (asked for, or changed by the conversion) keep the source's value (ADR-0063 item 2); the
+  project's other properties build as they did and are left alone.
+
 ## [2.34.1] - 2026-12-11
 
 ### Fixed

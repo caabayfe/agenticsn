@@ -4,6 +4,14 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- A record held only in a Default update set no longer blocks `plan-push`, `push` or
+  `accelerator install` with "... is held in another update set" (ADR-0018 amendment). Default
+  sets are the platform's catch-all, where system jobs also write, not someone's work in
+  progress; `update-sets collisions` already counted them apart. Records in another open,
+  non-default update set still block unless collisions are allowed.
+
 ## [2.34.1] - 2026-12-11
 
 ### Fixed

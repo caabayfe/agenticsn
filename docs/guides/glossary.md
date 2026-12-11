@@ -22,7 +22,7 @@ The words snagentic uses, in the order you meet them.
 | **Plan, plan id** | `plan-push` shows each unit a push would create, load or delete, the gate and any collisions, and returns an id. `push` loads that plan and only that plan. |
 | **Gate** | The conditions a push needs: a plan id, passing validation (or a waiver), your confirmation, and an unchanged remote base. |
 | **Update set batch** | Each branch's own update set, `snagentic: <branch>`, with a child per other application scope. |
-| **Collision** | A record held in someone else's open update set. |
+| **Collision** | A record held in someone else's open update set. A Default update set never counts as holding one. |
 | **Take-over** | Marks an out-of-box record, as the platform shipped it, as this branch's, so the next plan loads your source over it. Refused if the customer already changed it. |
 | **Accelerator pack** | Ready-made Fluent source and data templates for one product area, installed from a plan a platform admin reads first. |
 | **Skill** | Guidance an agent follows for one workflow: design, build, review, explain, deliver, document. Guidance, never enforcement. |

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { stampedXml } from "@snagentic/core";
+import { deletedXml, stampedXml } from "@snagentic/core";
 import { builtUnitOf } from "../../../src/adapters/fluent/built-units";
 
 // The stamp push gives each loaded unit's head record (ADR-0030 item 5), on files the embedded
@@ -33,4 +33,33 @@ describe("stampedXml (ADR-0030 item 5)", () => {
       expect(after.children).toEqual(before.children);
     });
   }
+});
+
+// The SDK's delete of a scheduled job, built by SDK 4.14.3 (2026-12-05). The platform's loader
+// reads `active` on a scheduled job's delete; without it the load deletes the job and answers 500
+// before recording the delete (ADR-0065).
+describe("deletedXml (ADR-0065)", () => {
+  const JOB = "sysauto_script_b6d271b46bf24a59a66966e4d2d65973.xml";
+  const job = readFileSync(join(FIXTURES, JOB), "utf8");
+
+  it("gives a scheduled job's delete the active field the platform's loader reads", () => {
+    const after = builtUnitOf(JOB, deletedXml(job, "sysauto_script"));
+    expect(after.head.fields["active"]).toBe("false");
+    expect(after.head.fields["sys_id"]).toBe("b6d271b46bf24a59a66966e4d2d65973");
+  });
+
+  it("does the same for every table of the scheduled job family", () => {
+    const report = job.replaceAll("sysauto_script", "sysauto_report");
+    expect(deletedXml(report, "sysauto_report")).toContain("<active>false</active>");
+  });
+
+  it("leaves a delete that already gives active as it is", () => {
+    const given = job.replace("</sys_id>", "</sys_id>\n    <active>true</active>");
+    expect(deletedXml(given, "sysauto_script")).toBe(given);
+  });
+
+  it("leaves the delete of any other table as the SDK built it", () => {
+    const include = job.replaceAll("sysauto_script", "sys_script_include");
+    expect(deletedXml(include, "sys_script_include")).toBe(include);
+  });
 });

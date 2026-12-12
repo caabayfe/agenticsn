@@ -1,6 +1,7 @@
 import { platformWritten } from "../../metadata/domain/field-rules";
 import type { BuiltUnit, Fields, InstanceCopy, UnitRecord } from "./unit";
 import { type ChildSpec, unitSpec } from "./unit-specs";
+import { builtRows } from "./unit-version";
 import {
   comparedValue,
   isNamedReference,
@@ -207,7 +208,9 @@ export function compareUnit(unit: BuiltUnit, copy: InstanceCopy): readonly Diffe
   const spec = unitSpec(unit.head.table);
   const differences = fieldDifferences(unit.head, copy.head, "", new Set());
   if (spec.children !== undefined) {
-    differences.push(...childDifferences(spec.children, unit.children, copy.children));
+    differences.push(
+      ...childDifferences(spec.children, builtRows(unit, spec.children.table), copy.children),
+    );
   }
   return differences;
 }

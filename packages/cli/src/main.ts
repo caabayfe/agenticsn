@@ -167,6 +167,8 @@ const context: UseCaseContext = {
       options,
     ),
     checker: new EslintScriptChecker(),
+    // The instance's catalog as last pulled: the tables a settings job may write (ADR-0066).
+    catalog: () => syncStateStore(root, instance).readCatalog(),
     fluent: new WorkspaceFluentProjects(root, loadFluentRuntime, options),
     documentation: documentationLookup({
       sources: new FsDocumentationSources(root),

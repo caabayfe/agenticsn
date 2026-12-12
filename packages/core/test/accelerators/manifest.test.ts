@@ -121,6 +121,49 @@ describe("accelerator manifest (ADR-0026, ADR-0038)", () => {
     ]);
   });
 
+  it("reads a module's setup jobs, to run once after the install, in the order it names them (ADR-0062)", () => {
+    const manifest = parsed(
+      withModules({
+        "major-incident": {
+          setup: [
+            { job: " ACC setup: major incident ", note: "sets the major incident group" },
+            { job: "ACC setup: MIM workspace", note: "adds the bridge to the workspace" },
+          ],
+        },
+        plain: {},
+      }),
+    );
+    expect(manifest.capabilities[0]?.setup).toEqual([
+      { job: "ACC setup: major incident", note: "sets the major incident group" },
+      { job: "ACC setup: MIM workspace", note: "adds the bridge to the workspace" },
+    ]);
+    expect(manifest.capabilities[1]).not.toHaveProperty("setup");
+  });
+
+  it("refuses setup that is not a list of jobs, each with a note, named once (ADR-0062)", () => {
+    expect(
+      problems(
+        withModules({
+          a: { setup: "ACC setup: a" },
+          b: { setup: [{ note: "sets b" }, "ACC setup: b"] },
+          c: { setup: [{ job: "ACC setup: c" }] },
+          d: {
+            setup: [
+              { job: "ACC setup: d", note: "sets d" },
+              { job: "ACC setup: d", note: "sets d again" },
+            ],
+          },
+        }),
+      ),
+    ).toEqual([
+      "module a: setup is a list of { job, note }",
+      "module b: setup 1 needs job, the name of the on-demand scheduled job",
+      "module b: setup 2 needs job, the name of the on-demand scheduled job",
+      "module c: setup 1 needs note, what running the job sets up",
+      "module d: setup 2 names ACC setup: d again",
+    ]);
+  });
+
   it("names a module without a label after its pack", () => {
     expect(parsed(withModules({ base: {} })).capabilities[0]?.label).toBe("itsm/base");
   });

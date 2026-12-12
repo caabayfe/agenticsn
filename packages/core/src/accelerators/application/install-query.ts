@@ -1,7 +1,9 @@
 import type { InventoryReader } from "../../plugins/index";
 import type { Selection } from "../domain/capability-graph";
 import type {
+  AffectedCounter,
   DataTemplates,
+  InstanceSettings,
   OpenUpdateSets,
   PackSource,
   PackWorkspace,
@@ -34,4 +36,9 @@ export interface InstallPlanDependencies {
   readonly updateSets: OpenUpdateSets;
   // The store applications the instance lacks and its store offers, read live (spec 011, I3).
   readonly catalog: StoreCatalog;
+  // The ServiceNow settings the modules name and the records they name, read live (ADR-0064);
+  // absent where the caller reads none.
+  readonly settings?: InstanceSettings;
+  // Counts the records the data jobs would change (ADR-0066); absent where the caller counts none.
+  readonly affected?: AffectedCounter;
 }

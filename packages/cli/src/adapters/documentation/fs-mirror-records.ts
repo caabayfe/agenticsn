@@ -38,32 +38,63 @@ function partOfFile(
     : null;
 }
 
+// A table's files across the mirror's scopes: each record's base (<scope>/<table>/<leaf>) by
+// sys_id, the first found as a search for that one record would find it, and each folder's files.
+interface TableIndex {
+  readonly bases: ReadonlyMap<string, string>;
+  readonly folders: ReadonlyMap<string, readonly string[]>;
+}
+
+export type ScanFiles = (pattern: string, cwd: string) => AsyncIterable<string>;
+
 // Records of one instance's mirror, found by table and sys_id (instances/<name>/metadata/
-// <scope>/<table>/<slug>--<sys_id>.yaml).
+// <scope>/<table>/<slug>--<sys_id>.yaml). A PDI's mirror holds about a million files, so each
+// table is searched once, on its first read, for all its records: one search per record made a
+// documentation check take minutes (pdi15, 2026-12-08). Built per check, it never outlives a pull.
 export class FsMirrorRecords implements MirrorRecords {
+  private readonly tables = new Map<string, Promise<TableIndex>>();
+
   constructor(
     private readonly metadata: string,
     private readonly mirrorHead: () => Promise<string | null>,
+    private readonly scanFiles: ScanFiles = scanPosix,
   ) {}
 
   head(): Promise<string | null> {
     return this.mirrorHead();
   }
 
-  private async locate(table: string, sysId: string): Promise<string | null> {
-    if (!existsSync(this.metadata)) {
-      return null;
+  private index(table: string): Promise<TableIndex> {
+    let found = this.tables.get(table);
+    if (found === undefined) {
+      found = this.indexOf(table);
+      this.tables.set(table, found);
     }
-    const pattern = `*/${table}/*--${sysId}.yaml`;
-    for await (const path of scanPosix(pattern, this.metadata)) {
-      return path.slice(0, -".yaml".length);
+    return found;
+  }
+
+  private async indexOf(table: string): Promise<TableIndex> {
+    const bases = new Map<string, string>();
+    const folders = new Map<string, string[]>();
+    if (!existsSync(this.metadata)) return { bases, folders };
+    for await (const path of this.scanFiles(`*/${table}/*`, this.metadata)) {
+      const cut = path.lastIndexOf("/");
+      const folder = path.slice(0, cut);
+      const leaf = path.slice(cut + 1);
+      const files = folders.get(folder) ?? [];
+      if (files.length === 0) folders.set(folder, files);
+      files.push(leaf);
+      const sysId = RECORD_FILE.exec(leaf)?.[1];
+      if (sysId !== undefined && !bases.has(sysId))
+        bases.set(sysId, path.slice(0, -".yaml".length));
     }
-    return null;
+    return { bases, folders };
   }
 
   async read(table: string, sysId: string): Promise<MirrorRecord | null> {
-    const base = await this.locate(table, sysId);
-    if (base === null) {
+    const index = await this.index(table);
+    const base = index.bases.get(sysId);
+    if (base === undefined) {
       return null;
     }
     const parsed = fromYamlStrings(await readFile(join(this.metadata, `${base}.yaml`), "utf8"));
@@ -73,7 +104,8 @@ export class FsMirrorRecords implements MirrorRecords {
     const folder = base.slice(0, base.lastIndexOf("/"));
     const leaf = base.slice(base.lastIndexOf("/") + 1);
     const children: Record<string, string> = {};
-    for await (const file of scanPosix(`${leaf}.*`, join(this.metadata, folder))) {
+    const parts = (index.folders.get(folder) ?? []).filter((file) => file.startsWith(`${leaf}.`));
+    for (const file of parts.sort()) {
       const part = partOfFile(leaf, file);
       if (part === null) {
         continue;
@@ -116,7 +148,7 @@ export class FsMirrorRecords implements MirrorRecords {
     }
     const listings: MirrorListing[] = [];
     // Glob order follows the file system (sorted on macOS, not on Linux); sort for a stable result.
-    const paths = await Array.fromAsync(scanPosix(`*/${table}/*.yaml`, this.metadata));
+    const paths = await Array.fromAsync(this.scanFiles(`*/${table}/*.yaml`, this.metadata));
     for (const path of paths.sort()) {
       signal.throwIfAborted();
       const leaf = path.slice(path.lastIndexOf("/") + 1);

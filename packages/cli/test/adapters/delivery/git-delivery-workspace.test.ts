@@ -5,6 +5,9 @@ import { join } from "node:path";
 import { InstanceName } from "@snagentic/core";
 import { GitDeliveryWorkspace } from "../../../src/adapters/delivery/git-delivery-workspace";
 import { GitCommandFailedError, runGitOrThrow } from "../../../src/adapters/git/run-git";
+import { allowSlowGitOnWindows } from "../../support/slow-git";
+
+allowSlowGitOnWindows();
 
 const META = "instances/pdi/metadata";
 const git = (root: string, ...args: string[]) =>

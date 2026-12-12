@@ -303,7 +303,12 @@ snagentic push --instance dev --plan <planId> --confirm
 - **Drift**: when someone changes an adopted record on the instance, pull it, then
   `snagentic adopt --instance dev --refresh <record>`. It converts the instance's copy as of your
   last ledger commit and merges it into your source as git merges: both sides kept, overlaps
-  marked as conflicts.
+  marked as conflicts. A value a pull redacts, such as a string property's, never comes into
+  source: the refresh keeps source's value and says so, and the next plan loads it. Write the
+  instance's value into source yourself to keep it (ADR-0063).
+- A record your source **deletes** is deleted even if someone changed it on the instance since it
+  last agreed with source. The plan shows that delete with "changed on the instance since it last
+  agreed with source", so approving the plan approves losing that change (ADR-0063).
 
 Each branch, and so each pull request, gets its own **update set batch**: the update set
 `snagentic: <branch>` holds the global changes, with a child `snagentic: <branch> [<scope>]`
@@ -417,6 +422,25 @@ snagentic accelerator load <pack> dev --data ~/customer-data --confirm  # develo
 tables, in dependency order, never retrying, and stops after the first entity with rows the
 instance did not take. Loading again updates or leaves rows unchanged; it never duplicates them.
 On test and production, load the same templates on the instance itself.
+
+Some ServiceNow settings a module needs name one record, such as the major incident group or
+the knowledge base knowledge from incidents goes to. `accelerator install` sets them after the
+data, in the module's own update set, so they are promoted with it (ADR-0064). Each comes from
+the module's default unless the data directory holds a `settings.csv` naming its record by its
+business key:
+
+```csv
+property,value
+sn_major_inc_mgmt.major_incident_management_group,Major Incident Managers
+```
+
+A setting may hold a plain value instead of a record, such as the instance's default time zone
+(`glide.sys.default.tz`, ADR-0067): its `settings.csv` row gives the value itself.
+
+A setting the instance already set to its own record or value is kept, unless `settings.csv`
+names one.
+The plan lists each setting, the record it names and what it will do; the report says whether
+each was set, already set, kept, or not set because no single record has that name.
 
 ## 8. Use it from your coding agent
 

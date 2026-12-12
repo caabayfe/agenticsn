@@ -10,7 +10,9 @@ import type { GateResult } from "./gate";
 
 // forget: a ledger entry whose definition left the source, and whose record left the instance or
 // is a plugin's own record; push drops the entry and loads nothing.
-export type UnitOperation = "create" | "load" | "delete" | "record" | "forget";
+// restore: such a plugin's record, loaded with its newest shipped version, then forgotten
+// (ADR-0061).
+export type UnitOperation = "create" | "load" | "delete" | "record" | "forget" | "restore";
 
 export interface PlannedUnit {
   readonly project: string;
@@ -38,6 +40,10 @@ export interface PlannedUnit {
   // The load replaces what an unfinished delivery wrote and never verified: the ledger's version
   // is then older than the instance's (ADR-0050, amendment A2).
   readonly replacesUnfinished?: true;
+  // Why a removed definition of a shipped record is restored, or only released (ADR-0061).
+  readonly reason?: string;
+  // A deletion of a record someone changed on the instance since it agreed with source (ADR-0063).
+  readonly changedOnInstance?: true;
 }
 
 export type UnitProblemKind = "drift" | "not-adopted" | "unsafe" | "removed" | "build";
@@ -127,6 +133,7 @@ export function plannedOrProblem(
     | "losses"
     | "alsoSets"
     | "replacesUnfinished"
+    | "changedOnInstance"
   >,
 ): PlannedUnit | UnitProblem | null {
   const problem = (kind: UnitProblemKind, reason: string): UnitProblem => ({
@@ -154,6 +161,9 @@ export function plannedOrProblem(
     alsoSets: decision.kind === "load" ? lossSets(decision.differences, scopeOf(unit)) : [],
     ...(decision.kind === "load" && decision.replacesUnfinished
       ? { replacesUnfinished: true }
+      : {}),
+    ...(decision.kind === "delete" && decision.changedOnInstance
+      ? { changedOnInstance: true }
       : {}),
   };
 }

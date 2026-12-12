@@ -1,8 +1,10 @@
 import { sha256Hex } from "../../kernel/sha256";
 import { selectCapabilities } from "../domain/capability-graph";
+import { requireDataSource } from "../domain/data-choice";
 import type { DataDomain } from "../domain/data-domain";
 import { demoChoice, demoDataWarnings, demoSettings, loadsDemoData } from "../domain/demo-modules";
 import { earlierSets, recordedSets } from "../domain/earlier-sets";
+import { actionWarnings } from "../domain/install-actions";
 import {
   blockingProblems,
   type InstallPlan,
@@ -19,11 +21,15 @@ import { deletionsOf } from "../domain/module-deletions";
 import { moduleOf } from "../domain/pack-layout";
 import type { PreflightReport } from "../domain/preflight";
 import { afterActivation, fieldIssues, requiredFields } from "../domain/required-fields";
-import { leftoverProblem, noLongerShipped } from "../domain/upgrade";
+import { leftoverProblem } from "../domain/upgrade";
 import { checkFields } from "./check-fields";
 import { checkPack, manifestOf, selectionOf } from "./check-pack";
 import type { InstallPlanDependencies, InstallQuery } from "./install-query";
+import { plannedAffected } from "./plan-affected";
 import { domainModules, plannedData } from "./plan-data";
+import { plannedLeftovers } from "./plan-leftovers";
+import { plannedRequirements } from "./plan-requires";
+import { plannedSettings } from "./plan-settings";
 
 export type { InstallPlanDependencies, InstallQuery } from "./install-query";
 
@@ -54,8 +60,6 @@ async function plannedFields(
 // The label a module's update sets carry, before the pack's version.
 const labelOf = (manifest: Manifest, id: string) =>
   manifest.capabilities.find((c) => c.id === id)?.label ?? `${manifest.id}/${id}`;
-const dependsOnOf = (manifest: Manifest, id: string) =>
-  manifest.capabilities.find((c) => c.id === id)?.dependsOn ?? [];
 
 // The pack's update sets from older versions still in progress, by any module of the pack
 // (ADR-0038, section 6): known by their names or by the reports of earlier installs.
@@ -85,32 +89,20 @@ function plannedModules(
   const modules = selected.map((id) => {
     const result = materialize({ selected: [id], files, parse });
     problems.push(...result.problems);
+    const { dependsOn = [], setup, actions } = manifest.capabilities.find((c) => c.id === id) ?? {};
     return {
       id,
       label: `${labelOf(manifest, id)} ${manifest.version}`,
-      dependsOn: dependsOnOf(manifest, id).filter((d) => selected.includes(d)),
+      dependsOn: dependsOn.filter((d) => selected.includes(d)),
       files: result.files.map((f) => f.path),
       adoptions: result.adoptions,
       ensures: result.ensures,
       deletions: result.files.flatMap((f) => deletionsOf(f.text)),
+      ...(setup === undefined ? {} : { setup }),
+      ...(actions === undefined ? {} : { actions }),
     };
   });
   return { modules, problems };
-}
-
-// Files the pack's last add wrote that no module of this version ships, still in the workspace.
-async function plannedLeftovers(
-  deps: InstallPlanDependencies,
-  manifest: Manifest,
-  files: ReadonlyMap<string, string>,
-) {
-  const all = manifest.capabilities.map((c) => c.id);
-  const shipped = materialize({ selected: all, files, parse: (t) => deps.packs.parse(t) });
-  const gone = noLongerShipped(
-    await deps.workspace.previous(manifest.id),
-    shipped.files.map((f) => f.path),
-  );
-  return gone.length === 0 ? [] : [...(await deps.workspace.present(gone))].sort();
 }
 
 // A digest of the selected modules' files, so a change to the pack changes the plan id.
@@ -208,6 +200,7 @@ async function plannedSelection(
 ) {
   const selection = selectionOf(query);
   const { capabilities: all } = selectCapabilities(manifest, selection);
+  requireDataSource(manifest, all, query.source.kind);
   const choice = demoChoice({
     manifest,
     selected: all,
@@ -240,6 +233,10 @@ async function plannedSelection(
 
 // The install plan (ADR-0038, item 2.1): reads the pack, the mirror and the store's offer for
 // the applications it needs; writes nothing.
+// The warnings of the plan's parts, which do not stop it.
+const warningsOf = (...parts: readonly { readonly warnings: readonly string[] }[]) =>
+  parts.flatMap((p) => p.warnings);
+
 export async function planInstall(
   deps: InstallPlanDependencies,
   query: InstallQuery,
@@ -254,13 +251,13 @@ export async function planInstall(
   const { skipped, selected, kept } = keptModules(report, chosen);
   const built = plannedModules(manifest, selected, files, (t) => deps.packs.parse(t));
   const planned = await plannedData(deps, query, manifest, selected);
-  const platform = await plannedPlatform(deps, query, manifest, selected, {
+  const named = await plannedSettings(deps, query, manifest, built.modules);
+  const { components, required } = await plannedPlatform(deps, query, manifest, selected, {
     report: kept,
     domain: planned.data.domain,
   });
-  const { required } = platform;
-  const demo = withDemoData(manifest, selected, platform.components, query);
-  const leftovers = await plannedLeftovers(deps, manifest, files);
+  const demo = withDemoData(manifest, selected, components, query);
+  const leftovers = await plannedLeftovers(deps, manifest, files, query.instance.name);
   const leftover = leftoverProblem(leftovers);
   const problems = [
     ...picked.problems,
@@ -268,6 +265,7 @@ export async function planInstall(
     ...required.problems,
     ...built.problems,
     ...planned.problems,
+    ...named.problems,
     ...(leftover === null ? [] : [leftover]),
   ];
   const plan = {
@@ -277,16 +275,19 @@ export async function planInstall(
     selection,
     ...(query.licences === undefined ? {} : { licences: [...new Set(query.licences)].sort() }),
     modules: built.modules,
+    ...(await plannedRequirements(deps.workspace, manifest, selected, query.instance.name)),
     skipped: [...licensed.leftOut, ...skipped],
     demoOnly: choice.leftOut,
     demoSettings: demo.settings,
+    ...(named.settings.length === 0 ? {} : { settings: named.settings }),
+    ...(await plannedAffected(deps, built.modules, query.instance, query.signal)),
     components: demo.components,
     fields: required.fields,
     earlierSets: await plannedEarlierSets(deps, manifest, query.signal),
     data: planned.data,
     leftovers,
     problems,
-    warnings: [...licensed.warnings, ...report.warnings, ...required.warnings, ...demo.warnings],
+    warnings: [...warningsOf(licensed, report, required, demo), ...actionWarnings(built.modules)],
     basis: {
       mirrorCommit: (await deps.workspace.mirrorCommit()) ?? "",
       content: contentOf(files, selected),

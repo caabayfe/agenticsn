@@ -33,7 +33,7 @@ flowchart LR
     SN[(ServiceNow<br/>instance)] -- "pull: incremental,<br/>low load" --> WS[git workspace<br/>read-only mirror of<br/>every metadata record]
     WS --> AG[Coding agent<br/>+ developer]
     AG -- "find · describe · advise" --> WS
-    AG -- "adopt, then edit<br/>Fluent source" --> V{validate<br/>41 rules}
+    AG -- "adopt, then edit<br/>Fluent source" --> V{validate<br/>43 rules}
     V -- clean --> P[plan-push<br/>diff + gate + collisions]
     P -- "user approves" --> PU[push]
     PU -- "development only,<br/>own update set" --> SN
@@ -52,7 +52,7 @@ flowchart LR
    evidence of what already exists on those tables.
 4. **Author.** `adopt` brings the records to change into Fluent source, where the agent and the
    developer edit them. New work is written there too.
-5. **Validate.** `validate` checks a change against 41 platform rules for security,
+5. **Validate.** `validate` checks a change against 43 platform rules for security,
    performance, upgradability, manageability and user experience. It reports only what the
    change introduced, so legacy findings don't drown real ones. By kind: 22 script rules; 7
    record, ACL, role and flow checks; 6 Fluent build and workspace checks; 5 documentation and

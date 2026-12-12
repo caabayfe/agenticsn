@@ -1,3 +1,4 @@
+import type { CatalogData } from "../../metadata/domain/catalog";
 import { UnknownBaseError } from "../domain/errors";
 import {
   type Finding,
@@ -7,8 +8,15 @@ import {
   ordered,
 } from "../domain/findings";
 import { type FluentBuild, type FluentProject, fluentFindings } from "../domain/fluent-findings";
-import type { DocumentedRecords, FluentProjects, MirrorState, ScriptChecker } from "../ports";
+import type {
+  DocumentedRecords,
+  FluentProjects,
+  JobKind,
+  MirrorState,
+  ScriptChecker,
+} from "../ports";
 import { documentationFindings, type TouchedRecord } from "./documentation-checks";
+import { jobFindings } from "./job-programs";
 import {
   aclFindings,
   builtValueFindings,
@@ -21,6 +29,7 @@ import {
   withRule,
 } from "./record-checks";
 import { type ChangedUnit, changedUnits } from "./unit-versions";
+import { type Facts, factsOf } from "./validate-facts";
 
 export { MAX_SCRIPT_BYTES, type Skipped };
 
@@ -38,6 +47,9 @@ export interface ValidateQuery {
   // commit that last wrote its ledger, so adopted code counts as already there (decision D).
   // null: the project never agreed with the instance, so all of it is new.
   readonly bases?: Readonly<Record<string, string | null>>;
+  // Job name -> the kind a module's actions declare for it (ADR-0066): those jobs' scripts are
+  // checked against it. No job is when absent.
+  readonly jobs?: ReadonlyMap<string, JobKind>;
   readonly signal?: AbortSignal;
 }
 
@@ -62,25 +74,15 @@ export interface ValidateDependencies {
   readonly fluent: FluentProjects;
   // The workspace's documentation, when it has any (ADR-0036): pages citing what changed.
   readonly documentation?: DocumentedRecords;
+  // The instance's catalog as last pulled; null before the first pull. A settings job may write
+  // the tables it says are configuration (ADR-0066).
+  readonly catalog?: () => Promise<CatalogData | null>;
 }
 
 // Rules no check covers yet, said rather than silently passed.
 const RULES_NOT_CHECKED = [
   { ruleId: "SN-UPG-002", reason: "needs the inventory of customized out-of-box records" },
 ];
-
-// Each application's declared privileges, read once per validation.
-type Privileges = (scope: string) => Promise<readonly string[]>;
-
-function privilegesOnce(mirror: MirrorState): Privileges {
-  const read = new Map<string, Promise<readonly string[]>>();
-  return (scope) => {
-    if (scope === "global") return Promise.resolve([]);
-    const known = read.get(scope) ?? mirror.privileges(scope);
-    read.set(scope, known);
-    return known;
-  };
-}
 
 // The fields an edit changes; none for a unit the change adds or deletes, which affects every
 // piece of evidence on the record (ADR-0039).
@@ -102,7 +104,7 @@ export interface ProjectCheck {
 
 async function checkUnits(
   deps: ValidateDependencies,
-  privilegesOf: Privileges,
+  facts: Facts,
   project: { readonly path: string; readonly scope: string },
   builds: {
     readonly now: Extract<FluentBuild, { built: true }>;
@@ -111,7 +113,11 @@ async function checkUnits(
 ): Promise<ProjectCheck> {
   const base = builds.base?.built === true ? builds.base : null;
   const changed = changedUnits(project, builds.now, base);
-  const privileges = await privilegesOf(project.scope);
+  const known = {
+    privileges: await facts.privilegesOf(project.scope),
+    jobs: facts.jobs,
+    configurationTables: await facts.configurationTables(),
+  };
   const findings: Finding[] = [];
   const kept: Finding[] = [];
   const skipped: Skipped[] = [];
@@ -133,14 +139,15 @@ async function checkUnits(
       ...roleFindings(item, path),
     );
     if (item.unit.head.action === "DELETE") continue;
-    const current = checkVersion(deps.checker, item.now, privileges);
+    const current = checkVersion(deps.checker, item.now, known);
     const previous =
-      item.before === null ? [] : checkVersion(deps.checker, item.before, privileges).findings;
+      item.before === null ? [] : checkVersion(deps.checker, item.before, known).findings;
     findings.push(...introduced(current.findings, previous));
     kept.push(...inherited(current.findings, previous));
     if (item.before === null) findings.push(...undescribed(path, item.now));
     skipped.push(...current.skipped);
   }
+  findings.push(...jobFindings(deps.checker, project, builds.now, known));
   // Paths name source files and units, relative to the workspace.
   const inWorkspace = (list: Finding[]) => list.map((f): Finding => ({ ...f, root: "workspace" }));
   return {
@@ -157,7 +164,7 @@ const scopeOf = (project: FluentProject) => project.path.slice(project.path.last
 
 async function checkProject(
   deps: ValidateDependencies,
-  privilegesOf: Privileges,
+  facts: Facts,
   project: FluentProject,
   commit: string | null,
 ): Promise<ProjectCheck> {
@@ -170,7 +177,7 @@ async function checkProject(
   if (!build.built) return { units: 0, findings, inherited: [], skipped: [], touched: [] };
   const base = commit === null ? null : await deps.fluent.buildAt(project, commit);
   const scope = { path: project.path, scope: scopeOf(project) };
-  const units = await checkUnits(deps, privilegesOf, scope, { now: build, base });
+  const units = await checkUnits(deps, facts, scope, { now: build, base });
   return { ...units, findings: [...findings, ...units.findings] };
 }
 
@@ -232,11 +239,11 @@ export async function checkSince(
     throw new UnknownBaseError(query.base);
   }
   const projects = await projectsOf(deps, query, resolved);
-  const privilegesOf = privilegesOnce(deps.mirror);
+  const facts = factsOf(deps, query.jobs);
   const checked: ProjectCheck[] = [];
   for (const project of projects) {
     checked.push(
-      await checkProject(deps, privilegesOf, project, await baseOf(deps, query, project, resolved)),
+      await checkProject(deps, facts, project, await baseOf(deps, query, project, resolved)),
     );
   }
   return { resolved, projects, checked };

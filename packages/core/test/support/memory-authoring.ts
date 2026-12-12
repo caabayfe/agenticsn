@@ -66,8 +66,14 @@ export function memoryToolchain(
       );
       return { ok: true, units, files };
     },
-    draftTransform: async (project, records, _access, commit) => {
-      asked.push({ project: project.path, records, ...(commit === undefined ? {} : { commit }) });
+    draftTransform: async (project, records, _access, commit, keep) => {
+      const kept = keep?.(options.before ?? [], options.after ?? []) ?? [];
+      asked.push({
+        project: project.path,
+        records,
+        ...(commit === undefined ? {} : { commit }),
+        ...(kept.length === 0 ? {} : { kept }),
+      });
       const files =
         options.draftFiles ?? new Map([["src/fluent/generated/si.now.ts", "ScriptInclude({})"]]);
       return {

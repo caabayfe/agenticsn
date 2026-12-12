@@ -15,6 +15,7 @@ import {
 import { runGit, runGitOrThrow } from "../git/run-git";
 import { fromYamlStrings, toYaml } from "../yaml/own-style";
 import type { LoadFluentRuntime } from "./fluent-runtime-loader";
+import { repeatedProperties } from "./repeated-properties";
 
 const LEDGER_HEADER =
   "# Written by snagentic: what each development instance held when it last agreed with this\n" +
@@ -146,7 +147,10 @@ export class WorkspaceAuthoring implements AuthoringWorkspace {
         );
         await mkdir(dirname(file), { recursive: true });
         await writeFile(file, merged.stdout);
-        if (merged.exitCode !== 0) conflicts.push(path);
+        // A clean merge can still set a property twice when each side added it in a different
+        // place; the build would refuse it (ts1117), so it is the user's to resolve as well.
+        const repeated = path.endsWith(".ts") && repeatedProperties(path, merged.stdout).length > 0;
+        if (merged.exitCode !== 0 || repeated) conflicts.push(path);
       }
     } finally {
       await rm(scratch, { recursive: true, force: true });

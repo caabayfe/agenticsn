@@ -6,14 +6,17 @@ import type {
   BuiltUnit,
   DraftOutcome,
   FluentToolchain,
+  KeptValue,
   SdkAccess,
   SourceProject,
   TransformTarget,
 } from "@snagentic/core";
 import { fixConverted } from "@snagentic/core";
+import { posixPath } from "../fs/posix-paths";
 import { fromCommit, fromWorkingTree } from "./build-in-copy";
 import { builtUnitOf, isEmptyUpdate } from "./built-units";
 import type { LoadFluentRuntime } from "./fluent-runtime-loader";
+import { keepValuesInFiles } from "./kept-values-source";
 import type { FluentBuildError } from "./sdk-runtime";
 import { sweepStaleScratch } from "./stale-scratch";
 
@@ -56,12 +59,16 @@ async function fixConversion(root: string, original: ReadonlyMap<string, string>
   return refused;
 }
 
-// The files a build wrote under dist/app, by name relative to it.
+// The files a build wrote under dist/app, by name relative to it with / separators: readdir
+// gives \ on Windows, and a unit's update name is the part after the last /.
 export async function builtFiles(project: string): Promise<Map<string, string>> {
   const output = join(project, "dist", "app");
   const names = await readdir(output, { recursive: true }).catch(() => []);
   const files = new Map<string, string>();
-  for (const name of names.filter((n) => n.endsWith(".xml")).sort()) {
+  for (const name of names
+    .map((n) => posixPath(n))
+    .filter((n) => n.endsWith(".xml"))
+    .sort()) {
     const xml = await readFile(join(output, name), "utf8");
     if (!isEmptyUpdate(xml)) files.set(name, xml);
   }
@@ -103,6 +110,7 @@ export class SdkToolchain implements FluentToolchain {
     records: readonly TransformTarget[],
     access: SdkAccess,
     commit?: string,
+    keep?: (before: readonly BuiltUnit[], after: readonly BuiltUnit[]) => readonly KeptValue[],
   ): Promise<DraftOutcome> {
     const runtime = await this.load();
     const source = join(this.workspace, project.path);
@@ -134,6 +142,15 @@ export class SdkToolchain implements FluentToolchain {
           message: `the converted source does not build: ${second.errors[0]?.message ?? ""}`,
         };
       const after = await unitsIn(copy);
+      const kept = keepValuesInFiles(
+        await sourceFiles(copy),
+        original,
+        keep?.(before, after) ?? [],
+      );
+      if (kept.unplaced.length > 0) {
+        return { ok: false, message: kept.unplaced.join("; "), refused: kept.unplaced };
+      }
+      for (const [path, text] of kept.changed) await writeFile(join(copy, path), text);
       const now = await sourceFiles(copy);
       const files = new Map([...now].filter(([path, text]) => original.get(path) !== text).sort());
       return { ok: true, draft: { before, after, files } };

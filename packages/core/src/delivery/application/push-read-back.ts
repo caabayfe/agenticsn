@@ -37,10 +37,25 @@ export async function readBack(
     const same = differences.length === 0;
     applied.set(unit.updateName, same);
     if (!same) mismatches.set(unit.updateName, differences);
-    const entry = loadedEntry(unit, copy, same);
-    if (entry !== null) ledger.set(unit.updateName, entry);
+    settleLedger(ledger, unit, copy, same);
   }
   return { ledger, applied, copies, mismatches };
+}
+
+// A loaded unit's ledger entry after the read-back. A restored shipped record is released once it
+// holds its shipped version (ADR-0061).
+function settleLedger(
+  ledger: Map<string, LedgerEntry | undefined>,
+  unit: PlannedUnit,
+  copy: InstanceCopy | null,
+  same: boolean,
+): void {
+  if (unit.operation === "restore") {
+    if (same) ledger.set(unit.updateName, undefined);
+    return;
+  }
+  const entry = loadedEntry(unit, copy, same);
+  if (entry !== null) ledger.set(unit.updateName, entry);
 }
 
 // A loaded unit's new ledger entry, or null to keep the one it has.

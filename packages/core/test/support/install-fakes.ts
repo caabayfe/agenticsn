@@ -1,9 +1,11 @@
 import type {
   ActivationProgress,
+  ApprovedDeletion,
   FormFieldFact,
   InstallJournal,
   InstallRecord,
   InstallSteps,
+  InstanceSettings,
   ListState,
   SectionState,
 } from "@snagentic/core";
@@ -17,6 +19,10 @@ export function fakeSteps(
     notTaken?: { reason: string; action: string; rows: string[] };
     refused?: Record<string, { table: string; reason: string; records: string[]; action: string }>;
     nothingFor?: string[];
+    // Records each module's plan deletes although someone changed them on the instance (ADR-0063).
+    changedDeletions?: Record<string, string[]>;
+    // Deletions each module's plan left pending, as its approved plan does not list them.
+    withheld?: Record<string, string[]>;
     customized?: string[];
     absent?: string[];
     layout?: ListState;
@@ -32,10 +38,14 @@ export function fakeSteps(
     installFails?: Error;
     // The instance's answers to progress reads, in order.
     progress?: ActivationProgress[];
+    // The instance's settings, which writeSetting changes (ADR-0064).
+    instanceSettings?: MemorySettings;
   } = {},
 ) {
   const calls: string[] = [];
   const owned: string[] = [];
+  // The deletions each plan was allowed, by update set label.
+  const approved = new Map<string, readonly ApprovedDeletion[]>();
   // Development settings asked for, apart from `calls` (ADR-0047).
   const settings: string[] = [];
   // Demo modules' settings asked for (ADR-0049); `calls` records only that they were.
@@ -70,6 +80,10 @@ export function fakeSteps(
       settings.push(...Object.keys(values));
       return { changed: Object.keys(values), missing: [] };
     },
+    writeSetting: async (target) => {
+      calls.push(`setting ${target.property.sysId} in ${target.label}`);
+      options.instanceSettings?.write(target.property.sysId, target.value);
+    },
     add: async (modules) => {
       calls.push(`add ${modules.join("+")}`);
       return { copied: [`source/global/src/fluent/${modules.at(-1)}.now.ts`], conflicts: [] };
@@ -91,11 +105,23 @@ export function fakeSteps(
         absent,
       };
     },
-    planPush: async (label, _signal, own) => {
+    planPush: async (label, _signal, own, scope) => {
       calls.push(`plan ${label}`);
       owned.push(...own);
+      approved.set(label, scope.deletions);
+      const withheld =
+        Object.entries(options.withheld ?? {}).find(([m]) => label.includes(m))?.[1] ?? [];
       const nothing = (options.nothingFor ?? []).some((m) => label.includes(m));
-      return { planId: `p-${label}`, ready: !nothing, units: nothing ? 0 : 5, problems: [] };
+      const changedDeletions =
+        Object.entries(options.changedDeletions ?? {}).find(([m]) => label.includes(m))?.[1] ?? [];
+      return {
+        planId: `p-${label}`,
+        ready: !nothing,
+        units: nothing ? 0 : 5,
+        problems: [],
+        changedDeletions,
+        withheld,
+      };
     },
     push: async (planId, label) => {
       calls.push(`push ${planId}`);
@@ -189,7 +215,7 @@ export function fakeSteps(
       return "r1";
     },
   };
-  return { steps, calls, files, owned, settings, demoSettings };
+  return { steps, calls, files, owned, approved, settings, demoSettings };
 }
 
 export function memoryJournal(start: InstallRecord | null = null) {
@@ -205,4 +231,43 @@ export function memoryJournal(start: InstallRecord | null = null) {
     },
   };
   return { journal, state };
+}
+
+// The instance's system properties and records in memory, for the settings an install sets
+// (ADR-0064): `records` holds the sys_ids found by "table by value".
+export interface MemorySettings {
+  readonly settings: InstanceSettings;
+  write(sysId: string, value: string): void;
+  value(name: string): string | undefined;
+}
+
+export function memorySettings(
+  properties: Record<string, { value: string; scope?: string }>,
+  records: Record<string, string[]> = {},
+): MemorySettings {
+  const rows = new Map(
+    Object.entries(properties).map(([name, p], i) => [
+      name,
+      {
+        sysId: `prop${i}`,
+        value: p.value,
+        scope: {
+          name: p.scope ?? "global",
+          id: p.scope === undefined ? "global" : `id-${p.scope}`,
+        },
+      },
+    ]),
+  );
+  return {
+    settings: {
+      property: async (name) => rows.get(name) ?? null,
+      find: async (table, by, value) => (records[`${table} ${by} ${value}`] ?? []).slice(0, 2),
+    },
+    write(sysId, value) {
+      for (const [name, row] of rows) {
+        if (row.sysId === sysId) rows.set(name, { ...row, value });
+      }
+    },
+    value: (name) => rows.get(name)?.value,
+  };
 }

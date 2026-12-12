@@ -101,6 +101,17 @@ const SPECS: Readonly<Record<string, UnitSpec>> = {
     },
     comparable: true,
   },
+  // An ATF step's inputs, its script among them, are rows of the step's update: the SDK deletes
+  // the step's rows and writes them again, so a load replaces them as a whole (pdi15, 2026-12-04).
+  sys_atf_step: {
+    children: {
+      table: "sys_variable_value",
+      link: { document_key: "sys_id" },
+      key: ["variable"],
+      ordered: false,
+    },
+    comparable: true,
+  },
   sys_hub_flow: COMPILED,
   // A flow's definition chunks: the build writes JSON, the platform stores it gzipped and
   // base64-encoded (equal once decoded, pdi2), so they are compared as the flow is: by ledger.

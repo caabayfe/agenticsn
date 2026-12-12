@@ -22,7 +22,7 @@ when the table is stale.
 | [0009](0009-engineering-practices.md) | Engineering practices: TDD, strict typing, enforced boundaries | Accepted |
 | [0010](0010-v1-scope.md) | v1 scope and explicit exclusions | Accepted (amended by 0011, 0012, 0013, 0024, 0026, 0036, 0039, 0056, 0057) |
 | [0011](0011-enforcement-layers.md) | Enforcement layers | Accepted (amended by 0019) |
-| [0012](0012-production-read-only-by-construction.md) | Production access is read-only by construction | Accepted, pending the read-only role spike (amended by 0013, 0020, 0021, 0038) |
+| [0012](0012-production-read-only-by-construction.md) | Production access is read-only by construction | Accepted, pending the read-only role spike (amended by 0013, 0020, 0021, 0038, 0066) |
 | [0013](0013-v1.0-release-scope.md) | v1.0 release scope | Accepted (amended by 0018) |
 | [0014](0014-workspace-layout.md) | Synced data lives in a workspace with a standard layout | Accepted (amended by 0017, 0020, 0052) |
 | [0015](0015-yaml-writing-style.md) | YAML writing style | Accepted |
@@ -43,12 +43,12 @@ when the table is stale.
 | [0030](0030-what-the-platform-does-not-record-is-loaded.md) | What the platform does not record is loaded as the update it records | Superseded by 0031 |
 | [0031](0031-changes-are-authored-in-fluent.md) | Changes are authored in Fluent; the mirror is read-only | Accepted |
 | [0032](0032-the-sdk-runs-behind-snagentics-connector.md) | The SDK runs in-process, behind snagentic's connector | Accepted (amended by 0044) |
-| [0033](0033-plans-compare-the-build-with-the-instance.md) | Plans compare the build with the instance; owned records have a base | Accepted (amended by 0046) |
+| [0033](0033-plans-compare-the-build-with-the-instance.md) | Plans compare the build with the instance; owned records have a base | Accepted (amended by 0046, 0063) |
 | [0034](0034-the-mirror-keeps-typed-property-values-and-names-what-it-leaves-out.md) | The mirror keeps typed property values and names what it leaves out | Accepted |
 | [0035](0035-pulls-scan-what-they-write-for-secrets.md) | Pulls scan what they write for secrets | Accepted |
 | [0036](0036-verified-documentation-site.md) | Verified documentation: pages anchored to the mirror, published as a static site | Accepted (amended by 0037, 0040, 0041) |
 | [0037](0037-an-employee-guide-and-an-it-guide-from-one-source.md) | An employee guide and an IT guide, published from one source | Accepted |
-| [0038](0038-accelerator-install-and-platform-components.md) | Accelerators install by plan; platform components install automatically on every instance | Accepted (amended 2026-10-24; amended by 0042, 0048) |
+| [0038](0038-accelerator-install-and-platform-components.md) | Accelerators install by plan; platform components install automatically on every instance | Accepted (amended 2026-10-24; amended by 0042, 0048, 0061, 0064, 0065, 0066, 0068) |
 | [0039](0039-a-change-shows-what-it-does-to-the-documentation.md) | A change shows what it does to the documentation, sentence by sentence | Accepted |
 | [0040](0040-every-feature-of-a-process-has-a-decision.md) | Every feature of a process is found and has a decision | Accepted (amended by 0041) |
 | [0041](0041-open-questions-are-records-with-an-answer.md) | Open questions are records, each with someone to ask and an answer | Accepted (amended 2026-10-20) |
@@ -70,6 +70,15 @@ when the table is stale.
 | [0058](0058-team-waivers-come-from-the-reviewed-branch.md) | In team mode, the gate accepts only waivers on the reviewed branch | Accepted |
 | [0059](0059-installs-state-the-clients-licences.md) | An install states the client's licences and installs only what they cover | Accepted |
 | [0060](0060-records-without-application-scope-change-as-data.md) | Records of tables without an application scope change as data | Accepted |
+| [0061](0061-a-released-shipped-record-gets-the-platforms-version-back.md) | A released shipped record gets the platform's version back | Accepted |
+| [0062](0062-modules-name-the-setup-jobs-to-run-once.md) | A module names the setup jobs an admin runs once after the install | Accepted (amended by 0064) |
+| [0063](0063-drift-on-a-record-source-cannot-refresh.md) | Drift on a record that source cannot refresh | Accepted |
+| [0064](0064-install-sets-the-servicenow-settings-a-module-names.md) | The install sets the ServiceNow settings a module names, from the client's data or a default | Accepted (amended by 0067) |
+| [0065](0065-a-scheduled-job-delete-carries-active.md) | A scheduled job's delete carries the field the platform's loader reads | Accepted |
+| [0066](0066-platform-actions-on-every-instance.md) | Platform actions: the install performs, on every instance, the setup an update set cannot carry | Accepted (amended by 0068) |
+| [0067](0067-a-setting-may-hold-a-plain-value.md) | A module's setting may hold a plain value | Accepted |
+| [0068](0068-a-module-may-require-a-module-of-another-pack.md) | A module may require a module of another pack | Accepted |
+| [0069](0069-a-run-reuses-a-build-of-identical-project-files.md) | A run reuses a build of identical project files | Proposed |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

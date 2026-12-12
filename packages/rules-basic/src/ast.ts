@@ -14,18 +14,39 @@ export interface RecordSettings {
   // "<target type>:<target name>" (for example "sys_db_object:sys_user").
   readonly scope: string;
   readonly privileges: ReadonlySet<string>;
+  // A scheduled job a module's actions run, with the kind module.yaml declares (ADR-0066);
+  // null for every other script.
+  readonly job: JobSettings | null;
+  // Tables the instance's catalog says are configuration (their chain reaches sys_metadata),
+  // given for a settings job when validate has the instance's catalog; empty otherwise.
+  readonly configurationTables: ReadonlySet<string>;
+}
+
+export type JobSettings =
+  | { readonly kind: "settings" }
+  | { readonly kind: "data"; readonly table: string; readonly query: string };
+
+function jobOf(value: (key: string) => string): JobSettings | null {
+  const kind = value("jobKind");
+  if (kind === "settings") return { kind };
+  if (kind === "data") return { kind, table: value("affectsTable"), query: value("affectsQuery") };
+  return null;
 }
 
 export function recordOf(context: Rule.RuleContext): RecordSettings {
   const settings = context.settings["servicenow"];
-  const value = (key: string) =>
+  const field = (key: string): unknown =>
     typeof settings === "object" && settings !== null && key in settings
-      ? String(Reflect.get(settings, key))
-      : "";
-  const declared =
-    typeof settings === "object" && settings !== null && "privileges" in settings
-      ? settings.privileges
-      : null;
+      ? Reflect.get(settings, key)
+      : undefined;
+  const value = (key: string) => {
+    const found = field(key);
+    return found === undefined ? "" : String(found);
+  };
+  const strings = (key: string) => {
+    const found = field(key);
+    return new Set(Array.isArray(found) ? found.filter((item) => typeof item === "string") : []);
+  };
   return {
     className: value("className"),
     when: value("when"),
@@ -33,9 +54,9 @@ export function recordOf(context: Rule.RuleContext): RecordSettings {
     scoped: value("scoped") === "true",
     name: value("name"),
     scope: value("scope"),
-    privileges: new Set(
-      Array.isArray(declared) ? declared.filter((item) => typeof item === "string") : [],
-    ),
+    privileges: strings("privileges"),
+    job: jobOf(value),
+    configurationTables: strings("configurationTables"),
   };
 }
 

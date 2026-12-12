@@ -135,7 +135,8 @@ every one of these:
 4. **An unchanged remote base:** each record is compared with the version last pulled. If
    someone changed it on the instance since then, the push stops.
 5. **No collisions** with records held in another open update set, unless overridden
-   explicitly.
+   explicitly. A Default update set never counts: it is the platform's catch-all, not
+   someone's work in progress.
 
 The push writes into its own update set, `snagentic: <branch> [<scope>]`, restores the user's
 current update set afterwards, journals each step before writing, verifies each write was
@@ -188,7 +189,7 @@ config or the host's settings file sets one.
 
 ## Guardrail content
 
-`validate` applies 41 rules, each with an id, severity, rationale and remediation, in five
+`validate` applies 43 rules, each with an id, severity, rationale and remediation, in five
 categories:
 
 - **Security**, for example no dynamic code evaluation, no credentials in scripts, no

@@ -18,7 +18,7 @@
   {
     "t": "Validate",
     "c": "<b>validate</b> reports only what your change introduced.",
-    "say": "Validate builds the source and checks it against 41 rules for security, performance, upgradability, manageability and user experience."
+    "say": "Validate builds the source and checks it against 43 rules for security, performance, upgradability, manageability and user experience."
   },
   {
     "t": "Plan",

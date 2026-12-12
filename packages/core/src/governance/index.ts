@@ -37,6 +37,7 @@ export type {
   DocumentedClaim,
   DocumentedRecords,
   FluentProjects,
+  JobKind,
   MirrorState,
   RecordCitation,
   RecordRef,

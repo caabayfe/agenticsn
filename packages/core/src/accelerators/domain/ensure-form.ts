@@ -41,7 +41,7 @@ export interface SectionState {
   readonly title: string;
   readonly header: string;
   readonly elements: readonly SectionElement[];
-  // The fields on every section of the view: one already there is left where it is.
+  // The fields on every section the view's form places: one already there is left where it is.
   readonly onView: readonly string[];
 }
 

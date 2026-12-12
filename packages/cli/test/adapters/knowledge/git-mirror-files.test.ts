@@ -7,6 +7,9 @@ import { runGitOrThrow } from "../../../src/adapters/git/run-git";
 import { GitMirrorFiles } from "../../../src/adapters/knowledge/git-mirror-files";
 import { SqliteKnowledgeStore } from "../../../src/adapters/knowledge/sqlite-knowledge-store";
 import { toYaml } from "../../../src/adapters/yaml/own-style";
+import { allowSlowGitOnWindows } from "../../support/slow-git";
+
+allowSlowGitOnWindows();
 
 const temporary: string[] = [];
 afterEach(async () => {

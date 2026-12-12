@@ -4,6 +4,9 @@ import type { Selection } from "./capability-graph";
 import type { DataDomain } from "./data-domain";
 import type { OpenSet } from "./earlier-sets";
 import type { EnsureFact } from "./ensure";
+import type { MetRequirement } from "./install-requirements";
+import type { PlannedSetting } from "./install-settings";
+import type { PlatformAction, SetupJob } from "./manifest-types";
 import type { Adoption } from "./materialize";
 import type { PlannedDeletion } from "./module-deletions";
 import type { ComponentCheck, PreflightReport } from "./preflight";
@@ -45,6 +48,11 @@ export interface PlannedModule {
   readonly ensures: readonly EnsureFact[];
   // Records its source deletes (Now.del): the pack's own, deleted where the instance holds them.
   readonly deletions: readonly PlannedDeletion[];
+  // The on-demand jobs the admin runs once after the install, from its module.yaml (ADR-0062).
+  // Not in the plan id: module.yaml is part of the content it hashes.
+  readonly setup?: readonly SetupJob[];
+  // Its platform actions, in order (ADR-0066); in the plan id through module.yaml, as setup is.
+  readonly actions?: readonly PlatformAction[];
 }
 
 export interface SkippedModule {
@@ -58,6 +66,16 @@ export interface PlannedEntity {
   readonly target: string | null;
   readonly rows: number;
   readonly anchors: boolean;
+}
+
+// The records a data job would change on the planned instance, counted read-only when the plan
+// was made (ADR-0066, jobs by risk, point 3). Informative: records change, so it is not part of
+// the plan's id.
+export interface AffectedCount {
+  readonly module: string;
+  readonly job: string;
+  readonly count: number;
+  readonly atLeast: boolean;
 }
 
 // A platform field a module reads, as the mirror shows it (plan gap G13).
@@ -80,6 +98,8 @@ export interface InstallPlan {
   readonly licences?: readonly string[];
   // Module ids, dependencies first.
   readonly modules: readonly PlannedModule[];
+  // Their requirements on other packs' modules, all met; absent when none (ADR-0068).
+  readonly requirements?: readonly MetRequirement[];
   // Selected modules the install leaves out: they need a component it cannot install, or
   // depend on such a module (owner, 2026-10-24; spec 011, section 16).
   readonly skipped: readonly SkippedModule[];
@@ -87,6 +107,10 @@ export interface InstallPlan {
   readonly demoOnly: readonly string[];
   // The kept demo modules' settings, set after the modules (ADR-0049); empty without --demo.
   readonly demoSettings: Readonly<Record<string, string>>;
+  // The ServiceNow settings the modules name, set after the data (ADR-0064); absent when none.
+  readonly settings?: readonly PlannedSetting[];
+  // The records each data job would change, counted when planned; absent when none is counted.
+  readonly affected?: readonly AffectedCount[];
   readonly components: readonly PlannedComponent[];
   // The platform fields the modules read, each with its state on the instance.
   readonly fields: readonly PlannedField[];
@@ -94,7 +118,8 @@ export interface InstallPlan {
   // completes them before its first push (ADR-0038, section 6).
   readonly earlierSets: readonly OpenSet[];
   readonly data: {
-    readonly source: "demo" | "directory";
+    // none: the selection has no data, so the install named no source.
+    readonly source: "demo" | "directory" | "none";
     readonly entities: readonly PlannedEntity[];
     // The domain every row goes into, where the instance separates data by domain (spec 011, 15).
     readonly domain: DataDomain;
@@ -197,6 +222,10 @@ export function installPlanId(plan: Omit<InstallPlan, "planId">): string {
     // Absent when empty, so plans without demo modules keep the ids they had.
     ...(plan.demoOnly.length === 0 ? {} : { demoOnly: [...plan.demoOnly] }),
     ...(Object.keys(plan.demoSettings).length === 0 ? {} : { demoSettings: plan.demoSettings }),
+    // Absent when no module names a setting, so those plans keep the ids they had.
+    ...(plan.settings === undefined
+      ? {}
+      : { settings: plan.settings.map((s) => [s.property, s.record, s.source]) }),
     components: plan.components.map((c) => ({
       key: `${c.kind}:${c.id}`,
       state: c.state,

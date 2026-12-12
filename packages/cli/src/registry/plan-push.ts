@@ -31,10 +31,14 @@ export const PlanOutput = z.object({
         sysId: z.string(),
         name: z.string(),
         operation: z
-          .enum(["create", "load", "delete", "record", "forget"])
+          .enum(["create", "load", "delete", "record", "forget", "restore"])
           .describe(
-            "record: the instance already holds it as built; only the ledger is written. forget: gone from source, and from the instance or shipped by a plugin; only the ledger entry is dropped, the instance is not changed",
+            "record: the instance already holds it as built; only the ledger is written. forget: gone from source, and from the instance or shipped by a plugin; only the ledger entry is dropped, the instance is not changed. restore: gone from source and shipped by a plugin; its newest shipped version is loaded back, then the ledger entry is dropped (ADR-0061)",
           ),
+        reason: z
+          .string()
+          .optional()
+          .describe("for a shipped record gone from source: why it is restored, or only released"),
         ledger: z
           .string()
           .nullable()
@@ -59,9 +63,31 @@ export const PlanOutput = z.object({
           .describe(
             "the load replaces what an unfinished delivery wrote and did not verify; the record is unchanged since that write",
           ),
+        changedOnInstance: z
+          .literal(true)
+          .optional()
+          .describe(
+            "a deletion of a record changed on the instance since it last agreed with source: approving the plan approves losing that change (ADR-0063)",
+          ),
       }),
     )
     .readonly(),
+  withheld: z
+    .array(
+      z.object({
+        project: z.string(),
+        updateName: z.string(),
+        table: z.string(),
+        sysId: z.string(),
+        name: z.string(),
+        changedOnInstance: z.literal(true).optional(),
+      }),
+    )
+    .readonly()
+    .optional()
+    .describe(
+      "an install's step only: deletions its approved install plan does not list; not pushed, left pending for the install that lists them",
+    ),
   problems: z
     .array(
       z.object({
@@ -110,6 +136,8 @@ const NOTES = {
     "  (gone from source, and from the instance or shipped by a plugin: only its ledger entry is dropped)",
   replaces:
     "  (replaces what an unfinished delivery wrote and did not verify; unchanged on the instance since)",
+  changed:
+    "  (changed on the instance since it last agreed with source: deleted all the same, with that change)",
   none: "",
 } as const;
 
@@ -117,9 +145,11 @@ function noteOf(u: {
   operation: string;
   ledger?: string | null | undefined;
   replacesUnfinished?: true | undefined;
+  changedOnInstance?: true | undefined;
 }): keyof typeof NOTES {
   if (u.operation === "forget") return "forget";
   if (u.replacesUnfinished) return "replaces";
+  if (u.changedOnInstance) return "changed";
   return u.operation === "create" && u.ledger !== undefined && u.ledger !== null ? "again" : "none";
 }
 
@@ -171,7 +201,7 @@ export const planPush = defineUseCase({
     const connection = await connect(context, instance, run.signal);
     run.progress({ message: "building the source and reading the instance" });
     const { plan } = await computeUnitPlan(
-      unitPlanDependencies(context, connection, run.signal, run.recheckUnits),
+      unitPlanDependencies(context, connection, run.signal, run),
       {
         instance: connection.name,
         allowCollisions: input.allowCollisions,
@@ -188,7 +218,11 @@ export const planPush = defineUseCase({
         : []),
       ...output.units.map(
         (u) =>
-          `${u.operation.padEnd(6)} ${u.updateName}  ${u.project}${u.changes.length > 0 ? `  (${u.changes.join(", ")})` : ""}${u.alsoSets.length > 0 ? `  also sets: ${u.alsoSets.join(", ")}` : ""}${NOTES[noteOf(u)]}`,
+          `${u.operation.padEnd(6)} ${u.updateName}  ${u.project}${u.changes.length > 0 ? `  (${u.changes.join(", ")})` : ""}${u.alsoSets.length > 0 ? `  also sets: ${u.alsoSets.join(", ")}` : ""}${u.reason === undefined ? NOTES[noteOf(u)] : `  (${u.reason})`}`,
+      ),
+      ...(output.withheld ?? []).map(
+        (u) =>
+          `withheld ${u.updateName}  ${u.project}  (the approved install plan does not list it)`,
       ),
       ...output.problems.map((p) => `problem: ${p.updateName || p.project}: ${p.reason}`),
       ...output.gate.blocking.map(

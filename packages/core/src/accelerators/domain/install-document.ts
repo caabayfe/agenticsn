@@ -1,11 +1,14 @@
 import { fitUpdateSetName } from "../../kernel/update-set-name";
 import { isFormFieldFact, isListFact } from "./ensure";
+import { actionsSection, actionsSummary } from "./install-actions";
 import {
   componentNotes,
   dataSection,
   deletionsSection,
   demoSettingsNote,
   fieldsSection,
+  leftoverSections,
+  requirementsSection,
   selectionFlags,
   selectionText,
   table,
@@ -16,7 +19,9 @@ import type {
   InstallStepRecord,
   PlannedComponent,
 } from "./install-plan";
-import { installedResult } from "./refused-components";
+import { settingsSection, settingsSummary } from "./install-settings-section";
+import { installedResult, leftOutModules } from "./refused-components";
+import { setupJobs, setupNext, setupSection, setupSummary } from "./setup-jobs";
 
 // The install plan and report as Markdown, written for the platform admin who approves the
 // install (ADR-0038, item 3). Pure.
@@ -27,6 +32,12 @@ const ACTION: Readonly<Record<PlannedComponent["action"], string>> = {
   install: "**install**",
   blocked: "**blocked**",
 };
+
+// The data the install loads, in the summary's words.
+const dataChange = (source: InstallPlan["data"]["source"], rows: number) =>
+  source === "none"
+    ? "no data loaded"
+    : `${rows} ${source === "demo" ? "fictional demo" : "customer"} data row(s) loaded`;
 
 function summary(plan: InstallPlan): string[] {
   const activations = plan.components.filter((c) => c.action === "activate").length;
@@ -46,7 +57,10 @@ function summary(plan: InstallPlan): string[] {
     ...(plan.licences === undefined
       ? []
       : [`- **Licences stated:** ${plan.licences.join(", ")} (ADR-0059)`]),
-    `- **Changes:** ${activations} component(s) activated${installed}; ${plan.modules.length} module(s) delivered from ${files} source file(s), each into its own update set; ${rows} ${plan.data.source === "demo" ? "fictional demo" : "customer"} data row(s) loaded`,
+    ...setupSummary(setupJobs(plan.modules)),
+    ...settingsSummary(plan),
+    ...actionsSummary(plan),
+    `- **Changes:** ${activations} component(s) activated${installed}; ${plan.modules.length} module(s) delivered from ${files} source file(s), each into its own update set; ${dataChange(plan.data.source, rows)}`,
     "",
     `**It will not:** delete a record other than ${listed}the form element of a field a module no longer adds, change a record the plan does not list, write to a test or production instance, move, commit or cancel an update set, or complete an update set the plan does not list. Customizations are promoted with the platform's own update set process.`,
   ];
@@ -98,6 +112,7 @@ function modules(plan: InstallPlan): string[] {
       ]),
     ),
     ...skippedSection(plan),
+    ...requirementsSection(plan),
     ...promotionOrder(plan),
     "",
     "**Out-of-box records changed** (an upgrade skips a customized record: review each):",
@@ -113,7 +128,10 @@ function modules(plan: InstallPlan): string[] {
     ...layouts(plan),
     ...formFields(plan),
     ...deletionsSection(plan),
-    ...leftovers(plan),
+    ...leftoverSections(plan),
+    ...setupSection(setupJobs(plan.modules)),
+    ...settingsSection(plan),
+    ...actionsSection(plan),
   ];
 }
 
@@ -168,21 +186,6 @@ function formFields(plan: InstallPlan): string[] {
         f.after === "" ? f.field : `${f.field} after ${f.after}`,
         f.note,
       ]),
-    ),
-  ];
-}
-
-// Files an earlier version wrote that this one dropped (ADR-0026, M8): kept, so the user removes
-// them before the install runs.
-function leftovers(plan: InstallPlan): string[] {
-  if (plan.leftovers.length === 0) return [];
-  return [
-    "",
-    "**Files this version no longer ships**, still in the workspace from an earlier add. snagentic never deletes them; remove each (`git rm`), commit, then plan again:",
-    "",
-    ...table(
-      ["File"],
-      plan.leftovers.map((path) => [`\`${path}\``]),
     ),
   ];
 }
@@ -268,6 +271,8 @@ export function installReportDocument(
   stopped: InstallStepRecord | null,
 ): string {
   const total = record.steps.reduce((n, s) => n + s.seconds, 0);
+  const left = new Set(leftOutModules(record));
+  const setup = stopped === null ? setupJobs(plan.modules.filter((m) => !left.has(m.id))) : [];
   return [
     `# Install report: ${plan.pack} ${plan.version} on ${plan.instance.name}`,
     "",
@@ -279,6 +284,8 @@ export function installReportDocument(
       ["Step", "Outcome", "Detail", "Seconds"],
       record.steps.map((s) => [s.step, OUTCOME[s.outcome], s.detail, String(s.seconds)]),
     ),
+    ...requirementsSection(plan),
     "",
+    ...setupNext(setup),
   ].join("\n");
 }

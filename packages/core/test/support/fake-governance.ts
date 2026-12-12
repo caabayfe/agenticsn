@@ -138,9 +138,19 @@ export function fakeMirror(
 
 export function governanceOf(
   projects: Record<string, ProjectBuilds>,
-  options: Parameters<typeof fakeMirror>[0] & { checker?: ScriptChecker } = {},
+  options: Parameters<typeof fakeMirror>[0] & {
+    checker?: ScriptChecker;
+    catalog?: ValidateDependencies["catalog"];
+  } = {},
 ): ValidateDependencies & { built: string[]; asked: () => number } {
   const { fluent, built } = fakeProjects(projects);
   const { mirror, asked } = fakeMirror(options);
-  return { fluent, mirror, checker: options.checker ?? fakeChecker(), built, asked };
+  return {
+    fluent,
+    mirror,
+    checker: options.checker ?? fakeChecker(),
+    ...(options.catalog === undefined ? {} : { catalog: options.catalog }),
+    built,
+    asked,
+  };
 }

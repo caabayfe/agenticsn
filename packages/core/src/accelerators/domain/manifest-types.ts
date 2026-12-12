@@ -60,11 +60,83 @@ export interface DataEntity {
   readonly from: string | null;
 }
 
+// An on-demand scheduled job (sysauto_script) a module ships, which a platform admin runs once
+// after the install (Execute Now): no job or rule may apply the configuration by itself
+// (ADR-0062).
+export interface SetupJob {
+  // The job's name, as the admin finds it under Scheduled Jobs.
+  readonly job: string;
+  // What running it sets up, in one line.
+  readonly note: string;
+}
+
+// A ServiceNow setting a module needs that names one record, set by the install from the
+// client's data or the default (ADR-0064): the record's sys_id differs from instance to instance.
+export interface ModuleSetting {
+  // The system property, which holds the record's sys_id, or a plain value (ADR-0067).
+  readonly property: string;
+  // The record's table, and the field that finds it by its business key; both absent for a
+  // setting that holds a plain value.
+  readonly table?: string;
+  readonly by?: string;
+  // The `by` value of the record named when the client's data names none, or the plain value.
+  readonly default?: string;
+  // What ServiceNow ships the property with (sys_ids for a record setting): treated as unset, as
+  // an empty value is.
+  readonly shipped: readonly string[];
+  // What the setting does, in one line.
+  readonly note: string;
+}
+
+// The instances an action runs on (ADR-0066): development always, since test and production only
+// repeat what a development install recorded.
+export type InstanceKind = "development" | "test" | "production";
+
+interface ActionBase {
+  readonly on: readonly InstanceKind[];
+  // It needs records only promotion brings to test and production (ADR-0066, decision 5).
+  readonly after?: "promotion";
+}
+
+// The records a data job changes: the plan counts them before it runs (ADR-0066, jobs by risk).
+export interface AffectedRecords {
+  readonly table: string;
+  // An encoded query on indexed fields (ADR-0016).
+  readonly query: string;
+}
+
+// One action of the closed catalogue (ADR-0066): activate shipped skills, switch on a Now Assist
+// deployment, or run a scheduled job the pack or ServiceNow ships, once.
+export type PlatformAction =
+  | (ActionBase & { readonly type: "skills"; readonly names: readonly string[] })
+  | (ActionBase & { readonly type: "assistant"; readonly deployment: string })
+  | (ActionBase & {
+      readonly type: "run-job";
+      readonly job: string;
+      // settings: it only configures, through ServiceNow's own API; data: it changes records.
+      readonly kind: "settings" | "data";
+      // A data job's records; a settings job has none.
+      readonly affects?: AffectedRecords;
+      // What running the job does, in one line.
+      readonly note: string;
+    });
+
+// A module of another pack a module needs installed on the instance first (ADR-0068): another
+// pack's install brings it, and the plan checks it is there, never installing it.
+export interface ModuleRequirement {
+  readonly pack: string;
+  readonly module: string;
+  // What the requiring module needs it for, in one line.
+  readonly why: string;
+}
+
 export interface Capability {
   readonly id: string;
   // Names the module's update sets.
   readonly label: string;
   readonly dependsOn: readonly string[];
+  // Modules of other packs it needs installed first (ADR-0068); absent when it names none.
+  readonly requires?: readonly ModuleRequirement[];
   readonly components: readonly Component[];
   readonly data: readonly DataEntity[];
   // Declared in module.yaml's `fields`; the data columns' fields are added when checked.
@@ -73,6 +145,12 @@ export interface Capability {
   readonly demo?: true;
   // A demo module's system properties and values, set with --demo on development (ADR-0049).
   readonly demoSettings?: Readonly<Record<string, string>>;
+  // Its setup jobs, in the order to run them; absent when it names none (ADR-0062).
+  readonly setup?: readonly SetupJob[];
+  // The ServiceNow settings it names, set by the install (ADR-0064); absent when it names none.
+  readonly settings?: readonly ModuleSetting[];
+  // What the install performs on every instance, in order (ADR-0066); absent when it names none.
+  readonly actions?: readonly PlatformAction[];
 }
 
 export interface Manifest {

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { GhAttestations } from "../../../src/adapters/upgrade/gh-attestations";
 import { fakeProgram } from "../../support/fake-program";
 
@@ -78,11 +79,13 @@ describe("GhAttestations (ADR-0043)", () => {
     expect(await calls()).toEqual(["auth status"]);
   });
 
+  // Checks only the folder gh was handed: listing the whole temp folder is slow when it is
+  // large and races with other tests that create folders there.
   it("leaves no copy of the binary behind", async () => {
-    const before = (await readdir(tmpdir())).filter((name) => name.startsWith("snagentic-attest-"));
-    const { gh } = await fakeGh(EXIT_0, EXIT_1);
+    const { gh, calls } = await fakeGh(EXIT_0, EXIT_1);
     await gh.verify(BINARY, "2.7.0", signal).catch(() => undefined);
-    const after = (await readdir(tmpdir())).filter((name) => name.startsWith("snagentic-attest-"));
-    expect(after).toEqual(before);
+    const copy = (await calls())[1]?.split(" ")[2] ?? "";
+    expect(basename(dirname(copy))).toStartWith("snagentic-attest-");
+    expect(existsSync(dirname(copy))).toBe(false);
   });
 });

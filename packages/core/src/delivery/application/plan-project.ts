@@ -1,6 +1,8 @@
 import {
   type AuthoringWorkspace,
+  agreedWithoutRows,
   type BuiltUnit,
+  builtRows,
   type FluentToolchain,
   isDeletion,
   type Ledger,
@@ -9,12 +11,14 @@ import {
   readUnits,
   type SourceProject,
   unitDigest,
+  unitSpec,
 } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
 import type { PlannedUnit, UnitProblem } from "../domain/unit-plan";
 import type { CaptureDecoder, PendingDelivery } from "../ports";
 import { planCandidate } from "./plan-candidate";
-import { removedDefinitions } from "./removed-definitions";
+import { type RemovedDefinitions, removedDefinitions } from "./removed-definitions";
+import { isUnnamedDeletion, unnamedDeletionProblem } from "./unnamed-deletions";
 
 interface ProjectDependencies {
   readonly authoring: {
@@ -43,6 +47,17 @@ const problem = (project: string, kind: UnitProblem["kind"], reason: string) => 
   reason,
 });
 
+// A unit with rows whose ledger entry never saw them: its build digest proves nothing about them.
+function rowsUnseen(unit: BuiltUnit, entry: LedgerEntry | undefined): boolean {
+  const child = unitSpec(unit.head.table).children;
+  return (
+    entry !== undefined &&
+    child !== undefined &&
+    builtRows(unit, child.table).length > 0 &&
+    agreedWithoutRows(entry.instance)
+  );
+}
+
 function candidatesOf(
   units: readonly BuiltUnit[],
   digests: ReadonlyMap<string, string>,
@@ -59,6 +74,7 @@ function candidatesOf(
       : isDeletion(unit) ||
           recheck.has(unit.updateName) ||
           entries.get(unit.updateName)?.build !== digest ||
+          rowsUnseen(unit, entries.get(unit.updateName)) ||
           receipt !== undefined;
   });
 }
@@ -72,6 +88,36 @@ function deletionNames(units: readonly BuiltUnit[], copies: Awaited<ReturnType<t
         copies.get(unit.updateName)?.head["sys_update_name"] ?? null,
       ]),
   );
+}
+
+// The units a load sends, with their XML: the candidates' builds, and the shipped versions
+// restores load (ADR-0061).
+function builtOf(
+  candidates: readonly BuiltUnit[],
+  files: ReadonlyMap<string, string>,
+  restored: RemovedDefinitions["restored"],
+): ProjectLoad["built"] {
+  return new Map([
+    ...candidates.map(
+      (unit) => [unit.updateName, { unit, xml: files.get(unit.file) ?? "" }] as const,
+    ),
+    ...restored,
+  ]);
+}
+
+// The ledger's definitions the build no longer makes; none while recovering pending deliveries.
+async function removedOf(
+  deps: ProjectDependencies,
+  project: SourceProject,
+  entries: ReadonlyMap<string, LedgerEntry>,
+  units: readonly BuiltUnit[],
+  deleted: ReadonlyMap<string, string | null>,
+  recoverPending: boolean,
+): Promise<RemovedDefinitions> {
+  if (recoverPending) return { forgotten: [], problems: [], restored: new Map() };
+  const { reader, signal, decodeCapture } = deps;
+  const deleting = new Set(deleted.values());
+  return removedDefinitions(reader, signal, project, entries, units, deleting, decodeCapture);
 }
 
 export async function planProject(
@@ -97,25 +143,21 @@ export async function planProject(
   );
   const copies = await readUnits(deps.reader, candidates, deps.signal);
   const deleted = deletionNames(candidates, copies);
-  const removed = recoverPending
-    ? { forgotten: [], problems: [] }
-    : await removedDefinitions(
-        deps.reader,
-        deps.signal,
-        project,
-        entries,
-        build.units,
-        new Set(deleted.values()),
-      );
+  const removed = await removedOf(deps, project, entries, build.units, deleted, recoverPending);
   const units: PlannedUnit[] = [...removed.forgotten];
   const problems = removed.problems;
   const draftSchemas = new Map<string, Promise<ReadonlySet<string>>>();
   for (const unit of candidates) {
+    const copy = copies.get(unit.updateName) ?? null;
+    if (copy !== null && isUnnamedDeletion(unit)) {
+      problems.push(unnamedDeletionProblem(unit, copy.head, project.path));
+      continue;
+    }
     const outcome = await planCandidate(unit, {
       project,
       entries,
       digest: digests.get(unit.updateName) ?? "",
-      copy: copies.get(unit.updateName) ?? null,
+      copy,
       pending,
       removes: deleted.get(unit.updateName) ?? null,
       userDomain,
@@ -129,8 +171,6 @@ export async function planProject(
     if (!("operation" in outcome)) problems.push(outcome);
     else units.push(outcome);
   }
-  const built = new Map(
-    candidates.map((unit) => [unit.updateName, { unit, xml: build.files.get(unit.file) ?? "" }]),
-  );
+  const built = builtOf(candidates, build.files, removed.restored);
   return { load: { project, ledger, units, built }, problems };
 }

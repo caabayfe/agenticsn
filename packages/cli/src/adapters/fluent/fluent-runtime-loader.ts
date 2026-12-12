@@ -1,5 +1,6 @@
 import { dirname } from "node:path";
 import cliPackage from "../../../package.json" with { type: "json" };
+import { reusedBuilds } from "./reused-builds";
 import type { FluentRuntime } from "./sdk-runtime";
 import { FLUENT_WORKER_COMMAND } from "./worker-protocol";
 import { workerRuntime } from "./worker-runtime";
@@ -83,13 +84,16 @@ export const warnOnStderr = (line: string): void => {
 };
 
 // The SDK as snagentic uses it: every build and transform in a worker that holds no credential
-// (ADR-0044). The SDK is pinned, so its version is the dependency's.
+// (ADR-0044), a build of files already built in this run reused (ADR-0069). The SDK is pinned, so
+// its version is the dependency's.
 export const loadFluentRuntime: LoadFluentRuntime = async () => {
-  worker ??= workerRuntime({
-    sdkVersion: cliPackage.dependencies["@servicenow/sdk"],
-    command: workerCommand(),
-    sandbox: osSandbox(),
-    warn: warnOnStderr,
-  });
+  worker ??= reusedBuilds(
+    workerRuntime({
+      sdkVersion: cliPackage.dependencies["@servicenow/sdk"],
+      command: workerCommand(),
+      sandbox: osSandbox(),
+      warn: warnOnStderr,
+    }),
+  );
   return worker;
 };

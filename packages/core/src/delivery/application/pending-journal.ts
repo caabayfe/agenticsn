@@ -37,6 +37,10 @@ export async function startJournal(
 
 // Persist intent before sending any metadata. A write whose outcome is unknown remains
 // pending, including when load/publish throws or a later project's delivery fails.
+// A restore loads a shipped version: its receipt is a load's (ADR-0061).
+const receiptOperation = (operation: "create" | "load" | "delete" | "restore") =>
+  operation === "restore" ? "load" : operation;
+
 export async function stagePending(run: JournalRun, load: ProjectLoad, updateSet: string) {
   const pending: PendingDelivery[] = [...(run.journal.current.pending ?? [])];
   for (const unit of load.units) {
@@ -62,7 +66,7 @@ export async function stagePending(run: JournalRun, load: ProjectLoad, updateSet
       digest: unit.digest,
       updateSet,
       before: unit.version,
-      operation: unit.operation,
+      operation: receiptOperation(unit.operation),
       removes: unit.removes,
     });
   }

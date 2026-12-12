@@ -1,4 +1,6 @@
 import type { InstallPlan, PlannedField } from "./install-plan";
+import type { PlannedDeletion } from "./module-deletions";
+import { blocksInstall } from "./upgrade";
 
 // Sections of the install plan document (ADR-0038, item 2.1): the platform fields the modules
 // read, the records they delete, and the data the install loads.
@@ -94,7 +96,13 @@ function domainNote(plan: InstallPlan): string[] {
 // deleted where the instance still holds them. A record a plugin ships is never deleted (ADR-0038
 // section 8).
 export function deletionsSection(plan: InstallPlan): string[] {
-  const rows = plan.modules.flatMap((m) => m.deletions.map((d) => [m.id, d.table, d.sysId]));
+  const record = (d: PlannedDeletion) =>
+    "sysId" in d
+      ? d.sysId
+      : `by keys: ${Object.entries(d.keys)
+          .map(([key, value]) => `${key} ${value}`)
+          .join(", ")}`;
+  const rows = plan.modules.flatMap((m) => m.deletions.map((d) => [m.id, d.table, record(d)]));
   if (rows.length === 0) return [];
   return [
     "",
@@ -150,13 +158,61 @@ export function selectionText(plan: InstallPlan): string {
   return parts.length === 0 ? "every module" : parts.join(" and ");
 }
 
+// The flag that names the plan's data source; none when the selection has no data.
+const DATA_FLAGS = { demo: "--demo ", directory: "--data <directory> ", none: "" } as const;
+
 export function selectionFlags(plan: InstallPlan): string {
   const { profile, modules } = plan.selection;
   return [
     ...(profile === undefined ? [] : [`--profile ${profile} `]),
     ...(modules === undefined ? [] : modules.map((m) => `--modules ${m} `)),
-    plan.data.source === "demo" ? "--demo " : "--data <directory> ",
+    ...(DATA_FLAGS[plan.data.source] === "" ? [] : [DATA_FLAGS[plan.data.source]]),
     ...(plan.data.domain.separated ? [`--domain ${plan.data.domain.name} `] : []),
     ...(plan.licences === undefined ? [] : [`--licences ${plan.licences.join(" ")} `]),
   ].join("");
+}
+
+// Files an earlier version wrote that this one dropped (ADR-0026, M8): kept, so the user removes
+// them; Fluent files before the install runs, scripts after it (blocksInstall says why).
+export function leftoverSections(plan: InstallPlan): string[] {
+  const before = plan.leftovers.filter(blocksInstall);
+  const after = plan.leftovers.filter((path) => !blocksInstall(path));
+  const rows = (paths: readonly string[]) =>
+    table(
+      ["File"],
+      paths.map((path) => [`\`${path}\``]),
+    );
+  return [
+    ...(before.length === 0
+      ? []
+      : [
+          "",
+          "**Files this version no longer ships**, still in the workspace from an earlier add. snagentic never deletes them; remove each (`git rm`), commit, then plan again:",
+          "",
+          ...rows(before),
+        ]),
+    ...(after.length === 0
+      ? []
+      : [
+          "",
+          "**Scripts this version no longer ships**, still in the workspace from an earlier add. Nothing includes them once the install has replaced the module's source; remove each (`git rm`) and commit after the install:",
+          "",
+          ...rows(after),
+        ]),
+  ];
+}
+
+// Each requirement on another pack's module, and the install report that shows it met (ADR-0068).
+export function requirementsSection(plan: InstallPlan): string[] {
+  const met = plan.requirements ?? [];
+  if (met.length === 0) return [];
+  return [
+    "",
+    "**Modules of other packs they require** (ADR-0068): installed on the instance by another pack's install, never by this one.",
+    "",
+    ...table(
+      ["Module", "Requires", "Why", "Installed by"],
+      met.map((r) => [r.module, `${r.pack} ${r.requires}`, r.why, r.report]),
+    ),
+  ];
 }

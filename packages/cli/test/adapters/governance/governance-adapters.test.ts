@@ -6,6 +6,9 @@ import { runGitOrThrow } from "../../../src/adapters/git/run-git";
 import { EslintScriptChecker } from "../../../src/adapters/governance/eslint-script-checker";
 import { GitMirrorState } from "../../../src/adapters/governance/git-mirror-state";
 import { toYaml } from "../../../src/adapters/yaml/own-style";
+import { allowSlowGitOnWindows } from "../../support/slow-git";
+
+allowSlowGitOnWindows();
 
 const temporary: string[] = [];
 afterEach(async () => {
@@ -139,7 +142,29 @@ describe("EslintScriptChecker", () => {
     name: "",
     scope: "global",
     privileges: [],
+    job: null,
+    configurationTables: [],
   };
+
+  it("passes a job's declared kind to the job rules (ADR-0066)", () => {
+    const job = { ...context, className: "sysauto_script", when: "" };
+    const source =
+      "var gr = new GlideRecord('problem');\ngr.addEncodedQuery('active=true');\ngr.insert();";
+    const rules = ["SN-MNT-020", "SN-MNT-021"];
+    const checker = new EslintScriptChecker();
+    expect(checker.check(source, rules, { ...job, job: { kind: "settings" } })).toMatchObject({
+      hits: [{ ruleId: "SN-MNT-020", line: 3 }],
+    });
+    const data = { kind: "data" as const, table: "problem", query: "active=true" };
+    expect(checker.check(source, rules, { ...job, job: data })).toEqual({ parsed: true, hits: [] });
+    expect(checker.check(source, rules, job)).toEqual({ parsed: true, hits: [] });
+    const instance = {
+      ...job,
+      job: { kind: "settings" as const },
+      configurationTables: ["problem"],
+    };
+    expect(checker.check(source, rules, instance)).toEqual({ parsed: true, hits: [] });
+  });
 
   it("passes a scoped script's declared privileges to the rules", () => {
     const scoped = { ...context, scoped: true, scope: "x_acme" };

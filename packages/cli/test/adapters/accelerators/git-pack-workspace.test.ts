@@ -4,7 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { MaterializedFile } from "@snagentic/core";
 import { GitPackWorkspace } from "../../../src/adapters/accelerators/git-pack-workspace";
+import { plumbing } from "../../../src/adapters/accelerators/pack-tree";
 import { runGitOrThrow } from "../../../src/adapters/git/run-git";
+import { allowSlowGitOnWindows } from "../../support/slow-git";
+
+allowSlowGitOnWindows();
 
 const APP = "source/x_min/src/fluent/app.now.ts";
 const PROPERTY = "source/x_min/src/fluent/properties.now.ts";
@@ -52,6 +56,7 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(await packs.merge("minimal")).toEqual({
       branch: "accelerator/minimal/pdi",
       conflicts: [],
+      repeated: [],
     });
     expect(read(root, APP)).toBe("Record({ value: 'a' })\n");
     expect(read(root, CONFIG)).toBe('{ "scope": "x_min" }\n');
@@ -68,6 +73,7 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(await packs.merge("minimal")).toEqual({
       branch: "accelerator/minimal/pdi",
       conflicts: [],
+      repeated: [],
     });
     expect(await git(root, "rev-parse", "HEAD")).toBe(head);
   });
@@ -83,7 +89,80 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(await packs.merge("minimal")).toEqual({
       branch: "accelerator/minimal/pdi",
       conflicts: [APP],
+      repeated: [],
     });
+  });
+
+  it("leaves the merge open when it sets a property twice: each side added it in a different place", async () => {
+    const { root, packs } = await workspace();
+    const mirror = (await packs.mirrorCommit()) ?? "";
+    const job = (...lines: string[]) => [
+      file(CONFIG, '{ "scope": "x_min" }\n'),
+      file(APP, ["Job({", ...lines, "})", ""].join("\n")),
+    ];
+    const body = [
+      "    name: 'job',",
+      "    frequency: 'on_demand',",
+      "    runAs: 'system',",
+      "    script: 'x',",
+    ];
+    await packs.commit("minimal", mirror, job(...body), "1.0.0", []);
+    await packs.merge("minimal");
+    // The user's refresh appends the field; the next version sets it after the frequency.
+    writeFileSync(join(root, APP), ["Job({", ...body, "    month: 1,", "})", ""].join("\n"));
+    await git(root, "commit", "-qam", "refreshed from the instance");
+    const head = await git(root, "rev-parse", "HEAD");
+    const [name, frequency, ...rest] = body;
+    await packs.commit(
+      "minimal",
+      mirror,
+      job(name ?? "", frequency ?? "", "    month: 1,", ...rest),
+      "1.0.1",
+      [],
+    );
+    expect(await packs.merge("minimal")).toEqual({
+      branch: "accelerator/minimal/pdi",
+      conflicts: [],
+      repeated: [{ path: APP, property: "month", lines: [4, 7] }],
+    });
+    // Not committed: the user keeps one, then commits, as after a conflict.
+    expect(await git(root, "rev-parse", "HEAD")).toBe(head);
+    expect(await git(root, "rev-parse", "-q", "--verify", "MERGE_HEAD")).not.toBe("");
+  });
+
+  it("commits a clean merge of a file both sides changed", async () => {
+    const { root, packs } = await workspace();
+    const mirror = (await packs.mirrorCommit()) ?? "";
+    const app = (...lines: string[]) => [
+      file(CONFIG, '{ "scope": "x_min" }\n'),
+      file(APP, ["Job({", ...lines, "})", ""].join("\n")),
+    ];
+    await packs.commit(
+      "minimal",
+      mirror,
+      app("    a: 1,", "    b: 2,", "    c: 3,", "    d: 4,"),
+      "1.0.0",
+      [],
+    );
+    await packs.merge("minimal");
+    writeFileSync(
+      join(root, APP),
+      ["Job({", "    a: 1,", "    b: 2,", "    c: 3,", "    d: 5,", "})", ""].join("\n"),
+    );
+    await git(root, "commit", "-qam", "the user's d");
+    await packs.commit(
+      "minimal",
+      mirror,
+      app("    a: 0,", "    b: 2,", "    c: 3,", "    d: 4,"),
+      "1.0.1",
+      [],
+    );
+    // The workspace's pre-commit hook runs on the user's commits, never on a pack merge.
+    writeFileSync(join(root, ".git/hooks/pre-commit"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    expect((await packs.merge("minimal")).repeated).toEqual([]);
+    expect(read(root, APP)).toContain("a: 0,");
+    expect(read(root, APP)).toContain("d: 5,");
+    expect(await git(root, "status", "--porcelain")).toBe("");
   });
 
   it("remembers what each add wrote, and keeps a dropped file as the last add wrote it (M8)", async () => {
@@ -100,10 +179,46 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(await packs.merge("minimal")).toEqual({
       branch: "accelerator/minimal/pdi",
       conflicts: [],
+      repeated: [],
     });
     expect(read(root, APP)).toBe("Record({ value: 'a' })\n");
     expect(read(root, PROPERTY)).toBe("Record({ on: false })\n");
     expect(await packs.previous("minimal")).toEqual({ written: [CONFIG, PROPERTY], kept: [APP] });
+  });
+
+  // A PDI's mirror tree holds about a million files: an index rewrite per file made an add of 48
+  // modules (981 files) take 300 s (pdi15, 2026-12-08).
+  it("stages every file of an add, written or kept, in one pass over the index", async () => {
+    const { root } = await workspace();
+    const calls: string[] = [];
+    const packs = new GitPackWorkspace(root, "pdi", (cwd, args, env, input) => {
+      calls.push(args[0] ?? "");
+      return plumbing(cwd, args, env, input);
+    });
+    const mirror = (await packs.mirrorCommit()) ?? "";
+    const many = Array.from({ length: 30 }, (_, i) =>
+      file(`source/x_min/src/fluent/f${i}.now.ts`, `Record({ i: ${i} })\n`),
+    );
+    await packs.commit("minimal", mirror, [...files("a"), ...many], "1.0.0", []);
+    calls.length = 0;
+    const kept = [APP, "source/x_min/src/fluent/f3.now.ts", "source/x_min/never-written.ts"];
+    const next = [file(CONFIG, '{ "scope": "x_min" }\n'), ...many.slice(10)];
+    await packs.commit("minimal", mirror, next, "1.0.1", kept);
+    expect(calls.filter((c) => c === "update-index")).toHaveLength(1);
+    expect(calls.filter((c) => c === "hash-object")).toHaveLength(1);
+    const tree = await git(root, "ls-tree", "-r", "--name-only", "accelerator/minimal/pdi");
+    expect(tree.split("\n").filter((p) => p.startsWith("source/"))).toEqual(
+      [
+        CONFIG,
+        APP,
+        "source/x_min/src/fluent/f3.now.ts",
+        ...next.slice(1).map((f) => f.path),
+      ].sort(),
+    );
+    const show = (path: string) => git(root, "show", `accelerator/minimal/pdi:${path}`);
+    expect(await show(APP)).toBe("Record({ value: 'a' })\n");
+    expect(await show("source/x_min/src/fluent/f29.now.ts")).toBe("Record({ i: 29 })\n");
+    expect(await show("instances/pdi/metadata/global/p--a1.yaml")).toBe("name: p\n");
   });
 
   it("reports a merge that fails for another reason", async () => {
@@ -137,6 +252,72 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     await git(root, "commit", "-q", "-m", "installs");
     report("accelerators/installs/pdi/itsm-c005571e3a6fed3c/report.md", "not committed");
     expect(await packs.installReports("itsm")).toEqual(["itsm on pdi"]);
+  });
+
+  it("names the modules a pack's committed install reports show installed on an instance (ADR-0068)", async () => {
+    const { root, packs } = await workspace();
+    const report = (path: string, steps: readonly string[]) => {
+      mkdirSync(join(root, path, ".."), { recursive: true });
+      writeFileSync(
+        join(root, path),
+        [
+          "# Install report",
+          "",
+          "| Step | Outcome | Detail | Seconds |",
+          "|---|---|---|---|",
+          ...steps,
+        ].join("\n"),
+      );
+    };
+    const FIRST = "accelerators/installs/pdi15/itsm-1b594e036513a172/report.md";
+    const LATER = "accelerators/installs/pdi15/itsm-c005571e3a6fed3c/report.md";
+    report(FIRST, [
+      "| module ai-search | done | 2 unit(s) | 3 |",
+      "| module incident | **stopped** | x | 1 |",
+    ]);
+    report(LATER, [
+      "| modules already installed: ai-search | done | 1 unit(s) | 2 |",
+      "| module incident | skipped | held as built | 1 |",
+    ]);
+    report("accelerators/installs/pdi15/ai-76f7e1dc53dc27d5/report.md", [
+      "| module ai-enablement | done | x | 1 |",
+    ]);
+    report("accelerators/installs/pdi/itsm-0bf2d5af60c6bb0e/report.md", [
+      "| module problem | done | x | 1 |",
+    ]);
+    await git(root, "add", ".");
+    await git(root, "commit", "-q", "-m", "installs");
+    // Read for the instance asked, whichever the workspace was opened for.
+    expect(await packs.installedModules("itsm", "pdi15")).toEqual([
+      { module: "ai-search", report: FIRST },
+      { module: "incident", report: LATER },
+    ]);
+    expect(await packs.installedModules("csdm", "pdi15")).toEqual([]);
+  });
+
+  it("names the source changed since the last push to its instance, deletions included", async () => {
+    const { root, packs } = await workspace();
+    const commitAll = async (message: string) => {
+      await git(root, "add", "-A");
+      await git(root, "commit", "-q", "-m", message);
+    };
+    mkdirSync(join(root, "source/x_min/src/fluent/generated"), { recursive: true });
+    writeFileSync(join(root, APP), "a\n");
+    writeFileSync(join(root, PROPERTY), "p\n");
+    await commitAll("add");
+    // Before any push to pdi, all of it is pending.
+    expect(await packs.pendingSource()).toEqual([APP, PROPERTY]);
+    writeFileSync(join(root, "source/x_min/snagentic.ledger.yaml"), "pdi: {}\n");
+    await commitAll("chore(snagentic): ledger after push 0123456789abcdef to pdi");
+    expect(await packs.pendingSource()).toEqual([]);
+    writeFileSync(join(root, APP), "b\n");
+    writeFileSync(join(root, "source/x_min/src/fluent/generated/keys.ts"), "k\n");
+    await git(root, "rm", "-q", PROPERTY);
+    await commitAll("ai add");
+    // A push to another instance delivered nothing to pdi.
+    writeFileSync(join(root, "source/x_min/snagentic.ledger.yaml"), "pdi: {}\npdi2: {}\n");
+    await commitAll("chore(snagentic): ledger after push fedcba9876543210 to pdi2");
+    expect(await packs.pendingSource()).toEqual([APP, PROPERTY]);
   });
 
   it("parses an adopt file as YAML", async () => {

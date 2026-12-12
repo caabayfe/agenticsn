@@ -2,6 +2,7 @@ import type { InventoryReader } from "../../plugins/index";
 import { dataOrder, type Selection, selectCapabilities } from "../domain/capability-graph";
 import { InvalidPackError, PackNotFoundError } from "../domain/errors";
 import { parseManifest } from "../domain/manifest";
+import { crossPackProblems, linksOtherPacks } from "../domain/manifest-requires";
 import type { Manifest } from "../domain/manifest-types";
 import { packDocument } from "../domain/pack-layout";
 import { type AvailableApp, type PreflightReport, preflight } from "../domain/preflight";
@@ -23,6 +24,25 @@ export async function manifestOf(packs: PackSource, id: string): Promise<Manifes
   const outcome = parseManifest(document);
   if (!outcome.ok) throw new InvalidPackError(id, outcome.problems);
   return outcome.manifest;
+}
+
+// A pack's manifest as parsed, or null when it is not valid (its own check names why).
+async function parsedOrNull(packs: PackSource, id: string): Promise<Manifest | null> {
+  const { document, problems } = packDocument(await packs.files(id), (text) => packs.parse(text));
+  const outcome = problems.length > 0 ? null : parseManifest(document);
+  return outcome?.ok === true ? outcome.manifest : null;
+}
+
+// The pack's links to other packs (ADR-0068): its modules' requires and the jobs they run,
+// checked against every other pack the workspace knows, read only when it links to any.
+async function checkLinks(packs: PackSource, manifest: Manifest): Promise<void> {
+  if (!linksOtherPacks(manifest)) return;
+  const known = new Map<string, Manifest | null>();
+  for (const id of await packs.ids()) {
+    if (id !== manifest.id) known.set(id, await parsedOrNull(packs, id));
+  }
+  const problems = crossPackProblems(manifest, known);
+  if (problems.length > 0) throw new InvalidPackError(manifest.id, problems);
 }
 
 const summary = (m: Manifest): PackSummary => ({
@@ -71,6 +91,7 @@ export async function checkPack(
   available: readonly AvailableApp[] = [],
 ): Promise<PackCheck> {
   const manifest = await manifestOf(deps.packs, query.pack);
+  await checkLinks(deps.packs, manifest);
   const { capabilities: selected, unknown } = selectCapabilities(manifest, selectionOf(query));
   const data = dataOrder(manifest, selected).map((e) => e.entity);
   const base = { pack: summary(manifest), selected, unknown, data };

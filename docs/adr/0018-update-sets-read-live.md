@@ -30,6 +30,21 @@ temporary remote update set, unloads it and deletes it: a write, behind a browse
    update set, so CI can stop on it. Default update sets are counted apart.
 5. MCP exposure (one `update_sets` tool) comes with M7.
 
+## Amendment 2026-12-11 (accepted by the product owner)
+
+**A record held only in a Default update set never blocks a plan.** The plan's collision check
+(`plan-push`, `push`, `accelerator install`) counts only open update sets that are not Default,
+as `collisions` (item 4) already does. A Default set may still be reported as information, as
+`defaultSetRecords` is, but never as a collision.
+
+Why: Default update sets are where the platform captures changes made without choosing a set,
+including system writes such as scheduled jobs. A record there is nobody's work in progress,
+and because system jobs keep writing there, counting it blocked every later install on the
+workspace. On pdi15, scheduled ML training (user `system`) rewrote an
+`ml_capability_definition_clustering` record, the platform captured it in the Default update
+set, and every later accelerator install stopped with "... is held in another update set",
+although no person had work in progress.
+
 ## Evidence (PDI, 2026-10-06)
 
 - The renderer reproduces an "Export to XML" file published by ServiceNow byte for byte

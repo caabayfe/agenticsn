@@ -152,7 +152,8 @@ function recordDelivered(load: ProjectLoad, pushed: PushedUnit, back: ReadBack) 
     built === undefined ||
     isDeletion(built) ||
     copy == null ||
-    pushed.operation === "forget"
+    pushed.operation === "forget" ||
+    pushed.operation === "restore"
   )
     return;
   back.ledger.set(unit.updateName, agreedEntry(unit.table, unit.digest, copy, unit.losses));

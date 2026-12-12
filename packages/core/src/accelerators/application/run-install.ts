@@ -1,3 +1,4 @@
+import { formRecordPath } from "../domain/ensure-form-record";
 import {
   InstallBlockedError,
   InstallPlanChangedError,
@@ -7,21 +8,24 @@ import {
 } from "../domain/errors";
 import { approvalChanges, installApproval } from "../domain/install-approval";
 import { installPlanDocument, installReportDocument } from "../domain/install-document";
-import type { InstallPlan, InstallRecord, InstallStepRecord } from "../domain/install-plan";
+import type {
+  InstallPlan,
+  InstallRecord,
+  InstallStepRecord,
+  PlannedModule,
+} from "../domain/install-plan";
 import type { RowProblem } from "../domain/row-problems";
 import { checkEnsured, ensuredDetail } from "./check-ensured";
 import { deliverAs } from "./deliver-module";
 import { components } from "./install-components";
-import { type InstallRunDependencies, step } from "./install-step";
+import { setSettings } from "./install-settings-step";
+import { type InstallRunDependencies, step, UPGRADE_STEP, upgradeLabel } from "./install-step";
+import { performActions } from "./perform-actions";
 import { type InstallQuery, planInstall } from "./plan-install";
 import { turnOnDemoModules, turnOnTests } from "./test-execution";
 
 const folderOf = (pack: string, instance: string, planId: string) =>
   `accelerators/installs/${instance}/${pack}-${planId}`;
-
-// The sections the pack's modules added fields to on the instance, committed (form_field removal).
-const formRecordPath = (plan: InstallPlan) =>
-  `accelerators/installs/${plan.instance.name}/${plan.pack}-form-sections.json`;
 
 export interface InstallResult {
   readonly plan: InstallPlan;
@@ -59,6 +63,21 @@ async function installedBefore(deps: InstallRunDependencies, plan: InstallPlan) 
   return plan.modules.filter((m) => m.files.some((f) => present.has(f)));
 }
 
+// What a step delivers for its modules: their records, and only the deletions the approved plan
+// lists for them. The files of every module the plan installs are the pack's own source.
+const stepChanges = (plan: InstallPlan, modules: readonly PlannedModule[]) => ({
+  pack: plan.pack,
+  instance: plan.instance.name,
+  adoptions: modules.flatMap((m) => m.adoptions),
+  ensures: modules.flatMap((m) => m.ensures),
+  forms: {
+    modules: modules.map((m) => m.id),
+    record: formRecordPath(plan.instance.name, plan.pack),
+  },
+  deletions: modules.flatMap((m) => m.deletions),
+  files: plan.modules.flatMap((m) => m.files),
+});
+
 // Each new module goes into its own update set, in dependency order. Modules already in the
 // workspace (a re-install or an upgrade) are refreshed and delivered first, together, under one
 // upgrade update set: a module's plan builds the whole workspace, so planning them one by one
@@ -80,23 +99,18 @@ async function deliver(
     (m) => !journaled.has(`module ${m.id}`),
   );
   const done = before.map((m) => m.id);
-  const upgradeLabel = `${plan.pack} ${plan.version} upgrade`;
+  const upgradeSet = upgradeLabel(plan);
   // Every update set this install names, in this run or an earlier one.
-  const own = [...plan.modules.map((m) => m.label), upgradeLabel];
-  const upgrade = `modules already installed: ${done.join(", ")}`;
+  const own = [...plan.modules.map((m) => m.label), upgradeSet];
+  const upgrade = `${UPGRADE_STEP}${done.join(", ")}`;
   if (before.length > 0 && !finished.has(upgrade)) {
-    const changes = {
-      pack: plan.pack,
-      adoptions: before.flatMap((m) => m.adoptions),
-      ensures: before.flatMap((m) => m.ensures),
-      forms: { modules: [...done], record: formRecordPath(plan) },
-    };
+    const changes = stepChanges(plan, before);
     const place = { first: 1, last: before.length, total: plan.modules.length };
     await step(
       deps,
       record,
       upgrade,
-      () => deliverAs(deps, done, changes, { label: upgradeLabel, own }, signal),
+      () => deliverAs(deps, done, changes, { label: upgradeSet, own }, signal),
       place,
     );
   }
@@ -105,12 +119,7 @@ async function deliver(
     if (finished.has(`module ${module.id}`)) continue;
     // Every module up to this one: a later add never drops an earlier module's files.
     const ids = [...done];
-    const changes = {
-      pack: plan.pack,
-      adoptions: module.adoptions,
-      ensures: module.ensures,
-      forms: { modules: [module.id], record: formRecordPath(plan) },
-    };
+    const changes = stepChanges(plan, [module]);
     const place = { first: ids.length, last: ids.length, total: plan.modules.length };
     await step(
       deps,
@@ -129,12 +138,13 @@ async function load(
   record: { current: InstallRecord },
   signal: AbortSignal,
 ) {
-  if (plan.data.entities.length === 0) return;
+  const source = query.source;
+  if (plan.data.entities.length === 0 || source.kind === "none") return;
   await step(deps, record, "data", async () => {
     const domain = plan.data.domain.separated ? plan.data.domain.name : null;
     const result = await deps.steps.load(
       plan.modules.map((m) => m.id),
-      query.source,
+      source,
       domain,
       signal,
     );
@@ -229,6 +239,8 @@ async function run(
     await deliver(deps, kept, record, query.signal);
     await turnOnDemoModules(deps, kept, record, query.signal);
     await load(deps, kept, query, record, query.signal);
+    await setSettings(deps, kept, record, query.signal);
+    await performActions(deps, kept, record, query.signal);
     await step(deps, record, "pull and integrate", async () => {
       await deps.steps.refresh(query.signal);
       return { outcome: "done", detail: "the mirror shows the installed modules" };

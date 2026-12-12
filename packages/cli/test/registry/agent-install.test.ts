@@ -71,7 +71,11 @@ describe("agent install", () => {
     const paths = (output as { files: { path: string }[] }).files.map((file) => file.path);
     expect(paths).toContain(".github/hooks/snagentic.json");
     expect(paths).toContain(`${ws.context.host.home}/.agents/skills/servicenow-explain/SKILL.md`);
-    expect(paths.filter((path) => path.includes("claude") || path === "CLAUDE.md")).toEqual([]);
+    // Claude Code reads .claude/ folders and CLAUDE.md files. A bare "claude" substring would
+    // also match a temp folder named after Claude Code, where agents run these tests.
+    const forClaudeCode = (path: string) =>
+      path.split(/[\\/]/).some((part) => part === ".claude" || part === "CLAUDE.md");
+    expect(paths.filter(forClaudeCode)).toEqual([]);
   });
 
   it("supports workspace skills for cloud runners without creating user copies", async () => {

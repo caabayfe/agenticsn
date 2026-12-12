@@ -1,4 +1,9 @@
-import { type Finding, type ValidateDependencies, validate } from "../../governance/index";
+import {
+  type Finding,
+  type JobKind,
+  type ValidateDependencies,
+  validate,
+} from "../../governance/index";
 import { brief, type GateResult, gateOf } from "../domain/gate";
 import { acceptedWaivers } from "../domain/waivers";
 import type { DeliveryWorkspace } from "../ports";
@@ -10,6 +15,9 @@ export interface GateDependencies {
     paths: readonly string[],
     units: readonly { readonly project: string; readonly sysId: string }[],
   ) => Promise<readonly Finding[]>;
+  // The jobs the workspace's accelerator packs run, with the kind each module declares
+  // (ADR-0066): validate checks those jobs' scripts against it.
+  readonly jobs?: () => Promise<ReadonlyMap<string, JobKind>>;
   readonly workspace: Pick<DeliveryWorkspace, "waivers" | "reviewedWaivers" | "metadataRoot">;
   // Team mode (ADR-0058): the git remote of the profile's shared mirror (ADR-0052). The gate then
   // accepts only waivers on that remote's default branch. Absent: solo mode.
@@ -29,7 +37,13 @@ export async function gateFor(
   // The planned units' records: the accelerator check blocks only modules whose records they are.
   units: readonly { readonly project: string; readonly sysId: string }[] = [],
 ): Promise<GateResult> {
-  const validation = await validate(deps.governance, { base: commit, include: paths, bases });
+  const jobs = deps.jobs === undefined ? undefined : await deps.jobs();
+  const validation = await validate(deps.governance, {
+    base: commit,
+    include: paths,
+    bases,
+    ...(jobs === undefined ? {} : { jobs }),
+  });
   const packs = deps.packGate === undefined ? [] : await deps.packGate(paths, units);
   const reviewed =
     deps.reviewedRemote === undefined

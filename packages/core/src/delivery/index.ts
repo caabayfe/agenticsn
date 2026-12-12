@@ -6,11 +6,34 @@ export {
   abandonPending,
 } from "./application/abandon-pending";
 export {
+  AFFECTED_COUNT_LIMIT,
+  type AffectedCount,
+  countAffected,
+} from "./application/count-affected";
+export {
   type AppliedSettings,
   applyDevelopmentSettings,
   DEMO_SETTINGS_SET,
   DEVELOPMENT_SETTINGS_SET,
+  PLATFORM_ACTIONS_SET,
+  writeApart,
 } from "./application/development-settings";
+export {
+  type InstallSettingRow,
+  installSettings,
+  installSettingWriter,
+  writeInstallSetting,
+} from "./application/install-setting";
+export {
+  actionState,
+  activateSkill,
+  changedOnInstance,
+  checkAssistant,
+  checkSkill,
+  type InstanceApi,
+  type ItemCheck,
+  switchOnAssistant,
+} from "./application/now-assist-actions";
 export {
   computeUnitPlan,
   type HeldRecord,
@@ -30,11 +53,23 @@ export {
   type UnitPushQuery,
   type UnitPushResult,
 } from "./application/push-units";
+export {
+  JOB_RUN_LIMITS,
+  type JobClock,
+  type JobRunLimits,
+  runJobOnce,
+  type ShippedJob,
+  shippedJob,
+} from "./application/run-job";
 export type { AbandonedOutcome, AbandonedUnit } from "./domain/abandoned-delivery";
+export type { ApprovedDeletion } from "./domain/approved-deletions";
 export { inBatch } from "./domain/batch";
 export {
+  AssistantRefusedError,
   BranchNotPublishedError,
   IntegrationUserNotFoundError,
+  JobNotFoundError,
+  JobStillRunningError,
   NoPendingDeliveryError,
   PendingDeliveryPlanError,
   PlanChangedError,
@@ -55,6 +90,7 @@ export {
   toPublish,
 } from "./domain/fluent-records";
 export { type GateFinding, type GateResult, gateOf } from "./domain/gate";
+export { pushLedgerSubject } from "./domain/ledger-commit";
 export {
   type LoadRefusal,
   type RefusedGroup,
@@ -72,7 +108,7 @@ export {
   unitName,
   unitPlanId,
 } from "./domain/unit-plan";
-export { nextCount, stampedXml } from "./domain/unit-stamp";
+export { deletedXml, nextCount, stampedXml } from "./domain/unit-stamp";
 export {
   acceptedWaivers,
   type BranchWaivers,

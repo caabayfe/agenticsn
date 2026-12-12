@@ -3,7 +3,7 @@ import type { Selection } from "../domain/capability-graph";
 import { PackNotAddableError } from "../domain/errors";
 import { type Adoption, materialize } from "../domain/materialize";
 import { carried } from "../domain/upgrade";
-import type { PackSource, PackWorkspace } from "../ports";
+import type { PackSource, PackWorkspace, RepeatedProperty } from "../ports";
 import { checkPack } from "./check-pack";
 
 export interface AddQuery extends Selection {
@@ -27,6 +27,8 @@ export interface AddResult {
   readonly removed: readonly string[];
   // Files the merge left in conflict with the user's edits: resolve them, then commit.
   readonly conflicts: readonly string[];
+  // Properties the merge set twice, left uncommitted the same way: keep one, then commit.
+  readonly repeated: readonly RepeatedProperty[];
 }
 
 // Writes a pack's selected modules into the workspace: their Fluent source into the
@@ -65,7 +67,7 @@ export async function addPack(
     result.files.map((f) => f.path),
   );
   const commit = await deps.workspace.commit(query.pack, mirror, result.files, message, keep);
-  const { branch, conflicts } = await deps.workspace.merge(query.pack);
+  const { branch, conflicts, repeated } = await deps.workspace.merge(query.pack);
   return {
     pack: query.pack,
     instance: query.instance.name,
@@ -77,5 +79,6 @@ export async function addPack(
     adoptions: result.adoptions,
     removed,
     conflicts,
+    repeated,
   };
 }

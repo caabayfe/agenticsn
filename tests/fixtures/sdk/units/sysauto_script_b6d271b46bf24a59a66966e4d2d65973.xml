@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<record_update table="sysauto_script">
+  <sysauto_script action="DELETE" apply_defaults="true">
+    <sys_id>b6d271b46bf24a59a66966e4d2d65973</sys_id>
+    <sys_scope display_value="global">global</sys_scope>
+    <sys_update_name>sysauto_script_b6d271b46bf24a59a66966e4d2d65973</sys_update_name>
+  </sysauto_script>
+</record_update>

@@ -223,6 +223,8 @@ so we can have the right support from ServiceNow".
   package (`sys_package` neither `global` nor the project's scope), the plan releases it: push
   drops the ledger entry and changes nothing on the instance. A removed definition of a record
   the project made still needs a `Now.del` or a restore (ADR-0031 item 7).
+  Amended 2026-11-30 by ADR-0061: the released record also gets its newest shipped version
+  back, when the instance still holds what the pack wrote.
 
   Proposed amendment, 2026-10-30 (pdi2): a project in a plugin's scope (major-incident in
   `sn_major_inc_mgmt`) shares that scope's package with the plugin's records, so the package

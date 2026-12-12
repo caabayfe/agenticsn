@@ -3,6 +3,7 @@ import {
   ensureDevelopmentInstance,
   type FluentInstaller,
   type ImportSetWriter,
+  type InstanceApi,
   type InstanceWriter,
   type PluginActivator,
   type StoreAppInstaller,
@@ -27,6 +28,8 @@ export class ServiceNowWriteClient extends ServiceNowClient {
   readonly fluent: FluentInstaller = new ApiFluentInstaller(this);
   // Accelerator data loads through the Import Set API (ADR-0026).
   readonly imports: ImportSetWriter = new ImportSetApiWriter(this);
+  // The instance's scripted REST APIs, for platform actions (ADR-0066).
+  readonly api: InstanceApi = this;
 
   constructor(
     profile: DevelopmentProfile,

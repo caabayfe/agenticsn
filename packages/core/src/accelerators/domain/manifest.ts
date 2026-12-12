@@ -1,4 +1,7 @@
 import { graphProblems } from "./capability-graph";
+import { actionsOf, repeatedJobs } from "./manifest-actions";
+import { requiresOf } from "./manifest-requires";
+import { repeatedSettings, settingsOf } from "./manifest-settings";
 import type {
   Capability,
   Component,
@@ -6,6 +9,7 @@ import type {
   DataEntity,
   Manifest,
   RequiredField,
+  SetupJob,
 } from "./manifest-types";
 
 // Reads a pack's manifest (ADR-0026, format 2 by ADR-0038): accelerator.yaml with its modules
@@ -144,6 +148,27 @@ function demoSettingsOf(fields: Fields, say: (problem: string) => void) {
   return Object.keys(settings).length === 0 ? {} : { demoSettings: settings };
 }
 
+// A module's setup: its on-demand jobs to run once after the install, each named once (ADR-0062).
+function setupOf(fields: Fields, say: (problem: string) => void) {
+  const declared = fields["setup"];
+  if (declared === undefined || declared === null) return {};
+  if (!Array.isArray(declared)) {
+    say("setup is a list of { job, note }");
+    return {};
+  }
+  const jobs: SetupJob[] = [];
+  declared.forEach((value, i) => {
+    const entry = fieldsOf(value);
+    const job = text(entry?.["job"]);
+    const note = text(entry?.["note"]);
+    if (job === "") say(`setup ${i + 1} needs job, the name of the on-demand scheduled job`);
+    else if (note === "") say(`setup ${i + 1} needs note, what running the job sets up`);
+    else if (jobs.some((j) => j.job === job)) say(`setup ${i + 1} names ${job} again`);
+    else jobs.push({ job, note });
+  });
+  return jobs.length === 0 ? {} : { setup: jobs };
+}
+
 function capability(
   pack: { readonly id: string; readonly licences: Readonly<Record<string, string>> },
   id: string,
@@ -168,11 +193,15 @@ function capability(
     id,
     label: text(fields["label"]) || `${pack.id}/${id}`,
     dependsOn: texts(fields["dependsOn"]),
+    ...requiresOf(fields, pack.id, say),
     components: components.filter((c): c is Component => typeof c === "object"),
     data: data.filter((d): d is DataEntity => typeof d === "object"),
     fields: required.filter((f): f is RequiredField => f !== null),
     ...(fields["demo"] === true ? { demo: true as const } : {}),
     ...demoSettingsOf(fields, say),
+    ...setupOf(fields, say),
+    ...settingsOf(fields, say),
+    ...actionsOf(fields, say),
   };
 }
 
@@ -223,7 +252,11 @@ export function parseManifest(document: unknown): ManifestOutcome {
     .map(([id, value]) => capability(head, id, value, problems))
     .sort((a, b) => a.id.localeCompare(b.id));
   const profiles = profilesOf(fields["profiles"], new Set(entries.map(([id]) => id)), problems);
-  problems.push(...demoDependencyProblems(capabilities));
+  problems.push(
+    ...demoDependencyProblems(capabilities),
+    ...repeatedSettings(capabilities),
+    ...repeatedJobs(capabilities),
+  );
   if (problems.length > 0) return { ok: false, problems };
   const graph = graphProblems(capabilities);
   return graph.length > 0

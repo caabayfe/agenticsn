@@ -49,6 +49,7 @@ export type { PendingDelivery } from "./domain/delivery-receipt";
 export { unitDigest } from "./domain/digest";
 export { driftedUnits, type PulledRecord } from "./domain/drift";
 export { SdkRouteRefusedError, UnreadableBuildError } from "./domain/errors";
+export { type KeptValue, keptValues } from "./domain/kept-values";
 export {
   EMPTY_LEDGER,
   InvalidLedgerError,
@@ -97,7 +98,14 @@ export {
   type UnitSpec,
   unitSpec,
 } from "./domain/unit-specs";
-export { contentOf, VERSION_FIELDS, versionOf } from "./domain/unit-version";
+export {
+  agreedWithoutRows,
+  builtRows,
+  contentAgrees,
+  contentOf,
+  VERSION_FIELDS,
+  versionOf,
+} from "./domain/unit-version";
 export {
   comparedValue,
   isNamedReference,

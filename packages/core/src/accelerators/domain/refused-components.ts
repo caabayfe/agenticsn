@@ -61,14 +61,19 @@ export function withoutRefused(
   };
 }
 
-// The report's result of a run that finished: installed, or installed without the modules it left
-// out (a resumed run that installed one after all names it no more).
-export function installedResult(record: InstallRecord): string {
+// The modules a run left out for a refused component, unless a resumed run delivered them.
+export function leftOutModules(record: InstallRecord): string[] {
   const delivered = new Set(record.steps.filter((s) => s.outcome === "done").map((s) => s.step));
-  const left = record.steps
+  return record.steps
     .filter((s) => s.step.startsWith(SKIP_PREFIX))
     .map((s) => s.step.slice(SKIP_PREFIX.length))
     .filter((id) => !delivered.has(`module ${id}`));
+}
+
+// The report's result of a run that finished: installed, or installed without the modules it left
+// out (a resumed run that installed one after all names it no more).
+export function installedResult(record: InstallRecord): string {
+  const left = leftOutModules(record);
   if (left.length === 0) return "installed";
   return `installed without ${left.join(", ")}, which need a component the instance refused: run the install again once the instance is entitled`;
 }

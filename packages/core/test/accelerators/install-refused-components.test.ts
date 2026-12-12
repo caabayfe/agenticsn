@@ -74,12 +74,14 @@ function deps(steps: InstallSteps = fakeSteps().steps, journal = memoryJournal()
     workspace: {
       mirrorCommit: async () => "m1",
       installReports: async () => [],
+      installedModules: async () => [],
       includes: async () => true,
       present: async () => [],
       parse: (text: string) => JSON.parse(text),
       previous: async () => ({ written: [], kept: [] }),
+      pendingSource: async () => [],
       commit: async () => "c",
-      merge: async () => ({ branch: "b", conflicts: [] }),
+      merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
     updateSets: { open: async () => [] },
     catalog: {

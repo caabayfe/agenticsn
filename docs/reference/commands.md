@@ -439,6 +439,7 @@ Options:
 - `--base <base>`: commit, branch or tag to compare with; findings already there are not reported (default: "HEAD")
 - `--instance <instance>`: default: the workspace's only instance
 - `--staged`: check only what is staged for commit, as the index holds it (the pre-commit hook)
+- `--pack <pack>`: an accelerator pack id: check each job its modules run against the kind module.yaml declares (ADR-0066)
 
 Examples:
 
@@ -941,7 +942,7 @@ snagentic accelerator install <pack> <instance> [options]
 
 Plan and install a pack on development
 
-Without --confirm, create a local installation plan for review. With --confirm PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data loads. Rerun the same command to resume a stopped installation.
+Without --confirm, create a local installation plan for review. With --confirm PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data loads. Rerun the same command to resume a stopped installation. --data or --demo names the data; a selection whose modules load no data needs neither.
 
 **Effects:** Writes a local plan; confirmed execution changes the development instance and commits an installation report.
 
@@ -1270,6 +1271,7 @@ when the workspace has a development instance, and can only name those (ADR-0012
   - `base` (string, optional): commit, branch or tag to compare with; findings already there are not reported
   - `instance` (string, optional): default: the workspace's only instance
   - `staged` (boolean, optional): check only what is staged for commit, as the index holds it (the pre-commit hook)
+  - `pack` (string, optional): an accelerator pack id: check each job its modules run against the kind module.yaml declares (ADR-0066)
 - `adopt`: Bring records from a development instance into the workspace's Fluent source, to edit them there (ADR-0031). The SDK converts each record; snagentic builds the result and checks it would rebuild what the instance holds before writing anything. Writes source/<scope>/ and its ledger; commit them. Name records by mirror path, table:sys_id or sys_id.
   - `instance` (string, required): the development instance the records are read from
   - `records` (array, required): mirror paths, table:sys_id, or sys_ids

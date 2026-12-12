@@ -6,12 +6,336 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Fixed
 
+- `adopt --refresh` of named records no longer refuses with "its value could not be kept as
+  source holds it" for string properties elsewhere in the project. Only the properties the refresh
+  adopts (asked for, or changed by the conversion) keep the source's value (ADR-0063 item 2); the
+  project's other properties build as they did and are left alone.
+
+- A record held only in a Default update set no longer blocks `plan-push`, `push` or
+  `accelerator install` with "... is held in another update set" (ADR-0018 amendment). Default
+  sets are the platform's catch-all, where system jobs also write, not someone's work in
+  progress; `update-sets collisions` already counted them apart. Records in another open,
+  non-default update set still block unless collisions are allowed.
+
+## [2.35.0] - 2026-12-12
+
+### Added
+
+- SN-MNT-020 accepts a settings job that writes `sn_aia_usecase_config_override`: the switch of an
+  agent use case, a configuration row (it extends sys_metadata) that AI Agent Studio sets on the row
+  itself. The ITSM Advanced agents pack switches on the use case behind each shipped trigger it
+  switches on, only while ServiceNow's row is still as shipped.
+
+## [2.34.1] - 2026-12-11
+
+### Fixed
+
+- `accelerator install` no longer asks for `--data` or `--demo` when the selected modules load no
+  data: no data templates, no settings a client's `settings.csv` chooses, no demo module, demo
+  settings or application demo data (the ITSM Advanced agents pack, for one). Such a selection
+  installs with neither flag, and its plan says no data is loaded. A selection that has data still
+  needs exactly one of the two, and `accelerator load` and `accelerator validate-data` still always
+  do.
+
+## [2.34.0] - 2026-12-09
+
+### Added
+
+- SN-MNT-020 accepts `sn_aia.TriggerConfigOverrideDao` in a settings job: AI Agent Studio's trigger
+  switch, the public include its activate button calls. It writes the trigger's override row and the
+  Active flag of its mapping rows, both configuration. The ITSM Advanced agents pack switches on four
+  shipped agent triggers with it as a platform action. AI Agent Studio documents no other route.
+
+### Fixed
+
+- An install no longer stops on the form sections an earlier install of the same pack restated
+  and committed but never pushed. The `form_field` step (ADR-0042) commits
+  `source/<scope>/src/fluent/ensure-section-<sys_id>.now.ts` before the step's push, so when that
+  push stopped, the next install of the pack took the files for source that was not from a pack
+  and refused to go on (pdi15, 2026-12-09). A section the pack's record of form sections
+  (`accelerators/installs/<instance>/<pack>-form-sections.json`) names is now the pack's own
+  pending source; one only another pack's record names still stops the install, naming that pack.
+
+## [2.33.0] - 2026-12-09
+
+### Fixed
+
+- An accelerator's `form_field` (ADR-0042) counts only the sections the view's form places. A field
+  on a section of the view that the form does not show counted as already on the form, so the
+  install added nothing and its form check reported the fact as holding. ServiceNow ships
+  problem's Major problem review notes in a *Closure Information* section the Default form does not
+  place, so the ITSM pack's problem-review never put them on the classic form, and a fixed major
+  problem could not be closed there (browser walk on pdi15, 2026-12-09, finding G4). The install
+  reads the view's form (`sys_ui_form` and its sections, global domain) once per fact; a view with
+  no form keeps every section, and a fact naming a section the form does not place is skipped.
+
+## [2.32.0] - 2026-12-09
+
+### Added
+
+- SN-MNT-020 accepts `SLACacheManager.flushDefinitionTables()` in a settings job, that call only, not the
+  class. It clears the SLA engine's cache of which tables have SLA definitions and writes no record
+  and no update set entry. An install's load runs no rules, so ServiceNow's rule that clears this
+  cache when a definition is saved does not run, and the engine attaches nothing on a table that had
+  no definition before. The ITSM pack's SLA modules run the call once as a platform action.
+
+### Changed
+
+- `accelerator install` is several times faster (ADR-0069). On pdi15 a 48-module step took 274 s
+  instead of 701 to 1,008 s, and a whole install 10 minutes instead of 47. The worker reuses a
+  build of byte-identical project files within one run, `accelerator add` stages a pack with one
+  batch of git plumbing calls instead of one per file, and the documentation check reads each
+  mirror table once. Instance requests are unchanged in number and rate, and a push still plans
+  again and refuses a changed plan or a record that moved on the instance (#370).
+
+### Fixed
+
+- An install step deletes only what the approved install plan lists for its modules. It planned
+  every project of the workspace, so an earlier, unfinished install of another pack could have
+  its records pushed or deleted (pdi15, 2026-12-08). A step now stops when the workspace holds
+  another pack's source not yet pushed, and the leftover-file list no longer counts files another
+  installed pack ships (#373).
+- Windows: a built record's update name used `\`, so it matched no ledger entry and a reused
+  build was reported as not adopted (#370).
+
+## [2.31.0] - 2026-12-08
+
+### Added
+
+- A module may require a module of another pack (ADR-0068): `requires: [{pack, module, why}]` in
+  module.yaml, separate from `dependsOn`. Validation checks that the pack and module exist, refuses
+  a requirement inside the module's own pack and a cycle between packs. The install plan checks the
+  workspace's install reports for the instance and, when the module is missing, stops with
+  `required-module-missing` and the exact command, for example
+  `snagentic accelerator install itsm <instance> --modules ai-search`; it never installs another
+  pack. plan.md and report.md list the requirements met. A `run-job` may name a job of its own
+  pack, of a module it requires, or a ServiceNow job (#367).
+
+### Fixed
+
+- SN-MNT-020 accepts `NowAssistInVAAdminConsoleUtil` (the agent chat's portal list) and
+  `sn_ais_assist.AISNowAssistAPI` (the assistant's AI Search upgrade), the public calls Now Assist
+  in Virtual Agent's guided setup makes, in a settings job; through `global.` it accepts its
+  settings APIs as well as the program's own includes (#369).
+- Install verification of a flow (#368):
+  - it accepts the label publication writes for a choice input whose value is unchanged
+    (Look Up Records sorts `sort_asc` as "a to z");
+  - it treats a scheduled flow's timer trigger and its job as runtime rows, as it does a record
+    trigger;
+  - it explains a flow not applied by its mismatch lines only;
+  - the report names only the loads the update set did not record.
+- The install plan refuses a `Now.del` by sys_id of a layout that SDK 4.14.3 cannot name (it writes
+  `sys_ui_list__`), while the record exists, and gives the `Now.del` by keys that keeps the sys_id
+  (#368).
+
+## [2.30.2] - 2026-12-06
+
+### Fixed
+
+- SN-MNT-020 accepts `sn_nowassist_admin.NowAssistConfig`, the way a global script reaches Now
+  Assist's settings API; it accepted only a bare `NowAssistConfig`, which a global script cannot
+  call.
+
+## [2.30.1] - 2026-12-06
+
+### Fixed
+
+- The install plan says `already holds it` for a setting that holds a plain value, as the report
+  and ADR-0067 do ("names" is for a setting that names a record) (#361).
+- When the install finds a setting's value changed since the plan read it, its report line says
+  so, instead of contradicting the plan with no reason given. On an upgrade, a module's step can
+  put ServiceNow's version of the property back (ADR-0061) before the settings step: the plan read
+  `glide.sys.default.tz` as already holding Europe/Madrid, the install found it empty and set it
+  again, and the report now reads `set to "Europe/Madrid" (the plan read it as already holding it:
+  the value changed after the plan, as when a module puts ServiceNow's version back)` (#361).
+- SN-MNT-020 accepts `sn_ais.StatusApi`, ServiceNow's read of whether AI Search is on, in a
+  settings job: the AI Search request reads it first, and the rule reported it as an unknown API.
+
+## [2.30.0] - 2026-12-06
+
+### Added
+
+- Two rules check the jobs a module's actions run against the kind `module.yaml` declares
+  (ADR-0066, jobs by risk). SN-MNT-020: a settings job writes configuration only: GlideRecord
+  writes on a literal table from the rule's list (system properties and the Now Assist settings
+  tables), `gs.setProperty`, and ServiceNow's settings APIs (`NowAssistConfig`,
+  `sn_ais.InfrastructureApi`, `sn_pad.PDAutomationProvider`); any other table, a table it cannot
+  read, a write it cannot trace, or a script include it does not know fails the rule, so an unclear
+  job must be declared `data`. SN-MNT-021: a data job's script opens its `affects` table and uses
+  its query, so the plan's count and the run agree. `validate --pack <id>` checks the pack's jobs
+  this way, as the pack's CI gate runs it.
+- The push gate, and so `accelerator install` and a push of pack source, checks every job the known
+  packs run against its module's kind: a module whose settings job writes data is not pushed
+  (SN-MNT-020 blocks). With the instance's catalog from the last pull, a settings job may also
+  write any table whose chain reaches `sys_metadata` (ADR-0066, jobs by risk).
+- The job rules read a job with the pack's own script includes it reaches, and those they reach,
+  as one program: a pack job may call its includes, and their writes count as the job's. Each
+  finding points to the file and line it is in; a job is checked whether or not the change touched
+  it, so an edit to an include alone is checked too. The settings rule also accepts
+  `global.<include>` for those includes, the read and log helpers `Class`, `GlideStringUtil`,
+  `GSLog`, `gs.logWarning`, `gs.logError` and `gs.isInteractive`, and ServiceNow's
+  `sn_atf.TestSuiteProcessor` (ADR-0066).
+- A module may list its platform actions in `module.yaml` under `actions:`, from a closed catalogue
+  of three types: `skills` (activate shipped skills), `assistant` (switch on a Now Assist
+  deployment) and `run-job` (run a shipped scheduled job once, declared `kind: settings` or
+  `kind: data`; a data job declares the records it `affects`). The install plan lists them, with
+  where and when each runs on the planned instance. This version lists them without performing
+  them, and says so in the plan's warnings (ADR-0066).
+- On a development instance, `accelerator install` performs the platform actions after the
+  modules, their data and their settings: each is checked, applied only where it still applies,
+  and checked again, all in snagentic's own update set set to *ignore*. A resumed install does
+  not repeat a finished action. The instance operations behind each type come in the next steps;
+  until then the install records the actions as not performed (ADR-0066).
+- `run-job` actions run on development: the install saves the shipped scheduled script job to run
+  once, 15 seconds ahead, as the installer user, so ServiceNow's own scheduler runs it and its
+  changes land in snagentic's platform actions update set (set to *ignore*). It waits for the run
+  to finish (15 minutes at most), then puts the job's fields back as shipped. A job an earlier
+  install ran with the same script is not run again; the report names the script's hash. A job the
+  instance lacks, or has twice, stops the install (ADR-0066).
+- A data job's records are counted read-only: the plan says how many records of the table its
+  `affects` query matches ("would change 12 records of problem", or "at least 500" when the
+  listing reaches its limit), with a keyset listing of sys_ids and no row count; the count is not
+  part of the plan id. The report counts again before and after the job runs (ADR-0066, jobs by
+  risk).
+- `skills` and `assistant` actions run on development. A skill is found by name among the skills
+  ServiceNow ships (a client's copy is not it) and activated as Now Assist Admin's console does; a
+  Now Assist deployment is switched on through Now Assist in Virtual Agent's toggle, called only
+  right after reading it off, and ServiceNow's refusal stops the install with its reason. Either is
+  left as it is when someone changed it on the instance (its current version came from an update
+  set other than snagentic's platform actions set), when a skill has a variant, or when two records
+  share the name; a missing one is reported (ADR-0066).
+
+- A module's `settings` entry may hold a plain value instead of a record: with neither `table` nor
+  `by`, its `default` is the value, such as the instance time zone (`glide.sys.default.tz`). The
+  same keep rule applies: it is written while empty or holding what ServiceNow ships, or when the
+  client's `settings.csv` gives a value (ADR-0067).
+
+### Deprecated
+
+- `setup:` in `module.yaml` (ADR-0062, superseded by ADR-0066). The plan warns each module that
+  still names setup jobs to move them to `actions:` as `run-job`.
+
+### Fixed
+
+- An incremental `pull` removes the records a push's update-set load deleted. Such a load deletes
+  records without a deletion record (`sys_metadata_delete`), and when it also creates records the
+  count check misses the loss, so the mirror kept them until `pull --verify` (pdi15, 2026-12-05:
+  10 of 11 deleted records). The pull now also reads the deletions update sets captured since the
+  last pull (`sys_update_xml`, action DELETE) and removes each record the instance no longer
+  holds; a record still there (a retrieved update set not committed, a record created again) is
+  kept. A pull with nothing new reads nothing more, and without read access to the captured
+  updates the count check alone stays (ADR-0016).
+- The install plan says "already names it: nothing to set" for a ServiceNow setting whose value
+  is the record the module's default names. It said "the instance's own value: kept", which the
+  install then reported as "already names" (pdi15, 2026-12-05). The plan now looks up the named
+  record only for a value of the instance's own (ADR-0064).
+
+## [2.29.1] - 2026-12-05
+
+### Fixed
+
+- `push` and `accelerator install` delete a scheduled job (`sysauto`, `sysauto_*`) that exists on
+  the instance. The platform's loader reads `active` on such a delete and the SDK leaves it out, so
+  the load deleted the job and answered HTTP 500 before recording the delete in the update set;
+  push now gives the delete `active` (ADR-0065).
+
+## [2.29.0] - 2026-12-05
+
+### Added
+
+- `accelerator install` sets the ServiceNow settings a module names in `module.yaml` under
+  `settings:` (ADR-0064): each system property names one record (`table`, found `by` a business
+  key), from the module's `default` or the client's `settings.csv` (`property,value`) in the data
+  directory. After the data loads, on development only, the install writes a setting that is empty,
+  still holds a value ServiceNow ships (`shipped`), or is named in `settings.csv`, inside the
+  module's own update set (the child for the property's scope), puts the user's current
+  application and update sets back, and reads the value back. A value the instance chose is kept.
+  The plan lists each setting with its record and source, and the settings are part of the plan
+  id; the report says set, already set, kept, or not set because 0 or several records have that
+  name. A `settings.csv` row no installed module names, and a property whose scope the module has
+  no source in, stop the plan.
+
+## [2.28.0] - 2026-12-05
+
+### Changed
+
+- A record the source deletes is deleted even when someone changed it on the instance since it last
+  agreed with source (ADR-0063 item 1). The plan used to stop on drift and send the admin to
+  `adopt --refresh`, which can't express a deletion. The plan now shows the delete with "changed
+  on the instance since it last agreed with source", approving the plan approves it, and an
+  install's report names the record. On pdi15 a retired string property stopped the AI pack 0.2.0
+  install until it was deleted by hand.
+- `adopt --refresh` refreshes a property whose redacted value changed on the instance, such as a
+  string property a client edited (ADR-0063 item 2). It used to refuse with `adopt-secret`, so
+  every later install stopped on drift. It now keeps the value as source holds it, takes the rest
+  from the instance, and says so; the next plan loads the source's value. To keep the instance's
+  value, write it into source. A first adoption of such a property is still refused.
+
+### Fixed
+
+- `accelerator add` (and so `accelerator install`) stops at the merge when it sets a property twice
+  in one Fluent object. When the user's copy and a pack's new version each add the same property
+  in a different place, git merges both without a conflict, and the build refused the file minutes
+  later with TypeScript's ts1117. On pdi15 the AI pack 0.2.0 met it in a job that an earlier
+  `adopt --refresh` had given the schedule fields the new version also sets. The merge is now left
+  uncommitted, as a conflict is, and the output names each file, property and line: keep one,
+  then commit.
+- `adopt --refresh` names a file as a conflict when its merge sets a property twice in one Fluent
+  object (the same case, between your edits and the instance's), instead of leaving a file the
+  build refuses.
+
+## [2.27.0] - 2026-12-04
+
+### Added
+
+- A shipped record a module stops changing gets the platform's version back (ADR-0061). When a
+  pack's new version no longer restates a record the platform shipped, the plan reads the record's
+  newest shipped version and restores it, so an upgraded instance holds the same record as a fresh
+  install of that release. Only a record still as the pack left it is restored; one someone saved
+  since is released as before, with the reason. The plan shows the restore with the fields it
+  changes; push loads it into the update set and reads it back.
+- A pack module names the on-demand setup jobs an admin runs once after the install, in its
+  `module.yaml` (`setup: [{ job, note }]`, ADR-0062). The install plan (summary and section 2),
+  the report of a finished install and the command's text output list them in install order,
+  each job once, with the modules that need it; a module the install skips or leaves out adds
+  none. On a demo instance nobody ran `ACC setup: major incident`, so the major incident group
+  stayed empty and the decision notices reached nobody. The install never runs the jobs itself.
+
+### Fixed
+
+- An install plan no longer stops on a script a module dropped. The plan asked to `git rm` a server
+  or client script a newer module version no longer ships, but the workspace's old Fluent source
+  still included it, so the commit's build check failed and the only way through was to copy the
+  module's new source by hand. Only a dropped Fluent file (`.now.ts`, which can restate records)
+  stops the plan now; dropped scripts are listed to remove after the install, once the install has
+  replaced the source that included them.
+- An accelerator install no longer stops on a file another pack still ships. Two packs can write the
+  same project files (the itsm and ai packs both write `source/sn_std_tkt/now.config.json` and
+  `package.json`); when one pack's newer version dropped them, its install plan asked to `git rm`
+  them although the other pack's last add wrote them, so installing both packs needed a temporary
+  removal commit. A file another pack's last add wrote is now that pack's, not a leftover.
 - Update set names fit the platform's 80 characters (`sys_update_set.name`). A longer name is
   shortened to its first characters and ` ~` plus a hash of the full name, and a child keeps its
   ` [scope]`, so push finds its open update set again and two long labels never share one. Before,
   the platform cut the name: an accelerator install stopped on its own records ("held in another
   update set") for a module whose label made the name longer than 80 characters. An update set
   holding the platform's cut of a batch's name still counts as that batch's.
+- A change to an ATF test step's script, or to any of its inputs, is now delivered. A step's
+  inputs are `sys_variable_value` rows inside its update, and plans compared only the step's own
+  fields: a plan "recorded" the new build, push loaded nothing, and the instance kept running the
+  old script (pdi15, 2026-12-04). Plans, read-back and capture checks now compare the inputs, by
+  variable, apart from the SDK's delete instruction and the element mappings it writes beside them.
+  A ledger written before 2.27.0 agreed on a step without its inputs: the next plan reads such a
+  step again and loads its inputs when the step was not saved since, or reports drift when it was.
+
+### Security
+
+- Dependencies patched for advisories published since 2.26.0: `cross-spawn` 7.1.2 (critical:
+  command injection when a batch file is spawned on Windows, through the MCP server and ESLint),
+  `ws` 8.23.1 and `fast-xml-parser` 5.12.1, as overrides. The twenty `tar` advisories, and new
+  ones for `glob` and `minimatch`, have dated decisions in `docs/security/advisories.md`: they come
+  only with the SDK's optional native build tooling and development server, which snagentic never
+  runs, and their fixes are new majors.
 
 ## [2.26.0] - 2026-11-28
 

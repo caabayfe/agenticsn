@@ -1,6 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import { join, resolve } from "node:path";
-import { type InstallApproval, InstallPlanChangedError, type InstallRecord } from "@snagentic/core";
+import {
+  DataSourceRequiredError,
+  type InstallApproval,
+  InstallPlanChangedError,
+  type InstallRecord,
+} from "@snagentic/core";
 import { CsvDataTemplates } from "../../src/adapters/accelerators/csv-data-templates";
 import { DirectoryPackSource } from "../../src/adapters/accelerators/directory-pack-source";
 import { fsWorkspaceFiles } from "../../src/adapters/fs/fs-workspace-files";
@@ -30,13 +35,15 @@ async function installing(data: Parameters<typeof instanceWorkspace>[0] = {}) {
       },
       packWorkspace: () => ({
         installReports: async () => [],
+        installedModules: async () => [],
         mirrorCommit: async () => "m1",
         includes: async () => true,
         present: async () => [],
         parse: (text: string) => JSON.parse(text),
         previous: async () => ({ written: [], kept: [] }),
+        pendingSource: async () => [],
         commit: async () => "c",
-        merge: async () => ({ branch: "b", conflicts: [] }),
+        merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
       }),
       installJournal: () => ({
         read: async () => null,
@@ -97,6 +104,24 @@ describe("accelerator install (ADR-0038)", () => {
     expect(text).toContain(`--confirm ${planId}`);
   });
 
+  it("names the setup jobs the modules declare in module.yaml, to run once after the install (ADR-0062)", async () => {
+    const { context } = await installing();
+    const { output } = await executeUseCase(
+      acceleratorInstall,
+      { pack: "minimal", instance: "pdi", profile: "all", demo: true },
+      context,
+    );
+    expect(output).toMatchObject({
+      setup: [
+        {
+          job: "snagentic test: extra setup",
+          note: "sets the extra module's group",
+          modules: ["extra"],
+        },
+      ],
+    });
+  });
+
   it("blocks a module that reads a platform field until the mirror holds the instance's tables", async () => {
     const { context } = await installing();
     // A pack whose module declares the platform field it reads (plan gap G13).
@@ -124,6 +149,44 @@ describe("accelerator install (ADR-0038)", () => {
     expect((output as { problems: string[] }).problems).toContain(
       "pull pdi first: the mirror holds no tables, so the fields the modules read cannot be checked",
     );
+  });
+
+  it("installs a pack whose modules load no data without --data or --demo", async () => {
+    const { context } = await installing();
+    // A pack like itsm-advanced-agents: source only, no data templates, no demo data.
+    const files = new Map([
+      [
+        "accelerator.yaml",
+        JSON.stringify({ id: "agents", version: "0.1.0", requires: { snagentic: ">=2.0.0" } }),
+      ],
+      ["modules/agents/module.yaml", JSON.stringify({ label: "Agents", components: [] })],
+      ["modules/agents/source/global/src/fluent/agents.now.ts", "// agents"],
+    ]);
+    const packs = {
+      ids: async () => ["agents"],
+      files: async () => files,
+      parse: (text: string) => JSON.parse(text),
+    };
+    const { output } = await executeUseCase(
+      acceleratorInstall,
+      { pack: "agents", instance: "pdi" },
+      { ...context, packs },
+    );
+    expect(output).toMatchObject({ modules: ["agents"], problems: [], reportPath: null });
+    await expect(
+      executeUseCase(
+        acceleratorInstall,
+        { pack: "agents", instance: "pdi", demo: true, data: "/d" },
+        { ...context, packs },
+      ),
+    ).rejects.toThrow(DataSourceRequiredError);
+  });
+
+  it("still needs --data or --demo for a pack whose modules load data", async () => {
+    const { context } = await installing();
+    await expect(
+      executeUseCase(acceleratorInstall, { pack: "minimal", instance: "pdi" }, context),
+    ).rejects.toThrow(DataSourceRequiredError);
   });
 
   it("completes the pack's earlier update sets on the instance before anything else", async () => {
@@ -335,6 +398,8 @@ describe("accelerator install (ADR-0038)", () => {
       },
     ],
     notes: ["tested on australia only"],
+    setup: [],
+    settings: [],
     steps: [],
     stopped: null,
     commit: null,
@@ -408,6 +473,91 @@ describe("accelerator install (ADR-0038)", () => {
         .replace(/\s+/g, " ")
         .trim(),
     ).toBe(`- incident-analytics: ${reason}`);
+  });
+
+  const SETUP = [
+    {
+      job: "ACC setup: major incident",
+      note: "sets the platform's major incident group, so the decision notices reach it",
+      modules: ["major-incident"],
+    },
+    {
+      job: "ACC setup: AI enablement",
+      note: "turns on the skills",
+      modules: ["incident-analytics"],
+    },
+  ];
+
+  it("shows the setup jobs to run once after the install, in order (ADR-0062)", () => {
+    const lines = acceleratorInstall.render({ ...VIEW, setup: SETUP }, "text").split("\n");
+    const at = lines.indexOf("After the install, run once (2): Execute Now on each, in this order");
+    expect(lines.slice(at, at + 6)).toEqual([
+      "After the install, run once (2): Execute Now on each, in this order",
+      "  1. ACC setup: major incident   for major-incident",
+      "       sets the platform's major incident group, so the decision notices reach it",
+      "  2. ACC setup: AI enablement   for incident-analytics",
+      "       turns on the skills",
+      "",
+    ]);
+  });
+
+  it("after a finished install, names the setup jobs to run next, but not those of a module it left out (ADR-0062)", () => {
+    const step = (name: string, outcome: "done" | "skipped" | "stopped") => ({
+      step: name,
+      outcome,
+      detail: "d",
+      seconds: 60,
+    });
+    const steps = [
+      step("skip module incident-analytics", "skipped"),
+      step("module foundation", "done"),
+    ];
+    const run = { ...VIEW, setup: SETUP, reportPath: "report.md", steps, commit: "c" };
+    expect(acceleratorInstall.render(run, "text").split("\n").slice(-6)).toEqual([
+      "Left out (1), the instance refused a component they need: incident-analytics",
+      "  run the install again once the instance is entitled",
+      "",
+      "Next: run once, in this order (Execute Now on each, under System Definition > Scheduled Jobs)",
+      "  1. ACC setup: major incident   for major-incident",
+      "       sets the platform's major incident group, so the decision notices reach it",
+    ]);
+    const stopped = step("module major-incident", "stopped");
+    expect(acceleratorInstall.render({ ...run, steps: [stopped], stopped }, "text")).not.toContain(
+      "run once",
+    );
+  });
+
+  it("shows the ServiceNow settings the install sets, and one line per setting in the run (ADR-0064)", () => {
+    const settings = [
+      {
+        property: "glide.knowman.task_kb",
+        module: "incident-knowledge",
+        names: 'kb_knowledge_base title "IT Self-Help"',
+        from: "the module's default",
+        onInstance: "ServiceNow's shipped value: set",
+      },
+    ];
+    const lines = acceleratorInstall.render({ ...VIEW, settings }, "text").split("\n");
+    const at = lines.indexOf("Settings");
+    expect(lines.slice(at, at + 5)).toEqual([
+      "Settings",
+      "  glide.knowman.task_kb   for incident-knowledge",
+      `    kb_knowledge_base title "IT Self-Help", from the module's default; ServiceNow's`,
+      "    shipped value: set",
+      "  ATF test execution: turned on where it is off, in an update set set to ignore (ADR-0047)",
+    ]);
+    const step = {
+      step: "set the ServiceNow settings",
+      outcome: "done" as const,
+      detail: "a: set to x; b: kept the instance's own value",
+      seconds: 2,
+    };
+    const run = { ...VIEW, reportPath: "report.md", steps: [step], commit: "c" };
+    expect(acceleratorInstall.render(run, "text").split("\n").slice(2, 5)).toEqual([
+      "  ✓ set the ServiceNow settings      2 s",
+      "      a: set to x",
+      "      b: kept the instance's own value",
+    ]);
   });
 
   it("shows a blocked plan's problems and exits 1", () => {

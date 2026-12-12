@@ -5,6 +5,9 @@ import { join } from "node:path";
 import { SharedMirrorRewrittenError } from "@snagentic/core";
 import { gitSharedMirror } from "../../../src/adapters/git/git-shared-mirror";
 import { runGitOrThrow } from "../../../src/adapters/git/run-git";
+import { allowSlowGitOnWindows } from "../../support/slow-git";
+
+allowSlowGitOnWindows();
 
 const temporary: string[] = [];
 afterEach(async () => {

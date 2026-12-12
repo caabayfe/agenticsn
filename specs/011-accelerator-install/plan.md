@@ -403,7 +403,10 @@ the section; D4 the global domain's section only; D5 ticket fields later.
   The plan lists them under "Fields the modules add to forms", with the promotion note.
 - When the module is delivered, each fact's section is read live: the view, the global domain's
   non-personal section of that caption, its elements, and the fields of every section of the view
-  (a field already on the form is left where it is), through the keyset pager.
+  (a field already on the form is left where it is), through the keyset pager. When the view has a
+  form (`sys_ui_form`), only the sections it places count: a section it does not place is on no
+  screen (problem's shipped *Closure Information*, which holds Major problem review notes), so its
+  fields are not on the form and a fact naming it is skipped.
 - A section holding or lacking one of the facts' fields is restated whole in
   `source/<scope>/src/fluent/ensure-section-<sys_id>.now.ts`: the section by its keys and every
   element it has now with its own sys_id, the missing fields inserted after their `after` element

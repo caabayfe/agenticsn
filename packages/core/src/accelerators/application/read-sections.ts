@@ -5,7 +5,9 @@ import type { FormFieldFact, SectionElement, SectionState } from "../domain/ensu
 
 // The form sections form_field facts name, read live after the components (a plugin activation
 // may replace a form): global domain only (D4), no personal sections, listings through the
-// keyset pager (ADR-0016).
+// keyset pager (ADR-0016). The form is the sections the view's sys_ui_form places, as the platform
+// draws it: a section of the view it does not place (problem's shipped "Closure Information") is
+// on no screen, so its fields are not on the form and no field is added to it.
 
 const DEFAULT_VIEW = "Default view";
 
@@ -33,6 +35,38 @@ async function sectionsOf(
   };
   for await (const row of new KeysetPager(reader).rows(listing, signal)) rows.push(row);
   return rows;
+}
+
+// The sections the view's global form places; null when the view has no form, and every section
+// of the view is then on it.
+async function placedOf(
+  reader: InstanceReader,
+  table: string,
+  view: string,
+  signal: AbortSignal,
+): Promise<ReadonlySet<string> | null> {
+  const forms = await reader.query(
+    {
+      table: TableName.parse("sys_ui_form"),
+      query: `name=${table}^view=${view}^sys_domain=global^sys_userISEMPTY`,
+      fields: ["sys_id"],
+      limit: 1,
+    },
+    signal,
+  );
+  const form = forms[0]?.["sys_id"];
+  if (form === undefined) return null;
+  const placed = new Set<string>();
+  const listing = {
+    kind: "snapshot" as const,
+    table: TableName.parse("sys_ui_form_section"),
+    base: `sys_ui_form=${form}`,
+    fields: ["sys_id", "sys_ui_section"],
+  };
+  for await (const row of new KeysetPager(reader).rows(listing, signal)) {
+    placed.add(row["sys_ui_section"] ?? "");
+  }
+  return placed;
 }
 
 async function elementsOf(
@@ -79,7 +113,10 @@ async function sectionOf(
   };
   const view = await viewId(reader, fact.view, signal);
   if (view === null) return none;
-  const sections = await sectionsOf(reader, fact.table, view, signal);
+  const placed = await placedOf(reader, fact.table, view, signal);
+  const sections = (await sectionsOf(reader, fact.table, view, signal)).filter(
+    (s) => placed === null || placed.has(s["sys_id"] ?? ""),
+  );
   const section = sections.find((s) => (s["caption"] ?? "") === fact.section);
   if (section === undefined) return none;
   const elements = await elementsOf(

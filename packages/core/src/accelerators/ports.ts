@@ -4,6 +4,7 @@ import type { ListFact, ListState } from "./domain/ensure";
 import type { FormFieldFact, SectionState } from "./domain/ensure-form";
 import type { InstallRecord } from "./domain/install-plan";
 import type { MaterializedFile } from "./domain/materialize";
+import type { PlannedDeletion } from "./domain/module-deletions";
 import type { AvailableApp } from "./domain/preflight";
 import type { RowProblem } from "./domain/row-problems";
 import type { Template } from "./domain/templates";
@@ -33,10 +34,16 @@ export interface PackWorkspace {
   parse(text: string): unknown;
   // The reports of the pack's earlier installs on this instance, as committed.
   installReports(pack: string): Promise<readonly string[]>;
+  // The pack's modules the committed install reports show installed on the instance, at any
+  // version, each with the report that shows it (ADR-0068, decision 4).
+  installedModules(pack: string, instance: string): Promise<readonly InstalledModule[]>;
   // Which of these workspace paths the working branch holds (tracked in git).
   present(paths: readonly string[]): Promise<readonly string[]>;
   // What the pack's last add wrote and kept; both empty before its first add.
   previous(pack: string): Promise<PreviousAdd>;
+  // Fluent source files (workspace paths, deleted ones included, generated keys left out) changed
+  // since the last push to this instance: what the next push of the workspace would deliver.
+  pendingSource(): Promise<readonly string[]>;
   // Commits the files onto the mirror commit as the pack branch's next commit, with the `keep`
   // paths as the branch's last commit has them, and records both for `previous`; returns the
   // branch's commit, unchanged when its content would be the same.
@@ -47,8 +54,30 @@ export interface PackWorkspace {
     message: string,
     keep: readonly string[],
   ): Promise<string>;
-  // Merges the pack branch into the working branch; the files left in conflict, if any.
-  merge(pack: string): Promise<{ readonly branch: string; readonly conflicts: readonly string[] }>;
+  // Merges the pack branch into the working branch; the files left in conflict, if any. A merge
+  // without conflicts that sets a property twice in a Fluent file is left uncommitted, as a
+  // conflict is, with what it repeated.
+  merge(pack: string): Promise<PackMerge>;
+}
+
+export interface InstalledModule {
+  readonly module: string;
+  // The workspace path of the install report that shows it installed.
+  readonly report: string;
+}
+
+export interface PackMerge {
+  readonly branch: string;
+  readonly conflicts: readonly string[];
+  readonly repeated: readonly RepeatedProperty[];
+}
+
+// A property a text merge set twice in one object: each side added it in a different place, so
+// git saw no conflict, and the build would refuse the file (ts1117).
+export interface RepeatedProperty {
+  readonly path: string;
+  readonly property: string;
+  readonly lines: readonly number[];
 }
 
 // A data directory's templates, one CSV per entity (ADR-0026, item 3). Customer data: read to
@@ -81,6 +110,24 @@ export interface ImportSetWriter {
 
 // The steps an install runs, each one an existing use case (ADR-0038, item 2): the install only
 // orders them, skips what is done and records what happened. Every write goes through these.
+// A system property as the instance holds it, for a setting the install sets (ADR-0064).
+export interface SettingRow {
+  readonly sysId: string;
+  readonly value: string;
+  readonly scope: { readonly name: string; readonly id: string };
+}
+
+// The ServiceNow settings an install sets, and the records they name, read live (ADR-0064).
+export interface InstanceSettings {
+  // The property by name; null when the instance has none.
+  property(name: string, signal: AbortSignal): Promise<SettingRow | null>;
+  // The sys_ids of the records of `table` whose `by` field is `value`: at most two, enough to
+  // tell one from several.
+  find(table: string, by: string, value: string, signal: AbortSignal): Promise<readonly string[]>;
+}
+
+export type { ActionCheck, AffectedCounter, PlatformActions } from "./action-ports";
+
 export interface InstallSteps {
   // Activates an installed, inactive plugin and waits for the platform's installer to finish.
   activatePlugin(id: string, signal: AbortSignal): Promise<{ readonly seconds: number }>;
@@ -104,6 +151,13 @@ export interface InstallSteps {
     signal: AbortSignal,
     purpose: "tests" | "demo",
   ): Promise<{ readonly changed: readonly string[]; readonly missing: readonly string[] }>;
+  // Writes a setting's value in the update set the `label` names: its batch for a global
+  // property, its child for the property's scope otherwise, with the user's current application
+  // and update sets put back (ADR-0064).
+  writeSetting(
+    target: { readonly label: string; readonly property: SettingRow; readonly value: string },
+    signal: AbortSignal,
+  ): Promise<void>;
   // accelerator add for these modules: the workspace files it wrote, and those the merge left in
   // conflict.
   add(
@@ -129,17 +183,29 @@ export interface InstallSteps {
     readonly absent: readonly string[];
   }>;
   // plan_push under `label`. A record held only in update sets of `own` labels (this install's
-  // own, from an earlier run) is no collision: the install changes its own records.
+  // own, from an earlier run) is no collision: the install changes its own records. The plan
+  // builds the whole workspace, which other packs and modules share: it deletes only the records
+  // `scope.deletions` names, those the approved install plan lists for the step's modules.
   planPush(
     label: string,
     signal: AbortSignal,
     own: readonly string[],
-    recheckUnits?: readonly string[],
+    scope: {
+      readonly deletions: readonly PlannedDeletion[];
+      // Units observed missing on the instance, planned whatever their ledger says (ADR-0042).
+      readonly recheckUnits?: readonly string[];
+    },
   ): Promise<{
     readonly planId: string;
     readonly ready: boolean;
     readonly units: number;
     readonly problems: readonly string[];
+    // Records the plan deletes although someone changed them on the instance since they agreed
+    // with source, as "<table> <name>" (ADR-0063): the report names them.
+    readonly changedDeletions: readonly string[];
+    // Deletions the workspace holds that `scope.deletions` does not name, as "<table> <name>":
+    // not pushed, left pending for the install that lists them.
+    readonly withheld: readonly string[];
   }>;
   push(
     planId: string,

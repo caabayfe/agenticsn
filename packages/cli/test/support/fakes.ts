@@ -100,13 +100,15 @@ export const FAKE_CONTEXT: UseCaseContext = {
   // No packs in the fake context, so nothing reaches the pack workspace.
   packWorkspace: () => ({
     installReports: async () => [],
+    installedModules: async () => [],
     mirrorCommit: async () => null,
     includes: async () => false,
     present: async () => [],
     parse: () => null,
     previous: async () => ({ written: [], kept: [] }),
+    pendingSource: async () => [],
     commit: async () => "",
-    merge: async (pack) => ({ branch: `accelerator/${pack}`, conflicts: [] }),
+    merge: async (pack) => ({ branch: `accelerator/${pack}`, conflicts: [], repeated: [] }),
   }),
   authoring: () => ({
     workspace: {

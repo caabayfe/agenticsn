@@ -132,13 +132,15 @@ const templates: DataTemplates = {
 };
 const workspace: PackWorkspace = {
   installReports: async () => [],
+  installedModules: async () => [],
   mirrorCommit: async () => "m1",
   includes: async () => true,
   present: async () => [],
   parse: (text) => JSON.parse(text),
   previous: async () => ({ written: [], kept: [] }),
+  pendingSource: async () => [],
   commit: async () => "c",
-  merge: async () => ({ branch: "b", conflicts: [] }),
+  merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
 };
 const WITH_DATA = {
   ...PACK,

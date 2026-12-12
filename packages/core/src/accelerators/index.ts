@@ -14,6 +14,7 @@ export { ensureLayouts, readLayouts } from "./application/ensure-layouts";
 export { type EntityLoad, type LoadResult, loadData } from "./application/load-data";
 export { mirrorSchema } from "./application/mirror-schema";
 export { packFindings } from "./application/pack-gate";
+export { type DeclaredJob, knownJobs, packJobs } from "./application/pack-jobs";
 export {
   type InstallPlanDependencies,
   type InstallQuery,
@@ -27,6 +28,7 @@ export {
   type InstallRunDependencies,
   installPack,
 } from "./application/run-install";
+export { type PushedCapture, uncapturedNames } from "./application/uncaptured";
 export { type DataQuery, type DataSource, validateData } from "./application/validate-data";
 export { dataOrder, type Selection, selectCapabilities } from "./domain/capability-graph";
 export {
@@ -82,6 +84,7 @@ export {
   LoadConfirmationRequiredError,
   PackNotAddableError,
   PackNotFoundError,
+  RequiredModulesMissingError,
   TemplatesInvalidError,
   TrackedDataError,
 } from "./domain/errors";
@@ -100,14 +103,32 @@ export {
   type PlannedModule,
   plannedComponents,
 } from "./domain/install-plan";
+export { type MetRequirement, modulesInstalledBy } from "./domain/install-requirements";
+export {
+  chooseSettings,
+  decideSetting,
+  type PlannedSetting,
+  plannedState,
+  SETTINGS_FILE,
+  type SettingOutcome,
+  type SettingState,
+  settingLine,
+  settingState,
+} from "./domain/install-settings";
+export { settingRows } from "./domain/install-settings-section";
 export { type ManifestOutcome, parseManifest } from "./domain/manifest";
 export type {
+  AffectedRecords,
   Capability,
   Component,
   DataColumn,
   DataEntity,
   Manifest,
+  ModuleRequirement,
+  ModuleSetting,
+  PlatformAction,
   RequiredField,
+  SetupJob,
 } from "./domain/manifest-types";
 export {
   type Adoption,
@@ -142,6 +163,7 @@ export {
   requiredFields,
 } from "./domain/required-fields";
 export { type RowFailure, type RowProblem, rowProblems } from "./domain/row-problems";
+export { type PlannedSetupJob, setupJobs } from "./domain/setup-jobs";
 export {
   type EntityReport,
   stagingRow,
@@ -149,15 +171,23 @@ export {
   type TemplateReport,
   validateTemplates,
 } from "./domain/templates";
-export { type Carried, carried, type PreviousAdd } from "./domain/upgrade";
+export { type Carried, carried, leftoverProblem, type PreviousAdd } from "./domain/upgrade";
 export type {
+  ActionCheck,
+  AffectedCounter,
   DataTemplates,
   ImportSetWriter,
   ImportStatus,
+  InstalledModule,
   InstallJournal,
   InstallSteps,
+  InstanceSettings,
+  PackMerge,
   PackSource,
   PackWorkspace,
+  PlatformActions,
+  RepeatedProperty,
   SchemaReader,
+  SettingRow,
   StoreCatalog,
 } from "./ports";

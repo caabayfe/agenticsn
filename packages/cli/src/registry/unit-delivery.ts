@@ -1,12 +1,13 @@
 import {
   InstanceName,
+  knownJobs,
   packFindings,
   SdkUnavailableError,
   type UnitPlanDependencies,
   VERSION,
 } from "@snagentic/core";
 import type { connect, connectForWrite } from "./connect";
-import type { UseCaseContext } from "./use-case";
+import type { RunControl, UseCaseContext } from "./use-case";
 
 type Connection = Awaited<ReturnType<typeof connect>>;
 
@@ -15,13 +16,16 @@ export function unitPlanDependencies(
   context: UseCaseContext,
   connection: Connection,
   signal: AbortSignal,
-  recheckUnits?: readonly string[],
+  // An install's observations for its step (never a command's input).
+  observed: Pick<RunControl, "recheckUnits" | "approvedDeletions"> = {},
 ): UnitPlanDependencies {
+  const { recheckUnits, approvedDeletions } = observed;
   const { root, reader, pager } = connection;
   const instance = InstanceName.parse(connection.name);
   return {
     authoring: context.authoring(root),
     ...(recheckUnits === undefined ? {} : { recheckUnits }),
+    ...(approvedDeletions === undefined ? {} : { approvedDeletions }),
     reader,
     journal: context.pushJournal(root, instance),
     url: connection.profile.url,
@@ -38,6 +42,8 @@ export function unitPlanDependencies(
         { packs: context.packs, inventory: context.inventory },
         { instance: { root, name: instance }, paths, snagentic: VERSION, units },
       ),
+    // The jobs the packs run, so the gate checks each against its module's kind (ADR-0066).
+    jobs: () => knownJobs(context.packs),
     updateSets: { pager, statistics: reader, now: context.clock },
     now: context.clock,
     signal,

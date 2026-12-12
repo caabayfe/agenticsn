@@ -1,14 +1,7 @@
 import { TableName } from "../../kernel/table-name";
 import { GLOBAL } from "../domain/batch";
-import type { SwitchedPreference } from "../ports";
-import {
-  applyPreference,
-  currentPreference,
-  type InstanceSession,
-  restorePreference,
-  restoring,
-  userSysId,
-} from "./push-steps";
+import type { InstanceSession } from "./push-steps";
+import { withPreferences } from "./switched-preferences";
 
 // Settings a development instance needs and no update set may carry to test or production, such
 // as ATF test execution (ADR-0047): written in an update set of their own, set to "ignore" once
@@ -17,12 +10,16 @@ import {
 export const DEVELOPMENT_SETTINGS_SET = "snagentic: ATF test execution (development only)";
 // The demo modules' settings that --demo turns on (ADR-0049).
 export const DEMO_SETTINGS_SET = "snagentic: demo settings (development only)";
+// What an install's platform actions change on an instance (ADR-0066).
+export const PLATFORM_ACTIONS_SET = "snagentic: platform actions (never promote)";
 
 const DESCRIPTIONS: Readonly<Record<string, string>> = {
   [DEVELOPMENT_SETTINGS_SET]:
     "Development-only settings snagentic turned on (ADR-0047). Set to ignore: never promote it.",
   [DEMO_SETTINGS_SET]:
     "Demo modules snagentic turned on with --demo (ADR-0049). Set to ignore: never promote it.",
+  [PLATFORM_ACTIONS_SET]:
+    "Platform actions snagentic performed on this instance (ADR-0066). Set to ignore: never promote it; every instance performs its own.",
 };
 
 export interface AppliedSettings {
@@ -43,67 +40,40 @@ async function propertiesOf(session: InstanceSession, names: readonly string[]) 
   );
 }
 
-// Puts back every preference read before its switch, and sets the update set to ignore, trying
-// all of them even after a cancel; the first failure is returned, not thrown.
-async function putBack(
-  session: InstanceSession,
-  switched: readonly SwitchedPreference[],
-  set: string,
-): Promise<unknown> {
-  const cleanup = restoring(session);
-  const steps = [
-    ...[...switched].reverse().map((preference) => () => restorePreference(cleanup, preference)),
-    async () => {
-      await cleanup.writer.update("sys_update_set", set, { state: "ignore" }, cleanup.signal);
-    },
-  ];
-  let failure: unknown = null;
-  for (const step of steps) {
-    await step().catch((error: unknown) => {
-      failure ??= error;
-    });
-  }
-  return failure;
-}
-
-async function writeApart(
+// Runs `write` with an update set of its own, named `name`, as the user's current one, in global;
+// the set is set to ignore afterwards, whatever happens, and the user's preferences put back.
+export async function writeApart(
   session: InstanceSession,
   username: string,
   name: string,
   write: () => Promise<void>,
 ): Promise<void> {
-  const user = await userSysId(session, username);
-  const set = await session.writer.insert(
-    "sys_update_set",
-    {
-      name,
-      application: GLOBAL,
-      state: "in progress",
-      description: DESCRIPTIONS[name] ?? "",
+  let setId = "";
+  await withPreferences(
+    session,
+    username,
+    async (prefer) => {
+      const set = await session.writer.insert(
+        "sys_update_set",
+        {
+          name,
+          application: GLOBAL,
+          state: "in progress",
+          description: DESCRIPTIONS[name] ?? "",
+        },
+        session.signal,
+      );
+      setId = set["sys_id"] ?? "";
+      await prefer("apps.current_app", GLOBAL);
+      await prefer("sys_update_set", setId);
+      await write();
     },
-    session.signal,
+    // Never promoted: set to ignore once written, or once the write failed.
+    async (cleanup) => {
+      if (setId === "") return;
+      await cleanup.writer.update("sys_update_set", setId, { state: "ignore" }, cleanup.signal);
+    },
   );
-  const setId = set["sys_id"] ?? "";
-  // Each preference is kept before it is switched, so a switch that fails, or whose outcome is
-  // unknown, is put back too.
-  const switched: SwitchedPreference[] = [];
-  const prefer = async (preference: string, value: string) => {
-    const current = await currentPreference(session, user, preference);
-    switched.push(current);
-    switched[switched.length - 1] = await applyPreference(session, current, value);
-  };
-  let failure: unknown = null;
-  try {
-    await prefer("apps.current_app", GLOBAL);
-    await prefer("sys_update_set", setId);
-    await write();
-  } catch (error) {
-    failure = error;
-  }
-  const restoreFailure = await putBack(session, switched, setId);
-  // The write's own failure is what the user needs to see first.
-  if (failure !== null) throw failure;
-  if (restoreFailure !== null) throw restoreFailure;
 }
 
 export async function applyDevelopmentSettings(

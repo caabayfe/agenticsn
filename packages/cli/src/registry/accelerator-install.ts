@@ -6,6 +6,8 @@ import {
   type FormFieldFact,
   InstanceName,
   installPack,
+  installSettings,
+  installSettingWriter,
   type ListFact,
   mirrorSchema,
   openUpdateSets,
@@ -18,10 +20,16 @@ import { z } from "zod";
 import { installProgress } from "./accelerator-install-progress";
 import { renderPlan, renderRun } from "./accelerator-install-render";
 import { InstallViewOutput, installView } from "./accelerator-install-view";
-import { DataSourceInput, dataSourceOf, SelectionInput, selectionOf } from "./accelerator-schemas";
+import {
+  DataSourceInput,
+  installSourceOf,
+  SelectionInput,
+  selectionOf,
+} from "./accelerator-schemas";
 import { connectForWrite } from "./connect";
 import { callerFor, installSteps } from "./install-steps";
 import { knowledgeSession } from "./knowledge-session";
+import { affectedCounter, platformActions } from "./platform-actions";
 import { defineUseCase } from "./use-case";
 import { HELP_GROUPS } from "./use-case-help";
 
@@ -35,7 +43,9 @@ const Step = z.object({
 });
 
 // The install steps that read or write the instance directly, through the open connection.
-function connectedSteps(connection: Awaited<ReturnType<typeof connectForWrite>>) {
+type Connection = Awaited<ReturnType<typeof connectForWrite>>;
+
+function connectedSteps(connection: Connection) {
   const { reader, profile } = connection;
   return {
     completeUpdateSets: (sets: readonly { readonly sysId: string }[], signal: AbortSignal) =>
@@ -55,6 +65,7 @@ function connectedSteps(connection: Awaited<ReturnType<typeof connectForWrite>>)
         values,
         purpose === "demo" ? DEMO_SETTINGS_SET : DEVELOPMENT_SETTINGS_SET,
       ),
+    writeSetting: installSettingWriter({ reader, writer: reader.writer }, profile.auth.username),
     // Plugin activations and store installs share the CI/CD progress resource.
     progress: (progressId: string, signal: AbortSignal) =>
       reader.plugins.progress(progressId, signal),
@@ -62,6 +73,23 @@ function connectedSteps(connection: Awaited<ReturnType<typeof connectForWrite>>)
       readLayouts(reader, facts, signal),
     sections: (facts: readonly FormFieldFact[], signal: AbortSignal) =>
       readSections(reader, facts, signal),
+  };
+}
+
+// What the plan reads live on the instance: update sets in progress (ADR-0018), the store's
+// offer for the pack's applications (spec 011, I3) and the settings the modules name (ADR-0064).
+function liveFacts(connection: Connection, now: () => Date) {
+  const { reader, pager } = connection;
+  return {
+    updateSets: {
+      open: (signal: AbortSignal) => openUpdateSets({ pager, statistics: reader, now }, signal),
+    },
+    catalog: {
+      available: (scopes: readonly string[], signal: AbortSignal) =>
+        storeOffers(pager, scopes, signal),
+    },
+    settings: installSettings(reader),
+    affected: affectedCounter(pager),
   };
 }
 
@@ -73,7 +101,8 @@ export const acceleratorInstall = defineUseCase({
     details:
       "Without --confirm, create a local installation plan for review. With --confirm " +
       "PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data " +
-      "loads. Rerun the same command to resume a stopped installation.",
+      "loads. Rerun the same command to resume a stopped installation. --data or --demo names " +
+      "the data; a selection whose modules load no data needs neither.",
     effects:
       "Writes a local plan; confirmed execution changes the development instance and commits " +
       "an installation report.",
@@ -117,7 +146,7 @@ export const acceleratorInstall = defineUseCase({
   async handle(input, context, run) {
     // Update sets are read live (ADR-0018): the plan lists the pack's earlier ones in progress.
     const connection = await connectForWrite(context, input.instance, run.signal);
-    const { root, profile, reader, pager } = connection;
+    const { root, profile } = connection;
     const name = InstanceName.parse(input.instance);
     // The field check opens the knowledge index; it is closed whatever the install does.
     const schema = mirrorSchema(() => knowledgeSession(context, String(name), run.progress));
@@ -129,12 +158,7 @@ export const acceleratorInstall = defineUseCase({
           workspace: context.packWorkspace(root, name),
           templates: context.dataTemplates,
           schema,
-          updateSets: {
-            open: (signal) =>
-              openUpdateSets({ pager, statistics: reader, now: context.clock }, signal),
-          },
-          // The store's offer for the pack's applications, read live (spec 011, I3).
-          catalog: { available: (scopes, signal) => storeOffers(pager, scopes, signal) },
+          ...liveFacts(connection, context.clock),
           steps: {
             ...installSteps(
               context,
@@ -144,6 +168,7 @@ export const acceleratorInstall = defineUseCase({
             ...connectedSteps(connection),
           },
           journal: context.installJournal(root, name),
+          actions: platformActions(connection, { clock: context.clock, sleep: context.sleep }),
           now: context.clock,
           progress: (event) => run.progress(installProgress(event)),
         },
@@ -151,7 +176,7 @@ export const acceleratorInstall = defineUseCase({
           ...selectionOf(input),
           pack: input.pack,
           instance: { root, name: String(name), kind: profile.kind },
-          source: dataSourceOf(input, context.host.cwd),
+          source: installSourceOf(input, context.host.cwd),
           snagentic: VERSION,
           signal: run.signal,
           ...(input.domain === undefined ? {} : { domain: input.domain }),

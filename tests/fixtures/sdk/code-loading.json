@@ -1,6 +1,6 @@
 {
   "@servicenow/sdk-api/dist/external-plugins/loader.js": 2,
-  "@servicenow/sdk-api/dist/project-factory/scaffolders/template-hooks.js": 2,
+  "@servicenow/sdk-api/dist/project-factory/scaffolders/template-hooks.js": 1,
   "@servicenow/sdk-api/dist/util/default-ui-build.js": 1,
   "@servicenow/sdk-api/dist/util/default-ui-dev.js": 1,
   "@servicenow/sdk-api/dist/util/script-runner.js": 3,

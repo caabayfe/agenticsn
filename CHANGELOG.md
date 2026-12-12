@@ -12,6 +12,15 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   progress; `update-sets collisions` already counted them apart. Records in another open,
   non-default update set still block unless collisions are allowed.
 
+## [2.35.0] - 2026-12-12
+
+### Added
+
+- SN-MNT-020 accepts a settings job that writes `sn_aia_usecase_config_override`: the switch of an
+  agent use case, a configuration row (it extends sys_metadata) that AI Agent Studio sets on the row
+  itself. The ITSM Advanced agents pack switches on the use case behind each shipped trigger it
+  switches on, only while ServiceNow's row is still as shipped.
+
 ## [2.34.1] - 2026-12-11
 
 ### Fixed

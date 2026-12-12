@@ -25,6 +25,8 @@ export const SETTINGS_TABLES: ReadonlySet<string> = new Set([
   "sn_nowassist_skill_config_status",
   "sn_nowassist_skill_config_var_set",
   "sn_nowassist_usage_rules",
+  // An agent use case's switch, which AI Agent Studio writes on the row (extends sys_metadata, pdi15 2026-12-11).
+  "sn_aia_usecase_config_override",
 ]);
 
 // ServiceNow's own APIs that switch on, publish or configure (ADR-0066): global classes, and

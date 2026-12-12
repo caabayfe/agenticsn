@@ -5,7 +5,7 @@
     <sys_scope display_value="x_2222332_s11">489da54ae67c4a3e9f1e1e4347e9119b</sys_scope>
     <sys_update_name>sys_hub_action_type_definition_ad51a18ef8234860adcc24dfc962b590</sys_update_name>
     <access>public</access>
-    <active>true</active>
+    <active>false</active>
     <annotation/>
     <category/>
     <description/>
@@ -15,6 +15,7 @@
     <sys_policy/>
     <system_level>false</system_level>
   </sys_hub_action_type_definition>
+  <sys_hub_step_instance action="delete_multiple" query="action=ad51a18ef8234860adcc24dfc962b590^sys_idNOT INa9f1b78c01554a4cb2793eeb559c56b8"/>
   <sys_hub_step_instance action="INSERT_OR_UPDATE" apply_defaults="true">
     <sys_id>a9f1b78c01554a4cb2793eeb559c56b8</sys_id>
     <sys_scope display_value="x_2222332_s11">489da54ae67c4a3e9f1e1e4347e9119b</sys_scope>
@@ -27,6 +28,11 @@
     <order>1</order>
     <step_type>106afb6647032200b4fad7527c9a71e7</step_type>
   </sys_hub_step_instance>
+  <sys_variable_value action="delete_multiple" query="document_key=a9f1b78c01554a4cb2793eeb559c56b8^sys_idNOT IN22599de803344afaa226b1f14b3ba92e,8a7ce6256eca4e80b941e480d65e55e9"/>
+  <sys_variable_value action="delete_multiple" query="variable=cb8d47dd0d23476b95361a317801a68e"/>
+  <sys_variable_value action="delete_multiple" query="variable=cab04236c95e4f61bf9327013cb796b5"/>
+  <sys_variable_value action="delete_multiple" query="variable=d34f364c7e2145b09fa1517e781c7bc6"/>
+  <sys_variable_value action="delete_multiple" query="variable=21f71c7e593140e88d56ee2e37bbccda"/>
   <sys_variable_value action="INSERT_OR_UPDATE" apply_defaults="true">
     <sys_id>22599de803344afaa226b1f14b3ba92e</sys_id>
     <sys_scope display_value="x_2222332_s11">489da54ae67c4a3e9f1e1e4347e9119b</sys_scope>
@@ -70,6 +76,7 @@
     <table>var__m_sys_hub_action_output_ad51a18ef8234860adcc24dfc962b590</table>
     <value>{{step[a9f1b78c-0155-4a4c-b279-3eeb559c56b8].verdict}}</value>
   </sys_element_mapping>
+  <sys_hub_step_ext_input action="delete_multiple" query="model_id=a9f1b78c01554a4cb2793eeb559c56b8^sys_idNOT INd831853e714c4dfcab2d60a67d597e79"/>
   <sys_hub_step_ext_input action="INSERT_OR_UPDATE" apply_defaults="true">
     <sys_id>d831853e714c4dfcab2d60a67d597e79</sys_id>
     <sys_scope display_value="x_2222332_s11">489da54ae67c4a3e9f1e1e4347e9119b</sys_scope>
@@ -85,6 +92,7 @@
     <model_table>sys_hub_step_instance</model_table>
     <name>var__m_sys_hub_step_ext_input_a9f1b78c01554a4cb2793eeb559c56b8</name>
   </sys_hub_step_ext_input>
+  <sys_hub_step_ext_output action="delete_multiple" query="model_id=a9f1b78c01554a4cb2793eeb559c56b8^sys_idNOT IN792cc6bbc4bd44c291e0bcd8820e4702,d8c8e41aa61e458c864d176ef6fe3bfd"/>
   <sys_hub_step_ext_output action="INSERT_OR_UPDATE" apply_defaults="true">
     <sys_id>792cc6bbc4bd44c291e0bcd8820e4702</sys_id>
     <sys_scope display_value="x_2222332_s11">489da54ae67c4a3e9f1e1e4347e9119b</sys_scope>
@@ -117,6 +125,7 @@
     <model_table>sys_hub_step_instance</model_table>
     <name>var__m_sys_hub_step_ext_output_a9f1b78c01554a4cb2793eeb559c56b8</name>
   </sys_hub_step_ext_output>
+  <sys_hub_action_input action="delete_multiple" query="model=ad51a18ef8234860adcc24dfc962b590^sys_idNOT INcb8d47dd0d23476b95361a317801a68e"/>
   <sys_hub_action_input action="INSERT_OR_UPDATE" apply_defaults="true">
     <sys_id>cb8d47dd0d23476b95361a317801a68e</sys_id>
     <sys_scope display_value="x_2222332_s11">489da54ae67c4a3e9f1e1e4347e9119b</sys_scope>
@@ -180,6 +189,7 @@
     <name>var__m_sys_hub_action_output_ad51a18ef8234860adcc24dfc962b590</name>
     <plural>Don't Treat as Errors</plural>
   </sys_documentation>
+  <sys_hub_action_output action="delete_multiple" query="model=ad51a18ef8234860adcc24dfc962b590^sys_idNOT INcab04236c95e4f61bf9327013cb796b5,d34f364c7e2145b09fa1517e781c7bc6,21f71c7e593140e88d56ee2e37bbccda"/>
   <sys_hub_action_output action="INSERT_OR_UPDATE" apply_defaults="true">
     <sys_id>cab04236c95e4f61bf9327013cb796b5</sys_id>
     <sys_scope display_value="x_2222332_s11">489da54ae67c4a3e9f1e1e4347e9119b</sys_scope>

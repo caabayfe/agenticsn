@@ -22,7 +22,7 @@ const SOURCE = "source/x_2222332_s11/src/fluent/si.now.ts";
 function counted(): { readonly runtime: FluentRuntime; readonly builds: () => number } {
   let builds = 0;
   const runtime: FluentRuntime = {
-    sdkVersion: "4.14.4",
+    sdkVersion: "4.15.0",
     build: async (dir) => {
       builds += 1;
       const source = readFileSync(join(dir, "src/fluent/si.now.ts"), "utf8");

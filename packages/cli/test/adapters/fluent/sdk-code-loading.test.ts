@@ -11,6 +11,9 @@ import { dirname, join, relative, sep } from "node:path";
 // from the SDK's location).
 // Reviewed for 4.14.3 (2026-11-23) and 4.14.4 (2026-12-12): the list is unchanged and each of
 // its files is byte-identical to 4.14.0.
+// Reviewed for 4.15.0 (2026-12-12): the list is unchanged. template-hooks.js now imports the
+// template's hook from its source as a data: URL (one computed load, was two); it is still init
+// only, not called. table-plugin.js changed only its boolean parsing.
 // - prettier/config-loader.js: the project's Prettier config; refused before the SDK runs
 //   (project-refusals.ts), and the worker holds no credential.
 // - external-plugins/loader.js: the SDK's own bundled plugins, from its install folder.

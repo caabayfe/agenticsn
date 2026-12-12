@@ -4,6 +4,39 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- `adopt --refresh` of named records no longer refuses with "its value could not be kept as
+  source holds it" for string properties elsewhere in the project. Only the properties the refresh
+  adopts (asked for, or changed by the conversion) keep the source's value (ADR-0063 item 2); the
+  project's other properties build as they did and are left alone.
+
+- A record held only in a Default update set no longer blocks `plan-push`, `push` or
+  `accelerator install` with "... is held in another update set" (ADR-0018 amendment). Default
+  sets are the platform's catch-all, where system jobs also write, not someone's work in
+  progress; `update-sets collisions` already counted them apart. Records in another open,
+  non-default update set still block unless collisions are allowed.
+
+## [2.35.0] - 2026-12-12
+
+### Added
+
+- SN-MNT-020 accepts a settings job that writes `sn_aia_usecase_config_override`: the switch of an
+  agent use case, a configuration row (it extends sys_metadata) that AI Agent Studio sets on the row
+  itself. The ITSM Advanced agents pack switches on the use case behind each shipped trigger it
+  switches on, only while ServiceNow's row is still as shipped.
+
+## [2.34.1] - 2026-12-11
+
+### Fixed
+
+- `accelerator install` no longer asks for `--data` or `--demo` when the selected modules load no
+  data: no data templates, no settings a client's `settings.csv` chooses, no demo module, demo
+  settings or application demo data (the ITSM Advanced agents pack, for one). Such a selection
+  installs with neither flag, and its plan says no data is loaded. A selection that has data still
+  needs exactly one of the two, and `accelerator load` and `accelerator validate-data` still always
+  do.
+
 ## [2.34.0] - 2026-12-09
 
 ### Added

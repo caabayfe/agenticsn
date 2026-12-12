@@ -1,5 +1,6 @@
 import { sha256Hex } from "../../kernel/sha256";
 import { selectCapabilities } from "../domain/capability-graph";
+import { requireDataSource } from "../domain/data-choice";
 import type { DataDomain } from "../domain/data-domain";
 import { demoChoice, demoDataWarnings, demoSettings, loadsDemoData } from "../domain/demo-modules";
 import { earlierSets, recordedSets } from "../domain/earlier-sets";
@@ -199,6 +200,7 @@ async function plannedSelection(
 ) {
   const selection = selectionOf(query);
   const { capabilities: all } = selectCapabilities(manifest, selection);
+  requireDataSource(manifest, all, query.source.kind);
   const choice = demoChoice({
     manifest,
     selected: all,

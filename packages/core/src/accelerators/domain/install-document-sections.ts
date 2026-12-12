@@ -158,12 +158,15 @@ export function selectionText(plan: InstallPlan): string {
   return parts.length === 0 ? "every module" : parts.join(" and ");
 }
 
+// The flag that names the plan's data source; none when the selection has no data.
+const DATA_FLAGS = { demo: "--demo ", directory: "--data <directory> ", none: "" } as const;
+
 export function selectionFlags(plan: InstallPlan): string {
   const { profile, modules } = plan.selection;
   return [
     ...(profile === undefined ? [] : [`--profile ${profile} `]),
     ...(modules === undefined ? [] : modules.map((m) => `--modules ${m} `)),
-    plan.data.source === "demo" ? "--demo " : "--data <directory> ",
+    ...(DATA_FLAGS[plan.data.source] === "" ? [] : [DATA_FLAGS[plan.data.source]]),
     ...(plan.data.domain.separated ? [`--domain ${plan.data.domain.name} `] : []),
     ...(plan.licences === undefined ? [] : [`--licences ${plan.licences.join(" ")} `]),
   ].join("");

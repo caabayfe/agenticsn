@@ -11,21 +11,20 @@ import {
 import { agreedEntry } from "../domain/agreed-entry";
 import { compareUnit, type Difference } from "../domain/compare";
 import { unitDigest } from "../domain/digest";
-import { keptValues } from "../domain/kept-values";
 import { type LedgerEntry, withEntries } from "../domain/ledger";
 import { knownLoss, type LossId, lossSets } from "../domain/losses";
 import { conversionRefusal, knownRefusal } from "../domain/refusals";
-import { type BuiltUnit, type InstanceCopy, isDeletion } from "../domain/unit";
+import type { BuiltUnit, InstanceCopy } from "../domain/unit";
 import { draftFileSecrets, unitSecrets } from "../domain/unit-secrets";
 import { unitSpec } from "../domain/unit-specs";
 import type {
   AuthoringWorkspace,
   FluentToolchain,
   SdkAccess,
-  SourceDraft,
   SourceProject,
   TransformTarget,
 } from "../ports";
+import { adoptedUnits, refreshKept } from "./adopted-units";
 import { locate } from "./locate-records";
 import { readUnits } from "./read-units";
 import { unitCatalog } from "./unit-catalog";
@@ -66,19 +65,6 @@ export interface AdoptResult {
   // Redacted values a refresh left as source holds them, as "<update name>: <field>": the next
   // plan loads the source's (ADR-0063 item 2).
   readonly kept: readonly string[];
-}
-
-// Units the transform added or changed, and the units of the records asked for. A record saved
-// on the instance without a lasting change (set inactive and active again) builds as it did, but
-// its version moved: only a new ledger entry tells the plan they agree again (pdi15, 2026-11-20).
-function adoptedUnits(draft: SourceDraft, targets: readonly TransformTarget[]): BuiltUnit[] {
-  const before = new Map(draft.before.map((unit) => [unit.updateName, unitDigest(unit)]));
-  const asked = new Set(targets.map((target) => target.sysId));
-  const askedFor = (unit: BuiltUnit) =>
-    !isDeletion(unit) && [unit.head, ...unit.children].some((r) => asked.has(r.sysId));
-  return draft.after.filter(
-    (unit) => before.get(unit.updateName) !== unitDigest(unit) || askedFor(unit),
-  );
 }
 
 const shown = (value: string) =>
@@ -198,7 +184,7 @@ async function adoptInto(
   const { toolchain, access, workspace } = dependencies;
   const base = input.refresh === true ? await workspace.ledgerCommit(project) : null;
   if (input.refresh === true && base === null) throw new NothingAdoptedError(project.path);
-  const keep = input.refresh === true ? keptValues : undefined;
+  const keep = input.refresh === true ? refreshKept(targets) : undefined;
   const outcome = await toolchain.draftTransform(project, targets, access, base ?? undefined, keep);
   if (!outcome.ok) throw draftFailure(project.scope, outcome);
   const units = adoptedUnits(outcome.draft, targets);

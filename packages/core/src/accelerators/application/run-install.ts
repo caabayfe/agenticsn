@@ -138,12 +138,13 @@ async function load(
   record: { current: InstallRecord },
   signal: AbortSignal,
 ) {
-  if (plan.data.entities.length === 0) return;
+  const source = query.source;
+  if (plan.data.entities.length === 0 || source.kind === "none") return;
   await step(deps, record, "data", async () => {
     const domain = plan.data.domain.separated ? plan.data.domain.name : null;
     const result = await deps.steps.load(
       plan.modules.map((m) => m.id),
-      query.source,
+      source,
       domain,
       signal,
     );

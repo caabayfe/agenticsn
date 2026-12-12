@@ -17,7 +17,10 @@ export interface RecordHolder {
 }
 
 // Which open update sets already hold these records (by update name, <table>_<sys_id>):
-// someone else's work in progress on the same record.
+// someone else's work in progress on the same record. Default update sets are left out
+// (ADR-0018, amendment 2026-12-11): the platform's catch-all for changes made without choosing
+// a set, system jobs included, so a record there is nobody's work in progress. The filter is
+// in memory: `state` is the indexed filter, and `is_default` is already among the fields read.
 export async function heldInOpenUpdateSets(
   deps: UpdateSetDependencies,
   updateNames: readonly string[],
@@ -28,7 +31,11 @@ export async function heldInOpenUpdateSets(
     return held;
   }
   const open = await listRows(deps, SYS_UPDATE_SET, `state=${OPEN}`, SET_FIELDS, signal);
-  const names = new Map(open.map((set: Row) => [set["sys_id"] ?? "", set["name"] ?? ""]));
+  const names = new Map(
+    open
+      .filter((set: Row) => set["is_default"] !== "true")
+      .map((set: Row) => [set["sys_id"] ?? "", set["name"] ?? ""]),
+  );
   const fields = ["sys_id", "name", "update_set", "sys_updated_by"];
   const rows = await rowsWhereIn(deps, SYS_UPDATE_XML, "name", updateNames, fields, signal);
   for (const row of rows) {

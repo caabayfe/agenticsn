@@ -118,7 +118,8 @@ export interface InstallPlan {
   // completes them before its first push (ADR-0038, section 6).
   readonly earlierSets: readonly OpenSet[];
   readonly data: {
-    readonly source: "demo" | "directory";
+    // none: the selection has no data, so the install named no source.
+    readonly source: "demo" | "directory" | "none";
     readonly entities: readonly PlannedEntity[];
     // The domain every row goes into, where the instance separates data by domain (spec 011, 15).
     readonly domain: DataDomain;

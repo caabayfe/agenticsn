@@ -1,4 +1,4 @@
-import { type PlannedAction, plannedActions } from "../domain/install-actions";
+import { actionStep, type PlannedAction, plannedActions } from "../domain/install-actions";
 import type { InstallPlan, InstallRecord } from "../domain/install-plan";
 import type { PlatformAction } from "../domain/manifest-types";
 import type { ActionCheck, PlatformActions } from "../ports";
@@ -15,17 +15,9 @@ const SKIPPED: Readonly<Record<Exclude<ActionCheck["state"], "applies">, string>
   "not-yet": "not possible yet",
 };
 
-function nameOf(action: PlatformAction): string {
-  if (action.type === "skills") return `skills ${action.names.join(", ")}`;
-  if (action.type === "assistant") return `assistant ${action.deployment}`;
-  return `run-job ${action.job}`;
-}
+export { actionStep };
 
-// The journal's name for the action's step: its module and what it acts on.
-export const actionStep = (planned: PlannedAction) =>
-  `platform action (${planned.module}): ${nameOf(planned.action)}`;
-
-interface Performing {
+export interface Performing {
   readonly actions: PlatformActions;
   // The pack's earlier install reports on this instance: a job they show run with the same
   // script is not run again (ADR-0066, decision 3).
@@ -57,7 +49,7 @@ function changes(before: Count, after: Count): string {
   return `; its query matched ${shown(before)} records before and ${shown(after)} after`;
 }
 
-async function perform(
+export async function perform(
   run: Performing,
   planned: PlannedAction,
 ): Promise<{ outcome: "done" | "skipped"; detail: string }> {

@@ -46,6 +46,9 @@ export const CLAUDE_SETTINGS = {
       "Bash(snagentic auth:*)",
       // The binary an agent runs changes only when a person upgrades it (ADR-0023).
       "Bash(snagentic upgrade:*)",
+      // The one write to test and production, with an installer credential an agent never
+      // holds, is run by a person or a pipeline (ADR-0038 section 5).
+      "Bash(snagentic accelerator install-platform:*)",
       // Stored credentials are read only by snagentic, never shown to an agent (ADR-0020).
       "Bash(security find-generic-password:*)",
       "Bash(security find-internet-password:*)",
@@ -89,6 +92,8 @@ export const CLAUDE_SETTINGS = {
 const INSTANCE = "reach ServiceNow only through snagentic, which enforces the instance kind";
 const GIT_HOOKS = "git hooks run validate; skipping them skips the checks";
 const CREDENTIALS = "credentials and the instance they are for are set by a person (ADR-0020)";
+const INSTALLER =
+  "the one write to test and production is run by a person or a pipeline with the installer credential (ADR-0038 section 5)";
 const UPGRADE = "the binary an agent runs changes only when a person upgrades it (ADR-0023)";
 const SECRETS = "stored credentials are read only by snagentic, never shown to an agent (ADR-0020)";
 const KEYCHAIN =
@@ -106,6 +111,7 @@ export const SHELL_DENY: readonly { readonly pattern: RegExp; readonly reason: s
   // The username too: it chooses whose secret is used (ADR-0054).
   { pattern: /\bSNAGENTIC_\w+_(?:PASSWORD|USERNAME|URL|KIND)\s*=/, reason: CREDENTIALS },
   { pattern: /\bsnagentic\s+upgrade\b/, reason: UPGRADE },
+  { pattern: /\bsnagentic\s+accelerator\s+install-platform\b/, reason: INSTALLER },
   {
     pattern:
       /\bsecurity\s+(?:find-(?:generic|internet)-password|dump-keychain)\b|\bsecret-tool\s+lookup\b|\bcmdkey\b/,

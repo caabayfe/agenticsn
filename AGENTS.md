@@ -188,13 +188,21 @@ Choosing the test:
 
 ## Safety invariants (never weaken, always tested)
 
-- Only instances of kind `development` can be written. For `test` and `production`,
-  write use cases are **not registered at all**: they are absent, not just refused
-  (ADR-0012).
+- Only instances of kind `development` can be written, with one exception. For `test` and
+  `production`, write use cases are **not registered at all**: they are absent, not just
+  refused (ADR-0012). The exception is `accelerator install-platform` (ADR-0038 section 5,
+  ADR-0066 decisions 6 and 7): the only use case flagged `installsOnTestAndProduction`, CLI
+  only, never an MCP tool or a hook, refused on development, and the only one that gets the
+  installer connection, opened with a separate credential supplied for the run and never
+  stored.
 - Before calling a test or production instance, verify the credential is read-only
   (`snc_read_only`, no write roles). If it isn't, refuse to operate (ADR-0012).
-- Never add production "reads" that write: debug properties, background scripts, job,
-  ATF or flow execution, cache flushes, impersonation, scripted REST calls.
+- Reads never write, without exception: no debug properties, background scripts, job, ATF
+  or flow execution, cache flushes, impersonation or scripted REST calls on a read. The only
+  writes on test and production are the two bounded ones of ADR-0038 section 5 and ADR-0066:
+  components at development's versions, and the platform actions a completed development
+  install recorded (a shipped job run once, never a script passed in; ATF never on
+  production). The installer connection refuses every other write before sending it.
 - Skills and instructions are guidance, never enforcement. Every guarantee must be
   enforced in code, credentials, git or CI (ADR-0011).
 - A push requires a plan id, a passing gate and an unchanged remote base hash.

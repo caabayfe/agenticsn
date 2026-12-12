@@ -39,6 +39,31 @@ export interface WritePorts {
 
 export type WriteConnection = ReadConnection & WritePorts;
 
+// The installer credential of a test or production install (ADR-0038 section 5): supplied for
+// one run, held in memory only, never stored.
+export interface InstallerCredential {
+  readonly username: string;
+  readonly password: string;
+}
+
+// Where that credential comes from, for one run: never stored, read for no other use case.
+export interface InstallerCredentialSource {
+  read(profile: InstanceProfile, username: string | undefined): Promise<InstallerCredential | null>;
+  // The environment variables a pipeline sets instead.
+  variables(profile: InstanceProfile): readonly string[];
+}
+
+// What the installer credential reaches on a test or production instance, and nothing more: the
+// platform's installer, and writes and API calls bounded to the platform actions' own
+// (ADR-0066 decisions 6 and 7), each checked before it is sent.
+export interface InstallerConnection {
+  readonly reader: InstanceReader;
+  readonly plugins: PluginActivator;
+  readonly apps: StoreAppInstaller;
+  readonly writer: InstanceWriter;
+  readonly api: InstanceApi;
+}
+
 // Opens a connection to an instance: a run with its own statistics and request budget, on the
 // instance's one request scheduler (ADR-0053). Write
 // ports come only from openForWrite, which takes a profile proved to be a development one, and
@@ -46,4 +71,7 @@ export type WriteConnection = ReadConnection & WritePorts;
 export interface ConnectionFactory {
   open(profile: InstanceProfile, secret: string): ReadConnection;
   openForWrite(profile: DevelopmentProfile, secret: string): WriteConnection;
+  // Only for the one use case declared as the test and production installer; executeUseCase
+  // withholds it from every other.
+  openInstaller?(profile: InstanceProfile, credential: InstallerCredential): InstallerConnection;
 }

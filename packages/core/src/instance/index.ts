@@ -21,9 +21,11 @@ export {
 export {
   DevelopmentInstanceRequiredError,
   ensureDevelopmentInstance,
+  InstallerCredentialReadOnlyError,
   ReadOnlyCredentialOnDevelopmentError,
   ReadOnlyCredentialRequiredError,
   verifyCredentialMatchesKind,
+  verifyInstallerCredential,
   verifyReadOnlyCredential,
   verifySessionIdentity,
 } from "./application/verify-access";

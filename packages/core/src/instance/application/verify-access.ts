@@ -39,6 +39,17 @@ export class DevelopmentInstanceRequiredError extends SnagenticError {
   }
 }
 
+export class InstallerCredentialReadOnlyError extends SnagenticError {
+  constructor(profile: InstanceProfile, reason: string) {
+    super(
+      "installer-credential-read-only",
+      "not-permitted",
+      `the installer credential for ${profile.name} ${reason}`,
+      "use the separate installer account (admin), never the instance's read-only credential (ADR-0038, section 5)",
+    );
+  }
+}
+
 async function holdsRole(
   reader: InstanceReader,
   role: string,
@@ -126,5 +137,26 @@ export function ensureDevelopmentInstance(
 ): asserts profile is DevelopmentProfile {
   if (profile.kind !== "development") {
     throw new DevelopmentInstanceRequiredError(profile, operation);
+  }
+}
+
+// ADR-0038 section 5: the installer credential of a test or production install is a separate
+// account, supplied for the run. It is refused when it is the instance's read-only user, or when
+// the instance says it holds snc_read_only: the platform would refuse its writes anyway, and it
+// is the credential every other use case reads with. One request.
+export async function verifyInstallerCredential(
+  profile: InstanceProfile,
+  installer: string,
+  reader: InstanceReader,
+  signal: AbortSignal,
+): Promise<void> {
+  if (installer.trim().toLowerCase() === profile.auth.username.trim().toLowerCase()) {
+    throw new InstallerCredentialReadOnlyError(
+      profile,
+      `is ${installer}, the user snagentic reads ${profile.name} with`,
+    );
+  }
+  if (await holdsReadOnly(reader, signal)) {
+    throw new InstallerCredentialReadOnlyError(profile, `(${installer}) holds snc_read_only`);
   }
 }

@@ -558,7 +558,8 @@ describe("running an install (ADR-0038, item 2)", () => {
       "push p-ITSM: incident 0.1.0",
       "load foundation+incident",
       "refresh",
-      "commit 2",
+      // The plan, the report and the record test and production repeat (ADR-0038 §5).
+      "commit 3",
     ]);
     expect(result.stopped).toBeNull();
     expect(result.steps.map((s) => [s.step, s.outcome])).toEqual([
@@ -1170,7 +1171,7 @@ describe("layouts a module adds to (ADR-0042)", () => {
     const { steps, calls } = fakeSteps({ layout: already });
     const plan = await planInstall(ensureDeps(steps), QUERY);
     const result = await installPack(ensureDeps(steps), { ...QUERY, confirm: plan.planId });
-    expect(calls.slice(-3)).toEqual(["refresh", "layouts 1", "commit 2"]);
+    expect(calls.slice(-3)).toEqual(["refresh", "layouts 1", "commit 3"]);
     expect(result.steps.at(-1)).toMatchObject({
       step: "check the layouts and forms",
       outcome: "done",

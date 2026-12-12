@@ -17,6 +17,7 @@ import {
 } from "@snagentic/core";
 import { CsvDataTemplates } from "./adapters/accelerators/csv-data-templates";
 import { GitPackWorkspace } from "./adapters/accelerators/git-pack-workspace";
+import { GitParityRecords } from "./adapters/accelerators/git-parity-records";
 import { LazyPackSource, loadPackSource } from "./adapters/accelerators/pack-source-loader";
 import { EnvironmentCredentialStore } from "./adapters/credentials/environment-credential-store";
 import { KeychainCredentialStore } from "./adapters/credentials/keychain-credential-store";
@@ -66,6 +67,7 @@ import { JsonInstallJournal } from "./adapters/state/json-install-journal";
 import { JsonPushJournalStore } from "./adapters/state/json-push-journal-store";
 import { JsonlLiveQueryLog } from "./adapters/state/jsonl-live-query-log";
 import { syncStateStore } from "./adapters/state/mirror-sync-state-store";
+import { RunInstallerCredentials } from "./adapters/terminal/installer-credential-source";
 import { TerminalSecretReader } from "./adapters/terminal/terminal-secret-reader";
 import { ExecutableBinary, installedPath } from "./adapters/upgrade/executable-binary";
 import { GhAttestations } from "./adapters/upgrade/gh-attestations";
@@ -128,6 +130,8 @@ const context: UseCaseContext = {
     new KeychainCredentialStore(),
   ),
   secrets: new TerminalSecretReader(),
+  installerCredentials: new RunInstallerCredentials(process.env, new TerminalSecretReader()),
+  parityRecords: (root) => new GitParityRecords(root),
   // One scheduler per instance, shared by every command and concurrent MCP call (ADR-0053).
   connections: new InstanceConnections({
     transport: fetchTransport(),

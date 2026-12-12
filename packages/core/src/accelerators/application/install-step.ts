@@ -40,9 +40,12 @@ export interface InstallRunDependencies extends InstallPlanDependencies {
   readonly actions?: PlatformActions;
 }
 
+// What running a step needs: the clock, the journal and where progress goes.
+export type StepDependencies = Pick<InstallRunDependencies, "now" | "progress" | "journal">;
+
 // Runs one step, timed, recorded in the journal as it finishes.
 export async function step(
-  deps: InstallRunDependencies,
+  deps: StepDependencies,
   record: { current: InstallRecord },
   name: string,
   run: () => Promise<{ outcome: "done" | "skipped"; detail: string }>,

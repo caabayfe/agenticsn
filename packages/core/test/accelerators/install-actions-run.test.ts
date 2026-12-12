@@ -3,6 +3,7 @@ import {
   type ActionCheck,
   type InstallRecord,
   installPack,
+  type ParityRecord,
   type PlatformAction,
   type PlatformActions,
   planInstall,
@@ -268,5 +269,44 @@ describe("performing platform actions on development (ADR-0066)", () => {
         "3 listed in the plan, not performed by this version of snagentic: run them as before",
       ],
     ]);
+  });
+});
+
+describe("the record test and production repeat (ADR-0038 §5, ADR-0066 d6)", () => {
+  it("commits, beside the report, what a completed development install did", async () => {
+    const fake = memoryActions({ "Incident summarization": { state: "done", detail: "on" } });
+    const d = deps(fake.actions);
+    const steps = fakeSteps();
+    const run = { ...d.deps, steps: steps.steps };
+    const plan = await planInstall(run, QUERY);
+    const result = await installPack(run, { ...QUERY, confirm: plan.planId });
+    const path = `accelerators/installs/pdi15/ai-${plan.planId}/parity.json`;
+    expect(steps.calls.at(-1)).toBe("commit 3");
+    const record: ParityRecord = JSON.parse(steps.files.get(path) ?? "null");
+    expect(record).toMatchObject({
+      pack: "ai",
+      version: "1.0.0",
+      instance: "pdi15",
+      planId: result.plan.planId,
+      selection: { profile: null, modules: [] },
+      modules: ["core"],
+      components: [],
+    });
+    expect(record.actions.map((a) => [a.done, a.script])).toEqual([
+      [true, "0123456789ab"],
+      [true, null],
+      [true, null],
+    ]);
+  });
+
+  it("records nothing for test and production when the run stops", async () => {
+    const fake = memoryActions({}, ["Incident summarization"]);
+    const d = deps(fake.actions);
+    const steps = fakeSteps();
+    const run = { ...d.deps, steps: steps.steps };
+    const plan = await planInstall(run, QUERY);
+    const result = await installPack(run, { ...QUERY, confirm: plan.planId });
+    expect(result.stopped).not.toBeNull();
+    expect([...steps.files.keys()].some((p) => p.endsWith("parity.json"))).toBe(false);
   });
 });

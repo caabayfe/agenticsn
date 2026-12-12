@@ -5,6 +5,7 @@ import {
   InstanceName,
   InvalidInputError,
   OperationCancelledError,
+  PlatformInstallOnDevelopmentError,
   redactSecrets,
   SnagenticError,
   UNEXPECTED_ERROR_EXIT_CODE,
@@ -43,13 +44,15 @@ type Declared = Pick<UseCase, "name" | "group" | "flags">;
 const named = (useCase: Declared) => [useCase.group, useCase.name].filter(Boolean).join(" ");
 
 // ADR-0012 layer 3: a use case that changes an instance runs only against a development one,
-// checked here, once, before any handler can reach the instance.
+// checked here, once, before any handler can reach the instance. The test and production
+// installer (ADR-0038 section 5) is the one exception, and refuses a development instance.
 async function ensureWritableTarget(
   useCase: Declared,
   input: Record<string, unknown>,
   context: UseCaseContext,
 ): Promise<void> {
-  if (!useCase.flags.requiresDevelopmentInstance) {
+  const installer = useCase.flags.installsOnTestAndProduction === true;
+  if (!useCase.flags.requiresDevelopmentInstance && !installer) {
     return;
   }
   const instance = input["instance"];
@@ -61,22 +64,33 @@ async function ensureWritableTarget(
     InstanceName.parse(instance),
     context.profiles,
   );
+  if (installer) {
+    if (profile.kind === "development") throw new PlatformInstallOnDevelopmentError(instance);
+    return;
+  }
   ensureDevelopmentInstance(profile, named(useCase));
 }
 
 // The handler of a use case not declared as changing an instance never gets a write
-// connection: the flag and the type are one gate.
+// connection, and only the test and production installer gets the installer connection: the
+// flags and the types are one gate.
 function gated(useCase: Declared, context: UseCaseContext): UseCaseContext {
-  if (useCase.flags.requiresDevelopmentInstance) {
-    return context;
-  }
   const { connections } = context;
-  const openForWrite = () => {
-    throw new Error(`${named(useCase)} is not declared as changing an instance`);
-  };
   // Not a spread: the composition root's factory is a class, and a spread drops its methods.
   const open: ConnectionFactory["open"] = (profile, secret) => connections.open(profile, secret);
-  return { ...context, connections: { open, openForWrite } };
+  const openForWrite: ConnectionFactory["openForWrite"] = useCase.flags.requiresDevelopmentInstance
+    ? connections.openForWrite.bind(connections)
+    : () => {
+        throw new Error(`${named(useCase)} is not declared as changing an instance`);
+      };
+  const installer = useCase.flags.installsOnTestAndProduction === true;
+  const openInstaller: ConnectionFactory["openInstaller"] = (profile, credential) => {
+    if (!installer || connections.openInstaller === undefined) {
+      throw new Error(`${named(useCase)} is not the test and production installer`);
+    }
+    return connections.openInstaller(profile, credential);
+  };
+  return { ...context, connections: { open, openForWrite, openInstaller } };
 }
 
 // Validates the input, checks the target, runs the handler and validates its output: the one

@@ -37,6 +37,8 @@ function runControlFor(extra: ToolExtra): RunControl {
 // ADR-0012 layer 3: a tool that changes an instance exists only when the workspace has a
 // development instance, and can only name those. For other kinds it is not registered at all.
 function toolInput(useCase: UseCase, developmentInstances: readonly string[]): z.ZodObject | null {
+  // The test and production installer is never a tool, whatever else it declares (ADR-0038 §5).
+  if (useCase.flags.installsOnTestAndProduction === true) return null;
   if (!useCase.flags.requiresDevelopmentInstance) {
     return useCase.input;
   }

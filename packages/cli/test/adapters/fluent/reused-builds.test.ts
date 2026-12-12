@@ -30,7 +30,7 @@ const SOURCE = { "now.config.json": "{}", "src/fluent/a.now.ts": "// first" };
 function sdk(options: { readonly fail?: boolean; readonly keys?: boolean } = {}) {
   const builds: string[] = [];
   const runtime: FluentRuntime = {
-    sdkVersion: "4.14.3",
+    sdkVersion: "4.14.4",
     build: async (dir) => {
       builds.push(dir);
       if (options.fail === true) return { success: false, errors: [] };
@@ -129,7 +129,7 @@ describe("builds reused by content (ADR-0069)", () => {
   it("passes transforms through unchanged", async () => {
     const { runtime } = sdk();
     const reusing = reusedBuilds(runtime);
-    expect(reusing.sdkVersion).toBe("4.14.3");
+    expect(reusing.sdkVersion).toBe("4.14.4");
     const exchange = async () => ({ status: 200, contentType: "", text: "" });
     expect(await reusing.transform("x", [], "h", exchange)).toEqual({
       success: false,

@@ -75,7 +75,7 @@ describe("SdkToolchain", () => {
     const { root } = workspace(PROPERTY);
     // The SDK writes its records a folder below dist/app; readdir names them with \ on Windows.
     const runtime: FluentRuntime = {
-      sdkVersion: "4.14.3",
+      sdkVersion: "4.14.4",
       build: async (dir) => {
         mkdirSync(join(dir, "dist/app/update"), { recursive: true });
         writeFileSync(join(dir, "dist/app/update", SI_FILE), readFileSync(SI_XML, "utf8"));

@@ -226,6 +226,39 @@ describe("push's update sets and checks", () => {
     ).toBe(true);
   });
 
+  it("does not count a Default update set as holding a record (ADR-0018 amendment)", async () => {
+    const context = unitSetup({ source: "Edited in source." });
+    context.tables["sys_update_set"]?.push({
+      sys_id: "d1",
+      name: "Default",
+      state: "in progress",
+      application: "global",
+      is_default: "true",
+    });
+    context.tables["sys_update_xml"] = [
+      { sys_id: "x1", name: SI_UNIT, update_set: "d1", sys_updated_by: "system" },
+    ];
+    const onlyDefault = (await computeUnitPlan(context.deps, QUERY)).plan;
+    expect(onlyDefault.collisions).toEqual([]);
+    expect(onlyDefault.ready).toBe(true);
+
+    context.tables["sys_update_xml"]?.push({
+      sys_id: "x2",
+      name: SI_UNIT,
+      update_set: "s1",
+      sys_updated_by: "pat",
+    });
+    const alsoOpen = (await computeUnitPlan(context.deps, QUERY)).plan;
+    expect(alsoOpen.collisions).toEqual([
+      {
+        path: "source/x_app",
+        record: SI_UNIT,
+        heldBy: [{ updateSet: "s1", updateSetName: "Someone's work", updatedBy: "pat" }],
+      },
+    ]);
+    expect(alsoOpen.ready).toBe(false);
+  });
+
   it("never loads a flow in a domain the signed-in user is not in: the instance would not publish it", async () => {
     const context = unitSetup();
     const FLOW = "f".repeat(32);

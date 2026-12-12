@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.35.0] - 2026-12-12
+
 ### Added
 
 - SN-MNT-020 accepts a settings job that writes `sn_aia_usecase_config_override`: the switch of an

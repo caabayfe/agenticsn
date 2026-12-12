@@ -53,6 +53,14 @@ describe("a settings job writes configuration only (SN-MNT-020, ADR-0066)", () =
     expect(settings(source)).toEqual([]);
   });
 
+  it("allows switching on an agent use case's override row, as AI Agent Studio does on the row itself", () => {
+    const source = [
+      "var o = new GlideRecord('sn_aia_usecase_config_override');",
+      "if (o.get('usecase_configuration', 'u') && o.getValue('active') !== '1') { o.setValue('active', true); o.update(); }",
+    ].join("\n");
+    expect(settings(source)).toEqual([]);
+  });
+
   it("allows only the trigger switch from AI Agent Studio's application", () => {
     expect(settings("sn_aia.WorkerDAO.activateAIWorker('w');")).toEqual([1]);
   });

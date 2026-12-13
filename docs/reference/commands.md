@@ -1261,6 +1261,12 @@ Examples:
 
 All commands also take `--format agent|json|text` and `--workspace <path>`.
 
+## Console
+
+`snagentic ui [--port <port>] [--no-open]` serves these commands to a page in the browser, on
+this computer only (ADR-0071). Commands that change an instance are only offered when the
+workspace has a development instance. See docs/guides/console.md.
+
 ## MCP tools
 
 `snagentic mcp` serves these tools over stdio. Tools that change an instance are only offered

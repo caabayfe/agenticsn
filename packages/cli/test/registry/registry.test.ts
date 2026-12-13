@@ -15,6 +15,7 @@ describe("use-case registry", () => {
     await runCli(["accelerator", "check", "--format", "json"], USE_CASES, FAKE_CONTEXT, io, {
       version: "test",
       serveMcp: async () => {},
+      serveConsole: async () => {},
     });
 
     const server = createMcpServer(USE_CASES, FAKE_CONTEXT, "test");

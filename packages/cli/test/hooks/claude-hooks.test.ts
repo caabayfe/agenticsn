@@ -226,7 +226,12 @@ describe("snagentic hook claude", () => {
       USE_CASES,
       ws.context,
       io,
-      { version: "test", serveMcp: async () => {}, readStdin: async () => "not JSON" },
+      {
+        version: "test",
+        serveMcp: async () => {},
+        serveConsole: async () => {},
+        readStdin: async () => "not JSON",
+      },
     );
     expect(result).toBe(0);
     expect(io.err()).toBe("");
@@ -254,6 +259,7 @@ describe("snagentic hook claude", () => {
       {
         version: "test",
         serveMcp: async () => {},
+        serveConsole: async () => {},
         readStdin: async () => payload,
       },
     );
@@ -266,6 +272,7 @@ describe("snagentic hook claude", () => {
     const exitCode = await runCli(["hook", "claude", event], useCases, FAKE_CONTEXT, io, {
       version: "test",
       serveMcp: async () => {},
+      serveConsole: async () => {},
       readStdin: async () => stdin,
     });
     return { exitCode, err: io.err() };

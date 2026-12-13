@@ -1,17 +1,23 @@
 import { describe, expect, it } from "bun:test";
+import { EXIT_CODES } from "@snagentic/core";
 import { z } from "zod";
-import { runCli } from "../../src/cli/run-cli";
+import { type CliOptions, runCli } from "../../src/cli/run-cli";
 import { defineUseCase, type UseCase } from "../../src/registry/use-case";
 import {
   captureIo,
   echoUseCase,
   FAKE_CONTEXT,
+  FakeStaleError,
   nestedProgressUseCase,
   progressUseCase,
   waitForCancelUseCase,
 } from "../support/fakes";
 
-const OPTIONS = { version: "snagentic test", serveMcp: async () => {} };
+const OPTIONS = {
+  version: "snagentic test",
+  serveMcp: async () => {},
+  serveConsole: async () => {},
+};
 
 async function run(argv: string[], useCases: UseCase[] = [echoUseCase()]) {
   const io = captureIo();
@@ -177,6 +183,50 @@ describe("generated CLI", () => {
       },
     });
     expect({ exitCode, served }).toEqual({ exitCode: 0, served: true });
+  });
+
+  it("starts the console for the ui command, for the workspace it is given (ADR-0071)", async () => {
+    const served: unknown[] = [];
+    const serveConsole: CliOptions["serveConsole"] = async (settings, context) => {
+      served.push([settings, context.host.workspaceOverride]);
+    };
+    const options = { ...OPTIONS, serveConsole };
+    expect(await runCli(["ui"], [], FAKE_CONTEXT, captureIo(), options)).toBe(0);
+    const argv = ["--workspace", "/w", "ui", "--port", "4170", "--no-open"];
+    expect(await runCli(argv, [], FAKE_CONTEXT, captureIo(), options)).toBe(0);
+    expect(served).toEqual([
+      [{ port: 0, open: true }, undefined],
+      [{ port: 4170, open: false }, "/w"],
+    ]);
+  });
+
+  it("has no option for the address the console listens on, and refuses a port that is none", async () => {
+    const io = captureIo();
+    expect(await runCli(["ui", "--help"], [], FAKE_CONTEXT, io, OPTIONS)).toBe(0);
+    expect(io.out()).toContain("--port <port>");
+    expect(io.out()).toContain("(default: any free port)");
+    expect(io.out()).not.toMatch(/--host|--address|--bind/);
+    for (const port of ["70000", "-1", "1.5", "http"]) {
+      const refused = captureIo();
+      const argv = ["ui", "--port", port];
+      expect(await runCli(argv, [], FAKE_CONTEXT, refused, OPTIONS)).toBe(EXIT_CODES.usage);
+      expect(refused.err()).toContain("a port is a whole number from 0 to 65535");
+    }
+    expect(await runCli(["ui", "--host", "0.0.0.0"], [], FAKE_CONTEXT, captureIo(), OPTIONS)).toBe(
+      EXIT_CODES.usage,
+    );
+  });
+
+  it("prints why the console could not start, as any command's error", async () => {
+    const io = captureIo();
+    const exitCode = await runCli(["ui"], [], FAKE_CONTEXT, io, {
+      ...OPTIONS,
+      serveConsole: async () => {
+        throw new FakeStaleError();
+      },
+    });
+    expect(exitCode).toBe(EXIT_CODES.precondition);
+    expect(io.err()).toBe("error[stale-mirror]: mirror is stale\nhint: run: snagentic pull\n");
   });
 
   it("maps a list of strings to an option taking several values", async () => {

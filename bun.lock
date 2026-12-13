@@ -40,6 +40,13 @@
         "zod": "^4.6.7",
       },
     },
+    "packages/console": {
+      "name": "@snagentic/console",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@snagentic/cli": "workspace:*",
+      },
+    },
     "packages/core": {
       "name": "@snagentic/core",
       "version": "2.36.0",
@@ -338,6 +345,8 @@
     "@snagentic/agent-packs": ["@snagentic/agent-packs@workspace:packages/agent-packs"],
 
     "@snagentic/cli": ["@snagentic/cli@workspace:packages/cli"],
+
+    "@snagentic/console": ["@snagentic/console@workspace:packages/console"],
 
     "@snagentic/core": ["@snagentic/core@workspace:packages/core"],
 

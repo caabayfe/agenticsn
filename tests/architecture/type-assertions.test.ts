@@ -41,6 +41,10 @@ const ALLOWED: Readonly<
     ],
     why: "zod's JSON Schema of our own use case inputs, for the generated reference",
   },
+  "packages/console/src/api.ts": {
+    types: ["Asked[K]"],
+    why: "a run's output, which the console checked against the use case's schema before it sent it; the page carries no schema library (ADR-0071, decision 3)",
+  },
   "packages/rules-basic/src/rules/upgradability.ts": {
     types: ["Rule.Node"],
     why: "ESLint adds parent to every node it visits; ESTree's type doesn't declare it",

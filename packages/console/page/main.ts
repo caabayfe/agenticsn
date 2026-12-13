@@ -1,0 +1,132 @@
+// The page in the browser: it turns clicks into actions, runs what a step asks of the console
+// and paints the state. Everything it decides is in ../src, tested without a browser.
+import { catalog, changed, clicked, runEvent } from "../src/dom-actions";
+import { type Action, type Effect, INITIAL, type Painted, step, view } from "../src/index";
+
+let state = INITIAL;
+const runs = new Map<string, string>();
+const shown: Record<keyof Painted, string> = { head: "", main: "", side: "" };
+
+// Replaces only the regions whose markup changed, and keeps the keyboard where it was.
+function paint(): void {
+  const next = view(state);
+  const focused = document.activeElement?.id ?? "";
+  for (const region of ["head", "main", "side"] as const) {
+    const element = document.getElementById(region);
+    if (element === null || shown[region] === next[region]) continue;
+    element.innerHTML = next[region];
+    shown[region] = next[region];
+    const wanted = element.querySelector("[autofocus]");
+    if (wanted instanceof HTMLElement) wanted.focus();
+    // A run's newest line is the one to read.
+    const lines = element.querySelector(".lines");
+    if (lines !== null) lines.scrollTop = lines.scrollHeight;
+  }
+  if (focused !== "" && document.activeElement?.id !== focused) {
+    document.getElementById(focused)?.focus();
+  }
+}
+
+function dispatch(action: Action): void {
+  const next = step(state, action);
+  state = next.state;
+  paint();
+  for (const effect of next.effects) void perform(effect);
+}
+
+const post = (path: string, body: unknown): Promise<Response> =>
+  fetch(path, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+// Follows a run's events until its result or its error.
+function follow(asked: Extract<Effect, { kind: "run" }>["asked"], id: string): void {
+  const source = new EventSource(`/api/runs/${id}/events`);
+  source.onmessage = (message) => {
+    const event = runEvent(String(message.data));
+    if (event === null) return;
+    if (event.type === "result" || event.type === "error") source.close();
+    dispatch({ type: "event", asked, event });
+  };
+  source.onerror = () => {
+    // The browser reconnects by itself and the console resumes after the last event it sent.
+    // A stream it refuses is closed for good: the console stopped, or no longer holds the run.
+    if (source.readyState === EventSource.CLOSED) dispatch({ type: "gone" });
+  };
+}
+
+async function perform(effect: Effect): Promise<void> {
+  try {
+    if (effect.kind === "catalog") {
+      const response = await fetch("/api/use-cases");
+      const action = response.ok ? catalog(await response.json()) : null;
+      dispatch(action ?? { type: "gone" });
+    } else if (effect.kind === "run") {
+      const response = await post("/api/runs", { useCase: effect.useCase, input: effect.input });
+      const id: unknown = response.ok ? Reflect.get(await response.json(), "id") : null;
+      if (typeof id !== "string") return dispatch({ type: "gone" });
+      runs.set(effect.asked, id);
+      follow(effect.asked, id);
+    } else {
+      const id = runs.get(effect.asked) ?? "";
+      const body = effect.kind === "secret" ? { secret: effect.secret } : {};
+      await post(`/api/runs/${id}/${effect.kind}`, body);
+    }
+  } catch {
+    dispatch({ type: "gone" });
+  }
+}
+
+// What is typed in a text field reaches the state when the person acts, not at each key: the
+// page never repaints a field while it is being typed in.
+function takeTyped(): void {
+  for (const field of document.querySelectorAll<HTMLInputElement>('input[type="text"][data-set]')) {
+    const action = changed({
+      name: field.dataset["set"] ?? "",
+      value: field.value,
+      checked: false,
+    });
+    if (action !== null) dispatch(action);
+  }
+}
+
+document.addEventListener("change", (event) => {
+  const control = event.target;
+  const known = control instanceof HTMLInputElement || control instanceof HTMLSelectElement;
+  if (!known || control.type === "text" || control.type === "password") return;
+  takeTyped();
+  const action = changed({
+    name: control.dataset["set"] ?? "",
+    value: control.value,
+    checked: control instanceof HTMLInputElement && control.checked,
+  });
+  if (action !== null) dispatch(action);
+});
+
+document.addEventListener("click", (event) => {
+  const button = event.target instanceof Element ? event.target.closest("button[data-do]") : null;
+  if (!(button instanceof HTMLButtonElement) || button.disabled) return;
+  takeTyped();
+  const action = clicked(button.dataset["do"] ?? "", button.dataset["value"] ?? "");
+  if (action !== null) dispatch(action);
+});
+
+document.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement)) return;
+  if (form.dataset["form"] === "plan") {
+    takeTyped();
+    dispatch({ type: "plan" });
+  }
+  const field = form.elements.namedItem("secret");
+  if (form.dataset["form"] === "secret" && field instanceof HTMLInputElement) {
+    const secret = field.value;
+    field.value = "";
+    dispatch({ type: "secret", secret });
+  }
+});
+
+dispatch({ type: "start" });

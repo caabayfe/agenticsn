@@ -1,0 +1,206 @@
+// The page's screens and what each action asks the console to run. It holds no product logic
+// (ADR-0071, decision 3): what an install needs, what a plan holds and how an install continues
+// all come from the use cases' output. A step is pure: it gives the next state and the use
+// cases to run, as data.
+
+import { type Answers, installInput, unanswered } from "./answers";
+import type { Asked, RunEvent } from "./api";
+import { RESULTS } from "./flow-results";
+import {
+  asking,
+  canInstall,
+  only,
+  readBoard,
+  readNeeds,
+  run,
+  type State,
+  type Step,
+  selectable,
+} from "./state";
+
+export type Action =
+  | { readonly type: "start" }
+  | { readonly type: "catalog"; readonly version: string; readonly installOn: readonly string[] }
+  | { readonly type: "choose"; readonly instance?: string; readonly pack?: string }
+  | { readonly type: "tick"; readonly module: string; readonly on: boolean }
+  | { readonly type: "profile"; readonly profile: string }
+  | { readonly type: "clear" }
+  | { readonly type: "enable" }
+  | { readonly type: "answer"; readonly answers: Partial<Answers> }
+  | { readonly type: "licence"; readonly licence: string; readonly on: boolean }
+  | { readonly type: "sign-in" }
+  | { readonly type: "secret"; readonly secret: string }
+  | { readonly type: "refresh" }
+  | { readonly type: "plan" }
+  | { readonly type: "approve" }
+  | { readonly type: "continue" }
+  | { readonly type: "stop" }
+  | { readonly type: "board" }
+  | { readonly type: "event"; readonly asked: keyof Asked; readonly event: RunEvent }
+  | { readonly type: "gone" };
+
+const start = (state: State): Step => ({
+  state,
+  effects: [{ kind: "catalog" }, asking("instances", {}), asking("packs", {})],
+});
+
+function choose(state: State, chosen: { instance?: string; pack?: string }): Step {
+  return readBoard({
+    ...state,
+    instance: chosen.instance ?? state.instance,
+    pack: chosen.pack ?? state.pack,
+    board: null,
+    ticked: [],
+    screen: { kind: "board" },
+  });
+}
+
+function tick(state: State, id: string, on: boolean): Step {
+  const module = state.board?.modules.find((m) => m.id === id);
+  if (module === undefined || !selectable(state, module)) return only(state);
+  const others = state.ticked.filter((t) => t !== id);
+  return only({ ...state, ticked: on ? [...others, id] : others });
+}
+
+function tickProfile(state: State, profile: string): Step {
+  const ids = state.board?.profiles[profile] ?? [];
+  const added = (state.board?.modules ?? [])
+    .filter((m) => ids.includes(m.id) && selectable(state, m) && !state.ticked.includes(m.id))
+    .map((m) => m.id);
+  return only({ ...state, ticked: [...state.ticked, ...added] });
+}
+
+function answer(state: State, change: (answers: Answers) => Answers): Step {
+  const { screen } = state;
+  return screen.kind === "enable"
+    ? only({ ...state, screen: { ...screen, answers: change(screen.answers) } })
+    : only(state);
+}
+
+const toggled = (list: readonly string[], value: string, on: boolean): string[] => [
+  ...list.filter((v) => v !== value),
+  ...(on ? [value] : []),
+];
+
+// The plan: from the answers, or the same plan again.
+function plan(state: State): Step {
+  const { screen, pack, instance } = state;
+  if (screen.kind === "plan") return run(state, "plan", screen.input, screen.input);
+  if (screen.kind !== "enable" || pack === null || instance === null) return only(state);
+  if (unanswered(screen.status, screen.answers).length > 0) return only(state);
+  const input = installInput({ pack, instance, modules: state.ticked }, screen);
+  return run(state, "plan", input, input);
+}
+
+// Runs exactly the plan the page shows: its id is the approval (ADR-0038).
+function approve(state: State): Step {
+  const { screen } = state;
+  if (screen.kind !== "plan" || screen.plan.problems.length > 0) return only(state);
+  const input = { ...screen.input, sync: false, confirm: screen.plan.planId };
+  return run(state, "install", input, input);
+}
+
+// An install that stopped continues by running it again (ADR-0038): the one the page just
+// followed, or the one the board says has not finished.
+function continued(state: State): Step {
+  const { screen } = state;
+  if (screen.kind === "result" && screen.result.stopped !== null) {
+    return run(state, "install", screen.input, screen.input);
+  }
+  const input = state.board?.unfinished?.continueWith ?? null;
+  return screen.kind === "board" && input !== null && canInstall(state)
+    ? run(state, "install", input, input)
+    : only(state);
+}
+
+function onEvent(state: State, asked: keyof Asked, event: RunEvent): Step {
+  const following = state.working?.asked === asked ? state.working : null;
+  if (event.type === "result") return RESULTS[asked](state, event.output, event.text);
+  if (event.type === "error") {
+    // A run the person stopped ended as they asked: nothing failed.
+    const stopped = following?.stopping === true && event.code === "cancelled";
+    const working = following === null ? state.working : null;
+    return only({ ...state, failure: stopped ? null : event, working });
+  }
+  if (following === null) return only(state);
+  const working =
+    event.type === "secret"
+      ? { ...following, secret: event.prompt }
+      : { ...following, lines: [...following.lines, event] };
+  return only({ ...state, working });
+}
+
+function secret(state: State, value: string): Step {
+  const { working } = state;
+  if (working === null || working.secret === null || value === "") return only(state);
+  return {
+    state: { ...state, working: { ...working, secret: null } },
+    effects: [{ kind: "secret", asked: working.asked, secret: value }],
+  };
+}
+
+function stop(state: State): Step {
+  const { working } = state;
+  if (working === null || working.stopping) return only(state);
+  return {
+    state: { ...state, working: { ...working, stopping: true } },
+    effects: [{ kind: "cancel", asked: working.asked }],
+  };
+}
+
+const toInstance = (state: State, asked: "signIn" | "pull"): Step =>
+  state.instance === null ? only(state) : run(state, asked, { instance: state.instance });
+
+// What a run being followed still lets through: its events, a secret for it, a stop.
+const DURING_A_RUN: readonly Action["type"][] = ["event", "catalog", "secret", "stop", "gone"];
+
+function taken(state: State, action: Action): Step {
+  switch (action.type) {
+    case "start":
+      return start(state);
+    case "catalog":
+      return only({ ...state, version: action.version, installOn: action.installOn });
+    case "choose":
+      return choose(state, action);
+    case "tick":
+      return tick(state, action.module, action.on);
+    case "profile":
+      return tickProfile(state, action.profile);
+    case "clear":
+      return only({ ...state, ticked: [] });
+    case "enable":
+      return state.ticked.length > 0 && canInstall(state) ? readNeeds(state) : only(state);
+    case "answer":
+      return answer(state, (answers) => ({ ...answers, ...action.answers }));
+    case "licence":
+      return answer(state, (answers) => ({
+        ...answers,
+        licences: toggled(answers.licences, action.licence, action.on),
+      }));
+    case "sign-in":
+      return toInstance(state, "signIn");
+    case "refresh":
+      return toInstance(state, "pull");
+    case "secret":
+      return secret(state, action.secret);
+    case "plan":
+      return plan(state);
+    case "approve":
+      return approve(state);
+    case "continue":
+      return continued(state);
+    case "stop":
+      return stop(state);
+    case "board":
+      return readBoard({ ...state, screen: { kind: "board" }, ticked: [], failure: null });
+    case "event":
+      return onEvent(state, action.asked, action.event);
+    case "gone":
+      return only({ ...state, gone: true, working: null });
+  }
+}
+
+export function step(state: State, action: Action): Step {
+  const busy = state.working !== null && !DURING_A_RUN.includes(action.type);
+  return state.gone || busy ? only(state) : taken(state, action);
+}

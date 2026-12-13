@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.36.0] - 2026-12-13
+
 ### Changed
 
 - `accelerator install` upgrades a store application the instance holds at a version older than a

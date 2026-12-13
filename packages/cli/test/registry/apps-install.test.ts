@@ -104,4 +104,30 @@ describe("apps install (spec 011, I3)", () => {
     expect(instance.installs).toEqual([]);
     expect(appsInstall.render(output as never, "text")).toContain("nothing was changed");
   });
+
+  it("refuses an older installed version without --upgrade, naming it", async () => {
+    const { context, instance } = await instanceWith("development", {
+      installed: [{ sys_id: "s1", scope: "sn_ztsd", name: "ZTSD", version: "3.0.0" }],
+    });
+    await expect(
+      executeUseCase(appsInstall, { instance: "pdi", scope: "sn_ztsd", confirm: true }, context),
+    ).rejects.toMatchObject({ code: "store-app-outdated" });
+    expect(instance.installs).toEqual([]);
+  });
+
+  it("upgrades an older installed version to the store's with --upgrade (ADR-0070)", async () => {
+    const { context, instance } = await instanceWith("development", {
+      installed: [{ sys_id: "s1", scope: "sn_ztsd", name: "ZTSD", version: "3.0.0" }],
+    });
+    const { output } = await executeUseCase(
+      appsInstall,
+      { instance: "pdi", scope: "sn_ztsd", upgrade: true, confirm: true },
+      context,
+    );
+    expect(output).toMatchObject({ state: "upgraded", previous: "3.0.0", version: "3.3.3" });
+    expect(instance.installs).toEqual(["sn_ztsd 3.3.3"]);
+    expect(appsInstall.render(output as never, "text")).toContain(
+      "upgraded sn_ztsd (ZTSD) from 3.0.0 to 3.3.3 on pdi",
+    );
+  });
 });

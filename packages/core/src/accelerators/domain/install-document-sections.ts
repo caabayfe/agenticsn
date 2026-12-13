@@ -112,6 +112,22 @@ export function deletionsSection(plan: InstallPlan): string[] {
   ];
 }
 
+// Whether the plan upgrades a store application (ADR-0070).
+export const upgrades = (plan: InstallPlan) => plan.components.some((c) => c.action === "upgrade");
+
+// The store applications the plan installs and upgrades, in the summary's words.
+export function storeChanges(plan: InstallPlan): string {
+  const count = (action: string) => plan.components.filter((c) => c.action === action).length;
+  const changes = [
+    [count("install"), "installed"],
+    [count("upgrade"), "upgraded"],
+  ] as const;
+  const said = changes
+    .filter(([n]) => n > 0)
+    .map(([n, verb], i) => (i === 0 ? `${n} store application(s) ${verb}` : `${n} ${verb}`));
+  return said.length === 0 ? "" : ` and ${said.join(" and ")}`;
+}
+
 // What the components section says about store applications: that installing one cannot be
 // undone, the demo data some bring (ADR-0048), and the demo modules left out without --demo.
 export function componentNotes(plan: InstallPlan): string[] {
@@ -119,6 +135,12 @@ export function componentNotes(plan: InstallPlan): string[] {
     ...(plan.components.some((c) => c.action === "install")
       ? [
           "Installing a store application cannot be undone by the install: it also installs the dependencies the store names, and removing it is done in Application Manager, where it may take data with it.",
+          "",
+        ]
+      : []),
+    ...(upgrades(plan)
+      ? [
+          "Upgrading a store application cannot be undone by the install: the store's version replaces the one installed, with the dependencies the store names, for every user of the instance (ADR-0070). Read its release notes in Application Manager before approving.",
           "",
         ]
       : []),

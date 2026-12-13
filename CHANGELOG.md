@@ -4,6 +4,19 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Changed
+
+- `accelerator install` upgrades a store application the instance holds at a version older than a
+  module's `minVersion`, when the store offers a version at or above it (ADR-0070). The plan lists
+  the upgrade, from and to, for the admin to approve with the plan id; the run upgrades it through
+  the platform's CI/CD installer after the installs, then pulls. Before, the module was skipped
+  ("upgrade it on the instance"). It stays skipped, with the reason, when the store offers nothing
+  new enough or blocks the install, on a plan that is not for development, and for plugins. An
+  upgrade cannot be undone by the install.
+- `apps install --upgrade` installs the version named, or the store's latest, over an older
+  installed version. Without `--upgrade` an older version is still refused, and the hint names the
+  flag.
+
 ### Fixed
 
 - `adopt --refresh` of named records no longer refuses with "its value could not be kept as

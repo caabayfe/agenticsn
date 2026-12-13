@@ -78,6 +78,13 @@ export interface PackCheck {
   readonly report: PreflightReport | null;
 }
 
+// What an install's plan read of the store, and whether it may upgrade an application older than a
+// module needs (ADR-0070): check itself reads no instance and upgrades nothing.
+export interface StoreFacts {
+  readonly available: readonly AvailableApp[];
+  readonly upgrades: boolean;
+}
+
 export const selectionOf = (query: Selection): Selection => ({
   ...(query.profile === undefined ? {} : { profile: query.profile }),
   ...(query.modules === undefined ? {} : { modules: query.modules }),
@@ -87,8 +94,7 @@ export const selectionOf = (query: Selection): Selection => ({
 export async function checkPack(
   deps: { readonly packs: PackSource; readonly inventory: InventoryReader },
   query: PackQuery,
-  // What the store offers, where it was read (an install's plan): check itself reads no instance.
-  available: readonly AvailableApp[] = [],
+  store: StoreFacts = { available: [], upgrades: false },
 ): Promise<PackCheck> {
   const manifest = await manifestOf(deps.packs, query.pack);
   await checkLinks(deps.packs, manifest);
@@ -119,7 +125,7 @@ export async function checkPack(
     manifest,
     selected,
     components,
-    available,
+    ...store,
     snagentic: query.snagentic,
     instance: name,
   });

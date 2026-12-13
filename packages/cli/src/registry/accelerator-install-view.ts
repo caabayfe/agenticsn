@@ -25,6 +25,19 @@ export const InstallViewOutput = {
     .describe(
       "the store applications the install installs, at which version, with their demo data",
     ),
+  upgrades: z
+    .array(
+      z.object({
+        id: z.string(),
+        from: z.string(),
+        to: z.string(),
+        modules: z.array(z.string()).readonly(),
+      }),
+    )
+    .readonly()
+    .describe(
+      "the installed store applications older than a module needs, upgraded to the store's version (ADR-0070)",
+    ),
   demoOnly: z
     .array(z.string())
     .readonly()
@@ -108,6 +121,17 @@ export const installations = (components: InstallPlan["components"]) =>
       modules: c.modules,
     }));
 
+// The store applications the install upgrades, from the installed version to the store's.
+export const upgrades = (components: InstallPlan["components"]) =>
+  components
+    .filter((c) => c.action === "upgrade")
+    .map((c) => ({
+      id: c.id,
+      from: c.version ?? "",
+      to: c.upgradeTo ?? "",
+      modules: c.modules,
+    }));
+
 // The warnings other than missing fields, which the output shows in their own section.
 export function notesOf(plan: Pick<InstallPlan, "fields" | "warnings">): string[] {
   const fieldWarnings = new Set(fieldIssues(plan.fields).warnings);
@@ -121,6 +145,7 @@ export function installView(plan: InstallPlan) {
     instance: plan.instance.name,
     activates: activations(plan.components),
     installs: installations(plan.components),
+    upgrades: upgrades(plan.components),
     demoOnly: plan.demoOnly,
     skipped: plan.skipped,
     missingFields: missingFields(plan.fields),

@@ -258,3 +258,70 @@ describe("accelerator preflight (ADR-0026, ADR-0038)", () => {
     expect(run().warnings).toEqual([]);
   });
 });
+
+// An installed application older than the module's minimum, upgraded by the install to the
+// store's version when the store offers one new enough (ADR-0070).
+describe("store applications older than the module needs (ADR-0070)", () => {
+  const old = (available: readonly AvailableApp[], upgrades = true) =>
+    run({
+      selected: ["mobile"],
+      components: [installedApp("sn_mobile_agent", true, "2.5.0")],
+      available,
+      upgrades,
+    }).capabilities[0];
+
+  it("plans an upgrade to the store's version when the store offers one at or above the minimum", () => {
+    expect(old([{ scope: "sn_mobile_agent", version: "3.4.1", blocked: false }])).toMatchObject({
+      state: "needs-components",
+      components: [
+        {
+          kind: "app",
+          state: "upgradable",
+          version: "2.5.0",
+          upgradeTo: "3.4.1",
+          minVersion: "3.0.0",
+        },
+      ],
+      next: [
+        "snagentic apps install pdi2 sn_mobile_agent --version 3.4.1 --upgrade --confirm",
+        "snagentic pull pdi2",
+      ],
+      installable: true,
+    });
+  });
+
+  it("stays too old, naming the store's version, when the store offers nothing at or above the minimum", () => {
+    const below = old([{ scope: "sn_mobile_agent", version: "2.9.0", blocked: false }]);
+    expect(below).toMatchObject({
+      components: [{ state: "too-old", version: "2.5.0", offered: "2.9.0" }],
+      next: [],
+      installable: false,
+    });
+    expect(old([])?.components[0]).toMatchObject({ state: "too-old" });
+    expect(old([])?.components[0]?.offered).toBeUndefined();
+  });
+
+  it("stays too old when the store blocks the install on this instance", () => {
+    const blocked = old([{ scope: "sn_mobile_agent", version: "3.4.1", blocked: true }]);
+    expect(blocked?.components[0]?.state).toBe("too-old");
+    expect(blocked?.components[0]?.offered).toBeUndefined();
+    expect(blocked?.installable).toBe(false);
+  });
+
+  it("stays too old where the install may not upgrade (not a development instance's plan)", () => {
+    const report = old([{ scope: "sn_mobile_agent", version: "3.4.1", blocked: false }], false);
+    expect(report).toMatchObject({
+      components: [{ state: "too-old", offered: "3.4.1" }],
+      installable: false,
+    });
+  });
+
+  it("never upgrades a plugin: the store's offer is for applications", () => {
+    const report = run({
+      components: [installed("com.snc.cmdb.csdm", true, "1.9.4")],
+      available: [{ scope: "com.snc.cmdb.csdm", version: "2.1.0", blocked: false }],
+      upgrades: true,
+    });
+    expect(report.capabilities[0]?.components[0]?.state).toBe("too-old");
+  });
+});

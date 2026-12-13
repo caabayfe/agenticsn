@@ -11,7 +11,9 @@ import {
   requirementsSection,
   selectionFlags,
   selectionText,
+  storeChanges,
   table,
+  upgrades,
 } from "./install-document-sections";
 import type {
   InstallPlan,
@@ -30,6 +32,7 @@ const ACTION: Readonly<Record<PlannedComponent["action"], string>> = {
   none: "nothing (already active)",
   activate: "**activate**",
   install: "**install**",
+  upgrade: "**upgrade**",
   blocked: "**blocked**",
 };
 
@@ -41,8 +44,7 @@ const dataChange = (source: InstallPlan["data"]["source"], rows: number) =>
 
 function summary(plan: InstallPlan): string[] {
   const activations = plan.components.filter((c) => c.action === "activate").length;
-  const installs = plan.components.filter((c) => c.action === "install").length;
-  const installed = installs === 0 ? "" : ` and ${installs} store application(s) installed`;
+  const installed = storeChanges(plan);
   const rows = plan.data.entities.reduce((n, e) => n + e.rows, 0);
   const files = plan.modules.reduce((n, m) => n + m.files.length, 0);
   const listed = plan.modules.some((m) => m.deletions.length > 0)
@@ -220,7 +222,7 @@ function risks(plan: InstallPlan): string[] {
     "",
     "- **Timeouts.** A component install that loses its answer is followed on the instance, never requested twice. A module push that times out is planned again against the instance, so nothing is loaded twice.",
     "- **Resume.** Run the same command with the same plan id: finished steps are skipped (active components, modules the instance already holds, rows unchanged). A licensed component the instance refuses while the install runs leaves out the modules that need it, named in the report, and the install goes on: run it again once the instance is entitled.",
-    "- **Cannot be undone by the install:** component activations. Records it created can be removed through a follow-up change, reviewed like any other.",
+    `- **Cannot be undone by the install:** component activations${upgrades(plan) ? " and store application upgrades" : ""}. Records it created can be removed through a follow-up change, reviewed like any other.`,
     ...(plan.warnings.length === 0
       ? []
       : ["", "**Warnings:**", "", ...plan.warnings.map((w) => `- ${w}`)]),

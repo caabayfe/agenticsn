@@ -68,7 +68,7 @@ const ownedBy = (own: readonly string[], set: string) => own.some((label) => inB
 function componentSteps(
   call: CallUseCase,
   instance: string,
-): Pick<InstallSteps, "activatePlugin" | "installApp" | "refresh"> {
+): Pick<InstallSteps, "activatePlugin" | "installApp" | "upgradeApp" | "refresh"> {
   return {
     async activatePlugin(id) {
       const out = await call(pluginsActivate, { instance, id, confirm: true });
@@ -76,6 +76,11 @@ function componentSteps(
     },
     async installApp(scope, version, demoData) {
       const out = await call(appsInstall, { instance, scope, version, demoData, confirm: true });
+      return { seconds: out.seconds };
+    },
+    async upgradeApp(scope, version) {
+      const input = { instance, scope, version, upgrade: true, confirm: true };
+      const out = await call(appsInstall, input);
       return { seconds: out.seconds };
     },
     async refresh() {

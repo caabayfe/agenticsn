@@ -111,18 +111,52 @@ describe("accelerator status (ADR-0071)", () => {
     expect(text).toContain("needs: a data source (--demo, or --data <folder>)");
   });
 
-  it("names an install that has not finished", async () => {
+  it("names an install that has not finished, and the command that continues it", async () => {
     const journal: InstallRecord = {
       planId: "abc123",
       startedAt: "2026-12-13T10:00:00.000Z",
       steps: [{ step: "module base", outcome: "stopped", detail: "the gate blocks 1", seconds: 3 }],
       approved: { pack: "minimal", version: "1.0.0", modules: ["base"], content: "h" },
+      request: {
+        profile: "core",
+        source: { kind: "directory", directory: "/clients/acme corp/data" },
+        licences: ["itsm-pro"],
+      },
     };
     const { output, text } = await run({ pack: "minimal", instance: "pdi" }, { journal });
-    expect(output).toMatchObject({ unfinished: { planId: "abc123", done: 0 } });
+    expect(output).toMatchObject({
+      unfinished: {
+        planId: "abc123",
+        done: 0,
+        continueWith: {
+          pack: "minimal",
+          instance: "pdi",
+          profile: "core",
+          demo: false,
+          data: "/clients/acme corp/data",
+          licences: ["itsm-pro"],
+          confirm: "abc123",
+        },
+      },
+    });
     expect(text).toContain(
       "unfinished: the install of minimal (base) started 2026-12-13T10:00:00.000Z stopped at module base: the gate blocks 1",
     );
+    expect(text).toContain(
+      '  continue with: snagentic accelerator install minimal pdi --profile core --data "/clients/acme corp/data" --licences itsm-pro --confirm abc123',
+    );
+  });
+
+  it("cannot say how to continue an install whose journal does not hold what it was asked", async () => {
+    const journal: InstallRecord = {
+      planId: "abc123",
+      startedAt: "2026-12-13T10:00:00.000Z",
+      steps: [],
+      approved: { pack: "minimal", version: "1.0.0", modules: ["base"], content: "h" },
+    };
+    const { output, text } = await run({ pack: "minimal", instance: "pdi" }, { journal });
+    expect(output).toMatchObject({ unfinished: { continueWith: null, last: null } });
+    expect(text).toContain("started 2026-12-13T10:00:00.000Z has not finished");
     expect(text).toContain("run the same accelerator install again to continue");
   });
 

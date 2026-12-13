@@ -198,6 +198,7 @@ describe("accelerator status", () => {
       modules: ["foundation", "incident"],
       done: 1,
       last: { step: "module incident", outcome: "stopped", detail: "the gate blocks 1" },
+      request: null,
     });
     expect((await packStatus(world().deps, QUERY)).unfinished).toBeNull();
   });

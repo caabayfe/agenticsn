@@ -14,6 +14,7 @@ import type {
   InstallStepRecord,
   PlannedModule,
 } from "../domain/install-plan";
+import { installRequestOf } from "../domain/install-request";
 import type { RowProblem } from "../domain/row-problems";
 import { checkEnsured, ensuredDetail } from "./check-ensured";
 import { deliverAs } from "./deliver-module";
@@ -205,6 +206,7 @@ export async function installPack(
         startedAt: deps.now().toISOString(),
         steps: [],
         approved: installApproval(plan),
+        request: installRequestOf(query),
       };
   return run(deps, plan, query, { folder, planPath }, start);
 }

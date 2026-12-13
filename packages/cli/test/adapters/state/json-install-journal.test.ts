@@ -48,6 +48,26 @@ describe("the install journal (ADR-0038, item 2.5)", () => {
     expect((await journal.read())?.approved).toEqual(approved);
   });
 
+  it("keeps what the install was asked, to continue it with (ADR-0071)", async () => {
+    const journal = fresh();
+    const request = {
+      profile: "core",
+      modules: ["incident"],
+      source: { kind: "directory" as const, directory: "/clients/acme/data" },
+      domain: "TOP/Acme",
+      licences: ["itsm-pro"],
+    };
+    await journal.write({ planId: "p", startedAt: "s", steps: [], request });
+    expect((await journal.read())?.request).toEqual(request);
+    await journal.write({
+      planId: "p",
+      startedAt: "s",
+      steps: [],
+      request: { source: { kind: "demo" } },
+    });
+    expect((await journal.read())?.request).toEqual({ source: { kind: "demo" } });
+  });
+
   it("reads a journal an older version wrote, without the approved pack", async () => {
     const directory = join(mkdtempSync(join(tmpdir(), "install-")), "pdi");
     mkdirSync(directory, { recursive: true });
@@ -58,6 +78,7 @@ describe("the install journal (ADR-0038, item 2.5)", () => {
     const record = await new JsonInstallJournal(directory).read();
     expect(record?.planId).toBe("p");
     expect(record?.approved).toBeUndefined();
+    expect(record?.request).toBeUndefined();
   });
 
   it("refuses a journal whose approved pack is malformed", async () => {

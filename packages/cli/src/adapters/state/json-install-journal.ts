@@ -27,6 +27,19 @@ const InstallFile: z.ZodType<InstallRecord> = z.looseObject({
       content: z.string(),
     })
     .exactOptional(),
+  // Absent from journals written by 2.36 and earlier (ADR-0071).
+  request: z
+    .object({
+      profile: z.string().exactOptional(),
+      modules: z.array(z.string()).exactOptional(),
+      source: z.union([
+        z.object({ kind: z.enum(["demo", "none"]) }),
+        z.object({ kind: z.literal("directory"), directory: z.string() }),
+      ]),
+      domain: z.string().exactOptional(),
+      licences: z.array(z.string()).exactOptional(),
+    })
+    .exactOptional(),
 });
 
 // .snagentic/<name>/install.json, replaced atomically like the push journal (ADR-0038, item

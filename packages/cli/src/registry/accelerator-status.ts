@@ -7,7 +7,7 @@ import {
   VERSION,
 } from "@snagentic/core";
 import { z } from "zod";
-import { SelectionInput, selectionOf } from "./accelerator-schemas";
+import { installInputOf, SelectionInput, selectionOf } from "./accelerator-schemas";
 import { defineUseCase } from "./use-case";
 import { HELP_GROUPS } from "./use-case-help";
 import { workspaceRoot } from "./workspace-root";
@@ -59,6 +59,22 @@ const Unfinished = z.object({
       detail: z.string(),
     })
     .nullable(),
+  continueWith: z
+    .object({
+      pack: z.string(),
+      instance: z.string(),
+      profile: z.string().optional(),
+      modules: z.array(z.string()).optional(),
+      demo: z.boolean(),
+      data: z.string().optional(),
+      domain: z.string().optional(),
+      licences: z.array(z.string()).optional(),
+      confirm: z.string(),
+    })
+    .nullable()
+    .describe(
+      "the accelerator install input that continues it; null where its journal does not hold what it was asked",
+    ),
 });
 
 const StatusOutput = z.object({
@@ -104,6 +120,22 @@ function needLine(need: Output["needs"][number], instance: string): string {
   }
 }
 
+const shell = (value: string) => (/\s/.test(value) ? `"${value}"` : value);
+
+// The command that continues a stopped install: what it was asked, and the plan it approved.
+function continueCommand(input: NonNullable<NonNullable<Output["unfinished"]>["continueWith"]>) {
+  return [
+    `snagentic accelerator install ${input.pack} ${input.instance}`,
+    ...(input.profile === undefined ? [] : [`--profile ${shell(input.profile)}`]),
+    ...(input.modules === undefined ? [] : [`--modules ${input.modules.map(shell).join(" ")}`]),
+    ...(input.demo ? ["--demo"] : []),
+    ...(input.data === undefined ? [] : [`--data ${shell(input.data)}`]),
+    ...(input.domain === undefined ? [] : [`--domain ${shell(input.domain)}`]),
+    ...(input.licences === undefined ? [] : [`--licences ${input.licences.map(shell).join(" ")}`]),
+    `--confirm ${input.confirm}`,
+  ].join(" ");
+}
+
 function unfinishedLines(unfinished: Output["unfinished"]): string[] {
   if (unfinished === null) return [];
   const what = `${unfinished.pack ?? "a pack"} (${unfinished.modules.join(", ")})`;
@@ -113,7 +145,9 @@ function unfinishedLines(unfinished: Output["unfinished"]): string[] {
       : `${unfinished.last.outcome === "stopped" ? "stopped at" : "has not finished after"} ${unfinished.last.step}: ${unfinished.last.detail}`;
   return [
     `unfinished: the install of ${what} started ${unfinished.startedAt} ${at}`,
-    "  run the same accelerator install again to continue",
+    unfinished.continueWith === null
+      ? "  run the same accelerator install again to continue"
+      : `  continue with: ${continueCommand(unfinished.continueWith)}`,
   ];
 }
 
@@ -130,6 +164,10 @@ export const acceleratorStatus = defineUseCase({
       "Reads pack definitions, the mirrored inventory, the committed install reports and the " +
       "keychain (to say whether a sign-in is stored); does not call the instance.",
     examples: [["accelerator", "status", "itsm", "dev"]],
+    options: {
+      profile: "say what installing this profile's modules needs",
+      modules: "say what installing these modules (with what they need) needs",
+    },
   },
   group: "accelerator",
   name: "status",
@@ -172,8 +210,24 @@ export const acceleratorStatus = defineUseCase({
         ...(input.licences === undefined ? {} : { licences: input.licences }),
       },
     );
+    const { unfinished } = status;
     return {
       ...status,
+      unfinished:
+        unfinished === null
+          ? null
+          : {
+              ...unfinished,
+              continueWith:
+                unfinished.request === null || unfinished.pack === null
+                  ? null
+                  : {
+                      pack: unfinished.pack,
+                      instance: profile.name,
+                      ...installInputOf(unfinished.request),
+                      confirm: unfinished.planId,
+                    },
+            },
       pack: pack.id,
       version: pack.version,
       instance: profile.name,

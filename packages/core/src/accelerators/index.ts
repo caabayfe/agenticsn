@@ -115,6 +115,7 @@ export {
   type PlannedModule,
   plannedComponents,
 } from "./domain/install-plan";
+export { type InstallRequest, installRequestOf } from "./domain/install-request";
 export { type MetRequirement, modulesInstalledBy } from "./domain/install-requirements";
 export {
   chooseSettings,

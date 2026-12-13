@@ -898,8 +898,8 @@ MCP tool: none.
 
 Options:
 
-- `--profile <profile>`: install this profile's modules
-- `--modules <modules...>`: install these modules (with what they need)
+- `--profile <profile>`: say what installing this profile's modules needs
+- `--modules <modules...>`: say what installing these modules (with what they need) needs
 - `--licences <licences...>`: the client's licences, once known: they are then not asked for
 
 Examples:

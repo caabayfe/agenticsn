@@ -3,6 +3,7 @@ import { dataOrder, type Selection, selectCapabilities } from "../domain/capabil
 import { needsDataSource } from "../domain/data-choice";
 import { activeDomainNames } from "../domain/data-domain";
 import type { InstallRecord } from "../domain/install-plan";
+import type { InstallRequest } from "../domain/install-request";
 import { licencesOf } from "../domain/licences";
 import type { Manifest } from "../domain/manifest-types";
 import type { CapabilityReport, ComponentCheck } from "../domain/preflight";
@@ -75,6 +76,8 @@ export interface UnfinishedInstall {
     readonly outcome: "done" | "skipped" | "stopped";
     readonly detail: string;
   } | null;
+  // What it was asked, to continue it with; null for a journal written before installs kept it.
+  readonly request: InstallRequest | null;
 }
 
 export interface PackStatus {
@@ -157,6 +160,7 @@ function unfinishedOf(record: InstallRecord | null): UnfinishedInstall | null {
     done: record.steps.filter((s) => s.outcome !== "stopped").length,
     last:
       last === undefined ? null : { step: last.step, outcome: last.outcome, detail: last.detail },
+    request: record.request ?? null,
   };
 }
 

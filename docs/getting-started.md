@@ -19,6 +19,9 @@ Guides for what comes next: [onboard an instance](guides/onboarding.md), [sync](
 [build a capability](guides/build-a-capability.md), [spec-driven development](guides/spec-driven-development.md),
 [generate documentation](guides/generate-documentation.md) and [recipes](guides/recipes.md).
 
+Prefer a web page to a terminal? Once a workspace is onboarded, `snagentic ui` opens
+[the console](guides/console.md), which installs accelerator modules for you.
+
 ## 1. Install
 
 macOS (Apple silicon) and Linux:

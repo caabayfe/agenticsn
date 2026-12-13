@@ -1,6 +1,7 @@
 # 017. The local console, phase 1 (the accelerator manager): plan
 
-- Status: In progress (2026-12-13). Builds ADR-0071 (accepted), phase 1.
+- Status: C1 to C3 and U1 to U5 built (2026-12-13); U6, the walk on a development instance,
+  waits for the owner. Builds ADR-0071 (accepted), phase 1.
 - Decision: ADR-0071
 - Spike: `spike-console.md`
 
@@ -65,8 +66,30 @@ for other commands (phase 3).
   page showed. The server adds no second mechanism.
 - **No library in the page.** Views are functions from data to HTML; the bundle is built by Bun.
 
-## 5. Open
+## 5. Checked, and how
 
-- A run on Windows x64 and Linux x64 (spike, "still owed").
+- The guard, the runs, the three routes, the page's flow and its views: unit tests, no network.
+- `snagentic ui` put together: a test over a real loopback socket (token exchange, the page,
+  the list of use cases, a run and its events, a stop).
+- In a browser (Chrome, macOS), from source, against a scratch workspace with the test pack
+  `minimal`, one development and one production profile, and no reachable instance: the token
+  leaves the address and the cookie is not readable by the page; the board; a profile ticked;
+  the enable screen; the sign-in prompt and **Stop**; the production instance read and not
+  installable, and an install on it refused by the server when asked directly; `Ctrl-C` stops
+  the console and frees the port.
+- The plan, the run in progress and the result screens were looked at in a browser from the
+  tests' sample data only. No install has run from the page against an instance: that is U6.
+
+## 6. Open
+
 - U6 needs a development instance and the owner's go: it installs.
+- A run on Windows x64 and Linux x64 (spike, "still owed").
 - Errors' hints name CLI commands; the page shows them as text (ADR-0071, consequences).
+- The browser is opened with the address, token included, as an argument of the system's
+  opener, so another account signed in to the same computer can read it from the process list
+  while the opener runs. `--no-open` avoids it. Closing it needs a second, single-use address.
+- A module already installed cannot be ticked: installing a newer version of an installed
+  module from the page is ADR-0071's open item 3.
+- The page's one type assertion (`outputOf` in `packages/console/src/api.ts`): it trusts the
+  output the server validated against the use case's schema, since the page carries no schema
+  library.

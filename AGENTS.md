@@ -93,7 +93,9 @@ packages/
   cli/src/
     registry/          use cases: zod schemas + handler (single source of truth)
     cli/ mcp/ hooks/   generated interfaces, no logic
+    console/           the local console's server side (`snagentic ui`): guard, runs, three routes
     adapters/          implement the ports: servicenow/ git/ fs/ credentials/ yaml/ fluent/ ...
+  console/             the console's page: src/ (pure state and views), page/ (DOM, HTML, CSS)
 docs/adr/  docs/architecture/  docs/guides/
 tests/                 architecture/ quality/ tooling/ (repository checks), live/ and eval/ (opt-in)
 tests/fixtures/        hash vectors, Fluent projects, SDK and layout samples, captured delivery records
@@ -108,8 +110,11 @@ tests/fixtures/        hash vectors, Fluent projects, SDK and layout samples, ca
 - `adapters/` implement ports and contain **no business rules**. Bun-specific APIs are
   allowed only here.
 - `packages/cli` contains **no business logic**. Every operation is a use case in
-  `registry/`, and the CLI, MCP tools and hooks are generated from it. Never hand-write
-  an MCP tool or CLI command.
+  `registry/`, and the CLI, MCP tools, hooks and the local console are generated from it.
+  Never hand-write an MCP tool, a CLI command or a console route for one use case.
+- `packages/console` (the console's page, ADR-0071) holds **no product code**: outside its own
+  package it imports types only, and it decides nothing a use case's output does not say. Its
+  request guard (`cli/src/console/guard.ts`) is a safety invariant.
 - Contexts use `kernel` and `metadata` directly. Otherwise they talk through application
   services, never each other's internals: a context imports another only through its
   `index.ts`. Reach-ins that predate the rule are listed in

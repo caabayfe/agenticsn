@@ -115,6 +115,7 @@ MCP tool is in the [command reference](docs/reference/commands.md).
 | Users | [Getting started](docs/getting-started.md), [command reference](docs/reference/commands.md) |
 | Everyone | [Start here](docs/guides/start-here.md) (by role, a 10-minute path, troubleshooting), [glossary](docs/guides/glossary.md), the [product videos](media/product-videos/README.md) |
 | Onboarding and sync | [Onboard an instance](docs/guides/onboarding.md) (`snagentic onboard`; macOS, Linux, Windows), [sync: pull, integrate, keep fresh](docs/guides/sync.md) |
+| Without a terminal | [The console](docs/guides/console.md) (`snagentic ui`): enable accelerator modules from a web page on your own computer |
 | Building a change | [Build a new capability: a worked example](docs/guides/build-a-capability.md), [with spec-driven development](docs/guides/spec-driven-development.md), [recipes for everything else](docs/guides/recipes.md) |
 | Documenting | [Generate verified documentation](docs/guides/generate-documentation.md) |
 | Teams | [Team mode: one pull per instance](docs/guides/team-mode.md), with a scheduled CI pull template |

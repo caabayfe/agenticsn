@@ -16,6 +16,16 @@ export { mirrorSchema } from "./application/mirror-schema";
 export { packFindings } from "./application/pack-gate";
 export { type DeclaredJob, knownJobs, packJobs } from "./application/pack-jobs";
 export {
+  type ModuleStatus,
+  type PackLicence,
+  type PackStatus,
+  packStatus,
+  type StatusDependencies,
+  type StatusNeed,
+  type StatusQuery,
+  type UnfinishedInstall,
+} from "./application/pack-status";
+export {
   type InstallPlanDependencies,
   type InstallQuery,
   planInstall,
@@ -32,6 +42,7 @@ export { type PushedCapture, uncapturedNames } from "./application/uncaptured";
 export { type DataQuery, type DataSource, validateData } from "./application/validate-data";
 export { dataOrder, type Selection, selectCapabilities } from "./domain/capability-graph";
 export {
+  activeDomainNames,
   type DataDomain,
   domainEntity,
   domainRow,

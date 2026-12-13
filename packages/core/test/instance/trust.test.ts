@@ -3,6 +3,7 @@ import {
   AuthenticationFailedError,
   type CredentialStore,
   createProfile,
+  hasAccess,
   type InstanceKind,
   InstanceName,
   type InstanceReader,
@@ -38,6 +39,14 @@ const forProd = (source: StoredCredential["source"] = "keychain"): StoredCredent
 });
 
 describe("a secret is released only for the settings it was stored for (ADR-0020)", () => {
+  it("says whether a trusted secret is stored, without releasing it", async () => {
+    expect(await hasAccess(PROD, holding(forProd()))).toBe(true);
+    expect(await hasAccess(PROD, holding(null))).toBe(false);
+    expect(await hasAccess(PROD, holding({ ...forProd(), secret: "" }))).toBe(false);
+    // Stored for another kind: the profile is not the one a person trusted.
+    expect(await hasAccess(profile("development"), holding(forProd()))).toBe(false);
+  });
+
   it("releases the secret when url and kind match", async () => {
     expect(await resolveSecret(PROD, holding(forProd()))).toBe("pw");
     expect(trustedSecret(PROD, forProd())).toBe("pw");

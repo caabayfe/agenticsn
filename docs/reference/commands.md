@@ -882,6 +882,32 @@ Examples:
 
 All commands also take `--format agent|json|text` and `--workspace <path>`.
 
+### `accelerator status`
+
+```
+snagentic accelerator status <pack> <instance> [options]
+```
+
+Show a pack's modules on an instance
+
+Show each module of a pack on an instance: installed, ready, or what it lacks. With a profile or modules, also say what their install needs from you first: a sign-in, the client's licences, a data source, a domain. Names an install that has not finished.
+
+**Effects:** Reads pack definitions, the mirrored inventory, the committed install reports and the keychain (to say whether a sign-in is stored); does not call the instance.
+
+MCP tool: none.
+
+Options:
+
+- `--profile <profile>`: install this profile's modules
+- `--modules <modules...>`: install these modules (with what they need)
+- `--licences <licences...>`: the client's licences, once known: they are then not asked for
+
+Examples:
+
+- `snagentic accelerator status itsm dev`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
 ### `accelerator add`
 
 ```

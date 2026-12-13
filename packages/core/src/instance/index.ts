@@ -1,6 +1,12 @@
 // Public API of the instance context: profiles, credentials and instance trust.
 
-export { login, logout, resolveAccess, resolveSecret } from "./application/credentials";
+export {
+  hasAccess,
+  login,
+  logout,
+  resolveAccess,
+  resolveSecret,
+} from "./application/credentials";
 export {
   rememberIdentity,
   resolveUsername,

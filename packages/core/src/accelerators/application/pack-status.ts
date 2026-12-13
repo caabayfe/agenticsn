@@ -1,0 +1,202 @@
+import type { InventoryReader } from "../../plugins/index";
+import { dataOrder, type Selection, selectCapabilities } from "../domain/capability-graph";
+import { needsDataSource } from "../domain/data-choice";
+import { activeDomainNames } from "../domain/data-domain";
+import type { InstallRecord } from "../domain/install-plan";
+import { licencesOf } from "../domain/licences";
+import type { Manifest } from "../domain/manifest-types";
+import type { CapabilityReport, ComponentCheck } from "../domain/preflight";
+import type { InstallJournal, PackSource, PackWorkspace } from "../ports";
+import { checkPack, manifestOf, selectionOf } from "./check-pack";
+
+// A pack on an instance, for a person choosing what to install (ADR-0071): each module's state,
+// what a selection still needs from them, and an install that has not finished. It reads the
+// pack, the mirror and the workspace; it calls no instance.
+
+export interface StatusQuery extends Selection {
+  readonly pack: string;
+  readonly instance: { readonly root: string; readonly name: string };
+  // This snagentic's version.
+  readonly snagentic: string;
+  // The client's licences, once stated (ADR-0059).
+  readonly licences?: readonly string[];
+  // Whether a credential is stored for the instance: the caller asks the credential store.
+  readonly signedIn: boolean;
+}
+
+export interface StatusDependencies {
+  readonly packs: PackSource;
+  readonly inventory: InventoryReader;
+  readonly workspace: Pick<PackWorkspace, "installedModules">;
+  readonly journal: Pick<InstallJournal, "read">;
+}
+
+export interface PackLicence {
+  readonly id: string;
+  // The subscription it stands for, or its id where the pack does not say.
+  readonly label: string;
+}
+
+export interface ModuleStatus {
+  readonly id: string;
+  readonly label: string;
+  readonly dependsOn: readonly string[];
+  // As the install reports committed in this workspace show it, at any version.
+  readonly installed: boolean;
+  readonly report: string | null;
+  // unknown: before the instance's first pull.
+  readonly state: CapabilityReport["state"] | "unknown";
+  readonly installable: boolean;
+  // Its components that are not active on the instance.
+  readonly components: readonly ComponentCheck[];
+  readonly waitsOn: readonly string[];
+  // The licences its components need.
+  readonly licences: readonly string[];
+  readonly demo: boolean;
+}
+
+// What the person is asked before an install of the selection is planned.
+export type StatusNeed =
+  | { readonly kind: "sign-in" }
+  | { readonly kind: "licences"; readonly licences: readonly PackLicence[] }
+  | { readonly kind: "data-source" }
+  | { readonly kind: "domain"; readonly domains: readonly string[] };
+
+export interface UnfinishedInstall {
+  readonly planId: string;
+  readonly startedAt: string;
+  // Null for a journal written before installs recorded what was approved.
+  readonly pack: string | null;
+  readonly modules: readonly string[];
+  // Steps that finished.
+  readonly done: number;
+  readonly last: {
+    readonly step: string;
+    readonly outcome: "done" | "skipped" | "stopped";
+    readonly detail: string;
+  } | null;
+}
+
+export interface PackStatus {
+  readonly pack: { readonly id: string; readonly version: string };
+  readonly licences: readonly PackLicence[];
+  readonly profiles: Readonly<Record<string, readonly string[]>>;
+  // Whether the mirror holds the instance's component inventory.
+  readonly pulled: boolean;
+  readonly modules: readonly ModuleStatus[];
+  // The selection's modules with what they depend on, dependencies first; none without one.
+  readonly selected: readonly string[];
+  readonly unknown: readonly string[];
+  readonly needs: readonly StatusNeed[];
+  readonly unfinished: UnfinishedInstall | null;
+}
+
+const licence = (manifest: Manifest, id: string): PackLicence => ({
+  id,
+  label: manifest.licences[id] ?? id,
+});
+
+function moduleStatus(
+  module: Manifest["capabilities"][number],
+  checked: CapabilityReport | undefined,
+  report: string | undefined,
+): ModuleStatus {
+  return {
+    id: module.id,
+    label: module.label,
+    dependsOn: module.dependsOn,
+    installed: report !== undefined,
+    report: report ?? null,
+    state: checked?.state ?? "unknown",
+    installable: checked?.installable ?? false,
+    components: (checked?.components ?? []).filter((c) => c.state !== "active"),
+    waitsOn: checked?.waitsOn ?? [],
+    licences: licencesOf(module),
+    demo: module.demo === true,
+  };
+}
+
+// The domains the selection's data can go into, where the instance separates data by domain.
+async function domainChoices(
+  deps: StatusDependencies,
+  query: StatusQuery,
+  manifest: Manifest,
+  selected: readonly string[],
+): Promise<readonly string[]> {
+  if (dataOrder(manifest, selected).length === 0) return [];
+  const { root, name } = query.instance;
+  return activeDomainNames((await deps.inventory.read(root, name, "domains")) ?? []);
+}
+
+async function needsOf(
+  deps: StatusDependencies,
+  query: StatusQuery,
+  manifest: Manifest,
+  selected: readonly string[],
+): Promise<StatusNeed[]> {
+  const needs: StatusNeed[] = query.signedIn ? [] : [{ kind: "sign-in" }];
+  const modules = manifest.capabilities.filter((c) => selected.includes(c.id));
+  const licences = [...new Set(modules.flatMap(licencesOf))].sort();
+  if (query.licences === undefined && licences.length > 0) {
+    needs.push({ kind: "licences", licences: licences.map((id) => licence(manifest, id)) });
+  }
+  if (needsDataSource(manifest, selected)) needs.push({ kind: "data-source" });
+  const domains = await domainChoices(deps, query, manifest, selected);
+  if (domains.length > 0) needs.push({ kind: "domain", domains });
+  return needs;
+}
+
+function unfinishedOf(record: InstallRecord | null): UnfinishedInstall | null {
+  if (record === null) return null;
+  const last = record.steps.at(-1);
+  return {
+    planId: record.planId,
+    startedAt: record.startedAt,
+    pack: record.approved?.pack ?? null,
+    modules: record.approved?.modules ?? [],
+    done: record.steps.filter((s) => s.outcome !== "stopped").length,
+    last:
+      last === undefined ? null : { step: last.step, outcome: last.outcome, detail: last.detail },
+  };
+}
+
+export async function packStatus(
+  deps: StatusDependencies,
+  query: StatusQuery,
+): Promise<PackStatus> {
+  const manifest = await manifestOf(deps.packs, query.pack);
+  const all = manifest.capabilities.map((c) => c.id);
+  // Every module's state, whatever is selected: the board shows the whole pack.
+  const check = await checkPack(deps, {
+    pack: query.pack,
+    instance: query.instance,
+    snagentic: query.snagentic,
+    modules: all,
+  });
+  const checked = new Map((check.report?.capabilities ?? []).map((c) => [c.id, c]));
+  const installed = new Map(
+    (await deps.workspace.installedModules(query.pack, query.instance.name)).map((m) => [
+      m.module,
+      m.report,
+    ]),
+  );
+  const chosen = query.profile !== undefined || query.modules !== undefined;
+  const selection = chosen
+    ? selectCapabilities(manifest, selectionOf(query))
+    : { capabilities: [], unknown: [] };
+  return {
+    pack: { id: manifest.id, version: manifest.version },
+    licences: Object.keys(manifest.licences)
+      .sort()
+      .map((id) => licence(manifest, id)),
+    profiles: manifest.profiles,
+    pulled: check.report !== null,
+    modules: manifest.capabilities.map((m) =>
+      moduleStatus(m, checked.get(m.id), installed.get(m.id)),
+    ),
+    selected: selection.capabilities,
+    unknown: selection.unknown,
+    needs: await needsOf(deps, query, manifest, selection.capabilities),
+    unfinished: unfinishedOf(await deps.journal.read()),
+  };
+}

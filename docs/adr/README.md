@@ -12,15 +12,15 @@ when the table is stale.
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-modular-monolith-hexagonal.md) | Modular monolith with hexagonal architecture and bounded contexts | Accepted |
-| [0002](0002-agent-interface-model.md) | Agent interface model: files and CLI first, one small MCP, task-level skills | Accepted (amended by 0011, 0012, 0019, 0026, 0057) |
-| [0003](0003-use-case-registry.md) | One use-case registry generates CLI, MCP and hook interfaces | Accepted (amended by 0012) |
-| [0004](0004-deployment-topology.md) | One binary, git as the distribution layer, three operating modes | Accepted (amended by 0011, 0012, 0022, 0052, 0054) |
+| [0002](0002-agent-interface-model.md) | Agent interface model: files and CLI first, one small MCP, task-level skills | Accepted (amended by 0011, 0012, 0019, 0026, 0057, 0071) |
+| [0003](0003-use-case-registry.md) | One use-case registry generates CLI, MCP and hook interfaces | Accepted (amended by 0012, 0071) |
+| [0004](0004-deployment-topology.md) | One binary, git as the distribution layer, three operating modes | Accepted (amended by 0011, 0012, 0022, 0052, 0054, 0071) |
 | [0005](0005-typescript-and-bun.md) | TypeScript compiled to a single binary with Bun | Accepted |
 | [0006](0006-governance-model.md) | Governance validates any change source with three rule tiers | Accepted (amended by 0058) |
 | [0007](0007-disk-format-and-hash-contract.md) | Keep the v1 disk format, mirror branch and hash contract | Accepted (amended by 0014, 0015, 0017) |
 | [0008](0008-commercial-boundary.md) | Open core with a sealed premium engine behind the `Validator` port | Proposed |
 | [0009](0009-engineering-practices.md) | Engineering practices: TDD, strict typing, enforced boundaries | Accepted |
-| [0010](0010-v1-scope.md) | v1 scope and explicit exclusions | Accepted (amended by 0011, 0012, 0013, 0024, 0026, 0036, 0039, 0056, 0057) |
+| [0010](0010-v1-scope.md) | v1 scope and explicit exclusions | Accepted (amended by 0011, 0012, 0013, 0024, 0026, 0036, 0039, 0056, 0057, 0071) |
 | [0011](0011-enforcement-layers.md) | Enforcement layers | Accepted (amended by 0019) |
 | [0012](0012-production-read-only-by-construction.md) | Production access is read-only by construction | Accepted, pending the read-only role spike (amended by 0013, 0020, 0021, 0038, 0066) |
 | [0013](0013-v1.0-release-scope.md) | v1.0 release scope | Accepted (amended by 0018) |
@@ -65,7 +65,7 @@ when the table is stale.
 | [0053](0053-instance-owners-set-load-limits.md) | Instance owners set load limits; one scheduler per instance; the cost report is opt-in | Accepted |
 | [0054](0054-each-developer-signs-in-as-themselves.md) | Each developer signs in as themselves, whatever user the committed profile names | Accepted |
 | [0055](0055-the-sdk-worker-on-windows-runs-at-low-integrity.md) | The SDK worker on Windows: a sandbox in two steps, low integrity first | Accepted |
-| [0056](0056-onboard-an-instance-with-one-command.md) | Onboard an instance with one command, built into the binary | Accepted |
+| [0056](0056-onboard-an-instance-with-one-command.md) | Onboard an instance with one command, built into the binary | Accepted (amended by 0071) |
 | [0057](0057-bundled-user-skills-and-mcp-profiles.md) | Bundled user skills and workspace MCP profiles | Accepted |
 | [0058](0058-team-waivers-come-from-the-reviewed-branch.md) | In team mode, the gate accepts only waivers on the reviewed branch | Accepted |
 | [0059](0059-installs-state-the-clients-licences.md) | An install states the client's licences and installs only what they cover | Accepted |
@@ -80,6 +80,7 @@ when the table is stale.
 | [0068](0068-a-module-may-require-a-module-of-another-pack.md) | A module may require a module of another pack | Accepted |
 | [0069](0069-a-run-reuses-a-build-of-identical-project-files.md) | A run reuses a build of identical project files | Proposed |
 | [0070](0070-the-install-upgrades-a-store-application-older-than-a-module-needs.md) | The install upgrades a store application older than a module needs | Accepted |
+| [0071](0071-a-local-console-runs-use-cases-for-people-without-a-terminal.md) | A local console runs use cases for people who don't use a terminal | Accepted |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

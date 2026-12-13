@@ -1,7 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import {
   type AvailableApp,
+  type InstallJournal,
   type InstallSteps,
+  installApproval,
   installPack,
   installPlanDocument,
   planInstall,
@@ -49,6 +51,7 @@ function deps(
     offer?: readonly AvailableApp[];
     asked?: string[][];
     steps?: InstallSteps;
+    journal?: InstallJournal;
     pack?: PackFixture;
     apps?: readonly Record<string, string>[];
   } = {},
@@ -88,7 +91,7 @@ function deps(
     },
     schema: { ready: async () => true, fieldsOf: async () => [], refresh: () => {} },
     steps: extra.steps ?? fakeSteps().steps,
-    journal: memoryJournal().journal,
+    journal: extra.journal ?? memoryJournal().journal,
     now: () => {
       clock.ms += 1000;
       return new Date(clock.ms);
@@ -154,6 +157,106 @@ describe("installing store applications (spec 011, I3)", () => {
     expect(document).toContain("1 store application(s) installed");
     expect(document).toContain("| `sn_ztsd` | app | specialist | available 3.3.3 | **install**:");
     expect(document).toContain("Installing a store application cannot be undone by the install");
+  });
+});
+
+// sn_aia installed at 8.3.0, older than the 8.3.4 the specialist module needs (pdi15, 2026-12-13:
+// sn_coaching 7.0.9 against 9.9.3, the store offering 9.9.3).
+const OLD_AIA = [{ scope: "sn_aia", active: "true", version: "8.3.0" }];
+const UPGRADE_OFFER: readonly AvailableApp[] = [
+  ...OFFER,
+  { scope: "sn_aia", version: "8.4.0", blocked: false },
+];
+const upgradeDeps = (extra: Parameters<typeof deps>[0] = {}) =>
+  deps({ apps: OLD_AIA, offer: UPGRADE_OFFER, ...extra });
+
+describe("upgrading a store application older than a module needs (ADR-0070)", () => {
+  it("plans the upgrade to the store's version, and keeps the module", async () => {
+    const plan = await planInstall(upgradeDeps(), QUERY);
+    expect(plan.components.find((c) => c.id === "sn_aia")).toMatchObject({
+      state: "upgradable",
+      version: "8.3.0",
+      upgradeTo: "8.4.0",
+      action: "upgrade",
+      modules: ["specialist"],
+    });
+    expect(plan.skipped).toEqual([]);
+    expect(plan.modules.map((m) => m.id)).toEqual(["foundation", "specialist"]);
+  });
+
+  it("changes the plan id when the store's version changes, so the admin approves the version", async () => {
+    const one = await planInstall(upgradeDeps(), QUERY);
+    const offer = [...OFFER, { scope: "sn_aia", version: "8.5.0", blocked: false }];
+    const two = await planInstall(upgradeDeps({ offer }), QUERY);
+    expect(one.planId).not.toBe(two.planId);
+  });
+
+  it("skips the module, saying why, when the store offers nothing new enough", async () => {
+    const offer = [...OFFER, { scope: "sn_aia", version: "8.3.2", blocked: false }];
+    const plan = await planInstall(upgradeDeps({ offer }), QUERY);
+    expect(plan.skipped).toEqual([
+      {
+        id: "specialist",
+        reason:
+          "needs app sn_aia: 8.3.0 is older than 8.3.4, and the store offers only 8.3.2: upgrade it on the instance once the store offers 8.3.4",
+      },
+    ]);
+  });
+
+  it("does not upgrade on an instance that is not development", async () => {
+    const plan = await planInstall(upgradeDeps(), {
+      ...QUERY,
+      instance: { ...QUERY.instance, kind: "test" },
+    });
+    expect(plan.components.some((c) => c.action === "upgrade")).toBe(false);
+    expect(plan.skipped).toEqual([
+      {
+        id: "specialist",
+        reason:
+          "needs app sn_aia: 8.3.0 is older than 8.3.4: the store offers 8.4.0, but the install upgrades only on a development instance; upgrade it on the instance",
+      },
+    ]);
+  });
+
+  it("upgrades after the installs and before the pull, through the platform's installer", async () => {
+    const { steps, calls } = fakeSteps();
+    const plan = await planInstall(upgradeDeps(), QUERY);
+    const result = await installPack(upgradeDeps({ steps }), { ...QUERY, confirm: plan.planId });
+    expect(result.stopped).toBeNull();
+    expect(calls.slice(0, 3)).toEqual(["install sn_ztsd 3.3.3", "upgrade sn_aia 8.4.0", "refresh"]);
+    expect(result.steps[1]).toMatchObject({
+      step: "upgrade sn_aia 8.3.0 to 8.4.0",
+      outcome: "done",
+      detail: "upgraded after 4 s",
+    });
+  });
+
+  it("does not ask again for an upgrade an earlier run of the plan finished", async () => {
+    const { steps, calls } = fakeSteps();
+    const plan = await planInstall(upgradeDeps(), QUERY);
+    const done = (step: string) => ({ step, outcome: "done" as const, detail: "", seconds: 4 });
+    const { journal } = memoryJournal({
+      planId: plan.planId,
+      approved: installApproval(plan),
+      startedAt: "2026-12-13T10:00:00.000Z",
+      steps: [done("install sn_ztsd 3.3.3"), done("upgrade sn_aia 8.3.0 to 8.4.0")],
+    });
+    const result = await installPack(upgradeDeps({ steps, journal }), {
+      ...QUERY,
+      confirm: plan.planId,
+    });
+    expect(result.stopped).toBeNull();
+    expect(calls.some((c) => c.startsWith("upgrade ") || c.startsWith("install "))).toBe(false);
+  });
+
+  it("tells the admin which applications it upgrades, from and to, and that it cannot undo it", async () => {
+    const document = installPlanDocument(await planInstall(upgradeDeps(), QUERY));
+    expect(document).toContain("1 store application(s) installed and 1 upgraded");
+    expect(document).toContain(
+      "| `sn_aia` | app | specialist | upgradable 8.3.0 | **upgrade**: 8.3.0 is older than 8.3.4: upgraded by the install from 8.3.0 to 8.4.0, the store's version |",
+    );
+    expect(document).toContain("Upgrading a store application cannot be undone by the install");
+    expect(document).toContain("component activations and store application upgrades");
   });
 });
 

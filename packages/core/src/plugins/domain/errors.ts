@@ -75,7 +75,7 @@ export class StoreAppOutdatedError extends SnagenticError {
       "store-app-outdated",
       "precondition",
       `${scope} ${installed} is installed, older than ${wanted}`,
-      "upgrade it in Application Manager, where its upgrade notes are shown; snagentic installs, it does not upgrade",
+      "run it again with --upgrade to install the store's version over it (read its release notes in Application Manager first), or upgrade it there",
     );
   }
 }

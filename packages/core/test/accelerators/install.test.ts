@@ -391,6 +391,37 @@ describe("deciding what the install does with each component", () => {
     expect(decided({ state: "inactive" })[0]).toBe("activate");
   });
 
+  it("upgrades an older store application to the store's version, saying from and to (ADR-0070)", () => {
+    expect(
+      decided({
+        kind: "app",
+        state: "upgradable",
+        version: "7.0.9",
+        minVersion: "9.9.3",
+        upgradeTo: "9.9.3",
+      }),
+    ).toEqual([
+      "upgrade",
+      "7.0.9 is older than 9.9.3: upgraded by the install from 7.0.9 to 9.9.3, the store's version",
+    ]);
+  });
+
+  it("blocks an older store application the store cannot upgrade, saying why (ADR-0070)", () => {
+    const app = { kind: "app", state: "too-old", version: "7.0.9", minVersion: "9.9.3" };
+    expect(decided({ ...app, offered: "8.0.0" })).toEqual([
+      "blocked",
+      "7.0.9 is older than 9.9.3, and the store offers only 8.0.0: upgrade it on the instance once the store offers 9.9.3",
+    ]);
+    expect(decided(app)).toEqual([
+      "blocked",
+      "7.0.9 is older than 9.9.3, and the store offers no version this instance may install: upgrade it on the instance",
+    ]);
+    expect(decided({ ...app, offered: "9.9.3" })).toEqual([
+      "blocked",
+      "7.0.9 is older than 9.9.3: the store offers 9.9.3, but the install upgrades only on a development instance; upgrade it on the instance",
+    ]);
+  });
+
   it("installs a store application the store offers, at the version the plan names (spec 011, I3)", () => {
     expect(decided({ kind: "app", state: "available", version: "3.3.3" })).toEqual([
       "install",

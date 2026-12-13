@@ -817,7 +817,7 @@ snagentic apps install <instance> <scope> [options]
 
 Install a store application on development
 
-Install an available store application at the selected version, or the latest offered version. Never upgrades an existing installation. Optional --demo-data loads data that snagentic cannot remove.
+Install an available store application at the selected version, or the latest offered version. An older installed version is upgraded only with --upgrade. Optional --demo-data loads data that snagentic cannot remove.
 
 **Effects:** With --confirm, installs the application and optional demo data on the development instance.
 
@@ -827,6 +827,7 @@ Options:
 
 - `--version <version>`: the version to install; the store's latest when absent
 - `--demo-data`: also load the application's demo data, which snagentic cannot remove
+- `--upgrade`: replace an older installed version with this one (ADR-0070)
 - `--confirm`: confirm that this changes the instance
 
 Examples:

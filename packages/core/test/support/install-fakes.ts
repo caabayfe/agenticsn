@@ -36,6 +36,7 @@ export function fakeSteps(
     // What activating a plugin or installing an application throws, when it does.
     activateFails?: Error;
     installFails?: Error;
+    upgradeFails?: Error;
     // The instance's answers to progress reads, in order.
     progress?: ActivationProgress[];
     // The instance's settings, which writeSetting changes (ADR-0064).
@@ -60,6 +61,11 @@ export function fakeSteps(
     installApp: async (scope, version, demoData) => {
       calls.push(`install ${scope} ${version}${demoData ? " with demo data" : ""}`);
       if (options.installFails !== undefined) throw options.installFails;
+      return { seconds: 4 };
+    },
+    upgradeApp: async (scope, version) => {
+      calls.push(`upgrade ${scope} ${version}`);
+      if (options.upgradeFails !== undefined) throw options.upgradeFails;
       return { seconds: 4 };
     },
     progress: async (progressId) => {

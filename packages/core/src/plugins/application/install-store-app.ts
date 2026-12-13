@@ -39,6 +39,15 @@ export type StoreInstallOutcome =
       readonly version: string;
       readonly progressId: string;
       readonly seconds: number;
+    }
+  | {
+      // An older installed version replaced by the store's (ADR-0070).
+      readonly state: "upgraded";
+      readonly name: string;
+      readonly from: string;
+      readonly version: string;
+      readonly progressId: string;
+      readonly seconds: number;
     };
 
 const offersListing = (scopes: readonly string[], fields: readonly string[]) => ({
@@ -95,15 +104,19 @@ async function installed(pager: KeysetPager, scope: string, signal: AbortSignal)
   return null;
 }
 
-// What to install: the version named (null: the store's latest), and whether with the
-// application's own demo data (ADR-0048).
+// What to install: the version named (null: the store's latest), whether with the application's
+// own demo data (ADR-0048), and whether it may replace an older installed version (ADR-0070).
 export interface StoreInstallRequest {
   readonly version: string | null;
   readonly demoData: boolean;
+  readonly upgrade?: boolean;
 }
 
 // Installs a store application through the CI/CD API and follows it to the end (spec 011, I3).
-// Never an upgrade, never retried; demo data only when the request asks for it.
+// An older installed version is upgraded only when the request says so (ADR-0070): the same API
+// installs the store's version over it. Never retried; demo data only when the request asks for it.
+// An application already at the version wanted, or newer, is left as it is, so a resumed upgrade
+// asks for nothing.
 export async function installStoreApp(
   deps: StoreInstallDependencies,
   instance: string,
@@ -116,14 +129,15 @@ export async function installStoreApp(
   const offer = (await readOffers(deps.pager, [scope], signal)).get(scope);
   const present = await installed(deps.pager, scope, signal);
   const wanted = request.version ?? offer?.version ?? "";
-  if (present !== null) {
-    if (wanted !== "" && olderThan(present.version, wanted)) {
-      throw new StoreAppOutdatedError(scope, present.version, wanted);
-    }
+  const older = present !== null && wanted !== "" && olderThan(present.version, wanted);
+  if (present !== null && !older) {
     return { state: "already-installed", name: present.name, version: present.version };
   }
+  if (present !== null && request.upgrade !== true) {
+    throw new StoreAppOutdatedError(scope, present.version, wanted);
+  }
   if (offer === undefined || offer.blocked) throw new StoreAppNotOfferedError(instance, scope);
-  const name = offer.name;
+  const name = present?.name ?? offer.name;
   const started = deps.now().getTime();
   const unknown: UnknownOutcome = (reason, progressId) =>
     new StoreAppInstallStateUnknownError(scope, reason, progressId);
@@ -145,5 +159,8 @@ export async function installStoreApp(
     );
   }
   const seconds = Math.round((deps.now().getTime() - started) / 1000);
-  return { state: "installed", name, version: wanted, progressId: final.progressId, seconds };
+  const done = { name, version: wanted, progressId: final.progressId, seconds };
+  return present === null
+    ? { state: "installed", ...done }
+    : { state: "upgraded", from: present.version, ...done };
 }

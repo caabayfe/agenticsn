@@ -173,6 +173,23 @@ describe("an install's steps are the existing use cases (ADR-0038, item 2)", () 
     ]);
   });
 
+  it("upgrades a store application to the plan's version through apps install --upgrade (ADR-0070)", async () => {
+    const { steps, calls } = fakes();
+    expect(await steps.upgradeApp("sn_coaching", "9.9.3", signal)).toEqual({ seconds: 77 });
+    expect(calls).toEqual([
+      [
+        "install",
+        {
+          instance: "pdi",
+          scope: "sn_coaching",
+          version: "9.9.3",
+          upgrade: true,
+          confirm: true,
+        },
+      ],
+    ]);
+  });
+
   it("adds modules, then writes and commits the keys of the projects they changed", async () => {
     const { steps, calls, commits } = fakes();
     const added = await steps.add(["foundation"], signal);

@@ -23,7 +23,7 @@ import type { PreflightReport } from "../domain/preflight";
 import { afterActivation, fieldIssues, requiredFields } from "../domain/required-fields";
 import { leftoverProblem } from "../domain/upgrade";
 import { checkFields } from "./check-fields";
-import { checkPack, manifestOf, selectionOf } from "./check-pack";
+import { checkPack, manifestOf, type StoreFacts, selectionOf } from "./check-pack";
 import type { InstallPlanDependencies, InstallQuery } from "./install-query";
 import { plannedAffected } from "./plan-affected";
 import { domainModules, plannedData } from "./plan-data";
@@ -142,7 +142,7 @@ async function plannedPlatform(
 ) {
   const components = plannedComponents(facts.report);
   const activated = new Set(
-    components.filter((c) => c.action === "activate" || c.action === "install").map((c) => c.id),
+    components.filter((c) => c.action !== "none" && c.action !== "blocked").map((c) => c.id),
   );
   const required = await plannedFields(deps, manifest, selected, query.instance.name, {
     activated,
@@ -177,18 +177,20 @@ function withDemoData(
   };
 }
 
-// What the store offers for the selected modules' applications, asked only when one needs any.
+// What the store offers for the selected modules' applications, asked only when one needs any,
+// and whether the install may upgrade one: on a development instance only (ADR-0070).
 async function offered(
   deps: InstallPlanDependencies,
   manifest: Manifest,
   chosen: readonly string[],
-  signal: AbortSignal,
-) {
+  query: InstallQuery,
+): Promise<StoreFacts> {
   const scopes = manifest.capabilities
     .filter((c) => chosen.includes(c.id))
     .flatMap((c) => c.components.filter((r) => r.kind === "app").map((r) => r.id));
   const unique = [...new Set(scopes)];
-  return unique.length === 0 ? [] : deps.catalog.available(unique, signal);
+  const available = unique.length === 0 ? [] : await deps.catalog.available(unique, query.signal);
+  return { available, upgrades: query.instance.kind === "development" };
 }
 
 // The modules the plan keeps after the demo choice (ADR-0048), and the preflight of those only,
@@ -213,7 +215,7 @@ async function plannedSelection(
   const check = await checkPack(
     deps,
     { ...selection, pack: query.pack, instance: query.instance, snagentic: query.snagentic },
-    await offered(deps, manifest, chosen, query.signal),
+    await offered(deps, manifest, chosen, query),
   );
   const checked = check.report ?? { problems: [], warnings: [], capabilities: [] };
   const report = {

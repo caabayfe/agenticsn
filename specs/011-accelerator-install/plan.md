@@ -669,3 +669,27 @@ its loaders on) are set with `--demo` on development, once the modules are deliv
 ignored update set `snagentic: demo settings (development only)`. A `--demo` plan for any other
 kind of instance is a problem. The itsm pack uses it for `demo-history` and `demo-scenarios`
 (`nttdata.acc.demo_history.allowed`, `nttdata.acc.demo_scenarios.allowed`).
+
+## 19. Store applications older than a module needs (ADR-0070, 2026-12-13)
+
+**Why.** pdi15 holds `sn_coaching` 7.0.9; the itsm pack's l1-specialist needs 9.9.3, which the
+store offers. The plan called it `too-old` ("upgrade it on the instance") and skipped the module.
+The product owner decided the pack ensures the version its modules need. This amends item 3 of
+section 17 ("it never upgrades") for the install.
+
+1. **Plan.** The store's offer is already read for every application the selected modules name.
+   An installed application older than `minVersion`, offered at or above it and not blocked, on a
+   development plan, is `upgradable`; its action is `upgrade` to the store's version
+   (`upgradeTo`, part of the plan id only when present). Otherwise it stays `too-old`, blocked with
+   the reason: the store offers only an older version, offers none it may install here, or the
+   plan is not for development. Plugins are unchanged.
+2. **Run.** After the activations and installs, `upgrade <scope> <from> to <to>` per application,
+   through `apps install --upgrade` (the same `app_repo/install` request and progress), then the
+   pull. A journaled step is not asked again; `apps install --upgrade` asks nothing when the
+   application is already at the version wanted.
+3. **Document and view.** The row says *upgrade* with from and to; the summary counts upgrades;
+   "Risks and recovery" adds upgrades to what the install cannot undo; the terminal view has
+   `Upgrades` and the JSON output `upgrades`.
+
+Not done: a live run of an upgrade through `app_repo/install` (no instance was touched in this
+change).

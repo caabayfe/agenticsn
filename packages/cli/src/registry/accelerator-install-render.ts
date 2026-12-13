@@ -40,6 +40,12 @@ export interface InstallView {
     readonly demoData: boolean;
     readonly modules: readonly string[];
   }[];
+  readonly upgrades: readonly {
+    readonly id: string;
+    readonly from: string;
+    readonly to: string;
+    readonly modules: readonly string[];
+  }[];
   readonly demoOnly: readonly string[];
   readonly skipped: readonly { readonly id: string; readonly reason: string }[];
   readonly missingFields: readonly MissingFieldView[];
@@ -126,6 +132,10 @@ function contentSections(view: InstallView): string[] {
         (c) =>
           `  ${c.id} ${c.version}${c.demoData ? " with its demo data" : ""}   for ${c.modules.join(", ")}`,
       ),
+    ),
+    ...section(
+      `Upgrades (${view.upgrades.length})`,
+      view.upgrades.map((c) => `  ${c.id} ${c.from} to ${c.to}   for ${c.modules.join(", ")}`),
     ),
     ...section(
       `Demo modules left out (${view.demoOnly.length}): install them with --demo`,

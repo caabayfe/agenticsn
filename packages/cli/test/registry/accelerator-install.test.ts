@@ -378,6 +378,7 @@ describe("accelerator install (ADR-0038)", () => {
     ],
     activates: [{ id: "com.snc.pa.premium", modules: ["incident-analytics"] }],
     installs: [],
+    upgrades: [],
     demoOnly: [],
     skipped: [],
     missingFields: [
@@ -457,6 +458,23 @@ describe("accelerator install (ADR-0038)", () => {
     ]);
     const left = lines.indexOf("Demo modules left out (2): install them with --demo");
     expect(lines[left + 1]).toBe("  zt-dex-demo, zt-demo-history");
+  });
+
+  it("shows the store applications it upgrades, from and to (ADR-0070)", () => {
+    const lines = acceleratorInstall
+      .render(
+        {
+          ...VIEW,
+          upgrades: [{ id: "sn_coaching", from: "7.0.9", to: "9.9.3", modules: ["l1-specialist"] }],
+        },
+        "text",
+      )
+      .split("\n");
+    const at = lines.indexOf("Upgrades (1)");
+    expect(lines.slice(at, at + 2)).toEqual([
+      "Upgrades (1)",
+      "  sn_coaching 7.0.9 to 9.9.3   for l1-specialist",
+    ]);
   });
 
   it("shows the modules it leaves out and why, such as a licence --licences does not state (ADR-0059)", () => {

@@ -1,6 +1,7 @@
 import { canonicalJson } from "../../kernel/canonical-json";
 import { sha256Hex } from "../../kernel/sha256";
 import type { Selection } from "./capability-graph";
+import { actionOf, type ComponentAction } from "./component-actions";
 import type { DataDomain } from "./data-domain";
 import type { OpenSet } from "./earlier-sets";
 import type { EnsureFact } from "./ensure";
@@ -15,15 +16,7 @@ import type { FieldCheck } from "./required-fields";
 // The install plan a platform admin approves by its id before anything changes (ADR-0038,
 // items 2 and 3). Pure: built from the pack, the selection and the instance's mirrored facts.
 
-// What the install does with one component, decided from its state on the instance.
-export type ComponentAction =
-  | "none"
-  // An inactive plugin: activated through the platform's installer, waiting for it to finish.
-  | "activate"
-  // A store application the store offers: installed at the plan's version (spec 011, I3).
-  | "install"
-  // Nothing snagentic may do: the plan cannot run until it is resolved on the instance.
-  | "blocked";
+export type { ComponentAction } from "./component-actions";
 
 export interface PlannedComponent extends ComponentCheck {
   // The modules that need it.
@@ -136,37 +129,6 @@ export interface InstallPlan {
   readonly basis: { readonly mirrorCommit: string; readonly content: string };
 }
 
-function actionOf(check: ComponentCheck): { action: ComponentAction; reason: string } {
-  if (check.state === "active") return { action: "none", reason: `active, ${check.version ?? ""}` };
-  if (check.state === "too-old") {
-    return {
-      action: "blocked",
-      reason: `${check.version} is older than ${check.minVersion}: upgrade it on the instance`,
-    };
-  }
-  if (check.state === "available") {
-    return {
-      action: "install",
-      reason: `in the store, not installed: installed by the install at ${check.version ?? ""}`,
-    };
-  }
-  if (check.state === "missing") {
-    return {
-      action: "blocked",
-      reason:
-        check.entitlement === "licensed"
-          ? "not on the instance: it needs an entitlement this instance lacks"
-          : "not on the instance: the platform's installer cannot reach it",
-    };
-  }
-  return check.kind === "plugin"
-    ? { action: "activate", reason: "installed, inactive: activated by the install" }
-    : {
-        action: "blocked",
-        reason: "an inactive store application: activate it in Application Manager (spike S-F)",
-      };
-}
-
 // Each component once, with the modules that need it, in the order modules need them.
 export function plannedComponents(report: PreflightReport): PlannedComponent[] {
   const byKey = new Map<string, PlannedComponent>();
@@ -231,6 +193,8 @@ export function installPlanId(plan: Omit<InstallPlan, "planId">): string {
       state: c.state,
       version: c.version,
       action: c.action,
+      // Absent unless upgraded, so other plans keep the ids they had (ADR-0070).
+      ...(c.upgradeTo === undefined ? {} : { upgradeTo: c.upgradeTo }),
       ...(c.demoData === true ? { demoData: true } : {}),
     })),
     fields: plan.fields.map((f) => `${f.module} ${f.table}.${f.field} ${f.state}`),

@@ -5,6 +5,7 @@ import {
   installations,
   missingFields,
   notesOf,
+  upgrades,
 } from "../../src/registry/accelerator-install-view";
 
 // The text output groups missing platform fields by field: pdi3 lacks incident.problem_id, which
@@ -90,6 +91,24 @@ describe("missing fields in the install's text output", () => {
     ).toEqual([
       { id: "sn_dex", version: "1.0.0", demoData: true, modules: ["m"] },
       { id: "sn_ztsd", version: "1.0.0", demoData: false, modules: ["m"] },
+    ]);
+  });
+
+  it("names the store applications it upgrades, from and to (ADR-0070)", () => {
+    const app = (action: "upgrade" | "none") => ({
+      kind: "app" as const,
+      id: "sn_coaching",
+      state: "upgradable" as const,
+      version: "7.0.9",
+      upgradeTo: "9.9.3",
+      minVersion: "9.9.3",
+      entitlement: "free" as const,
+      modules: ["l1-specialist"],
+      action,
+      reason: "",
+    });
+    expect(upgrades([app("upgrade"), { ...app("none"), id: "sn_x" }])).toEqual([
+      { id: "sn_coaching", from: "7.0.9", to: "9.9.3", modules: ["l1-specialist"] },
     ]);
   });
 });

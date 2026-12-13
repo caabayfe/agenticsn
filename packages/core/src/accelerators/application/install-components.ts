@@ -5,6 +5,7 @@ import {
 } from "../../plugins/index";
 import type { InstallPlan, InstallRecord, PlannedComponent } from "../domain/install-plan";
 import { type RefusedComponent, skipStep, withoutRefused } from "../domain/refused-components";
+import type { InstallSteps } from "../ports";
 import { type InstallRunDependencies, step } from "./install-step";
 import { recheckFields } from "./recheck-fields";
 import { resumeLost } from "./resume-components";
@@ -37,10 +38,47 @@ async function change(
   }
 }
 
-// Plugins the plan activates and store applications it installs, then a pull, then the fields that
-// waited for them (spec 011, §15 and I3). A resumed run first reads the outcomes the earlier run
-// lost, and requests nothing a journaled step already did; it asks again for a refused one.
-// Returns the plan the rest of the run follows: without the modules of refused components.
+// One component change: its journal step, the request, and what it says when done.
+interface ComponentChange {
+  readonly component: PlannedComponent;
+  readonly name: string;
+  readonly request: () => Promise<{ readonly seconds: number }>;
+  readonly done: string;
+}
+
+function changeOf(
+  c: PlannedComponent,
+  steps: InstallSteps,
+  signal: AbortSignal,
+): ComponentChange[] {
+  if (c.action === "activate") {
+    const request = () => steps.activatePlugin(c.id, signal);
+    return [{ component: c, name: `activate ${c.id}`, request, done: "active" }];
+  }
+  if (c.action === "install") {
+    const version = c.version ?? "";
+    const demoData = c.demoData === true;
+    const name = `install ${c.id} ${version}${demoData ? " with demo data" : ""}`;
+    const request = () => steps.installApp(c.id, version, demoData, signal);
+    return [{ component: c, name, request, done: "installed" }];
+  }
+  if (c.action === "upgrade") {
+    const version = c.upgradeTo ?? "";
+    const name = `upgrade ${c.id} ${c.version ?? ""} to ${version}`;
+    const request = () => steps.upgradeApp(c.id, version, signal);
+    return [{ component: c, name, request, done: "upgraded" }];
+  }
+  return [];
+}
+
+// Activations first, then installs, then upgrades of applications older than a module needs.
+const ORDER: readonly PlannedComponent["action"][] = ["activate", "install", "upgrade"];
+
+// Plugins the plan activates and store applications it installs or upgrades (ADR-0070), then a
+// pull, then the fields that waited for them (spec 011, §15 and I3). A resumed run first reads the
+// outcomes the earlier run lost, and requests nothing a journaled step already did; it asks again
+// for a refused one. Returns the plan the rest of the run follows: without the modules of refused
+// components.
 export async function components(
   deps: InstallRunDependencies,
   plan: InstallPlan,
@@ -50,30 +88,18 @@ export async function components(
   await resumeLost(deps, record, signal);
   const done = new Set(record.current.steps.filter((s) => s.outcome === "done").map((s) => s.step));
   const refused: RefusedComponent[] = [];
-  const activations = plan.components.filter((c) => c.action === "activate");
-  for (const c of activations) {
-    if (done.has(`activate ${c.id}`)) continue;
-    await step(deps, record, `activate ${c.id}`, () =>
-      change(
-        c,
-        refused,
-        () => deps.steps.activatePlugin(c.id, signal),
-        (s) => `active after ${s} s`,
-      ),
-    );
-  }
-  const installs = plan.components.filter((c) => c.action === "install");
-  for (const c of installs) {
-    const version = c.version ?? "";
-    const demoData = c.demoData === true;
-    const name = `install ${c.id} ${version}${demoData ? " with demo data" : ""}`;
+  const changes = ORDER.flatMap((action) =>
+    plan.components
+      .filter((c) => c.action === action)
+      .flatMap((c) => changeOf(c, deps.steps, signal)),
+  );
+  for (const { component, name, request, done: verb } of changes) {
     if (done.has(name)) continue;
-    const request = () => deps.steps.installApp(c.id, version, demoData, signal);
     await step(deps, record, name, () =>
-      change(c, refused, request, (s) => `installed after ${s} s`),
+      change(component, refused, request, (s) => `${verb} after ${s} s`),
     );
   }
-  if (activations.length + installs.length > 0) {
+  if (changes.length > 0) {
     await step(deps, record, "pull and integrate", async () => {
       await deps.steps.refresh(signal);
       return { outcome: "done", detail: "the mirror holds the new components" };

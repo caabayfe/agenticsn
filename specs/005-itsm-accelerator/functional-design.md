@@ -338,7 +338,19 @@ Each later process reuses the foundation unchanged: the same groups, offerings, 
 | Change | 3 | Standard, normal and emergency models, CAB, change schedule | OOB change models and approval policies; risk from offering criticality and CI; blackout and maintenance windows; conflict detection on CI | DevOps change velocity, release management |
 | Asset (HAM-lite) | 4 | Hardware asset lifecycle linked to computer CIs | Model catalog shared with the request catalog; stockrooms per site; leaver flow recovers assets | Software asset management, contracts |
 | Event | 4 | Monitoring alerts to incidents | Alert rules create incidents on the offering; critical alerts trigger on-call; correlation groups alerts behind one incident | AIOps, service maps |
-| Continual improvement | all | Dashboards and an improvement register | Performance Analytics per process; actions from post-incident reviews tracked to closure | Process mining |
+| Continual improvement | all | Dashboards and an improvement register | Performance Analytics per process and actions from post-incident reviews tracked to closure | — |
+| Process Mining | all | Preconfigured analysis of rework and operational bottlenecks in `itsm-advanced` and `itsm-prime` | Use the [Brazil Process Mining Content Pack](https://www.servicenow.com/community/upgrades-and-patching-blogs/discover-what-s-new-in-the-servicenow-brazil-release-blog-series/ba-p/3617256) (`sn_promin_cp`) for incidents, requested items, changes and problems | — |
+
+On development, `process-mining` creates seven editable projects from the published templates.
+Four cover incident rework, assignment group ping-pong, resolution bottlenecks and first-time-right
+resolution. The others cover request approval delays, change approval and rework, and problem
+resolution efficiency. Setup skips existing names and leaves mining, access and refresh schedules
+to the analyst. When the foundation demo company is present, new projects select only tagged scenarios.
+Otherwise the initial window covers 90 days of updates, or 180 days for problems.
+An analyst can trace repeated states and compare transitions by total time, average time and
+number of affected records. On development, `--demo` requests sample data when the apps are first
+installed. Ticket history stays on the instance. If the ITSM mining entitlement
+or content pack is unavailable, the rest of the profile can still install.
 
 **Cross-process links built from the start**, so later waves switch on rather than retrofit:
 

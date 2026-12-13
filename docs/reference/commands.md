@@ -969,7 +969,7 @@ snagentic accelerator install <pack> <instance> [options]
 
 Plan and install a pack on development
 
-Without --confirm, create a local installation plan for review. With --confirm PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data loads. Rerun the same command to resume a stopped installation. --data or --demo names the data; a selection whose modules load no data needs neither.
+Without --confirm, create a local installation plan for review; with --sync, pull and integrate first, so it is planned from the instance as it is now. With --confirm PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data loads. Rerun the same command to resume a stopped installation. --data or --demo names the data; a selection whose modules load no data needs neither.
 
 **Effects:** Writes a local plan; confirmed execution changes the development instance and commits an installation report.
 
@@ -983,6 +983,7 @@ Options:
 - `--demo`: use the pack's fictional demo data
 - `--domain <domain>`: the domain the data goes into, on an instance that separates data by domain
 - `--licences <licences...>`: the client's licences: install only the modules they cover (ADR-0059)
+- `--sync`: pull and integrate before planning, so the plan reads the instance as it is now
 - `--confirm <confirm>`: the plan id the admin approved
 
 Examples:

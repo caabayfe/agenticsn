@@ -90,6 +90,18 @@ export class InstallPlanChangedError extends SnagenticError {
   }
 }
 
+// --sync belongs to the plan (ADR-0071): a confirmed run must find the plan that was approved.
+export class InstallSyncConfirmedError extends SnagenticError {
+  constructor() {
+    super(
+      "install-sync-confirmed",
+      "usage",
+      "--sync cannot go with --confirm: the approved plan holds the mirror it was made from, and a pull would make it another plan",
+      "run the install with --sync and without --confirm to plan again, then confirm the new plan's id",
+    );
+  }
+}
+
 // A resume runs the plan the admin approved: a pack that changed since makes it another plan.
 export class InstallResumeChangedError extends SnagenticError {
   constructor(changes: readonly string[]) {

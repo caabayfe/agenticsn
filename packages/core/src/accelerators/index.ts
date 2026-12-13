@@ -91,6 +91,7 @@ export {
   InstallPlanChangedError,
   InstallResumeChangedError,
   InstallResumeUnknownError,
+  InstallSyncConfirmedError,
   InvalidPackError,
   LoadConfirmationRequiredError,
   PackNotAddableError,

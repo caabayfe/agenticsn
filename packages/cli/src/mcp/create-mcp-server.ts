@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { RequestHandlerExtra } from "@modelcontextprotocol/sdk/shared/protocol.js";
 import type { ServerNotification, ServerRequest } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { inputFor } from "../registry/development-instances";
 import { describeError, executeUseCase, type RunControl } from "../registry/execute";
 import { assertMcpBudget } from "../registry/mcp-budget";
 import { type McpProfile, profileUseCases } from "../registry/mcp-profile";
@@ -32,16 +33,6 @@ function runControlFor(extra: ToolExtra): RunControl {
       });
     },
   };
-}
-
-// ADR-0012 layer 3: a tool that changes an instance exists only when the workspace has a
-// development instance, and can only name those. For other kinds it is not registered at all.
-function toolInput(useCase: UseCase, developmentInstances: readonly string[]): z.ZodObject | null {
-  if (!useCase.flags.requiresDevelopmentInstance) {
-    return useCase.input;
-  }
-  const [first, ...rest] = developmentInstances;
-  return first === undefined ? null : useCase.input.extend({ instance: z.enum([first, ...rest]) });
 }
 
 // What the agent pack contributes (spec 003): always-loaded instructions, and the workflows
@@ -98,7 +89,7 @@ export function createMcpServer(
     ),
   );
   for (const useCase of useCases.filter((candidate) => candidate.mcp)) {
-    const inputSchema = toolInput(useCase, developmentInstances);
+    const inputSchema = inputFor(useCase, developmentInstances);
     if (inputSchema === null) {
       continue;
     }

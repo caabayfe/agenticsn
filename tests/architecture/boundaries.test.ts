@@ -49,6 +49,19 @@ describe("architecture boundaries", () => {
     );
   });
 
+  it("forbids the console's server side from importing adapters (ADR-0071)", async () => {
+    expect(await rulesBrokenBy("cli/src/console/uses-adapter.ts")).toContain(
+      "interfaces-do-not-import-adapters",
+    );
+  });
+
+  it("lets the console's page import the product's types, and nothing else of it (ADR-0071)", async () => {
+    expect(await rulesBrokenBy("console/src/uses-product.ts")).toContain(
+      "console-page-holds-no-product-code",
+    );
+    expect(await rulesBrokenBy("console/src/uses-types.ts")).toEqual([]);
+  });
+
   it("forbids importing another package's internals", async () => {
     expect(await rulesBrokenBy("cli/src/deep.ts")).toContain("no-deep-imports-across-packages");
   });

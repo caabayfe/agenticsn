@@ -23,6 +23,11 @@ export interface UseCaseHelp {
   readonly options?: Readonly<Record<string, string>>;
 }
 
+// A use case for hosts and hooks, not for a person: left out of the everyday help and of the
+// local console (ADR-0071).
+export const isInternal = (help: UseCaseHelp | undefined): boolean =>
+  help?.visibility === "internal" || help?.section === "Internal";
+
 export const HELP_GROUPS = {
   instance: "Manage instance profiles",
   auth: "Sign in or remove stored credentials",

@@ -39,11 +39,21 @@ module.exports = {
     {
       name: "interfaces-do-not-import-adapters",
       comment:
-        "registry, cli and mcp receive adapters through ports; only the composition root " +
-        "(main.ts) wires adapters.",
+        "registry, cli, mcp and console receive adapters through ports; only the composition " +
+        "root (main.ts, and serve-console.ts for the console) wires adapters.",
       severity: "error",
-      from: { path: "(^|/)packages/cli/src/(registry|cli|mcp)/" },
+      from: { path: "(^|/)packages/cli/src/(registry|cli|mcp|console)/" },
       to: { path: "(^|/)packages/[^/]+/src/adapters/" },
+    },
+    {
+      name: "console-page-holds-no-product-code",
+      comment:
+        "The console's page (ADR-0071, decision 3) imports the types of the registry's schemas " +
+        "and nothing else of the product, so no logic can reach the browser: outside its own " +
+        "package it may only import types.",
+      severity: "error",
+      from: { path: "(^|/)packages/console/(src|page)/" },
+      to: { pathNot: "(^|/)packages/console/(src|page)/", dependencyTypesNot: ["type-only"] },
     },
     {
       name: "no-deep-imports-across-packages",

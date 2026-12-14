@@ -13,6 +13,7 @@ import {
   type Status,
   USE_CASE,
 } from "./api";
+import type { GroupBy, Show } from "./groups";
 
 export type Screen =
   | { readonly kind: "board" }
@@ -55,6 +56,12 @@ export interface State {
   readonly pack: string | null;
   readonly board: Status | null;
   readonly ticked: readonly string[];
+  // How the board is arranged: its grouping, whether it shows what is installed, the groups
+  // the person folded and the module whose details are open.
+  readonly groupBy: GroupBy;
+  readonly show: Show;
+  readonly folded: readonly string[];
+  readonly opened: string | null;
   readonly screen: Screen;
   readonly working: Working | null;
   readonly failure: Failure | null;
@@ -71,6 +78,10 @@ export const INITIAL: State = {
   pack: null,
   board: null,
   ticked: [],
+  groupBy: "process",
+  show: "all",
+  folded: [],
+  opened: null,
   screen: { kind: "board" },
   working: null,
   failure: null,

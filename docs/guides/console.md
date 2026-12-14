@@ -47,18 +47,31 @@ Leave the terminal open: the console runs while it does.
 
 ## What you see
 
-1. **The board.** Choose the instance and the accelerator at the top. Each module has a state:
+1. **The board.** Choose the instance and the accelerator at the top. The board sums the
+   accelerator up (how many modules are installed, ready, or lack something), then lists its
+   modules in groups:
+
+   - **Group by Process** shows them under the processes the accelerator names: incident,
+     change, request. **Group by Licence** shows them under the ServiceNow licence a client
+     needs for each, with *No licence needed* first. Each module's tile names the other one.
+   - A group's title says how many of its modules are installed and how many are ready. Click
+     the title to fold the group; **Fold all** folds every group.
+   - **Not installed** hides what is already there.
+   - **Details** on a module shows what it needs, what the instance lacks for it, and the
+     report that shows it installed.
+
+   Each module has a state:
 
    | State | Meaning |
    |---|---|
-   | Installed | an install report committed in this workspace shows it; the row names the report |
+   | Installed | an install report committed in this workspace shows it |
    | Ready | it can be installed now |
-   | Ready: the install activates what it needs | it needs a plugin or application the install turns on first; the row names each one |
-   | Needs a licensed product this instance does not have | the row names it; the install cannot add it |
-   | Blocked | the row says what it waits on |
+   | Ready: the install activates what it needs | it needs a plugin or application the install turns on first; its details name each one |
+   | Needs a licensed product | the instance does not have it and the install cannot add it; its details name it |
+   | Blocked | its details say what it waits on |
    | Not read yet | the instance has not been read: use **Read the instance again** |
 
-2. **Enable.** Tick modules, or tick a profile, then **Enable**. The page asks only what this
+2. **Enable.** Tick modules, a group's **Tick the ready**, or a profile, then **Enable**. The page asks only what this
    install lacks: a sign-in, the client's licences, the accelerator's demo data or a folder with
    the client's own data, a domain. Modules the ones you ticked depend on are added and named.
 3. **The plan.** **Make the plan** first reads the instance as it is now, then shows what the

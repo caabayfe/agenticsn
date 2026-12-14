@@ -217,37 +217,226 @@ th {
 tr:last-child td {
   border-bottom: 0;
 }
-.modules td:first-child {
-  width: 32px;
-}
-.modules td:last-child {
-  width: 34%;
-}
 .details {
   list-style: none;
-  margin: 2px 0 0;
-  padding: 0;
+  margin: 6px 0 0;
+  padding: 6px 0 0;
+  border-top: 1px dashed var(--line);
   color: var(--muted);
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 .chip {
   display: inline-block;
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 1px 10px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+/* The pack in numbers. */
+.tally {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.tally li {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--muted);
+  border-radius: 6px;
+  padding: 6px 14px 6px 10px;
+  color: var(--muted);
+}
+.tally strong {
+  color: var(--ink);
+  font-size: 18px;
+  margin-right: 2px;
+}
+.tally .installed {
+  border-left-color: var(--good);
+}
+.tally .ready {
+  border-left-color: var(--accent);
+}
+.tally .not-entitled {
+  border-left-color: var(--warn);
+}
+.tally .blocked {
+  border-left-color: var(--bad);
+}
+/* How the modules are read. */
+.arrange {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+}
+.option {
+  border-radius: 0;
+  margin-left: -1px;
+  padding: 4px 14px;
+}
+.option:first-of-type {
+  border-radius: 6px 0 0 6px;
+  margin-left: 8px;
+}
+.option:last-of-type {
+  border-radius: 0 6px 6px 0;
+}
+.option[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+/* A process or a licence, and its modules. */
+.group {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 0 0 12px;
+}
+.group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 8px 12px 8px 8px;
+}
+.group:not(.folded) > .group-head {
+  border-bottom: 1px solid var(--line);
+}
+.fold {
+  border: 0;
+  background: none;
+  padding: 2px 6px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+.caret {
+  display: inline-block;
+  width: 16px;
+  color: var(--muted);
+}
+.count {
+  color: var(--muted);
   font-size: 13px;
 }
-tr.installed .chip {
+.group progress {
+  width: 96px;
+  height: 8px;
+  margin-left: auto;
+  accent-color: var(--good);
+}
+.note {
+  margin: 8px 14px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 10px 12px 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 8px;
+}
+.tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--muted);
+  border-radius: 6px;
+  padding: 8px 8px 8px 10px;
+  background: var(--ground);
+}
+/* An open module takes the row: its details read as lines, and its neighbours keep their size. */
+.tile.open {
+  grid-column: 1 / -1;
+}
+.tile.installed {
+  border-left-color: var(--good);
+}
+/* What can be enabled stands out from what is already there. */
+.tile.ready,
+.tile.needs-components {
+  border-left-color: var(--accent);
+  background: var(--surface);
+}
+.tile.not-entitled {
+  border-left-color: var(--warn);
+}
+.tile.blocked {
+  border-left-color: var(--bad);
+}
+.tile > input,
+.sign {
+  flex: none;
+  width: 18px;
+  margin: 3px 0 0;
+  text-align: center;
+  color: var(--muted);
+}
+.tile.installed > .sign {
+  color: var(--good);
+  font-weight: 700;
+}
+.what {
+  flex: 1;
+  min-width: 0;
+}
+.name {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+label.name {
+  cursor: pointer;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 4px;
+}
+.tile.installed .chip {
   color: var(--good);
   border-color: var(--good);
 }
-tr.blocked .chip,
-tr.not-entitled .chip {
+.tile.ready .chip,
+.tile.needs-components .chip {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.tile.not-entitled .chip {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.tile.blocked .chip {
   color: var(--bad);
   border-color: var(--bad);
 }
-tr.unknown .chip {
+/* The other way the module is read: its licence, or its process. */
+.tag {
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  padding: 0 9px;
+  font-size: 12px;
   color: var(--muted);
+}
+.more {
+  flex: none;
 }
 .actions {
   display: flex;
@@ -259,6 +448,15 @@ tr.unknown .chip {
 .profiles {
   color: var(--muted);
   margin-left: 12px;
+}
+/* What is ticked stays in reach under a long board. */
+.dock {
+  position: sticky;
+  bottom: 0;
+  margin: 14px 0 0;
+  padding: 10px 0;
+  background: var(--ground);
+  border-top: 1px solid var(--line);
 }
 fieldset {
   border: 1px solid var(--line);

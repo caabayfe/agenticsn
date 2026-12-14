@@ -5,6 +5,7 @@
 
 import { type Answers, installInput, unanswered } from "./answers";
 import type { Asked, RunEvent } from "./api";
+import { ARRANGING, type BoardAction, boardStep, isBoardAction } from "./flow-board";
 import { RESULTS } from "./flow-results";
 import {
   asking,
@@ -18,7 +19,7 @@ import {
   selectable,
 } from "./state";
 
-export type Action =
+type FlowAction =
   | { readonly type: "start" }
   | { readonly type: "catalog"; readonly version: string; readonly installOn: readonly string[] }
   | { readonly type: "choose"; readonly instance?: string; readonly pack?: string }
@@ -39,6 +40,8 @@ export type Action =
   | { readonly type: "event"; readonly asked: keyof Asked; readonly event: RunEvent }
   | { readonly type: "gone" };
 
+export type Action = FlowAction | BoardAction;
+
 const start = (state: State): Step => ({
   state,
   effects: [{ kind: "catalog" }, asking("instances", {}), asking("packs", {})],
@@ -51,6 +54,8 @@ function choose(state: State, chosen: { instance?: string; pack?: string }): Ste
     pack: chosen.pack ?? state.pack,
     board: null,
     ticked: [],
+    folded: [],
+    opened: null,
     screen: { kind: "board" },
   });
 }
@@ -152,9 +157,16 @@ const toInstance = (state: State, asked: "signIn" | "pull"): Step =>
   state.instance === null ? only(state) : run(state, asked, { instance: state.instance });
 
 // What a run being followed still lets through: its events, a secret for it, a stop.
-const DURING_A_RUN: readonly Action["type"][] = ["event", "catalog", "secret", "stop", "gone"];
+const DURING_A_RUN: readonly Action["type"][] = [
+  "event",
+  "catalog",
+  "secret",
+  "stop",
+  "gone",
+  ...ARRANGING,
+];
 
-function taken(state: State, action: Action): Step {
+function taken(state: State, action: FlowAction): Step {
   switch (action.type) {
     case "start":
       return start(state);
@@ -202,5 +214,6 @@ function taken(state: State, action: Action): Step {
 
 export function step(state: State, action: Action): Step {
   const busy = state.working !== null && !DURING_A_RUN.includes(action.type);
-  return state.gone || busy ? only(state) : taken(state, action);
+  if (state.gone || busy) return only(state);
+  return isBoardAction(action) ? boardStep(state, action) : taken(state, action);
 }

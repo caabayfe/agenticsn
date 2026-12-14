@@ -18,6 +18,12 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   it: installed (as the committed install reports show), ready, needs components, not entitled,
   blocked; what a selection still needs (a sign-in, licences, a data source, a domain); and an
   install that has not finished, with the command that continues it.
+- A pack lists its processes (`processes` in `accelerator.yaml`) and a module names its own
+  (`process` in `module.yaml`), both optional (ADR-0072). An install does not read them.
+  `accelerator status` gives each module its process, the licences it needs with those of the
+  modules it depends on, and the licence it is listed under; the console's board groups the
+  modules by process or by licence, counts what each group has installed and ready, and can
+  show only what is not installed.
 - `accelerator install --sync` pulls and integrates before it plans, so the plan is made from
   the instance as it is now. It is refused with `--confirm`: an approved plan runs as approved.
 

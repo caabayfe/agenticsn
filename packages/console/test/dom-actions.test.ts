@@ -40,6 +40,21 @@ describe("what the page's controls mean", () => {
     expect(clicked("sign-in", "")).toEqual({ type: "sign-in" });
     expect(clicked("profile", "core")).toEqual({ type: "profile", profile: "core" });
     expect(clicked("profile", "")).toBeNull();
+    expect(clicked("group", "licence")).toEqual({ type: "group", by: "licence" });
+    expect(clicked("group", "process")).toEqual({ type: "group", by: "process" });
+    expect(clicked("group", "colour")).toBeNull();
+    expect(clicked("show", "left")).toEqual({ type: "show", show: "left" });
+    expect(clicked("show", "all")).toEqual({ type: "show", show: "all" });
+    expect(clicked("show", "none")).toBeNull();
+    expect(clicked("fold", "process:incident")).toEqual({
+      type: "fold",
+      group: "process:incident",
+    });
+    expect(clicked("tick-group", "licence:")).toEqual({ type: "tick-group", group: "licence:" });
+    expect(clicked("detail", "incident")).toEqual({ type: "detail", module: "incident" });
+    expect(clicked("detail", "")).toBeNull();
+    expect(clicked("fold-all", "on")).toEqual({ type: "fold-all", on: true });
+    expect(clicked("fold-all", "off")).toEqual({ type: "fold-all", on: false });
     expect(clicked("event", "")).toBeNull();
     expect(clicked("secret", "")).toBeNull();
   });

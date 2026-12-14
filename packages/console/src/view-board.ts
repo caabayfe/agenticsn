@@ -1,45 +1,10 @@
-// The board: a pack's modules on an instance, as `accelerator status` gives them.
-import type { Module, Status, Unfinished } from "./api";
+// The board: a pack's modules on an instance, as `accelerator status` gives them, read by
+// process or by licence (ADR-0072).
+import type { Status, Unfinished } from "./api";
+import { type GroupBy, groupsOf, namer, type Show, tagger, tally } from "./groups";
 import { counted, flag, html, type Markup, NOTHING } from "./html";
-import { canInstall, type State, selectable } from "./state";
-
-const STATES: Readonly<Record<Module["state"] | "installed", string>> = {
-  installed: "Installed",
-  ready: "Ready",
-  "needs-components": "Ready: the install activates what it needs",
-  "not-entitled": "Needs a licensed product this instance does not have",
-  blocked: "Blocked",
-  unknown: "Not read yet",
-};
-
-const stateOf = (module: Module) => (module.installed ? "installed" : module.state);
-
-function details(module: Module, board: Status): Markup[] {
-  const label = (id: string) => board.licences.find((l) => l.id === id)?.label ?? id;
-  return [
-    ...(module.dependsOn.length === 0 ? [] : [html`Needs ${module.dependsOn.join(", ")}`]),
-    ...module.components.map((c) => html`${c.kind} <code>${c.id}</code>: ${c.state}`),
-    ...(module.waitsOn.length === 0 ? [] : [html`Waits on ${module.waitsOn.join(", ")}`]),
-    ...(module.licences.length === 0
-      ? []
-      : [html`Licence: ${module.licences.map(label).join(", ")}`]),
-    ...(module.demo ? [html`Demo module: installed only with the demo data`] : []),
-    ...(module.report === null ? [] : [html`Report: <code>${module.report}</code>`]),
-  ];
-}
-
-function row(state: State, board: Status, module: Module): Markup {
-  const ticked = state.ticked.includes(module.id);
-  const locked = !selectable(state, module) || state.working !== null;
-  return html`<tr class="${stateOf(module)}">
-    <td><input type="checkbox" id="module-${module.id}" data-set="module" value="${module.id}"${flag("checked", ticked)}${flag("disabled", locked)}></td>
-    <td>
-      <label for="module-${module.id}"><strong>${module.label}</strong> <code>${module.id}</code></label>
-      <ul class="details">${details(module, board).map((d) => html`<li>${d}</li>`)}</ul>
-    </td>
-    <td><span class="chip">${STATES[stateOf(module)]}</span></td>
-  </tr>`;
-}
+import { canInstall, type State } from "./state";
+import { groupView, needing } from "./view-modules";
 
 // An instant to the minute. The page has no time zone of its own to turn it into.
 const when = (instant: string): string =>
@@ -69,13 +34,44 @@ function unfinished(state: State, install: Unfinished | null): Markup {
   </section>`;
 }
 
+// The whole pack in numbers: what is there, and what is left.
+function summary(board: Status): Markup {
+  const { total, installed, ready, licensed, blocked, unread } = tally(board.modules);
+  const part = (kind: string, count: number, text: string) =>
+    count === 0 ? NOTHING : html`<li class="${kind}"><strong>${count}</strong> ${text}</li>`;
+  return html`<ul class="tally" aria-label="${counted(total, "module")}">
+    ${part("installed", installed, `of ${total} installed`)}
+    ${part("ready", ready, "ready to enable")}
+    ${part("not-entitled", licensed, `${needing(licensed)} a licensed product the instance does not have`)}
+    ${part("blocked", blocked, "blocked")}
+    ${part("unknown", unread, "not read yet")}
+  </ul>`;
+}
+
+const choice = (action: "group" | "show", value: string, on: boolean, text: string): Markup =>
+  html`<button id="${action}-${value}" class="option" data-do="${action}" data-value="${value}" aria-pressed="${String(on)}">${text}</button>`;
+
+// How the modules are read: by process or by licence, all of them or what is left.
+function arrangement(state: State, board: Status): Markup {
+  const by = (value: GroupBy, text: string) =>
+    choice("group", value, state.groupBy === value, text);
+  const show = (value: Show, text: string) => choice("show", value, state.show === value, text);
+  const { total, installed } = tally(board.modules);
+  const folded = groupsOf(board, state.groupBy).every((g) => state.folded.includes(g.key));
+  return html`<div class="arrange">
+    <span class="switch" role="group" aria-label="Group by">Group by ${by("process", "Process")}${by("licence", "Licence")}</span>
+    <span class="switch" role="group" aria-label="Show">Show ${show("all", `All ${total}`)}${show("left", `Not installed ${total - installed}`)}</span>
+    <button id="fold-all" class="quiet" data-do="fold-all" data-value="${folded ? "off" : "on"}">${folded ? "Unfold all" : "Fold all"}</button>
+  </div>`;
+}
+
 function actions(state: State, board: Status): Markup {
   if (!canInstall(state)) {
     return html`<p class="notice">Only a development instance can be changed. This one is ${board.kind}: its modules can be read here, not installed.</p>`;
   }
   const busy = state.working !== null;
   const profiles = Object.keys(board.profiles);
-  return html`<div class="actions">
+  return html`<div class="actions${busy ? "" : " dock"}">
     <button data-do="enable" class="primary"${flag("disabled", busy || state.ticked.length === 0)}>Enable ${counted(state.ticked.length, "module")}…</button>
     <button data-do="clear"${flag("disabled", busy || state.ticked.length === 0)}>Clear</button>
     ${
@@ -91,6 +87,13 @@ function actions(state: State, board: Status): Markup {
 
 export function boardView(state: State, board: Status): Markup {
   const busy = state.working !== null;
+  const tiles = {
+    state,
+    board,
+    name: namer(board.modules),
+    tag: tagger(board, state.groupBy),
+  };
+  const groups = groupsOf(board, state.groupBy).map((g) => groupView(tiles, g));
   return html`<section class="board">
     <h2>${board.pack} ${board.version} on ${board.instance}</h2>
     <p class="who">
@@ -104,10 +107,9 @@ export function boardView(state: State, board: Status): Markup {
         ? NOTHING
         : html`<p class="notice">The instance has not been read yet, so the modules' states are not known. Use “Read the instance again”.</p>`
     }
-    <table class="modules">
-      <thead><tr><th></th><th>Module</th><th>On this instance</th></tr></thead>
-      <tbody>${board.modules.map((m) => row(state, board, m))}</tbody>
-    </table>
+    ${summary(board)}
+    ${arrangement(state, board)}
+    ${groups.every((g) => g === NOTHING) ? html`<p class="hint">Every module is installed.</p>` : groups}
     ${actions(state, board)}
     <p class="hint">“Installed” is what the install reports committed in this workspace show.</p>
   </section>`;

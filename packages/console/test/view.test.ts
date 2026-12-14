@@ -1,38 +1,16 @@
 import { describe, expect, it } from "bun:test";
-import type { Status } from "../src/api";
 import { INITIAL, type State } from "../src/state";
 import { view } from "../src/view";
-import {
-  BOARD,
-  module,
-  NEEDS,
-  onBoard,
-  onEnable,
-  PLAN,
-  play,
-  RAN,
-  result,
-  STOPPED,
-} from "./support/samples";
+import { NEEDS, onBoard, onEnable, PLAN, play, RAN, result, STOPPED } from "./support/samples";
 
 const main = (state: State) => view(state).main;
 
-// The markup of one table row or one element, by something it contains.
-const rowOf = (markup: string, containing: string) =>
-  markup.split("<tr").find((row) => row.includes(containing)) ?? "";
+// The markup of one module's tile.
+const tileOf = (markup: string, id: string) =>
+  markup.split('<li class="tile').find((tile) => tile.includes(`data-module="${id}"`)) ?? "";
 
 const buttonOf = (markup: string, action: string) =>
   new RegExp(`<button[^>]*data-do="${action}"[^>]*>`).exec(markup)?.[0] ?? "";
-
-const UNFINISHED: NonNullable<Status["unfinished"]> = {
-  planId: "abc123",
-  startedAt: "2026-12-13T10:00:00.000Z",
-  pack: "itsm",
-  modules: ["incident"],
-  done: 1,
-  last: { step: "module incident", outcome: "stopped", detail: "the gate blocks 1" },
-  continueWith: { pack: "itsm", instance: "pdi", demo: true, confirm: "abc123" },
-};
 
 const planned = (plan = PLAN) =>
   play(
@@ -92,91 +70,6 @@ describe("the page before the board", () => {
     expect(main(failed)).toContain("<p>do this</p>");
     expect(main({ ...onBoard(), gone: true })).toContain("The console has stopped");
     expect(main({ ...onBoard(), gone: true })).not.toContain("<table");
-  });
-});
-
-describe("the board", () => {
-  it("shows the instance, its kind and who the console acts as", () => {
-    const board = main(onBoard());
-    expect(board).toContain("<h2>itsm 0.25.0 on pdi</h2>");
-    expect(board).toContain('<span class="kind development">development</span>');
-    expect(board).toContain("acting as <strong>admin</strong>");
-    expect(board).toContain("what the install reports committed in this workspace show");
-  });
-
-  it("shows each module's state and why, and lets only an installable one be ticked", () => {
-    const board = main(onBoard());
-    const installed = rowOf(board, "module-foundation");
-    expect(installed).toContain("Installed");
-    expect(installed).toContain("accelerators/installs/pdi/itsm-abc123/report.md");
-    expect(installed).toContain('value="foundation" disabled');
-    const ready = rowOf(board, "module-incident");
-    expect(ready).toContain('value="incident">');
-    expect(ready).toContain("Needs foundation");
-    const activates = rowOf(board, "module-on-call");
-    expect(activates).toContain("the install activates what it needs");
-    expect(activates).toContain("plugin <code>com.snc.on_call_rotation</code>: inactive");
-    const blocked = rowOf(board, "module-predictive");
-    expect(blocked).toContain("Blocked");
-    expect(blocked).toContain("Waits on incident");
-    expect(blocked).toContain("Licence: ITSM Professional");
-    expect(blocked).toContain('value="predictive" disabled');
-  });
-
-  it("enables what is ticked, and offers the profiles", () => {
-    expect(buttonOf(main(onBoard()), "enable")).toContain("disabled");
-    const ticked = play([{ type: "tick", module: "incident", on: true }], onBoard()).state;
-    expect(main(ticked)).toContain('value="incident" checked>');
-    expect(buttonOf(main(ticked), "enable")).not.toContain("disabled");
-    expect(main(ticked)).toContain("Enable 1 module…");
-    expect(main(ticked)).toContain('data-do="profile" data-value="core"');
-  });
-
-  it("only reads an instance the console does not install on", () => {
-    const board = main(onBoard({ ...BOARD, kind: "production" }, []));
-    expect(board).toContain("Only a development instance can be changed. This one is production");
-    expect(board).not.toContain('data-do="enable"');
-    expect(rowOf(board, "module-incident")).toContain("disabled");
-  });
-
-  it("says when the instance has not been read", () => {
-    const unread = {
-      ...BOARD,
-      pulled: false,
-      modules: [module("incident", { state: "unknown", installable: false })],
-    };
-    expect(main(onBoard(unread))).toContain("The instance has not been read yet");
-    expect(main(onBoard(unread))).toContain("Not read yet");
-    expect(main(onBoard())).not.toContain("has not been read yet");
-  });
-
-  it("names an install that has not finished, and continues it where it can", () => {
-    const board = main(onBoard({ ...BOARD, unfinished: UNFINISHED }));
-    expect(board).toContain("An install has not finished");
-    expect(board).toContain("It stopped at module incident: the gate blocks 1");
-    expect(board).toContain("started 2026-12-13 10:00 UTC,");
-    expect(board).toContain('data-do="continue"');
-    const old = main(
-      onBoard({ ...BOARD, unfinished: { ...UNFINISHED, continueWith: null, last: null } }),
-    );
-    expect(old).toContain("It has not finished.");
-    expect(old).toContain("Continue it from a terminal");
-    expect(old).not.toContain('data-do="continue"');
-    // A start time it cannot read as an instant is shown as it is.
-    expect(
-      main(onBoard({ ...BOARD, unfinished: { ...UNFINISHED, startedAt: "yesterday" } })),
-    ).toContain("started yesterday,");
-    const cut = { step: "module incident", outcome: "done" as const, detail: "12 units" };
-    expect(main(onBoard({ ...BOARD, unfinished: { ...UNFINISHED, last: cut } }))).toContain(
-      "Its last step was module incident.",
-    );
-  });
-
-  it("never lets a pack's text become markup", () => {
-    const hostile = module("x", { label: '<img src=x onerror="alert(1)">' });
-    const board = main(onBoard({ ...BOARD, modules: [hostile] }));
-    expect(board).not.toContain("<img");
-    expect(board).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
   });
 });
 
@@ -398,6 +291,8 @@ describe("a run being followed", () => {
     );
     expect(buttonOf(main(running.state), "enable")).toContain("disabled");
     expect(buttonOf(main(running.state), "refresh")).toContain("disabled");
-    expect(rowOf(main(running.state), "module-incident")).toContain("disabled");
+    expect(tileOf(main(running.state), "incident")).toContain('value="incident" checked disabled>');
+    // Arranging the board asks the console nothing, so it stays possible.
+    expect(buttonOf(main(running.state), "group")).not.toContain("disabled");
   });
 });

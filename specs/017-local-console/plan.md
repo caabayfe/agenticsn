@@ -18,9 +18,10 @@ for other commands (phase 3).
 ## 2. What the person sees
 
 1. **The board.** The instance (name, kind, the user it acts as), the pack and its version, and
-   one row per module: installed (with the report that shows it), ready, needs components the
-   install activates, not entitled, blocked (and why). A banner when an install stopped, with
-   **Continue**.
+   one tile per module: installed (with the report that shows it), ready, needs components the
+   install activates, not entitled, blocked (and why). The modules are grouped by process or by
+   licence (ADR-0072; the owner's review of the first board, 2026-12-14, which listed 88
+   modules in one table). A banner when an install stopped, with **Continue**.
 2. **Enable.** The person ticks modules or picks a profile. The page asks only what
    `accelerator status` says that selection needs: a sign-in, the client's licences, demo data
    or a folder of the client's data, a domain.
@@ -77,6 +78,10 @@ for other commands (phase 3).
   the enable screen; the sign-in prompt and **Stop**; the production instance read and not
   installable, and an install on it refused by the server when asked directly; `Ctrl-C` stops
   the console and frees the port.
+- The grouped board (ADR-0072), in a browser from source: `itsm` 0.25.0 with the processes
+  added on a branch of the pack, on a copy of the `pdi15` workspace whose instance address was
+  replaced, so no instance could be reached. By process (11 groups) and by licence (4), the
+  counts, folding one group and all, a module's details, only what is not installed.
 - The plan, the run in progress and the result screens were looked at in a browser from the
   tests' sample data only. No install has run from the page against an instance: that is U6.
 

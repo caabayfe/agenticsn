@@ -4,6 +4,18 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- A push no longer stops with "its trigger could not be checked against a native definition"
+  when a flow with an SLA Task trigger is loaded again over its published version (ADR-0050 A4).
+  The platform then keeps the native trigger's schema for the new snapshot instead of copying
+  it, and the capture names that one native record once for each input that uses it. The
+  comparison accepted exactly one. It now accepts the native record repeated, identical each
+  time, and still compares each with the definition read from the instance; a different record
+  under its name still fails. Seen on the first install with SDK 4.15.0 (2.36.0) on an instance
+  installed with an earlier version: that SDK builds flows and notifications differently, so
+  unchanged ones are delivered again, the pack's two SLA warning flows among them.
+
 ## [2.36.0] - 2026-12-13
 
 ### Changed

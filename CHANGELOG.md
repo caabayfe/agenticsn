@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.37.0] - 2026-12-14
+
 ### Added
 
 - SN-MNT-020 accepts `sn_ex_ai_portal.NotificationSwitchService` in a settings job: the employee

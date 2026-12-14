@@ -8,7 +8,7 @@ import { UPGRADABILITY_RULES } from "./rules/upgradability";
 import { USER_EXPERIENCE_RULES } from "./rules/user-experience";
 
 export type { JobSettings, RecordSettings } from "./ast";
-export { SETTINGS_TABLES } from "./rules/platform-jobs";
+export { SETTINGS_TABLES } from "./rules/platform-job-settings";
 
 // Rule id -> its ESLint rule (script checks only; record checks live in core).
 export const SCRIPT_RULES: Readonly<Record<string, Rule.RuleModule>> = {

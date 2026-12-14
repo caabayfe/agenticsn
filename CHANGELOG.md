@@ -4,6 +4,14 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- SN-MNT-020 accepts `sn_ex_ai_portal.NotificationSwitchService` in a settings job: the employee
+  portal's notification switch, the public include its admin console's update button calls. It turns
+  off each shipped employee notification nobody changed, turns on the portal's own, and names the
+  portal in `sn_ex_ai_portal.current_experience`, all configuration. The ai pack's ai-employee-portal
+  module runs it as a platform action. Nothing else of that application is accepted.
+
 ## [2.36.0] - 2026-12-13
 
 ### Changed

@@ -4,8 +4,8 @@ import { needsDataSource } from "../domain/data-choice";
 import { activeDomainNames } from "../domain/data-domain";
 import type { InstallRecord } from "../domain/install-plan";
 import type { InstallRequest } from "../domain/install-request";
-import { licencesOf } from "../domain/licences";
-import type { Manifest } from "../domain/manifest-types";
+import { licencesNeeded, licencesOf, packLicences } from "../domain/licences";
+import type { Manifest, PackProcess } from "../domain/manifest-types";
 import type { CapabilityReport, ComponentCheck } from "../domain/preflight";
 import type { InstallJournal, PackSource, PackWorkspace } from "../ports";
 import { checkPack, manifestOf, selectionOf } from "./check-pack";
@@ -51,8 +51,14 @@ export interface ModuleStatus {
   // Its components that are not active on the instance.
   readonly components: readonly ComponentCheck[];
   readonly waitsOn: readonly string[];
-  // The licences its components need.
+  // The pack's process it belongs to (ADR-0072); null when it names none.
+  readonly process: string | null;
+  // The licences it needs: its components' and those of the modules it depends on, in the
+  // order the status lists the licences.
   readonly licences: readonly string[];
+  // The licence it is listed under: the last of those it needs. A pack lists a licence after
+  // the ones it includes, so this is the one that covers the module. Null when it needs none.
+  readonly licenceGroup: string | null;
   readonly demo: boolean;
 }
 
@@ -82,6 +88,9 @@ export interface UnfinishedInstall {
 
 export interface PackStatus {
   readonly pack: { readonly id: string; readonly version: string };
+  // The pack's processes, in the order it lists them (ADR-0072).
+  readonly processes: readonly PackProcess[];
+  // Every licence its modules need: the pack's own in its order, then components that name none.
   readonly licences: readonly PackLicence[];
   readonly profiles: Readonly<Record<string, readonly string[]>>;
   // Whether the mirror holds the instance's component inventory.
@@ -100,10 +109,12 @@ const licence = (manifest: Manifest, id: string): PackLicence => ({
 });
 
 function moduleStatus(
+  manifest: Manifest,
   module: Manifest["capabilities"][number],
   checked: CapabilityReport | undefined,
   report: string | undefined,
 ): ModuleStatus {
+  const licences = licencesNeeded(manifest, module.id);
   return {
     id: module.id,
     label: module.label,
@@ -114,7 +125,9 @@ function moduleStatus(
     installable: checked?.installable ?? false,
     components: (checked?.components ?? []).filter((c) => c.state !== "active"),
     waitsOn: checked?.waitsOn ?? [],
-    licences: licencesOf(module),
+    process: module.process ?? null,
+    licences,
+    licenceGroup: licences.at(-1) ?? null,
     demo: module.demo === true,
   };
 }
@@ -139,7 +152,8 @@ async function needsOf(
 ): Promise<StatusNeed[]> {
   const needs: StatusNeed[] = query.signedIn ? [] : [{ kind: "sign-in" }];
   const modules = manifest.capabilities.filter((c) => selected.includes(c.id));
-  const licences = [...new Set(modules.flatMap(licencesOf))].sort();
+  const own = new Set(modules.flatMap(licencesOf));
+  const licences = packLicences(manifest).filter((l) => own.has(l));
   if (query.licences === undefined && licences.length > 0) {
     needs.push({ kind: "licences", licences: licences.map((id) => licence(manifest, id)) });
   }
@@ -190,13 +204,12 @@ export async function packStatus(
     : { capabilities: [], unknown: [] };
   return {
     pack: { id: manifest.id, version: manifest.version },
-    licences: Object.keys(manifest.licences)
-      .sort()
-      .map((id) => licence(manifest, id)),
+    processes: manifest.processes,
+    licences: packLicences(manifest).map((id) => licence(manifest, id)),
     profiles: manifest.profiles,
     pulled: check.report !== null,
     modules: manifest.capabilities.map((m) =>
-      moduleStatus(m, checked.get(m.id), installed.get(m.id)),
+      moduleStatus(manifest, m, checked.get(m.id), installed.get(m.id)),
     ),
     selected: selection.capabilities,
     unknown: selection.unknown,

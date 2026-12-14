@@ -139,6 +139,7 @@ export type {
   Manifest,
   ModuleRequirement,
   ModuleSetting,
+  PackProcess,
   PlatformAction,
   RequiredField,
   SetupJob,

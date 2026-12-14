@@ -43,13 +43,14 @@ interface World {
   readonly domains?: Record<string, string>[];
   readonly installed?: readonly { module: string; report: string }[];
   readonly journal?: InstallRecord | null;
+  readonly pack?: PackFixture;
 }
 
 function world(given: World = {}) {
   const reads: string[] = [];
   const plugins = given.plugins === undefined ? PLUGINS : given.plugins;
   const deps = {
-    packs: memoryPacks({ itsm: packFiles(PACK) }),
+    packs: memoryPacks({ itsm: packFiles(PACK), tiered: packFiles(given.pack ?? PACK) }),
     inventory: {
       read: async (_root: string, _instance: string, file: string) => {
         reads.push(file);
@@ -62,6 +63,48 @@ function world(given: World = {}) {
   };
   return { deps, reads };
 }
+
+// Licences as the ITSM pack lists them: each tier after the one it includes, an add-on last. In
+// that order "advanced" comes after "foundation", which their ids alone would not give.
+const TIERED: PackFixture = {
+  pack: {
+    id: "tiered",
+    version: "0.1.0",
+    requires: { snagentic: ">=2.1.0" },
+    licences: { foundation: "ITSM Foundation", advanced: "ITSM Advanced", teams: "Teams" },
+    processes: { shared: "Shared foundations", incident: "Incident", problem: "Problem" },
+  },
+  modules: {
+    base: { label: "Base", process: "shared" },
+    incident: {
+      label: "Incident",
+      process: "incident",
+      dependsOn: ["base"],
+      components: [licensed("com.va", "foundation")],
+    },
+    problem: {
+      label: "Problem",
+      process: "problem",
+      dependsOn: ["incident"],
+      components: [licensed("com.problem", "advanced")],
+    },
+    chat: {
+      label: "Chat",
+      process: "incident",
+      dependsOn: ["problem"],
+      components: [licensed("sn_teams", "teams")],
+    },
+    reports: { label: "Reports", process: "problem", dependsOn: ["problem"] },
+    mobile: { label: "Mobile", components: [licensed("sn_mobile")] },
+    harness: { label: "Harness" },
+  },
+};
+
+function licensed(id: string, licence?: string) {
+  return { kind: "plugin", id, entitlement: "licensed", ...(licence ? { licence } : {}) };
+}
+
+const tiered = () => packStatus(world({ pack: TIERED }).deps, { ...QUERY, pack: "tiered" });
 
 const QUERY = {
   pack: "itsm",
@@ -104,6 +147,68 @@ describe("accelerator status", () => {
       expect.objectContaining({ kind: "plugin", id: "com.glide.ml", state: "inactive" }),
     ]);
     expect(moduleOf(status, "walkthrough")?.demo).toBe(true);
+  });
+
+  it("names the pack's processes in its order, and the process of each module", async () => {
+    const status = await tiered();
+    expect(status.processes).toEqual([
+      { id: "shared", label: "Shared foundations" },
+      { id: "incident", label: "Incident" },
+      { id: "problem", label: "Problem" },
+    ]);
+    expect(moduleOf(status, "chat")?.process).toBe("incident");
+    expect(moduleOf(status, "harness")?.process).toBeNull();
+    expect((await packStatus(world().deps, QUERY)).processes).toEqual([]);
+  });
+
+  it("lists the licences in the pack's order, then a licensed component that names none", async () => {
+    expect((await tiered()).licences).toEqual([
+      { id: "foundation", label: "ITSM Foundation" },
+      { id: "advanced", label: "ITSM Advanced" },
+      { id: "teams", label: "Teams" },
+      { id: "sn_mobile", label: "sn_mobile" },
+    ]);
+  });
+
+  it("says the licences a module needs: its own and those of what it depends on", async () => {
+    const status = await tiered();
+    expect(moduleOf(status, "base")?.licences).toEqual([]);
+    expect(moduleOf(status, "incident")?.licences).toEqual(["foundation"]);
+    expect(moduleOf(status, "reports")?.licences).toEqual(["foundation", "advanced"]);
+    expect(moduleOf(status, "chat")?.licences).toEqual(["foundation", "advanced", "teams"]);
+    expect(moduleOf(status, "mobile")?.licences).toEqual(["sn_mobile"]);
+  });
+
+  it("lists a module under the last licence it needs, and under none when it needs none", async () => {
+    const status = await tiered();
+    const groups = Object.fromEntries(status.modules.map((m) => [m.id, m.licenceGroup]));
+    expect(groups).toEqual({
+      base: null,
+      harness: null,
+      incident: "foundation",
+      problem: "advanced",
+      reports: "advanced",
+      chat: "teams",
+      mobile: "sn_mobile",
+    });
+  });
+
+  it("asks for a selection's licences in the pack's order", async () => {
+    const status = await packStatus(world({ pack: TIERED }).deps, {
+      ...QUERY,
+      pack: "tiered",
+      modules: ["chat"],
+    });
+    expect(status.needs).toEqual([
+      {
+        kind: "licences",
+        licences: [
+          { id: "foundation", label: "ITSM Foundation" },
+          { id: "advanced", label: "ITSM Advanced" },
+          { id: "teams", label: "Teams" },
+        ],
+      },
+    ]);
   });
 
   it("says which modules the committed reports show installed", async () => {

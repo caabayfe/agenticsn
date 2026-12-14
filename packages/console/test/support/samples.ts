@@ -13,7 +13,9 @@ export function module(id: string, overrides: Partial<Module> = {}): Module {
     installable: true,
     components: [],
     waitsOn: [],
+    process: null,
     licences: [],
+    licenceGroup: null,
     demo: false,
     ...overrides,
   };
@@ -27,13 +29,18 @@ export const BOARD: Status = {
   instance: "pdi",
   kind: "development",
   username: "admin",
+  processes: [
+    { id: "shared", label: "Shared foundations" },
+    { id: "incident", label: "Incident management" },
+  ],
   licences: [{ id: "itsm-pro", label: "ITSM Professional" }],
   profiles: { core: ["foundation", "incident"], all: ["foundation", "incident", "on-call"] },
   pulled: true,
   modules: [
-    module("foundation", { installed: true, report: REPORT }),
-    module("incident", { dependsOn: ["foundation"] }),
+    module("foundation", { installed: true, report: REPORT, process: "shared" }),
+    module("incident", { dependsOn: ["foundation"], process: "incident" }),
     module("on-call", {
+      process: "incident",
       state: "needs-components",
       components: [
         {
@@ -51,6 +58,7 @@ export const BOARD: Status = {
       installable: false,
       waitsOn: ["incident"],
       licences: ["itsm-pro"],
+      licenceGroup: "itsm-pro",
     }),
   ],
   selected: [],

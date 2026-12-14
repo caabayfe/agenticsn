@@ -18,6 +18,30 @@ export const licencesOf = (module: Capability): string[] => [
   ),
 ];
 
+// Every licence the pack's modules need: the pack's own in the order it lists them, then the
+// licensed components that name none, by id.
+export function packLicences(manifest: Manifest): string[] {
+  const listed = Object.keys(manifest.licences);
+  const others = manifest.capabilities.flatMap(licencesOf).filter((l) => !listed.includes(l));
+  return [...listed, ...[...new Set(others)].sort()];
+}
+
+// The licences a module needs to be installed: its own and those of every module it depends
+// on, in the order of packLicences.
+export function licencesNeeded(manifest: Manifest, id: string): string[] {
+  const needed = new Set<string>();
+  const seen = new Set<string>();
+  const visit = (module: string): void => {
+    if (seen.has(module)) return;
+    seen.add(module);
+    const found = manifest.capabilities.find((c) => c.id === module);
+    for (const licence of licencesOf(found ?? EMPTY)) needed.add(licence);
+    for (const dependency of found?.dependsOn ?? []) visit(dependency);
+  };
+  visit(id);
+  return packLicences(manifest).filter((l) => needed.has(l));
+}
+
 const named = (manifest: Manifest, licence: string) =>
   manifest.licences[licence] ? `${licence} (${manifest.licences[licence]})` : licence;
 

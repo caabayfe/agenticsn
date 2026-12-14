@@ -34,7 +34,15 @@ const Module = z.object({
     .readonly()
     .describe("its components that are not active on the instance"),
   waitsOn: z.array(z.string()).readonly(),
-  licences: z.array(z.string()).readonly().describe("the licences its components need"),
+  process: z.string().nullable().describe("the pack's process it belongs to"),
+  licences: z
+    .array(z.string())
+    .readonly()
+    .describe("the licences it needs: its components' and those of the modules it depends on"),
+  licenceGroup: z
+    .string()
+    .nullable()
+    .describe("the licence it is listed under: the last of those it needs, in the pack's order"),
   demo: z.boolean(),
 });
 
@@ -83,7 +91,8 @@ const StatusOutput = z.object({
   instance: z.string(),
   kind: z.enum(INSTANCE_KINDS),
   username: z.string(),
-  licences: z.array(Licence).readonly().describe("the pack's licences"),
+  processes: z.array(Licence).readonly().describe("the pack's processes, in its order"),
+  licences: z.array(Licence).readonly().describe("the licences its modules need, in its order"),
   profiles: z.record(z.string(), z.array(z.string()).readonly()),
   pulled: z.boolean().describe("whether the mirror holds the instance's components"),
   modules: z.array(Module).readonly(),

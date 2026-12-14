@@ -11,6 +11,7 @@
 - Amends: 0002 (a fourth interface, for people), 0003 (the registry generates it
   too), 0004 (a local process on the person's machine), 0010 (adds the console to scope), 0056
   (item 5: the accelerator steps move into the product, in phase 2)
+- Amended by: 0072 (the board groups a pack's modules by process and by licence)
 - Relates to: ADR-0011 (enforcement layers), ADR-0012 (production read-only), ADR-0020 (instance
   trust), ADR-0038 (accelerator install), ADR-0054 (each developer signs in as themselves),
   ADR-0059 (licences)

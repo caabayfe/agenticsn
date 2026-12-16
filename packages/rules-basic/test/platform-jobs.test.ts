@@ -65,6 +65,18 @@ describe("a settings job writes configuration only (SN-MNT-020, ADR-0066)", () =
     expect(settings("sn_aia.WorkerDAO.activateAIWorker('w');")).toEqual([1]);
   });
 
+  it("allows the employee portal's notification switch, as its admin console's update button calls it", () => {
+    const source = [
+      "var service = new sn_ex_ai_portal.NotificationSwitchService();",
+      "if (service.getCurrentExperience() === '') service.switchToExperience('50ada8e9ff5e7210f4a0ffffffffff23');",
+    ].join("\n");
+    expect(settings(source)).toEqual([]);
+  });
+
+  it("allows only the notification switch from the employee portal's application", () => {
+    expect(settings("new sn_ex_ai_portal.ActivityHubUtil().getTickets();")).toEqual([1]);
+  });
+
   it("allows the SLA engine's definition cache flush, which writes no record (an install's load skips the shipped rule that flushes it)", () => {
     expect(settings("SLACacheManager.flushDefinitionTables();")).toEqual([]);
   });

@@ -27,6 +27,34 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 - `accelerator install --sync` pulls and integrates before it plans, so the plan is made from
   the instance as it is now. It is refused with `--confirm`: an approved plan runs as approved.
 
+## [2.37.0] - 2026-12-16
+
+### Added
+
+- SN-MNT-020 accepts `sn_ex_ai_portal.NotificationSwitchService` in a settings job: the employee
+  portal's notification switch, the public include its admin console's update button calls. It turns
+  off each shipped employee notification nobody changed, turns on the portal's own, and names the
+  portal in `sn_ex_ai_portal.current_experience`, all configuration. The ai pack's ai-employee-portal
+  module runs it as a platform action. Nothing else of that application is accepted.
+
+### Fixed
+
+- A push no longer stops with "its trigger could not be checked against a native definition"
+  when a flow with an SLA Task trigger is loaded again over its published version (ADR-0050 A4).
+  The platform then keeps the native trigger's schema for the new snapshot instead of copying
+  it, and the capture names that one native record once for each input that uses it. The
+  comparison accepted exactly one. It now accepts the native record repeated, identical each
+  time, and still compares each with the definition read from the instance; a different record
+  under its name still fails. Seen on the first install with SDK 4.15.0 (2.36.0) on an instance
+  installed with an earlier version: that SDK builds flows and notifications differently, so
+  unchanged ones are delivered again, the pack's two SLA warning flows among them.
+
+### Security
+
+- `semver` 7.8.6, as an override, for an advisory published on 2026-12-15 (GHSA-rfgr-cjwv-66j6,
+  moderate: a hostile version range is slow to parse). The ServiceNow SDK pins 7.8.5; the
+  override moves it one patch.
+
 ## [2.36.0] - 2026-12-13
 
 ### Changed

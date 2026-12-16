@@ -1,6 +1,6 @@
 # 0050. Push requires content and durable capture evidence
 
-- Status: Accepted; amendments A1 (2026-11-21), A2 (2026-11-22) and A3 (2026-11-28) accepted
+- Status: Accepted; amendments A1 (2026-11-21), A2 (2026-11-22), A3 (2026-11-28) and A4 (2026-12-16) accepted
 - Date: 2026-11-14
 - Requirements: G1, G3, ASR-02, ASR-08, ASR-10
 - Amends: ADR-0033 items 3, 4 and 6; implements ADR-0028's published-capture requirement
@@ -283,3 +283,29 @@ A refusal is the instance's answer, not a lost request: when it arrives, the loa
 6. If the read-back fails as well, every receipt keeps its unknown outcome.
 
 No new command, flag or MCP tool.
+
+### A4. A flow loaded again keeps the native schema, captured once for each input (Accepted, 2026-12-16)
+
+Evidence: pdi15, 2026-12-14 (fixture `tests/fixtures/p1-delivery/pdi15-sla-republished-2026-12-14`).
+SDK 4.15.0 builds a flow differently from 4.14, so the first install with it delivered the pack's
+two SLA Task flows again, unchanged in source, over the versions published on 2026-11-19. Both
+loads were applied and published, and both stopped the push: "its trigger could not be checked
+against a native definition". Every later install on that instance would stop there too. Owner
+decision of 2026-12-16.
+
+The pdi12 fixture records a first publication: the platform copies the native trigger's schema
+for the new snapshot, and the capture holds the native record and the copy, once each. Loaded
+again over a published version, the platform makes no copy: the new snapshot's input keeps the
+native schema, and the capture names that one native record once for each input that uses it.
+The comparison asked for exactly one captured record under a schema's name, so it had nothing to
+compare the trigger against and failed closed.
+
+1. A captured schema may repeat only when it is the native definition's own record (its `sys_id`
+   is the one read from the instance) and every capture of it is identical, action included.
+2. Each capture of it is compared with the independently read native definition, as the single
+   one was. No captured value becomes an expectation.
+3. Two different records under one schema name, a repeated copy, a deletion, a schema nothing
+   uses and a missing native definition still fail, as before.
+
+Support stays confined to recorded shapes: this adds the second. No new command, flag or MCP
+tool.

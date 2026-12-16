@@ -137,24 +137,42 @@ function schemas(actual: BuiltUnit, contract: NativeTriggerContract): UnitRecord
   return schemaRows(actual, names);
 }
 
+const sameRecord = (a: UnitRecord, b: UnitRecord) =>
+  a.sysId === b.sysId &&
+  a.action === b.action &&
+  Object.keys({ ...a.fields, ...b.fields }).every((field) => a.fields[field] === b.fields[field]);
+
+// A flow loaded again over its published version keeps the native schema for its new snapshot's
+// input instead of copying it, and the capture names that record once for each input that uses
+// it. Only the native record itself may repeat, and only captured identically each time.
+function captures(actual: BuiltUnit, name: string, native: Fields): UnitRecord[] | null {
+  const candidates = actual.children.filter(
+    (row) => row.table === "sys_complex_object" && row.fields["name"] === name,
+  );
+  const first = candidates[0];
+  if (first === undefined) return null;
+  if (candidates.length === 1) return candidates;
+  return first.sysId === native["sys_id"] && candidates.every((row) => sameRecord(row, first))
+    ? candidates
+    : null;
+}
+
 function schemaRows(actual: BuiltUnit, names: ReadonlyMap<string, Fields>): UnitRecord[] | null {
   const rows: UnitRecord[] = [];
   for (const [name, native] of names) {
-    const candidates = actual.children.filter(
-      (row) => row.table === "sys_complex_object" && row.fields["name"] === name,
-    );
-    const row = candidates[0];
+    const candidates = captures(actual, name, native);
     const content = schemaContent(native, name);
-    if (candidates.length !== 1 || row === undefined || content === null) return null;
-    rows.push(
-      expected(row, {
-        name,
-        namespace: "FlowDesigner",
-        type: native["type"] ?? "",
-        scope_name: native["scope_name"] ?? "",
-        serialized_content: content,
-      }),
-    );
+    if (candidates === null || content === null) return null;
+    for (const row of candidates)
+      rows.push(
+        expected(row, {
+          name,
+          namespace: "FlowDesigner",
+          type: native["type"] ?? "",
+          scope_name: native["scope_name"] ?? "",
+          serialized_content: content,
+        }),
+      );
   }
   return rows;
 }

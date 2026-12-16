@@ -4,7 +4,7 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
-## [2.37.0] - 2026-12-14
+## [2.37.0] - 2026-12-16
 
 ### Added
 

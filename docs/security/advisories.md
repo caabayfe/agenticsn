@@ -62,6 +62,11 @@ the developer's own project.
   build output in `built-units.ts`), so one copy is installed (GHSA-474x-hrwr-fgx4, low).
   Checked: the real SDK still builds the `doctor` test flow and the tests that drive its build
   and transform pass (`packages/cli/test/adapters/fluent`, adopt, take-over).
+- **`semver` 7.8.6** (2026-12-16) overrides 7.8.5, which SDK 4.15 pins exactly in
+  `@servicenow/sdk-cli` and which the SDK's `fastify` brought too (`^7.6.0`). `dependency-cruiser`
+  already used 7.8.6, so one copy is installed (GHSA-rfgr-cjwv-66j6, moderate: a hostile range
+  is slow to parse). The override moves the SDK's copy one patch. Checked: the tests that drive
+  the SDK's build and transform pass (`packages/cli/test/adapters/fluent`).
 - `braces` is no longer reported (2026-10-25), so its row is gone.
 - **`joi` 17.13.9 and `qs` 6.16.1** (2026-11-03) override 17.13.8 and 6.16.0. `joi` is pinned
   by the SDK's `@servicenow/isomorphic-rollup` (17.13.8, so the override moves it one patch);

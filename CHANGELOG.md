@@ -16,6 +16,12 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   installed with an earlier version: that SDK builds flows and notifications differently, so
   unchanged ones are delivered again, the pack's two SLA warning flows among them.
 
+### Security
+
+- `semver` 7.8.6, as an override, for an advisory published on 2026-12-15 (GHSA-rfgr-cjwv-66j6,
+  moderate: a hostile version range is slow to parse). The ServiceNow SDK pins 7.8.5; the
+  override moves it one patch.
+
 ## [2.36.0] - 2026-12-13
 
 ### Changed

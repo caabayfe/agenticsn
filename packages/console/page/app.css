@@ -1,0 +1,574 @@
+:root {
+  --ground: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #1c2330;
+  --muted: #5b6577;
+  --line: #d8dde6;
+  --accent: #1f5fbf;
+  --accent-ink: #ffffff;
+  --good: #1d6f42;
+  --warn: #8a5a00;
+  --bad: #a4262c;
+  --bad-ground: #fdeceb;
+  --warn-ground: #fff6dd;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #14181f;
+    --surface: #1c222c;
+    --ink: #e7ebf2;
+    --muted: #9aa5b8;
+    --line: #333c4b;
+    --accent: #6ea4f5;
+    --accent-ink: #0d1626;
+    --good: #6cc494;
+    --warn: #e2b455;
+    --bad: #f08a8f;
+    --bad-ground: #3a1f22;
+    --warn-ground: #37301c;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+}
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 10px 16px;
+}
+.bar h1 {
+  font-size: 17px;
+  margin: 0 12px 0 0;
+}
+.bar label {
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.version {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+main,
+aside {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 16px;
+}
+h2 {
+  font-size: 20px;
+  margin: 4px 0 8px;
+}
+h3 {
+  font-size: 15px;
+  margin: 0 0 6px;
+}
+code,
+pre,
+.code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+pre {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+button,
+select,
+input[type="text"],
+input[type="password"] {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+button {
+  cursor: pointer;
+}
+button:disabled,
+select:disabled,
+input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+button.primary {
+  font-weight: 600;
+}
+/* Filled only when it can be pressed: a faded fill still reads as ready. */
+button.primary:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+button.quiet {
+  padding: 2px 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.who {
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.who strong {
+  color: var(--ink);
+}
+.kind {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 10px;
+  font-size: 13px;
+}
+.kind.development {
+  color: var(--good);
+  border-color: var(--good);
+}
+.kind.test {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.kind.production {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+.notice {
+  background: var(--warn-ground);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--warn);
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin: 0 0 14px;
+}
+.notice.problem {
+  background: var(--bad-ground);
+  border-left-color: var(--bad);
+}
+.notice h2,
+.notice h3 {
+  margin-top: 0;
+}
+fieldset p {
+  margin: 4px 0 8px;
+  color: var(--muted);
+}
+.notice p {
+  margin: 4px 0;
+}
+.hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+.details {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 6px 0 0;
+  border-top: 1px dashed var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.chip {
+  display: inline-block;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+/* The pack in numbers. */
+.tally {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.tally li {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--muted);
+  border-radius: 6px;
+  padding: 6px 14px 6px 10px;
+  color: var(--muted);
+}
+.tally strong {
+  color: var(--ink);
+  font-size: 18px;
+  margin-right: 2px;
+}
+.tally .installed {
+  border-left-color: var(--good);
+}
+.tally .ready {
+  border-left-color: var(--accent);
+}
+.tally .not-entitled {
+  border-left-color: var(--warn);
+}
+.tally .blocked {
+  border-left-color: var(--bad);
+}
+/* How the modules are read. */
+.arrange {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+}
+.option {
+  border-radius: 0;
+  margin-left: -1px;
+  padding: 4px 14px;
+}
+.option:first-of-type {
+  border-radius: 6px 0 0 6px;
+  margin-left: 8px;
+}
+.option:last-of-type {
+  border-radius: 0 6px 6px 0;
+}
+.option[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+/* A process or a licence, and its modules. */
+.group {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 0 0 12px;
+}
+.group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 8px 12px 8px 8px;
+}
+.group:not(.folded) > .group-head {
+  border-bottom: 1px solid var(--line);
+}
+.fold {
+  border: 0;
+  background: none;
+  padding: 2px 6px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+.caret {
+  display: inline-block;
+  width: 16px;
+  color: var(--muted);
+}
+.count {
+  color: var(--muted);
+  font-size: 13px;
+}
+.group progress {
+  width: 96px;
+  height: 8px;
+  margin-left: auto;
+  accent-color: var(--good);
+}
+.note {
+  margin: 8px 14px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 10px 12px 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 8px;
+}
+.tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--muted);
+  border-radius: 6px;
+  padding: 8px 8px 8px 10px;
+  background: var(--ground);
+}
+/* An open module takes the row: its details read as lines, and its neighbours keep their size. */
+.tile.open {
+  grid-column: 1 / -1;
+}
+.tile.installed {
+  border-left-color: var(--good);
+}
+/* What can be enabled stands out from what is already there. */
+.tile.ready,
+.tile.needs-components {
+  border-left-color: var(--accent);
+  background: var(--surface);
+}
+.tile.not-entitled {
+  border-left-color: var(--warn);
+}
+.tile.blocked {
+  border-left-color: var(--bad);
+}
+.tile > input,
+.sign {
+  flex: none;
+  width: 18px;
+  margin: 3px 0 0;
+  text-align: center;
+  color: var(--muted);
+}
+.tile.installed > .sign {
+  color: var(--good);
+  font-weight: 700;
+}
+.what {
+  flex: 1;
+  min-width: 0;
+}
+.name {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+label.name {
+  cursor: pointer;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 4px;
+}
+.tile.installed .chip {
+  color: var(--good);
+  border-color: var(--good);
+}
+.tile.ready .chip,
+.tile.needs-components .chip {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.tile.not-entitled .chip {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.tile.blocked .chip {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+/* The other way the module is read: its licence, or its process. */
+.tag {
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  padding: 0 9px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.more {
+  flex: none;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 6px;
+}
+.profiles {
+  color: var(--muted);
+  margin-left: 12px;
+}
+/* What is ticked stays in reach under a long board. */
+.dock {
+  position: sticky;
+  bottom: 0;
+  margin: 14px 0 0;
+  padding: 10px 0;
+  background: var(--ground);
+  border-top: 1px solid var(--line);
+}
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  margin: 0 0 12px;
+  padding: 10px 14px;
+}
+legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.choice,
+.field {
+  display: block;
+  margin: 6px 0;
+}
+input[type="text"] {
+  width: 100%;
+  max-width: 640px;
+}
+.selected {
+  margin: 0 0 14px;
+  padding-left: 20px;
+}
+.part {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin: 0 0 10px;
+}
+.part ul,
+.part ol {
+  margin: 0;
+  padding-left: 20px;
+}
+.part li {
+  margin: 3px 0;
+}
+details {
+  margin: 14px 0;
+}
+summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.steps .outcome {
+  width: 28px;
+}
+.steps .seconds {
+  width: 70px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.lines .mark {
+  display: inline-block;
+  width: 18px;
+  color: var(--muted);
+}
+.lines .done .mark {
+  color: var(--good);
+}
+.lines .stopped .mark {
+  color: var(--bad);
+}
+tr.done .outcome {
+  color: var(--good);
+}
+tr.stopped .outcome {
+  color: var(--bad);
+}
+.run {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+  padding: 12px 16px;
+}
+.lines {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  max-height: min(340px, 30vh);
+  overflow: auto;
+}
+/* A run stays in sight under a long plan: what it does is the thing to watch. */
+aside:not(:empty) {
+  position: sticky;
+  bottom: 0;
+  background: var(--ground);
+}
+.lines li {
+  padding: 1px 0;
+}
+.lines .depth-1 {
+  padding-left: 20px;
+}
+.lines .depth-2 {
+  padding-left: 40px;
+}
+.lines .depth-3 {
+  padding-left: 60px;
+}
+.secret {
+  margin: 0 0 12px;
+}
+.secret label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.secret input {
+  margin-right: 8px;
+}

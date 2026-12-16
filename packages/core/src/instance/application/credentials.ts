@@ -56,3 +56,20 @@ export async function resolveAccess(
   }
   return { secret: credential.secret };
 }
+
+// Whether a trusted secret is stored for the profile, without releasing it: what a person is
+// told before they start a command that needs one (ADR-0071).
+export async function hasAccess(
+  profile: InstanceProfile,
+  store: CredentialStore,
+): Promise<boolean> {
+  try {
+    await resolveAccess(profile, store);
+    return true;
+  } catch (error) {
+    if (error instanceof CredentialsMissingError || error instanceof ProfileNotTrustedError) {
+      return false;
+    }
+    throw error;
+  }
+}

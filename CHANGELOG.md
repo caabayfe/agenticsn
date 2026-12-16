@@ -4,6 +4,29 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- `snagentic ui` opens the console: a page in the browser, served on this computer only, that
+  runs the workspace's commands for people who do not use a terminal (ADR-0071, phase 1). It
+  shows an accelerator's modules on an instance, asks only what an install lacks, shows the
+  plan, installs on approval, follows the run and continues one that stopped. The page holds no
+  rules of its own: each action is a use case run through the registry, so only development
+  instances can be changed and an install runs only with the plan id the page showed. A token
+  made at each start, traded for a cookie the page's scripts cannot read, keeps other programs
+  and other sites out. See `docs/guides/console.md`.
+- `accelerator status <pack> <instance>` shows a pack's modules on an instance without calling
+  it: installed (as the committed install reports show), ready, needs components, not entitled,
+  blocked; what a selection still needs (a sign-in, licences, a data source, a domain); and an
+  install that has not finished, with the command that continues it.
+- A pack lists its processes (`processes` in `accelerator.yaml`) and a module names its own
+  (`process` in `module.yaml`), both optional (ADR-0072). An install does not read them.
+  `accelerator status` gives each module its process, the licences it needs with those of the
+  modules it depends on, and the licence it is listed under; the console's board groups the
+  modules by process or by licence, counts what each group has installed and ready, and can
+  show only what is not installed. A pack that names no process is shown by licence.
+- `accelerator install --sync` pulls and integrates before it plans, so the plan is made from
+  the instance as it is now. It is refused with `--confirm`: an approved plan runs as approved.
+
 ## [2.37.0] - 2026-12-16
 
 ### Added

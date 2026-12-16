@@ -12,6 +12,7 @@ import {
   type UseCaseContext,
 } from "../registry/use-case";
 import { commandHelp, configureRootHelp, helpSection } from "./command-help";
+import { addConsoleCommand, type ConsoleSettings } from "./console-command";
 import { argumentSyntax, inputDescription, optionsFor } from "./zod-options";
 
 export interface CliIo {
@@ -22,6 +23,8 @@ export interface CliIo {
 export interface CliOptions {
   readonly version: string;
   readonly serveMcp: (profile: McpProfile) => Promise<void>;
+  // Serves the local console for the workspace of `context`, until cancelled (ADR-0071).
+  readonly serveConsole: (settings: ConsoleSettings, context: UseCaseContext) => Promise<void>;
   // The process's standard input, for host hooks.
   readonly readStdin?: () => Promise<string>;
   // Aborted on Ctrl-C by the composition root.
@@ -134,6 +137,20 @@ function useCaseCommand(program: Command, useCase: UseCase): Command {
   return command;
 }
 
+function addMcpCommand(program: Command, serve: CliOptions["serveMcp"]): void {
+  program
+    .command("mcp", { hidden: true })
+    .helpGroup("Internal:")
+    .summary("Serve MCP tools for coding-agent hosts")
+    .description("Serve snagentic's MCP tools over stdio. Agent hosts start this themselves.")
+    .addOption(
+      new Option("--profile <profile>", "tool surface to expose")
+        .choices([...MCP_PROFILES])
+        .default("legacy"),
+    )
+    .action((args) => serve(z.enum(MCP_PROFILES).parse(args.profile)));
+}
+
 // Builds the CLI from the registry. Contains no knowledge of any specific use case.
 export async function runCli(
   argv: readonly string[],
@@ -150,17 +167,7 @@ export async function runCli(
     .exitOverride()
     .configureOutput({ writeOut: io.stdout, writeErr: io.stderr });
 
-  program
-    .command("mcp", { hidden: true })
-    .helpGroup("Internal:")
-    .summary("Serve MCP tools for coding-agent hosts")
-    .description("Serve snagentic's MCP tools over stdio. Agent hosts start this themselves.")
-    .addOption(
-      new Option("--profile <profile>", "tool surface to expose")
-        .choices([...MCP_PROFILES])
-        .default("legacy"),
-    )
-    .action((args) => options.serveMcp(z.enum(MCP_PROFILES).parse(args.profile)));
+  addMcpCommand(program, options.serveMcp);
 
   addHookCommand(
     program,
@@ -185,6 +192,14 @@ export async function runCli(
       exitCode = await runUseCase(useCase, input, contextFor(), io, signal);
     });
   }
+  // After the use cases, so it closes its help section.
+  addConsoleCommand(program, async (settings) => {
+    try {
+      await options.serveConsole(settings, contextFor());
+    } catch (error) {
+      exitCode = printError(error, "text", io);
+    }
+  });
 
   try {
     await program.parseAsync([...argv], { from: "user" });

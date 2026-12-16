@@ -113,6 +113,7 @@ async function setup() {
     const exitCode = await runCli(argv, USE_CASES, context, io, {
       version: "test",
       serveMcp: async () => {},
+      serveConsole: async () => {},
     });
     return { exitCode, out: io.out(), err: io.err() };
   };

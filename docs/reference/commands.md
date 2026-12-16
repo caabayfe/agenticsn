@@ -882,6 +882,32 @@ Examples:
 
 All commands also take `--format agent|json|text` and `--workspace <path>`.
 
+### `accelerator status`
+
+```
+snagentic accelerator status <pack> <instance> [options]
+```
+
+Show a pack's modules on an instance
+
+Show each module of a pack on an instance: installed, ready, or what it lacks. With a profile or modules, also say what their install needs from you first: a sign-in, the client's licences, a data source, a domain. Names an install that has not finished.
+
+**Effects:** Reads pack definitions, the mirrored inventory, the committed install reports and the keychain (to say whether a sign-in is stored); does not call the instance.
+
+MCP tool: none.
+
+Options:
+
+- `--profile <profile>`: say what installing this profile's modules needs
+- `--modules <modules...>`: say what installing these modules (with what they need) needs
+- `--licences <licences...>`: the client's licences, once known: they are then not asked for
+
+Examples:
+
+- `snagentic accelerator status itsm dev`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
 ### `accelerator add`
 
 ```
@@ -943,7 +969,7 @@ snagentic accelerator install <pack> <instance> [options]
 
 Plan and install a pack on development
 
-Without --confirm, create a local installation plan for review. With --confirm PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data loads. Rerun the same command to resume a stopped installation. --data or --demo names the data; a selection whose modules load no data needs neither.
+Without --confirm, create a local installation plan for review; with --sync, pull and integrate first, so it is planned from the instance as it is now. With --confirm PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data loads. Rerun the same command to resume a stopped installation. --data or --demo names the data; a selection whose modules load no data needs neither.
 
 **Effects:** Writes a local plan; confirmed execution changes the development instance and commits an installation report.
 
@@ -957,6 +983,7 @@ Options:
 - `--demo`: use the pack's fictional demo data
 - `--domain <domain>`: the domain the data goes into, on an instance that separates data by domain
 - `--licences <licences...>`: the client's licences: install only the modules they cover (ADR-0059)
+- `--sync`: pull and integrate before planning, so the plan reads the instance as it is now
 - `--confirm <confirm>`: the plan id the admin approved
 
 Examples:
@@ -1233,6 +1260,12 @@ Examples:
 - `snagentic upgrade`
 
 All commands also take `--format agent|json|text` and `--workspace <path>`.
+
+## Console
+
+`snagentic ui [--port <port>] [--no-open]` serves these commands to a page in the browser, on
+this computer only (ADR-0071). Commands that change an instance are only offered when the
+workspace has a development instance. See docs/guides/console.md.
 
 ## MCP tools
 

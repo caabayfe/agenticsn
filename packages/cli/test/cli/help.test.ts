@@ -5,7 +5,7 @@ import { USE_CASES } from "../../src/registry/registry";
 import { defineUseCase, qualifiedName, type UseCase } from "../../src/registry/use-case";
 import { captureIo, echoUseCase, FAKE_CONTEXT } from "../support/fakes";
 
-const OPTIONS = { version: "test", serveMcp: async () => {} };
+const OPTIONS = { version: "test", serveMcp: async () => {}, serveConsole: async () => {} };
 
 async function run(argv: readonly string[], cases: readonly UseCase[] = USE_CASES) {
   const io = captureIo();

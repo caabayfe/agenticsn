@@ -1,0 +1,32 @@
+// What an install was asked for, kept in its journal so a stopped one continues without the
+// person retyping it (ADR-0071). Only what the person chose: never a secret. Pure.
+
+export interface InstallRequest {
+  readonly profile?: string;
+  readonly modules?: readonly string[];
+  // Where the data comes from: the pack's demo set, a folder outside the workspace, or none.
+  readonly source:
+    | { readonly kind: "demo" | "none" }
+    | { readonly kind: "directory"; readonly directory: string };
+  readonly domain?: string;
+  readonly licences?: readonly string[];
+}
+
+export function installRequestOf(asked: {
+  readonly profile?: string | undefined;
+  readonly modules?: readonly string[] | undefined;
+  readonly source: InstallRequest["source"];
+  readonly domain?: string | undefined;
+  readonly licences?: readonly string[] | undefined;
+}): InstallRequest {
+  return {
+    ...(asked.profile === undefined ? {} : { profile: asked.profile }),
+    ...(asked.modules === undefined ? {} : { modules: [...asked.modules] }),
+    source:
+      asked.source.kind === "directory"
+        ? { kind: "directory", directory: asked.source.directory }
+        : { kind: asked.source.kind },
+    ...(asked.domain === undefined ? {} : { domain: asked.domain }),
+    ...(asked.licences === undefined ? {} : { licences: [...asked.licences] }),
+  };
+}

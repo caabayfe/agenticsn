@@ -1,0 +1,72 @@
+import { describe, expect, it } from "bun:test";
+import { type Manifest, parseManifest } from "@snagentic/core";
+
+// A pack names its processes, and each module the one it belongs to (ADR-0072).
+const PACK = {
+  id: "itsm",
+  version: "1.0.0",
+  requires: { snagentic: ">=2.37.0" },
+  processes: { shared: "Shared foundations", incident: "Incident management" },
+  modules: {
+    foundation: { label: "Foundation", process: "shared" },
+    incident: { label: "Incident", dependsOn: ["foundation"], process: "incident" },
+    regression: { label: "Regression" },
+  },
+};
+
+const parsed = (document: unknown): Manifest => {
+  const outcome = parseManifest(document);
+  if (!outcome.ok) throw new Error(outcome.problems.join("; "));
+  return outcome.manifest;
+};
+const problems = (document: unknown): readonly string[] => {
+  const outcome = parseManifest(document);
+  return outcome.ok ? [] : outcome.problems;
+};
+const processOf = (manifest: Manifest, id: string) =>
+  manifest.capabilities.find((c) => c.id === id)?.process;
+
+describe("a pack's processes", () => {
+  it("keeps them in the order the pack lists them", () => {
+    expect(parsed(PACK).processes).toEqual([
+      { id: "shared", label: "Shared foundations" },
+      { id: "incident", label: "Incident management" },
+    ]);
+  });
+
+  it("keeps the process each module names, and none for a module that names none", () => {
+    const manifest = parsed(PACK);
+    expect(processOf(manifest, "foundation")).toBe("shared");
+    expect(processOf(manifest, "incident")).toBe("incident");
+    expect(processOf(manifest, "regression")).toBeUndefined();
+  });
+
+  it("has none in a pack that lists none", () => {
+    const { processes: _, modules, ...rest } = PACK;
+    const plain = { ...rest, modules: { regression: modules.regression } };
+    expect(parsed(plain).processes).toEqual([]);
+  });
+
+  it("refuses a module's process the pack does not list", () => {
+    const modules = { ...PACK.modules, change: { label: "Change", process: "change" } };
+    expect(problems({ ...PACK, modules })).toEqual([
+      "module change: process change is not one of the pack's processes (shared, incident)",
+    ]);
+  });
+
+  it("refuses a process without a label, or with an id that is not a plain one", () => {
+    const processes = { shared: "", "Incident Mgmt": "Incident management" };
+    const modules = { regression: PACK.modules.regression };
+    expect(problems({ ...PACK, processes, modules })).toEqual([
+      "process shared: needs a label, the name a person reads",
+      "process Incident Mgmt: lowercase letters, digits, - or _",
+    ]);
+  });
+
+  it("refuses processes that are not a mapping of id to label", () => {
+    const modules = { regression: PACK.modules.regression };
+    expect(problems({ ...PACK, processes: ["incident"], modules })).toEqual([
+      "processes: a mapping of id to label, in the order to show them",
+    ]);
+  });
+});

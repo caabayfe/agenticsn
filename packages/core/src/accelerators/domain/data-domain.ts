@@ -10,9 +10,20 @@ export type DataDomain =
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
+type DomainRow = Readonly<Record<string, unknown>>;
+
+const activeDomains = (domains: readonly DomainRow[]) =>
+  domains.filter((d) => text(d["active"]) !== "false");
+
+// The names of the domains data can go into, sorted: the choices for --domain.
+export const activeDomainNames = (domains: readonly DomainRow[]): string[] =>
+  activeDomains(domains)
+    .map((d) => text(d["name"]))
+    .sort();
+
 // `domains`: the mirror's operational/domains.yaml rows, or null when the mirror has none.
 export function resolveDataDomain(
-  domains: readonly Readonly<Record<string, unknown>>[] | null,
+  domains: readonly DomainRow[] | null,
   requested: string | undefined,
   instance: string,
 ): { readonly domain: DataDomain; readonly problems: readonly string[] } {
@@ -35,9 +46,8 @@ export function resolveDataDomain(
           ],
         };
   }
-  const active = domains.filter((d) => text(d["active"]) !== "false");
-  const names = active.map((d) => text(d["name"])).sort();
-  const choices = `(one of: ${names.join(", ")})`;
+  const active = activeDomains(domains);
+  const choices = `(one of: ${activeDomainNames(domains).join(", ")})`;
   if (requested === undefined) {
     return {
       domain: none,

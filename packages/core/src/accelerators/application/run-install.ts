@@ -14,6 +14,7 @@ import type {
   InstallStepRecord,
   PlannedModule,
 } from "../domain/install-plan";
+import { installRequestOf } from "../domain/install-request";
 import type { RowProblem } from "../domain/row-problems";
 import { checkEnsured, ensuredDetail } from "./check-ensured";
 import { deliverAs } from "./deliver-module";
@@ -22,6 +23,7 @@ import { setSettings } from "./install-settings-step";
 import { type InstallRunDependencies, step, UPGRADE_STEP, upgradeLabel } from "./install-step";
 import { performActions } from "./perform-actions";
 import { type InstallQuery, planInstall } from "./plan-install";
+import { syncBeforePlan } from "./sync-before-plan";
 import { turnOnDemoModules, turnOnTests } from "./test-execution";
 
 const folderOf = (pack: string, instance: string, planId: string) =>
@@ -176,8 +178,14 @@ export type { InstallPlace, InstallProgress, InstallRunDependencies } from "./in
 // resumed by the same command: its journal holds the plan id the admin approved.
 export async function installPack(
   deps: InstallRunDependencies,
-  query: InstallQuery & { readonly confirm?: string; readonly signal: AbortSignal },
+  query: InstallQuery & {
+    readonly confirm?: string;
+    // --sync: pull and integrate before planning (ADR-0071).
+    readonly sync?: boolean;
+    readonly signal: AbortSignal;
+  },
 ): Promise<InstallResult> {
+  await syncBeforePlan(deps, query);
   const plan = await planInstall(deps, query);
   const journal = await deps.journal.read();
   const resuming = journal !== null && journal.planId === query.confirm;
@@ -198,6 +206,7 @@ export async function installPack(
         startedAt: deps.now().toISOString(),
         steps: [],
         approved: installApproval(plan),
+        request: installRequestOf(query),
       };
   return run(deps, plan, query, { folder, planPath }, start);
 }

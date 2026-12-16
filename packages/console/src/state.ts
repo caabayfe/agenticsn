@@ -1,0 +1,147 @@
+// The page's state, and the use cases a step asks the console to run, as data.
+
+import type { Answers } from "./answers";
+import {
+  type Asked,
+  type Failure,
+  type InstallInput,
+  type Instance,
+  type Module,
+  type Pack,
+  type Plan,
+  type Progress,
+  type Status,
+  USE_CASE,
+} from "./api";
+import type { GroupBy, Show } from "./groups";
+
+export type Screen =
+  | { readonly kind: "board" }
+  // What the ticked modules' install still needs from the person.
+  | { readonly kind: "enable"; readonly status: Status; readonly answers: Answers }
+  // `text` is the output as the terminal prints it: the page shows all of it under its own
+  // sections, so nothing the command says is missing from the page.
+  | {
+      readonly kind: "plan";
+      readonly input: InstallInput;
+      readonly plan: Plan;
+      readonly text: string;
+    }
+  | {
+      readonly kind: "result";
+      readonly input: InstallInput;
+      readonly result: Plan;
+      readonly text: string;
+    };
+
+// The run the page follows.
+export interface Working {
+  readonly asked: keyof Asked;
+  readonly lines: readonly Progress[];
+  // The run waits for a secret: its prompt. The secret itself is never in the state.
+  readonly secret: string | null;
+  readonly stopping: boolean;
+  // What a plan or an install run was asked.
+  readonly input: InstallInput | null;
+}
+
+export interface State {
+  readonly version: string | null;
+  // The instances the console offers `accelerator install` for: the development ones
+  // (ADR-0012). Null until the console has said.
+  readonly installOn: readonly string[] | null;
+  readonly instances: readonly Instance[] | null;
+  readonly packs: readonly Pack[] | null;
+  readonly instance: string | null;
+  readonly pack: string | null;
+  readonly board: Status | null;
+  readonly ticked: readonly string[];
+  // How the board is arranged: its grouping, whether it shows what is installed, the groups
+  // the person folded and the module whose details are open.
+  readonly groupBy: GroupBy;
+  readonly show: Show;
+  readonly folded: readonly string[];
+  readonly opened: string | null;
+  readonly screen: Screen;
+  readonly working: Working | null;
+  readonly failure: Failure | null;
+  // The console no longer answers.
+  readonly gone: boolean;
+}
+
+export const INITIAL: State = {
+  version: null,
+  installOn: null,
+  instances: null,
+  packs: null,
+  instance: null,
+  pack: null,
+  board: null,
+  ticked: [],
+  groupBy: "process",
+  show: "all",
+  folded: [],
+  opened: null,
+  screen: { kind: "board" },
+  working: null,
+  failure: null,
+  gone: false,
+};
+
+export type Effect =
+  // Ask the console what it offers.
+  | { readonly kind: "catalog" }
+  | {
+      readonly kind: "run";
+      readonly asked: keyof Asked;
+      readonly useCase: string;
+      readonly input: Record<string, unknown>;
+    }
+  | { readonly kind: "secret"; readonly asked: keyof Asked; readonly secret: string }
+  | { readonly kind: "cancel"; readonly asked: keyof Asked };
+
+export interface Step {
+  readonly state: State;
+  readonly effects: readonly Effect[];
+}
+
+export const only = (state: State): Step => ({ state, effects: [] });
+
+export const asking = (asked: keyof Asked, input: Record<string, unknown>): Effect => ({
+  kind: "run",
+  asked,
+  useCase: USE_CASE[asked],
+  input,
+});
+
+// Runs a use case the page then follows.
+export function run(
+  state: State,
+  asked: keyof Asked,
+  input: Record<string, unknown>,
+  install: InstallInput | null = null,
+): Step {
+  const working = { asked, lines: [], secret: null, stopping: false, input: install };
+  return { state: { ...state, failure: null, working }, effects: [asking(asked, input)] };
+}
+
+// Whether the console installs on the chosen instance: it offers the install only for
+// development instances, so the page never decides that itself.
+export const canInstall = (state: State): boolean =>
+  state.instance !== null && (state.installOn ?? []).includes(state.instance);
+
+// A module the person can tick: not installed, installable, on an instance that can be changed.
+export const selectable = (state: State, module: Module): boolean =>
+  !module.installed && module.installable && canInstall(state);
+
+// Reads the chosen pack on the chosen instance, once both are chosen.
+export function readBoard(state: State): Step {
+  const { pack, instance } = state;
+  return pack === null || instance === null ? only(state) : run(state, "board", { pack, instance });
+}
+
+// Asks what the ticked modules' install still needs.
+export function readNeeds(state: State): Step {
+  const { pack, instance, ticked } = state;
+  return run(state, "needs", { pack, instance, modules: [...ticked] });
+}

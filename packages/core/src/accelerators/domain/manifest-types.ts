@@ -130,11 +130,20 @@ export interface ModuleRequirement {
   readonly why: string;
 }
 
+// A process the pack's modules belong to: incident, change, the shared foundations (ADR-0072).
+export interface PackProcess {
+  readonly id: string;
+  // The name a person reads.
+  readonly label: string;
+}
+
 export interface Capability {
   readonly id: string;
   // Names the module's update sets.
   readonly label: string;
   readonly dependsOn: readonly string[];
+  // The pack's process it belongs to (ADR-0072); absent when it names none.
+  readonly process?: string;
   // Modules of other packs it needs installed first (ADR-0068); absent when it names none.
   readonly requires?: readonly ModuleRequirement[];
   readonly components: readonly Component[];
@@ -161,6 +170,8 @@ export interface Manifest {
   readonly tested: readonly string[];
   // The licences its licensed components name, by id, with the subscription each stands for (ADR-0059).
   readonly licences: Readonly<Record<string, string>>;
+  // Its processes, in the order it lists them (ADR-0072); none when it lists none.
+  readonly processes: readonly PackProcess[];
   // Named sets of modules, by profile id.
   readonly profiles: Readonly<Record<string, readonly string[]>>;
   // By id.

@@ -5,6 +5,7 @@ import { actionOf, type ComponentAction } from "./component-actions";
 import type { DataDomain } from "./data-domain";
 import type { OpenSet } from "./earlier-sets";
 import type { EnsureFact } from "./ensure";
+import type { InstallRequest } from "./install-request";
 import type { MetRequirement } from "./install-requirements";
 import type { PlannedSetting } from "./install-settings";
 import type { PlatformAction, SetupJob } from "./manifest-types";
@@ -245,6 +246,8 @@ export interface InstallRecord {
   // What identifies the approved plan apart from the instance: a resume refuses when it changed.
   // Absent from journals written by 2.19 and earlier (spec 014, F7).
   readonly approved?: InstallApproval;
+  // What the first run was asked; absent from journals written by 2.36 and earlier (ADR-0071).
+  readonly request?: InstallRequest;
 }
 
 // The approved plan's pack, version and modules, and a hash of its instance-independent content.

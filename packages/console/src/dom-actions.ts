@@ -1,0 +1,109 @@
+// What the page's controls mean, and what the console's answers are, read without trusting
+// their shape. Kept apart from the browser so it is tested without one.
+import type { RunEvent } from "./api";
+import type { Action } from "./flow";
+
+export interface Touched {
+  // The control's data-set name.
+  readonly name: string;
+  readonly value: string;
+  readonly checked: boolean;
+}
+
+// A select, a tick or a field that changed.
+export function changed(touched: Touched): Action | null {
+  const { name, value, checked } = touched;
+  switch (name) {
+    case "instance":
+      return value === "" ? null : { type: "choose", instance: value };
+    case "pack":
+      return value === "" ? null : { type: "choose", pack: value };
+    case "module":
+      return { type: "tick", module: value, on: checked };
+    case "licence":
+      return { type: "licence", licence: value, on: checked };
+    case "data":
+      return value === "demo" || value === "folder"
+        ? { type: "answer", answers: { data: value } }
+        : null;
+    case "folder":
+      return { type: "answer", answers: { folder: value } };
+    case "domain":
+      return { type: "answer", answers: { domain: value } };
+    default:
+      return null;
+  }
+}
+
+const BUTTONS = [
+  "enable",
+  "clear",
+  "sign-in",
+  "refresh",
+  "plan",
+  "approve",
+  "continue",
+  "stop",
+  "board",
+] as const;
+
+// A button that arranges the board, by its data-do name and its value.
+function arranging(name: string, value: string): Action | null {
+  if (name === "group") {
+    return value === "process" || value === "licence" ? { type: "group", by: value } : null;
+  }
+  if (name === "show")
+    return value === "all" || value === "left" ? { type: "show", show: value } : null;
+  if (name === "fold") return { type: "fold", group: value };
+  if (name === "fold-all") return { type: "fold-all", on: value === "on" };
+  if (name === "tick-group") return { type: "tick-group", group: value };
+  return name === "detail" && value !== "" ? { type: "detail", module: value } : null;
+}
+
+// A button, by its data-do name.
+export function clicked(name: string, value: string): Action | null {
+  if (name === "profile") return value === "" ? null : { type: "profile", profile: value };
+  const arranged = arranging(name, value);
+  if (arranged !== null) return arranged;
+  const known = BUTTONS.find((button) => button === name);
+  return known === undefined ? null : { type: known };
+}
+
+const read = (value: unknown, key: string): unknown =>
+  typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
+
+const isText = (value: unknown): value is string => typeof value === "string";
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+function isRunEvent(value: unknown): value is RunEvent {
+  const type = read(value, "type");
+  if (type === "progress") return isText(read(value, "message"));
+  if (type === "secret") return isText(read(value, "prompt"));
+  if (type === "result") return isRecord(read(value, "output")) && isText(read(value, "text"));
+  return type === "error" && ["code", "message", "hint"].every((k) => isText(read(value, k)));
+}
+
+// One event of a run's stream; null for anything else.
+export function runEvent(data: string): RunEvent | null {
+  try {
+    const parsed: unknown = JSON.parse(data);
+    return isRunEvent(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+// What the console offers, from its list of use cases: its version, and the instances it
+// offers `accelerator install` for. It offers a use case that changes an instance only for
+// development instances (ADR-0012), so the page asks instead of deciding.
+export function catalog(list: unknown): Action | null {
+  const version = read(list, "version");
+  const useCases = read(list, "useCases");
+  if (!isText(version) || !Array.isArray(useCases)) return null;
+  const install = useCases.find((u) => read(u, "name") === "accelerator install");
+  const instances = read(read(read(read(install, "input"), "properties"), "instance"), "enum");
+  const installOn = Array.isArray(instances) ? instances.filter(isText) : [];
+  return { type: "catalog", version, installOn };
+}

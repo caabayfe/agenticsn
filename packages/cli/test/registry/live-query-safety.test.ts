@@ -105,7 +105,7 @@ it("serves and renders every live query through the generated CLI without pullin
           stderr += text;
         },
       },
-      { version: "test", serveMcp: async () => {} },
+      { version: "test", serveMcp: async () => {}, serveConsole: async () => {} },
     );
     expect({ code, stderr }).toEqual({ code: 0, stderr: "" });
     expect(JSON.parse(stdout)).toMatchObject(expected);

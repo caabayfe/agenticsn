@@ -77,6 +77,7 @@ import { createMcpServer } from "./mcp/create-mcp-server";
 import { developmentInstances } from "./registry/development-instances";
 import { USE_CASES } from "./registry/registry";
 import type { UseCaseContext } from "./registry/use-case";
+import { serveConsole } from "./serve-console";
 import { versionLine } from "./version-line";
 
 // Before anything else, the worker included: runtime options come only from the build (SEC3-05).
@@ -237,6 +238,12 @@ process.exitCode = await runCli(
     version: versionLine(),
     signal: cancellation.signal,
     readStdin: () => new Response(Bun.stdin.stream()).text(),
+    serveConsole: (settings, forWorkspace) =>
+      serveConsole(USE_CASES, forWorkspace, settings, {
+        version: VERSION,
+        signal: cancellation.signal,
+        say: (text) => process.stdout.write(text),
+      }),
     serveMcp: async (profile) => {
       const development = await developmentInstances(context);
       await createMcpServer(

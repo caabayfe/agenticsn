@@ -1,5 +1,6 @@
 import { graphProblems } from "./capability-graph";
 import { actionsOf, repeatedJobs } from "./manifest-actions";
+import { processesOf, processOf } from "./manifest-processes";
 import { requiresOf } from "./manifest-requires";
 import { repeatedSettings, settingsOf } from "./manifest-settings";
 import type {
@@ -8,6 +9,7 @@ import type {
   DataColumn,
   DataEntity,
   Manifest,
+  PackProcess,
   RequiredField,
   SetupJob,
 } from "./manifest-types";
@@ -169,12 +171,13 @@ function setupOf(fields: Fields, say: (problem: string) => void) {
   return jobs.length === 0 ? {} : { setup: jobs };
 }
 
-function capability(
-  pack: { readonly id: string; readonly licences: Readonly<Record<string, string>> },
-  id: string,
-  value: unknown,
-  problems: string[],
-): Capability {
+interface PackHead {
+  readonly id: string;
+  readonly licences: Readonly<Record<string, string>>;
+  readonly processes: readonly PackProcess[];
+}
+
+function capability(pack: PackHead, id: string, value: unknown, problems: string[]): Capability {
   const fields = fieldsOf(value) ?? {};
   const say = (problem: string) => problems.push(`module ${id}: ${problem}`);
   if (!ID.test(id)) say("its folder name must be lowercase letters, digits, - or _");
@@ -193,6 +196,7 @@ function capability(
     id,
     label: text(fields["label"]) || `${pack.id}/${id}`,
     dependsOn: texts(fields["dependsOn"]),
+    ...processOf(fields["process"], pack.processes, say),
     ...requiresOf(fields, pack.id, say),
     components: components.filter((c): c is Component => typeof c === "object"),
     data: data.filter((d): d is DataEntity => typeof d === "object"),
@@ -223,6 +227,7 @@ function identity(fields: Fields, problems: string[]) {
         text(label),
       ]),
     ),
+    processes: processesOf(fields["processes"], (problem) => problems.push(problem)),
   };
 }
 

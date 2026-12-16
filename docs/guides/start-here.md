@@ -5,6 +5,7 @@ Pick the line that sounds like you. Each path ends in something you can do the s
 | I am a… | I want to… | Read |
 |---|---|---|
 | **Developer** | understand an instance and change it with my coding agent | [10 minutes to a first answer](#10-minutes-to-a-first-answer), then [build a capability](build-a-capability.md) |
+| **Consultant or admin who does not use a terminal** | enable accelerator modules on an instance from a web page | [The console](console.md) |
 | **Platform owner or admin** | know what snagentic can and can't do to my instances | [Security and governance](../product/security-and-governance.md), [credentials](credentials.md), [load limits](../getting-started.md#4-pull-then-integrate) |
 | **Technical lead or architect** | review changes as diffs, and keep a team on one mirror | [Team mode](team-mode.md), [spec-driven development](spec-driven-development.md), [recipes](recipes.md#review) |
 | **Documentation owner** | documentation that says when it is wrong | [Generate documentation](generate-documentation.md) |

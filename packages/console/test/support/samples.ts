@@ -1,0 +1,193 @@
+import type { Module, Plan, RunEvent, Status } from "../../src/api";
+import { type Action, step } from "../../src/flow";
+import { type Effect, INITIAL, type State } from "../../src/state";
+
+export function module(id: string, overrides: Partial<Module> = {}): Module {
+  return {
+    id,
+    label: `ITSM: ${id}`,
+    dependsOn: [],
+    installed: false,
+    report: null,
+    state: "ready",
+    installable: true,
+    components: [],
+    waitsOn: [],
+    process: null,
+    licences: [],
+    licenceGroup: null,
+    demo: false,
+    ...overrides,
+  };
+}
+
+export const REPORT = "accelerators/installs/pdi/itsm-abc123/report.md";
+
+export const BOARD: Status = {
+  pack: "itsm",
+  version: "0.25.0",
+  instance: "pdi",
+  kind: "development",
+  username: "admin",
+  processes: [
+    { id: "shared", label: "Shared foundations" },
+    { id: "incident", label: "Incident management" },
+  ],
+  licences: [{ id: "itsm-pro", label: "ITSM Professional" }],
+  profiles: { core: ["foundation", "incident"], all: ["foundation", "incident", "on-call"] },
+  pulled: true,
+  modules: [
+    module("foundation", { installed: true, report: REPORT, process: "shared" }),
+    module("incident", { dependsOn: ["foundation"], process: "incident" }),
+    module("on-call", {
+      process: "incident",
+      state: "needs-components",
+      components: [
+        {
+          kind: "plugin",
+          id: "com.snc.on_call_rotation",
+          state: "inactive",
+          version: "1.0.0",
+          minVersion: null,
+          entitlement: "free",
+        },
+      ],
+    }),
+    module("predictive", {
+      state: "blocked",
+      installable: false,
+      waitsOn: ["incident"],
+      licences: ["itsm-pro"],
+      licenceGroup: "itsm-pro",
+    }),
+  ],
+  selected: [],
+  unknown: [],
+  needs: [],
+  unfinished: null,
+};
+
+export const NEEDS: Status = {
+  ...BOARD,
+  selected: ["foundation", "incident"],
+  needs: [
+    { kind: "licences", licences: [{ id: "itsm-pro", label: "ITSM Professional" }] },
+    { kind: "data-source" },
+    { kind: "domain", domains: ["TOP", "TOP/Acme"] },
+  ],
+};
+
+export const PLAN: Plan = {
+  planId: "6c3f87f40b359577",
+  planPath: ".snagentic/pdi/install-plan.md",
+  reportPath: null,
+  problems: [],
+  warnings: [],
+  modules: ["incident"],
+  steps: [],
+  stopped: null,
+  commit: null,
+  pack: "itsm",
+  version: "0.25.0",
+  instance: "pdi",
+  activates: [{ id: "com.snc.incident.mim", modules: ["incident"] }],
+  installs: [{ id: "sn_dex", version: "5.3.2", demoData: true, modules: ["incident"] }],
+  upgrades: [{ id: "sn_ex_sp", from: "44.2.3", to: "44.4.4", modules: ["incident"] }],
+  demoOnly: ["incident-demo"],
+  skipped: [{ id: "predictive", reason: "needs the licence ITSM Professional" }],
+  missingFields: [
+    {
+      field: "incident.problem_id",
+      from: "com.snc.problem",
+      blocking: false,
+      modules: [{ module: "incident", effect: "the related problem is not shown" }],
+    },
+  ],
+  notes: ["2 update sets of this pack are still in progress"],
+  setup: [{ job: "ITSM: train the model", note: "Trains it once.", modules: ["incident"] }],
+  settings: [
+    {
+      property: "glide.ui.incident.x",
+      module: "incident",
+      names: "the incident form's default",
+      from: "the pack",
+      onInstance: "sets it where it is empty",
+    },
+  ],
+};
+
+export const RAN: Plan = {
+  ...PLAN,
+  reportPath: REPORT,
+  commit: "0123456789abcdef",
+  steps: [
+    { step: "activate com.snc.incident.mim", outcome: "done", detail: "active", seconds: 41.6 },
+    { step: "module incident", outcome: "done", detail: "12 units delivered", seconds: 95 },
+  ],
+};
+
+export const STOPPED: Plan = {
+  ...RAN,
+  steps: [{ step: "module incident", outcome: "stopped", detail: "the gate blocks 1", seconds: 3 }],
+  stopped: { step: "module incident", outcome: "stopped", detail: "the gate blocks 1", seconds: 3 },
+};
+
+export const result = (output: Record<string, unknown>, text = "as text"): RunEvent => ({
+  type: "result",
+  output,
+  text,
+  exitCode: 0,
+});
+
+// Plays actions one after the other, and keeps what each asked the console.
+export function play(actions: readonly Action[], from: State = INITIAL) {
+  let state = from;
+  const effects: Effect[] = [];
+  for (const action of actions) {
+    const next = step(state, action);
+    state = next.state;
+    effects.push(...next.effects);
+  }
+  return { state, effects, last: effects.at(-1) };
+}
+
+// The page with the board of the only development instance and the only pack read.
+export function onBoard(board: Status = BOARD, installOn: readonly string[] = ["pdi"]): State {
+  return play([
+    { type: "start" },
+    { type: "catalog", version: "2.36.0", installOn },
+    {
+      type: "event",
+      asked: "instances",
+      event: result({
+        instances: [
+          {
+            name: board.instance,
+            url: "https://dev1.service-now.com",
+            kind: board.kind,
+            username: "admin",
+            usernameSource: "instance.yaml",
+          },
+        ],
+      }),
+    },
+    {
+      type: "event",
+      asked: "packs",
+      event: result({ packs: [{ id: "itsm", version: "0.25.0", modules: [], profiles: {} }] }),
+    },
+    { type: "event", asked: "board", event: result(board) },
+  ]).state;
+}
+
+// The page asking what the install of `incident` needs, with status' answer.
+export function onEnable(needs: Status = NEEDS): State {
+  return play(
+    [
+      { type: "tick", module: "incident", on: true },
+      { type: "enable" },
+      { type: "event", asked: "needs", event: result(needs) },
+    ],
+    onBoard(),
+  ).state;
+}

@@ -23,6 +23,13 @@ describe("command reference", () => {
     expect(reference).not.toContain("### `update-sets-tool`");
   });
 
+  it("names the console, which serves the same commands to a page (ADR-0071)", () => {
+    const console_ = commandReference(USE_CASES).split("## Console")[1]?.split("## ")[0] ?? "";
+    expect(console_).toContain("`snagentic ui [--port <port>] [--no-open]`");
+    expect(console_).toContain("this computer only (ADR-0071)");
+    expect(console_).toContain("docs/guides/console.md");
+  });
+
   it("shares human help, required flags, defaults, examples and accurate effects", () => {
     const reference = commandReference(USE_CASES);
     expect(reference).toContain("--help-all");

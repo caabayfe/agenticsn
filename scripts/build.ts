@@ -2,6 +2,7 @@
 // a second entry point (ADR-0028 as amended, item 6):
 // - the SDK and its type files load only when a command builds flows;
 // - the accelerator packs, a third entry point, load only when an accelerator command runs;
+// - the console's page, a fourth entry point, loads only when `snagentic ui` runs (ADR-0071);
 // - bytecode, so every command starts without parsing the program (product owner, 2026-10-14);
 // - whitespace and syntax minification only: renaming identifiers breaks the SDK's output.
 //   bun scripts/build.ts [--outfile dist/snagentic]
@@ -10,6 +11,10 @@ import { join, resolve, sep } from "node:path";
 import { collectPacks } from "../packages/cli/src/adapters/accelerators/embedded-pack-source";
 import { PACK_ROOTS } from "../packages/cli/src/adapters/accelerators/pack-roots";
 import { EMBEDDED_PACKS_ENTRY } from "../packages/cli/src/adapters/accelerators/pack-source-loader";
+import {
+  collectConsoleAssets,
+  EMBEDDED_CONSOLE_ENTRY,
+} from "../packages/cli/src/adapters/console/console-assets";
 import { EMBEDDED_FLUENT_ENTRY } from "../packages/cli/src/adapters/fluent/fluent-runtime-loader";
 import { collectTypeFiles, encodeTypeFiles } from "../packages/cli/src/adapters/fluent/type-files";
 import { sdkBundlePatches } from "./build-patches";
@@ -57,16 +62,35 @@ async function writePacksEntry(): Promise<string> {
   return entry;
 }
 
+// The fourth entry point: the console's page (ADR-0071), loaded only by `snagentic ui`.
+async function writeConsoleEntry(): Promise<string> {
+  const assets = await collectConsoleAssets(join(root, "packages", "console"));
+  const entry = join(work, `${EMBEDDED_CONSOLE_ENTRY}.ts`);
+  writeFileSync(entry, `export const assets = ${JSON.stringify(assets)};\n`);
+  const size = Object.values(assets).reduce((total, text) => total + text.length, 0);
+  console.log(`console page: ${Object.keys(assets).join(", ")} (${(size / 1024).toFixed(1)} KB)`);
+  return entry;
+}
+
 const patches = sdkBundlePatches(cli);
 const result = await Bun.build({
-  entrypoints: [join(cli, "src", "main.ts"), writeFluentEntry(), await writePacksEntry()],
+  entrypoints: [
+    join(cli, "src", "main.ts"),
+    writeFluentEntry(),
+    await writePacksEntry(),
+    await writeConsoleEntry(),
+  ],
   compile: { outfile, ...STANDALONE },
   // Flat names: the main program imports the second entry point as ./fluent-sdk-runtime.js.
   naming: "[name].[ext]",
   format: "esm",
   bytecode: true,
   minify: { whitespace: true, syntax: true, identifiers: false },
-  define: { SNAGENTIC_EMBEDDED_FLUENT: "true", SNAGENTIC_EMBEDDED_PACKS: "true" },
+  define: {
+    SNAGENTIC_EMBEDDED_FLUENT: "true",
+    SNAGENTIC_EMBEDDED_PACKS: "true",
+    SNAGENTIC_EMBEDDED_CONSOLE: "true",
+  },
   // jiti: optional, used by the SDK's bundled ESLint config loader, never by a build.
   external: ["chromium-bidi", "chromium-bidi/*", "jiti", "jiti/package.json"],
   loader: { ".wasm": "file" },

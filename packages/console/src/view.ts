@@ -1,0 +1,132 @@
+// The page as markup, from its state. Every view is a function of the use cases' output: it
+// formats, and decides nothing.
+import type { Asked, Failure, Progress } from "./api";
+import { flag, html, type Markup, NOTHING } from "./html";
+import type { State, Working } from "./state";
+import { boardView } from "./view-board";
+import { enableView } from "./view-enable";
+import { planView, resultView } from "./view-plan";
+
+// The page's regions. Each is replaced only when its own markup changes, so a run's progress
+// never touches a form the person is filling in.
+export interface Painted {
+  readonly head: string;
+  readonly main: string;
+  readonly side: string;
+}
+
+const TITLES: Readonly<Record<keyof Asked, string>> = {
+  instances: "Reading the instances",
+  packs: "Reading the accelerators",
+  board: "Reading the accelerator on the instance",
+  needs: "Checking what the install needs",
+  signIn: "Signing in",
+  pull: "Reading the instance",
+  plan: "Planning the install",
+  install: "Installing",
+};
+
+function options(
+  all: readonly { readonly value: string; readonly label: string }[],
+  chosen: string | null,
+): Markup {
+  return html`<option value=""${flag("selected", chosen === null)}>Choose…</option>${all.map(
+    (o) =>
+      html`<option value="${o.value}"${flag("selected", o.value === chosen)}>${o.label}</option>`,
+  )}`;
+}
+
+function head(state: State): Markup {
+  // The instance and the pack are chosen on the board, and stay while a run is followed.
+  const locked = state.working !== null || state.screen.kind !== "board" || state.gone;
+  const instances = (state.instances ?? []).map((i) => ({
+    value: i.name,
+    label: `${i.name} (${i.kind})`,
+  }));
+  const packs = (state.packs ?? []).map((p) => ({ value: p.id, label: `${p.id} ${p.version}` }));
+  return html`<div class="bar">
+    <h1>snagentic console</h1>
+    <label>Instance
+      <select id="instance" data-set="instance"${flag("disabled", locked)}>${options(instances, state.instance)}</select>
+    </label>
+    <label>Accelerator
+      <select id="pack" data-set="pack"${flag("disabled", locked)}>${options(packs, state.pack)}</select>
+    </label>
+    <span class="version">${state.version === null ? "" : `snagentic ${state.version}`}</span>
+  </div>`;
+}
+
+const failureView = (failure: Failure | null): Markup =>
+  failure === null
+    ? NOTHING
+    : html`<section class="notice problem" role="alert">
+        <h2>${failure.message}</h2>
+        <p>${failure.hint}</p>
+        <p class="code">${failure.code}</p>
+      </section>`;
+
+function emptyBoard(state: State): Markup {
+  if (state.instances === null || state.packs === null) return html`<p>Reading the workspace…</p>`;
+  if (state.instances.length === 0) {
+    return html`<section class="notice"><h2>This workspace has no instance yet</h2>
+      <p>Connect one from a terminal with <code>snagentic onboard</code>, then open the console again.</p></section>`;
+  }
+  if (state.packs.length === 0) {
+    return html`<section class="notice"><h2>This workspace has no accelerator</h2>
+      <p>Name the folder that holds the packs in <code>snagentic.yaml</code>, under <code>accelerators.paths</code>.</p></section>`;
+  }
+  if (state.instance === null || state.pack === null) {
+    return html`<p>Choose an instance and an accelerator.</p>`;
+  }
+  return state.failure === null ? html`<p>Reading the accelerator on the instance…</p>` : NOTHING;
+}
+
+function screen(state: State): Markup {
+  const { screen: shown } = state;
+  if (shown.kind === "enable") return enableView(state, shown);
+  if (shown.kind === "plan") return planView(state, shown);
+  if (shown.kind === "result") return resultView(state, shown);
+  return state.board === null ? emptyBoard(state) : boardView(state, state.board);
+}
+
+const main = (state: State): Markup =>
+  state.gone
+    ? html`<section class="notice problem" role="alert"><h2>The console has stopped</h2>
+        <p>Start it again from the workspace's folder: <code>snagentic ui</code>.</p></section>`
+    : html`${failureView(state.failure)}${screen(state)}`;
+
+const MARKS = { done: "✓", skipped: "–", stopped: "✗", running: "…" } as const;
+
+function line(progress: Progress): Markup {
+  const outcome = progress.outcome ?? "running";
+  const count =
+    progress.completed === undefined
+      ? ""
+      : ` (${progress.completed}${progress.total === undefined ? "" : `/${progress.total}`})`;
+  const depth = Math.min(Math.max(progress.depth ?? 0, 0), 3);
+  return html`<li class="depth-${depth} ${outcome}"><span class="mark">${MARKS[outcome]}</span> ${progress.message}${count}</li>`;
+}
+
+// The password field of the run that asked. What is typed goes to that run only: it is never
+// in the page's state.
+const secretForm = (prompt: string): Markup =>
+  html`<form data-form="secret" class="secret">
+    <label for="secret">${prompt}</label>
+    <input id="secret" name="secret" type="password" autocomplete="off" required autofocus>
+    <button type="submit" class="primary">Send</button>
+    <p class="hint">It goes to this run only, and from there to this computer's keychain. The page does not keep it.</p>
+  </form>`;
+
+function side(working: Working | null): Markup {
+  if (working === null) return NOTHING;
+  return html`<section class="run">
+    <h2>${TITLES[working.asked]}…</h2>
+    <ol class="lines">${working.lines.map(line)}</ol>
+    ${working.secret === null ? NOTHING : secretForm(working.secret)}
+    <button data-do="stop"${flag("disabled", working.stopping)}>${working.stopping ? "Stopping…" : "Stop"}</button>
+  </section>`;
+}
+
+export function view(state: State): Painted {
+  return { head: head(state).html, main: main(state).html, side: side(state.working).html };
+}

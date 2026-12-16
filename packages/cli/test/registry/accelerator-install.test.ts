@@ -5,6 +5,7 @@ import {
   type InstallApproval,
   InstallPlanChangedError,
   type InstallRecord,
+  InstallSyncConfirmedError,
 } from "@snagentic/core";
 import { CsvDataTemplates } from "../../src/adapters/accelerators/csv-data-templates";
 import { DirectoryPackSource } from "../../src/adapters/accelerators/directory-pack-source";
@@ -83,6 +84,25 @@ async function approvedFor(input: Record<string, unknown>): Promise<InstallAppro
 }
 
 describe("accelerator install (ADR-0038)", () => {
+  it("pulls and integrates before it plans with --sync, and refuses --sync with --confirm", async () => {
+    const { context } = await installing();
+    const said: string[] = [];
+    const run = {
+      signal: new AbortController().signal,
+      progress: (event: { message: string }) => said.push(event.message),
+    };
+    const input = { pack: "minimal", instance: "pdi", profile: "all", demo: true, sync: true };
+    const { output } = await executeUseCase(acceleratorInstall, input, context, run);
+    expect(said[0]).toBe("pull and integrate before planning");
+    expect(said).toContain("pulling the instance into the mirror");
+    expect(said).toContain("merging the mirror into the working branch");
+    expect(said.at(-1)).toContain("pull and integrate before planning (");
+    expect(output).toMatchObject({ modules: ["base", "extra"], reportPath: null, steps: [] });
+    await expect(
+      executeUseCase(acceleratorInstall, { ...input, confirm: "abc123" }, context),
+    ).rejects.toBeInstanceOf(InstallSyncConfirmedError);
+  });
+
   it("writes the plan for the admin and changes nothing without --confirm", async () => {
     const { context, written } = await installing();
     const { output } = await executeUseCase(

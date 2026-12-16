@@ -1,5 +1,10 @@
 import { resolve } from "node:path";
-import { type DataSource, DataSourceRequiredError, type Selection } from "@snagentic/core";
+import {
+  type DataSource,
+  DataSourceRequiredError,
+  type InstallRequest,
+  type Selection,
+} from "@snagentic/core";
 import { z } from "zod";
 
 // What every accelerator command selects (ADR-0038): a profile's modules, modules by name, or both.
@@ -43,6 +48,16 @@ export function installSourceOf(
 ): DataSource {
   return !input.demo && input.data === undefined ? { kind: "none" } : dataSourceOf(input, cwd);
 }
+
+// What an install was asked, as the input that asks it again (the reverse of installSourceOf).
+export const installInputOf = (request: InstallRequest) => ({
+  ...(request.profile === undefined ? {} : { profile: request.profile }),
+  ...(request.modules === undefined ? {} : { modules: [...request.modules] }),
+  demo: request.source.kind === "demo",
+  ...(request.source.kind === "directory" ? { data: request.source.directory } : {}),
+  ...(request.domain === undefined ? {} : { domain: request.domain }),
+  ...(request.licences === undefined ? {} : { licences: [...request.licences] }),
+});
 
 export const PackSummary = z.object({
   id: z.string(),

@@ -6,7 +6,7 @@
     "packages/*"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p packages/console/tsconfig.json",
     "lint": "biome check --error-on-warnings .",
     "format": "biome format --write .",
     "arch": "bun scripts/arch.ts",

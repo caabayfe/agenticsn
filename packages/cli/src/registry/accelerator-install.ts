@@ -99,7 +99,8 @@ export const acceleratorInstall = defineUseCase({
     section: "Additional workflows",
     group: HELP_GROUPS.accelerator,
     details:
-      "Without --confirm, create a local installation plan for review. With --confirm " +
+      "Without --confirm, create a local installation plan for review; with --sync, pull and " +
+      "integrate first, so it is planned from the instance as it is now. With --confirm " +
       "PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data " +
       "loads. Rerun the same command to resume a stopped installation. --data or --demo names " +
       "the data; a selection whose modules load no data needs neither.",
@@ -126,6 +127,10 @@ export const acceleratorInstall = defineUseCase({
       .array(z.string())
       .optional()
       .describe("the client's licences: install only the modules they cover (ADR-0059)"),
+    sync: z
+      .boolean()
+      .default(false)
+      .describe("pull and integrate before planning, so the plan reads the instance as it is now"),
     confirm: z.string().optional().describe("the plan id the admin approved"),
   }),
   output: z.object({
@@ -181,6 +186,7 @@ export const acceleratorInstall = defineUseCase({
           signal: run.signal,
           ...(input.domain === undefined ? {} : { domain: input.domain }),
           ...(input.licences === undefined ? {} : { licences: input.licences }),
+          ...(input.sync ? { sync: true } : {}),
           ...(input.confirm === undefined ? {} : { confirm: input.confirm }),
         },
       );

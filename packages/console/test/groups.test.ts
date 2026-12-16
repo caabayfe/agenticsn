@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { groupsOf, namer, shownOf, tagger, tally, titled } from "../src/groups";
+import { groupingOf, groupsOf, namer, shownOf, tagger, tally, titled } from "../src/groups";
 import { BOARD, module } from "./support/samples";
 
 const ids = (group: { readonly modules: readonly { readonly id: string }[] }) =>
@@ -29,6 +29,22 @@ describe("the board's groups", () => {
       ["licence:", "No licence needed", ["foundation", "incident", "on-call"]],
       ["licence:itsm-pro", "ITSM Professional", ["predictive"]],
     ]);
+  });
+
+  it("reads a pack that names no process by licence, whichever grouping is chosen", () => {
+    const plain = {
+      ...BOARD,
+      processes: [],
+      modules: BOARD.modules.map((m) => ({ ...m, process: null })),
+    };
+    expect(groupingOf(plain, "process")).toBe("licence");
+    expect(groupsOf(plain, "process").map((g) => g.key)).toEqual(["licence:", "licence:itsm-pro"]);
+    expect(tagger(plain, "process")(module("m", { licenceGroup: "itsm-pro" }))).toBe("");
+  });
+
+  it("reads a pack that names its processes the way that is chosen", () => {
+    expect(groupingOf(BOARD, "process")).toBe("process");
+    expect(groupingOf(BOARD, "licence")).toBe("licence");
   });
 
   it("gives a licence the status does not list a group of its own, by its id", () => {

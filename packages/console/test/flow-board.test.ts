@@ -36,6 +36,18 @@ describe("arranging the board", () => {
     expect(regrouped.folded).toEqual([]);
   });
 
+  it("folds and ticks by licence on a pack that names no process", () => {
+    const plain = {
+      ...BOARD,
+      processes: [],
+      modules: BOARD.modules.map((m) => ({ ...m, process: null })),
+    };
+    const folded = play([{ type: "fold-all", on: true }], onBoard(plain)).state;
+    expect(folded.folded).toEqual(["licence:", "licence:itsm-pro"]);
+    const ticked = play([{ type: "tick-group", group: "licence:" }], onBoard(plain)).state;
+    expect(ticked.ticked).toEqual(["incident", "on-call"]);
+  });
+
   it("folds every group of the grouping at once, and unfolds them", () => {
     const folded = play([{ type: "fold-all", on: true }], onBoard()).state;
     expect(folded.folded).toEqual(["process:shared", "process:incident", "process:"]);

@@ -23,7 +23,7 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   `accelerator status` gives each module its process, the licences it needs with those of the
   modules it depends on, and the licence it is listed under; the console's board groups the
   modules by process or by licence, counts what each group has installed and ready, and can
-  show only what is not installed.
+  show only what is not installed. A pack that names no process is shown by licence.
 - `accelerator install --sync` pulls and integrates before it plans, so the plan is made from
   the instance as it is now. It is refused with `--confirm`: an approved plan runs as approved.
 

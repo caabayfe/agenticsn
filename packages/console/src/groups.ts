@@ -36,9 +36,16 @@ export function titled(label: string): { readonly title: string; readonly note: 
     : { title: label.slice(0, at), note: label.slice(at + 2) };
 }
 
+// A pack may name no process: both of ADR-0072's keys are optional.
+export const namesProcesses = (board: Status): boolean => board.processes.length > 0;
+
+// The grouping the board shows: the one chosen, or by licence for a pack that names no process.
+// By process, such a pack would be one group holding every module, which says nothing.
+export const groupingOf = (board: Status, chosen: GroupBy): GroupBy =>
+  namesProcesses(board) ? chosen : "licence";
+
 function byProcess(board: Status): Group[] {
   const listed = board.processes.map((p) => p.id);
-  const none = listed.length === 0;
   return [
     ...board.processes.map((p) => ({
       key: `process:${p.id}`,
@@ -48,8 +55,8 @@ function byProcess(board: Status): Group[] {
     })),
     {
       key: "process:",
-      title: none ? "All modules" : "Other modules",
-      note: none ? "This accelerator does not say which process each module belongs to." : "",
+      title: "Other modules",
+      note: "",
       modules: board.modules.filter((m) => m.process === null || !listed.includes(m.process)),
     },
   ];
@@ -78,7 +85,9 @@ function byLicence(board: Status): Group[] {
 
 // Every module once, in the groups that hold any.
 export const groupsOf = (board: Status, by: GroupBy): Group[] =>
-  (by === "process" ? byProcess(board) : byLicence(board)).filter((g) => g.modules.length > 0);
+  (groupingOf(board, by) === "process" ? byProcess(board) : byLicence(board)).filter(
+    (g) => g.modules.length > 0,
+  );
 
 export const shownOf = (modules: readonly Module[], show: Show): readonly Module[] =>
   show === "left" ? modules.filter((m) => !m.installed) : modules;
@@ -119,8 +128,9 @@ export function namer(modules: readonly Module[]): (module: Module) => string {
 export function tagger(board: Status, by: GroupBy): (module: Module) => string {
   const process = new Map(board.processes.map((p) => [p.id, p.label]));
   const licence = new Map(board.licences.map((l) => [l.id, titled(l.label).title]));
+  const shown = groupingOf(board, by);
   return (module) =>
-    by === "process"
+    shown === "process"
       ? module.licenceGroup === null
         ? ""
         : (licence.get(module.licenceGroup) ?? module.licenceGroup)

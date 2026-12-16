@@ -54,6 +54,9 @@ Leave the terminal open: the console runs while it does.
    - **Group by Process** shows them under the processes the accelerator names: incident,
      change, request. **Group by Licence** shows them under the ServiceNow licence a client
      needs for each, with *No licence needed* first. Each module's tile names the other one.
+     An accelerator that does not say which process its modules belong to is shown by licence,
+     and **Process** is switched off: a newer version of the pack may name them, so ask
+     whoever keeps the workspace whether its copy of the pack is the latest.
    - A group's title says how many of its modules are installed and how many are ready. Click
      the title to fold the group; **Fold all** folds every group.
    - **Not installed** hides what is already there.

@@ -91,15 +91,23 @@ describe("the board", () => {
     expect(groupOf(board, "licence:itsm-pro")).toContain('<p class="note">predictive, on-call</p>');
   });
 
-  it("puts every module in one group when the pack names no process", () => {
+  it("shows a pack that names no process by licence, and says why it is not by process", () => {
     const plain = {
       ...BOARD,
       processes: [],
       modules: BOARD.modules.map((m) => ({ ...m, process: null })),
     };
     const board = main(onBoard(plain));
-    expect(titles(board)).toEqual(["All modules"]);
+    expect(titles(board)).toEqual(["No licence needed", "ITSM Professional"]);
+    expect(buttonOf(board, "group", "process")).toContain('aria-pressed="false" disabled>');
+    expect(buttonOf(board, "group", "licence")).toContain('aria-pressed="true">');
     expect(board).toContain("does not say which process each module belongs to");
+  });
+
+  it("offers both groupings, with nothing to explain, when the pack names its processes", () => {
+    const board = main(onBoard());
+    expect(buttonOf(board, "group", "process")).not.toContain("disabled");
+    expect(board).not.toContain("does not say which process");
   });
 
   it("names a module without what every label of the pack starts with", () => {

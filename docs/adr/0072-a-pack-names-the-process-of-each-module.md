@@ -67,7 +67,10 @@ terminal and any other reader get the same answer.
    what the board's heading says.
 5. **The board groups by process or by licence**, the person's choice, each module once. A
    module that names no process is under *Other modules*; one that needs no licence is under *No
-   licence needed*. A group says how many of its modules are installed and how many are ready,
+   licence needed*. A pack that names no process at all is shown by licence, and the board says
+   why the other reading is not offered: one group holding every module reads as a board that
+   does not work (owner, 2026-12-16, on a workspace whose pack predated its processes). A group
+   says how many of its modules are installed and how many are ready,
    folds, and ticks its ready modules at once. A module's tile names the other reading: its
    licence on the board by process, its process on the board by licence. The board can show
    only what is not installed. The page arranges what the status says and decides nothing.

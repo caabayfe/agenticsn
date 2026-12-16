@@ -1,7 +1,16 @@
 // The board: a pack's modules on an instance, as `accelerator status` gives them, read by
 // process or by licence (ADR-0072).
 import type { Status, Unfinished } from "./api";
-import { type GroupBy, groupsOf, namer, type Show, tagger, tally } from "./groups";
+import {
+  type GroupBy,
+  groupingOf,
+  groupsOf,
+  namer,
+  namesProcesses,
+  type Show,
+  tagger,
+  tally,
+} from "./groups";
 import { counted, flag, html, type Markup, NOTHING } from "./html";
 import { canInstall, type State } from "./state";
 import { groupView, needing } from "./view-modules";
@@ -48,13 +57,21 @@ function summary(board: Status): Markup {
   </ul>`;
 }
 
-const choice = (action: "group" | "show", value: string, on: boolean, text: string): Markup =>
-  html`<button id="${action}-${value}" class="option" data-do="${action}" data-value="${value}" aria-pressed="${String(on)}">${text}</button>`;
+const choice = (
+  action: "group" | "show",
+  value: string,
+  on: boolean,
+  text: string,
+  off = false,
+): Markup =>
+  html`<button id="${action}-${value}" class="option" data-do="${action}" data-value="${value}" aria-pressed="${String(on)}"${flag("disabled", off)}>${text}</button>`;
 
 // How the modules are read: by process or by licence, all of them or what is left.
 function arrangement(state: State, board: Status): Markup {
+  const named = namesProcesses(board);
+  const shown = groupingOf(board, state.groupBy);
   const by = (value: GroupBy, text: string) =>
-    choice("group", value, state.groupBy === value, text);
+    choice("group", value, shown === value, text, value === "process" && !named);
   const show = (value: Show, text: string) => choice("show", value, state.show === value, text);
   const { total, installed } = tally(board.modules);
   const folded = groupsOf(board, state.groupBy).every((g) => state.folded.includes(g.key));
@@ -62,7 +79,12 @@ function arrangement(state: State, board: Status): Markup {
     <span class="switch" role="group" aria-label="Group by">Group by ${by("process", "Process")}${by("licence", "Licence")}</span>
     <span class="switch" role="group" aria-label="Show">Show ${show("all", `All ${total}`)}${show("left", `Not installed ${total - installed}`)}</span>
     <button id="fold-all" class="quiet" data-do="fold-all" data-value="${folded ? "off" : "on"}">${folded ? "Unfold all" : "Fold all"}</button>
-  </div>`;
+  </div>
+  ${
+    named
+      ? NOTHING
+      : html`<p class="hint">This accelerator does not say which process each module belongs to, so its modules are shown by licence.</p>`
+  }`;
 }
 
 function actions(state: State, board: Status): Markup {

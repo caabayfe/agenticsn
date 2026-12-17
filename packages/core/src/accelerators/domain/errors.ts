@@ -13,13 +13,17 @@ export class PackNotFoundError extends SnagenticError {
   }
 }
 
+// What to do about a pack that is not valid, wherever it is reported.
+export const INVALID_PACK_HINT =
+  "fix the pack where it lives (its pack path, or report it if snagentic ships it), then run the command again";
+
 export class InvalidPackError extends SnagenticError {
   constructor(pack: string, problems: readonly string[]) {
     super(
       "invalid-pack",
       "precondition",
       `accelerator pack ${pack} is not valid: ${problems.join("; ")}`,
-      "fix the pack where it lives (its pack path, or report it if snagentic ships it), then run the command again",
+      INVALID_PACK_HINT,
     );
   }
 }

@@ -25,9 +25,9 @@ function instances(state: State, output: Output): Step {
 }
 
 function packs(state: State, output: Output): Step {
-  const all = outputOf("packs", output).packs;
+  const { packs: all, invalid } = outputOf("packs", output);
   const chosen = state.pack ?? sole(all, () => false)?.id ?? null;
-  return boardWhenChosen({ ...state, packs: all, pack: chosen });
+  return boardWhenChosen({ ...state, packs: all, invalid, pack: chosen });
 }
 
 function board(state: State, output: Output): Step {

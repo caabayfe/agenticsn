@@ -12,6 +12,8 @@ import type {
 export type { InstallInput, RunEvent };
 export type Instance = InstanceListOutput["instances"][number];
 export type Pack = PackListOutput["packs"][number];
+// A pack the workspace holds that is not valid, with what is wrong with it.
+export type InvalidPack = PackListOutput["invalid"][number];
 export type Status = StatusOutput;
 export type Module = Status["modules"][number];
 export type Need = Status["needs"][number];

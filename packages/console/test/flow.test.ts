@@ -50,7 +50,7 @@ describe("the page's flow (ADR-0071): the board", () => {
         asked: "instances",
         event: result({ instances: [instance("pdi", "test")] }),
       },
-      { type: "event", asked: "packs", event: result({ packs: [pack("itsm")] }) },
+      { type: "event", asked: "packs", event: result({ packs: [pack("itsm")], invalid: [] }) },
     ]);
     expect(state).toMatchObject({ instance: "pdi", pack: "itsm", working: { asked: "board" } });
     expect(last).toEqual({
@@ -61,11 +61,29 @@ describe("the page's flow (ADR-0071): the board", () => {
     });
   });
 
+  it("keeps the accelerators it can read when one is not valid, and remembers which", () => {
+    const invalid = [{ id: "outcomes", problems: ["module project-order: process request"] }];
+    const { state } = play([
+      { type: "start" },
+      {
+        type: "event",
+        asked: "instances",
+        event: result({ instances: [instance("pdi", "development")] }),
+      },
+      { type: "event", asked: "packs", event: result({ packs: [pack("itsm")], invalid }) },
+    ]);
+    expect(state).toMatchObject({ pack: "itsm", invalid, working: { asked: "board" } });
+  });
+
   it("chooses the only development instance among several, and no accelerator among several", () => {
     const instances = [instance("prod", "production"), instance("pdi", "development")];
     const { state, effects } = play([
       { type: "event", asked: "instances", event: result({ instances }) },
-      { type: "event", asked: "packs", event: result({ packs: [pack("itsm"), pack("hr")] }) },
+      {
+        type: "event",
+        asked: "packs",
+        event: result({ packs: [pack("itsm"), pack("hr")], invalid: [] }),
+      },
     ]);
     expect(state).toMatchObject({ instance: "pdi", pack: null, working: null });
     expect(effects).toEqual([]);

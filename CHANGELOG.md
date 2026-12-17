@@ -27,6 +27,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 - `accelerator install --sync` pulls and integrates before it plans, so the plan is made from
   the instance as it is now. It is refused with `--confirm`: an approved plan runs as approved.
 
+### Fixed
+
+- `accelerator list` names a pack that is not valid, with what is wrong with it, after the packs
+  it can read, and exits 1. It failed on the first such pack, so one pack being written hid every
+  other one, and the console showed no accelerator at all. The console names the pack on the
+  board and keeps the others usable. The gate and a pack's own check refuse it as before.
+
 ## [2.37.0] - 2026-12-16
 
 ### Added

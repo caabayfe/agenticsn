@@ -4,11 +4,14 @@ export { type AddQuery, type AddResult, addPack } from "./application/add-pack";
 export { checkFields } from "./application/check-fields";
 export {
   checkPack,
+  type InvalidPack,
   listPacks,
   manifestOf,
   type PackCheck,
   type PackQuery,
   type PackSummary,
+  type PackSurvey,
+  surveyPacks,
 } from "./application/check-pack";
 export { ensureLayouts, readLayouts } from "./application/ensure-layouts";
 export { type EntityLoad, type LoadResult, loadData } from "./application/load-data";
@@ -87,6 +90,7 @@ export {
 export {
   DataDomainError,
   DataSourceRequiredError,
+  INVALID_PACK_HINT,
   InstallBlockedError,
   InstallPlanChangedError,
   InstallResumeChangedError,

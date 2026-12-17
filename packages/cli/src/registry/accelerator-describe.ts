@@ -1,0 +1,80 @@
+import { describePack, sheetPath } from "@snagentic/core";
+import { z } from "zod";
+import { defineUseCase } from "./use-case";
+import { HELP_GROUPS } from "./use-case-help";
+
+const Spans = z
+  .array(
+    z.object({
+      text: z.string(),
+      strong: z.boolean(),
+      emphasis: z.boolean(),
+      code: z.boolean(),
+      href: z.string().nullable().describe("the http or https address it links to"),
+    }),
+  )
+  .readonly();
+
+// A flat list: a list item carries its depth and a quoted paragraph is marked (ADR-0073).
+const Block = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("heading"), level: z.number(), spans: Spans }),
+  z.object({ kind: z.literal("paragraph"), quoted: z.boolean(), spans: Spans }),
+  z.object({ kind: z.literal("item"), depth: z.number(), ordered: z.boolean(), spans: Spans }),
+  z.object({
+    kind: z.literal("table"),
+    head: z.array(Spans).readonly(),
+    rows: z.array(z.array(Spans).readonly()).readonly(),
+  }),
+  z.object({ kind: z.literal("code"), language: z.string(), text: z.string() }),
+]);
+
+export const acceleratorDescribe = defineUseCase({
+  help: {
+    summary: "Show what a pack or a module provides",
+    section: "Additional workflows",
+    group: HELP_GROUPS.accelerator,
+    details:
+      "Print the sheet a pack keeps for one of its modules (modules/<module>/README.md), or " +
+      "the pack's own README without a module: what it provides, what it delivers and how " +
+      "it is switched.",
+    effects: "Reads the pack's own files; does not call the instance.",
+    examples: [
+      ["accelerator", "describe", "itsm", "incident-core"],
+      ["accelerator", "describe", "itsm"],
+    ],
+  },
+  group: "accelerator",
+  name: "describe",
+  description:
+    "What an accelerator pack or one of its modules provides, as its sheet says it (ADR-0073): " +
+    "the summary (the sheet's opening), the Markdown, and the same text as blocks for an " +
+    "interface that shows it. An install does not read sheets.",
+  input: z.object({
+    pack: z.string(),
+    module: z.string().optional().describe("the module; omit for the pack's own sheet"),
+  }),
+  output: z.object({
+    pack: z.string(),
+    version: z.string(),
+    module: z.string().nullable(),
+    label: z.string().describe("the module's label, or the pack's id"),
+    summary: z.string().nullable().describe("the sheet's opening, as plain text"),
+    markdown: z.string().describe("the sheet as written; empty where there is none"),
+    blocks: z.array(Block).readonly(),
+  }),
+  flags: { readOnly: true, destructive: false, requiresDevelopmentInstance: false },
+  mcp: false,
+  arguments: ["pack", "module"],
+  async handle(input, context) {
+    return describePack(
+      { packs: context.packs, sheets: context.sheets },
+      { pack: input.pack, ...(input.module === undefined ? {} : { module: input.module }) },
+    );
+  },
+  render(output) {
+    if (output.markdown.trim() !== "") return output.markdown.trimEnd();
+    const path = sheetPath(output.module ?? undefined);
+    return `${output.label}: nothing says what it provides yet (no ${path} in the pack)`;
+  },
+  exitCode: () => 0,
+});

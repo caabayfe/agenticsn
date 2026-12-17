@@ -13,6 +13,17 @@ export class PackNotFoundError extends SnagenticError {
   }
 }
 
+export class ModuleNotFoundError extends SnagenticError {
+  constructor(pack: string, module: string, known: readonly string[]) {
+    super(
+      "module-not-found",
+      "usage",
+      `accelerator pack ${pack} has no module ${module}`,
+      `its modules: ${known.join(", ")}`,
+    );
+  }
+}
+
 // What to do about a pack that is not valid, wherever it is reported.
 export const INVALID_PACK_HINT =
   "fix the pack where it lives (its pack path, or report it if snagentic ships it), then run the command again";

@@ -13,6 +13,7 @@ export {
   type PackSurvey,
   surveyPacks,
 } from "./application/check-pack";
+export { describePack, type Sheet, type SheetQuery } from "./application/describe-pack";
 export { ensureLayouts, readLayouts } from "./application/ensure-layouts";
 export { type EntityLoad, type LoadResult, loadData } from "./application/load-data";
 export { mirrorSchema } from "./application/mirror-schema";
@@ -98,6 +99,7 @@ export {
   InstallSyncConfirmedError,
   InvalidPackError,
   LoadConfirmationRequiredError,
+  ModuleNotFoundError,
   PackNotAddableError,
   PackNotFoundError,
   RequiredModulesMissingError,
@@ -182,6 +184,7 @@ export {
 } from "./domain/required-fields";
 export { type RowFailure, type RowProblem, rowProblems } from "./domain/row-problems";
 export { type PlannedSetupJob, setupJobs } from "./domain/setup-jobs";
+export { type SheetBlock, type SheetSpan, sheetPath, summaryOf } from "./domain/sheet";
 export {
   type EntityReport,
   stagingRow,
@@ -207,5 +210,6 @@ export type {
   RepeatedProperty,
   SchemaReader,
   SettingRow,
+  SheetReader,
   StoreCatalog,
 } from "./ports";

@@ -42,6 +42,33 @@ describe("the board", () => {
     expect(board).toContain("what the install reports committed in this workspace show");
   });
 
+  it("says what the accelerator provides, and offers its sheet", () => {
+    const markup = main(onBoard());
+    expect(markup).toContain('<p class="lead">A service-centred ITSM implementation.');
+    expect(buttonOf(markup, "about")).toContain('id="about-pack"');
+    const bare = main(onBoard({ ...BOARD, summary: null }));
+    expect(bare).not.toContain('class="lead"');
+    expect(buttonOf(bare, "about")).toContain('id="about-pack"');
+  });
+
+  it("says what each module provides on its tile, or that nothing says it yet", () => {
+    const told = module("incident", { summary: "A new incident reaches the <right> team." });
+    const markup = main(onBoard({ ...BOARD, modules: [told, module("on-call")] }));
+    expect(tileOf(markup, "incident")).toContain(
+      '<p class="summary">A new incident reaches the &lt;right&gt; team.</p>',
+    );
+    expect(tileOf(markup, "on-call")).toContain('<p class="summary none">No description yet</p>');
+    expect(tileOf(markup, "incident")).toContain(
+      '<button id="about-incident" class="quiet" data-do="about" data-value="incident">About</button>',
+    );
+  });
+
+  it("does not open a sheet while a run is followed", () => {
+    const running = play([{ type: "refresh" }], onBoard()).state;
+    expect(tileOf(main(running), "incident")).toContain('data-value="incident" disabled>About');
+    expect(buttonOf(main(running), "about")).toContain("disabled");
+  });
+
   it("sums the pack up: what is installed, and what is left", () => {
     const board = main(onBoard());
     expect(board).toContain('<li class="installed"><strong>1</strong> of 4 installed</li>');

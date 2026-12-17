@@ -58,6 +58,12 @@ describe("what the page's controls mean", () => {
     expect(clicked("event", "")).toBeNull();
     expect(clicked("secret", "")).toBeNull();
   });
+
+  it("opens a module's sheet, or the accelerator's own, and closes it", () => {
+    expect(clicked("about", "incident")).toEqual({ type: "about", module: "incident" });
+    expect(clicked("about", "")).toEqual({ type: "about", module: null });
+    expect(clicked("close", "")).toEqual({ type: "close" });
+  });
 });
 
 describe("what the page reads from the console", () => {

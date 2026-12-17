@@ -149,6 +149,22 @@ describe("accelerator status", () => {
     expect(moduleOf(status, "walkthrough")?.demo).toBe(true);
   });
 
+  it("says what the pack and each module provide, from the opening of their sheets", async () => {
+    const files = {
+      "README.md": "# ITSM\n\nA service-centred ITSM implementation.\n\n## Modules\n",
+      "modules/incident/README.md":
+        "# incident\n\n> A new incident reaches the **right** team.\n\n## 1. Purpose\n",
+      "modules/predict/README.md": "# predict\n\n## 1. Purpose\n\nA sheet with no opening.",
+    };
+    const { deps } = world({ pack: { ...PACK, files } });
+    const status = await packStatus(deps, { ...QUERY, pack: "tiered" });
+    expect(status.summary).toBe("A service-centred ITSM implementation.");
+    expect(moduleOf(status, "incident")?.summary).toBe("A new incident reaches the right team.");
+    expect(moduleOf(status, "predict")?.summary).toBeNull();
+    expect(moduleOf(status, "foundation")?.summary).toBeNull();
+    expect((await packStatus(world().deps, QUERY)).summary).toBeNull();
+  });
+
   it("names the pack's processes in its order, and the process of each module", async () => {
     const status = await tiered();
     expect(status.processes).toEqual([

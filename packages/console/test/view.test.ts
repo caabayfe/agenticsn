@@ -108,6 +108,15 @@ describe("enabling", () => {
     expect(form).toContain("<code>incident</code></li>");
   });
 
+  it("says what each module it will install provides", () => {
+    const modules = NEEDS.modules.map((m) =>
+      m.id === "foundation" ? { ...m, summary: "Companies, locations and groups." } : m,
+    );
+    const markup = main(onEnable({ ...NEEDS, modules }));
+    expect(markup).toContain('<span class="summary">Companies, locations and groups.</span>');
+    expect(markup.split('class="summary"').length).toBe(2);
+  });
+
   it("holds the questions while a run is followed", () => {
     const asking = onEnable({ ...NEEDS, needs: [{ kind: "sign-in" }, { kind: "data-source" }] });
     expect(main(asking)).not.toContain("<fieldset disabled>");
@@ -232,6 +241,26 @@ describe("the plan and the result", () => {
     expect(stopped).toContain("the gate blocks 1");
     expect(stopped).toContain('data-do="continue"');
     expect(stopped).not.toContain("After the install, run once");
+  });
+});
+
+describe("a sheet", () => {
+  it("takes the page while it is open, and names the run that opens it", () => {
+    const asked = play([{ type: "about", module: "incident" }], onBoard());
+    expect(view(asked.state).side).toContain("Opening the sheet");
+    const sheet = {
+      pack: "itsm",
+      version: "0.25.0",
+      module: "incident",
+      label: "ITSM: incident",
+      summary: null,
+      markdown: "",
+      blocks: [],
+    };
+    const open = play([{ type: "event", asked: "sheet", event: result(sheet) }], asked.state);
+    expect(main(open.state)).toContain('<article class="sheet">');
+    expect(main(open.state)).not.toContain('<section class="board">');
+    expect(view(open.state).head).toContain('data-set="pack" disabled');
   });
 });
 

@@ -1,0 +1,84 @@
+import { describe, expect, it } from "bun:test";
+import {
+  describePack,
+  InvalidPackError,
+  PackNotFoundError,
+  type SheetBlock,
+} from "@snagentic/core";
+import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+
+const SHEET =
+  "# incident\n\n> A new incident reaches the right team.\n\n## 1. Purpose\n\nRouting.\n";
+
+const PACK: PackFixture = {
+  pack: { id: "itsm", version: "0.3.0", requires: { snagentic: ">=2.1.0" } },
+  modules: { incident: { label: "ITSM: incident" }, bare: { label: "Bare" } },
+  files: {
+    "README.md": "# ITSM accelerator\n\nA service-centred ITSM implementation.\n",
+    "modules/incident/README.md": SHEET,
+  },
+};
+
+// A reader that says what it was given: the blocks are the adapter's to get right.
+const read: SheetBlock[] = [{ kind: "code", language: "", text: "as read" }];
+const deps = (pack: PackFixture = PACK) => {
+  const given: string[] = [];
+  return {
+    given,
+    packs: memoryPacks({ itsm: packFiles(pack) }),
+    sheets: {
+      blocks: (markdown: string) => {
+        given.push(markdown);
+        return read;
+      },
+    },
+  };
+};
+
+describe("accelerator describe (ADR-0073)", () => {
+  it("gives a module's sheet: its label, its summary, its Markdown and its blocks", async () => {
+    const world = deps();
+    expect(await describePack(world, { pack: "itsm", module: "incident" })).toEqual({
+      pack: "itsm",
+      version: "0.3.0",
+      module: "incident",
+      label: "ITSM: incident",
+      summary: "A new incident reaches the right team.",
+      markdown: SHEET,
+      blocks: read,
+    });
+    expect(world.given).toEqual([SHEET]);
+  });
+
+  it("gives the pack's own sheet without a module", async () => {
+    expect(await describePack(deps(), { pack: "itsm" })).toMatchObject({
+      module: null,
+      label: "itsm",
+      summary: "A service-centred ITSM implementation.",
+    });
+  });
+
+  it("gives an empty sheet for a module that has none", async () => {
+    expect(await describePack(deps(), { pack: "itsm", module: "bare" })).toMatchObject({
+      label: "Bare",
+      summary: null,
+      markdown: "",
+    });
+  });
+
+  it("names the pack's modules when asked for one it does not have", async () => {
+    await expect(describePack(deps(), { pack: "itsm", module: "nope" })).rejects.toThrow(
+      "accelerator pack itsm has no module nope",
+    );
+    await expect(describePack(deps(), { pack: "itsm", module: "nope" })).rejects.toMatchObject({
+      code: "module-not-found",
+      hint: "its modules: bare, incident",
+    });
+  });
+
+  it("refuses a pack it does not have, and one that is not valid", async () => {
+    await expect(describePack(deps(), { pack: "hr" })).rejects.toThrow(PackNotFoundError);
+    const invalid = { ...PACK, pack: { ...PACK.pack, version: "x" } };
+    await expect(describePack(deps(invalid), { pack: "itsm" })).rejects.toThrow(InvalidPackError);
+  });
+});

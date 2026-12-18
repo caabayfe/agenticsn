@@ -17,6 +17,7 @@ import {
 } from "@snagentic/core";
 import { CsvDataTemplates } from "./adapters/accelerators/csv-data-templates";
 import { GitPackWorkspace } from "./adapters/accelerators/git-pack-workspace";
+import { MarkdownSheetReader } from "./adapters/accelerators/markdown-sheet-reader";
 import { LazyPackSource, loadPackSource } from "./adapters/accelerators/pack-source-loader";
 import { EnvironmentCredentialStore } from "./adapters/credentials/environment-credential-store";
 import { KeychainCredentialStore } from "./adapters/credentials/keychain-credential-store";
@@ -198,6 +199,7 @@ const context: UseCaseContext = {
   packs: new LazyPackSource(() =>
     loadPackSource(workspaceOverride === undefined ? process.cwd() : resolve(workspaceOverride)),
   ),
+  sheets: new MarkdownSheetReader(),
   pullRequests: (root) => new GhPullRequests(root),
   pushJournal: (root, instance) =>
     new JsonPushJournalStore(join(root, instancePaths(instance).localState)),

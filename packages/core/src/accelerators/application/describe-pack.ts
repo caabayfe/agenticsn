@@ -1,0 +1,49 @@
+import { ModuleNotFoundError } from "../domain/errors";
+import { type SheetBlock, sheetPath, summaryOf } from "../domain/sheet";
+import type { PackSource, SheetReader } from "../ports";
+import { manifestOf } from "./check-pack";
+
+// What a pack or one of its modules provides, as its sheet says it (ADR-0073). It reads the
+// pack only.
+
+export interface SheetQuery {
+  readonly pack: string;
+  // The module whose sheet to give; the pack's own without one.
+  readonly module?: string;
+}
+
+export interface Sheet {
+  readonly pack: string;
+  readonly version: string;
+  // Null for the pack's own sheet.
+  readonly module: string | null;
+  // The module's label, or the pack's id.
+  readonly label: string;
+  readonly summary: string | null;
+  // The sheet as written; empty where there is none.
+  readonly markdown: string;
+  readonly blocks: readonly SheetBlock[];
+}
+
+export async function describePack(
+  deps: { readonly packs: PackSource; readonly sheets: SheetReader },
+  query: SheetQuery,
+): Promise<Sheet> {
+  const manifest = await manifestOf(deps.packs, query.pack);
+  const module = manifest.capabilities.find((c) => c.id === query.module);
+  if (query.module !== undefined && module === undefined) {
+    const known = manifest.capabilities.map((c) => c.id);
+    throw new ModuleNotFoundError(manifest.id, query.module, known);
+  }
+  const files = await deps.packs.files(query.pack);
+  const markdown = files.get(sheetPath(query.module)) ?? "";
+  return {
+    pack: manifest.id,
+    version: manifest.version,
+    module: module?.id ?? null,
+    label: module?.label ?? manifest.id,
+    summary: summaryOf(markdown),
+    markdown,
+    blocks: deps.sheets.blocks(markdown),
+  };
+}

@@ -6,10 +6,12 @@ import {
   type Failure,
   type InstallInput,
   type Instance,
+  type InvalidPack,
   type Module,
   type Pack,
   type Plan,
   type Progress,
+  type Sheet,
   type Status,
   USE_CASE,
 } from "./api";
@@ -32,7 +34,9 @@ export type Screen =
       readonly input: InstallInput;
       readonly result: Plan;
       readonly text: string;
-    };
+    }
+  // What a module provides, or the pack, opened from the board; the board stays as it was.
+  | { readonly kind: "sheet"; readonly sheet: Sheet };
 
 // The run the page follows.
 export interface Working {
@@ -52,6 +56,8 @@ export interface State {
   readonly installOn: readonly string[] | null;
   readonly instances: readonly Instance[] | null;
   readonly packs: readonly Pack[] | null;
+  // The workspace's packs that are not valid: named on the board, never offered.
+  readonly invalid: readonly InvalidPack[];
   readonly instance: string | null;
   readonly pack: string | null;
   readonly board: Status | null;
@@ -74,6 +80,7 @@ export const INITIAL: State = {
   installOn: null,
   instances: null,
   packs: null,
+  invalid: [],
   instance: null,
   pack: null,
   board: null,

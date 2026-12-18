@@ -8,8 +8,9 @@ with the same checks. Design decision:
 ## In short
 
 - `snagentic ui` opens the page. `Ctrl-C` in that terminal stops it.
-- The page shows an accelerator's modules on an instance, and installs the ones you choose: it
-  asks only what the install lacks, shows the plan, and waits for your approval.
+- The page shows an accelerator's modules on an instance, says what each one provides, and
+  installs the ones you choose: it asks only what the install lacks, shows the plan, and waits
+  for your approval.
 - Nothing changes on the instance until you approve a plan. Only development instances can be
   changed; test and production instances can be read.
 - Only your computer can open the page, and only the browser you opened it in.
@@ -29,7 +30,8 @@ From the workspace's folder:
 snagentic ui
 ```
 
-It prints an address and opens it in your browser:
+`snagentic ui` is in every snagentic after 2.37.0; `snagentic --version` says which one this
+computer has. It prints an address and opens it in your browser:
 
 ```text
 snagentic console: http://127.0.0.1:52814/?token=…
@@ -60,6 +62,13 @@ Leave the terminal open: the console runs while it does.
    - A group's title says how many of its modules are installed and how many are ready. Click
      the title to fold the group; **Fold all** folds every group.
    - **Not installed** hides what is already there.
+   - Each tile says **what the module provides**, in the words its authors opened its sheet
+     with. *No description yet* means the pack says nothing about it: ask whoever keeps the
+     pack before you enable it.
+   - **About** opens the module's sheet, the page its authors keep beside it: its purpose, what
+     it delivers on the instance, its switches, how to see it working and what to check when
+     it does not. **About this accelerator** opens the accelerator's own. **Back to the board**
+     returns with your ticks as you left them.
    - **Details** on a module shows what it needs, what the instance lacks for it, and the
      report that shows it installed.
 
@@ -77,6 +86,7 @@ Leave the terminal open: the console runs while it does.
 2. **Enable.** Tick modules, a group's **Tick the ready**, or a profile, then **Enable**. The page asks only what this
    install lacks: a sign-in, the client's licences, the accelerator's demo data or a folder with
    the client's own data, a domain. Modules the ones you ticked depend on are added and named.
+   Each module the install covers is listed with what it provides.
 3. **The plan.** **Make the plan** first reads the instance as it is now, then shows what the
    install would do: what it activates, installs and upgrades, the modules, what it leaves out
    and why, missing fields, the settings it sets, warnings, and the jobs to run once afterwards.
@@ -127,9 +137,13 @@ the address yourself.
 | The browser shows "refused" | The address is from an earlier start, or was opened in another browser. Use the address the terminal printed last. |
 | `port … on this computer is in use` | Run `snagentic ui` without `--port`, or name another port. |
 | "The browser did not open" | Open the printed address yourself. |
+| `unknown command 'ui'` in the terminal | The snagentic on this computer is 2.37.0 or older. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
 | `no snagentic workspace contains …` in the terminal | Start it from the workspace's folder, or name it: `snagentic --workspace <path> ui`. |
 | "This workspace has no instance yet" | Connect one from a terminal with `snagentic onboard`. |
 | "This workspace has no accelerator" | Name the packs' folder under `accelerators.paths` in `snagentic.yaml`. |
+| "The accelerator … cannot be shown" | That pack is not valid: the page lists what is wrong with it. Whoever keeps the pack fixes it in the pack's own files; then reload the page. The other accelerators work as usual. |
+| "The workspace could not be read" | The error above it says why. Fix that, or ask whoever set the workspace up, then reload the page. |
+| *No description yet* on a module | Its pack has no sheet for it, or the sheet has no opening sentence. Whoever keeps the pack writes it in `modules/<module>/README.md`: see [ADR-0073](../adr/0073-a-module-says-what-it-provides-in-its-sheet.md). |
 | An error with a `snagentic …` command in its hint | The hint names the terminal command. In the page, use the matching button (**Sign in**, **Read the instance again**), or ask whoever set the workspace up. |
 
 ## What it does not do yet

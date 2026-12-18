@@ -26,6 +26,21 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   show only what is not installed. A pack that names no process is shown by licence.
 - `accelerator install --sync` pulls and integrates before it plans, so the plan is made from
   the instance as it is now. It is refused with `--confirm`: an approved plan runs as approved.
+- The console says what each module provides (ADR-0073). A module's sheet is
+  `modules/<module>/README.md` in its pack, and a pack's is its `README.md`; a sheet's summary is
+  its opening paragraph or quote. `accelerator status` gives each module's `summary` and the
+  pack's. `accelerator describe <pack> [module]` gives a sheet: in the terminal as written, in
+  JSON also as blocks an interface can show without reading Markdown. The console's tiles and
+  its enable step say each module's summary, *About* opens a module's sheet or the
+  accelerator's own, and a module nothing describes reads *No description yet*. An install does
+  not read sheets.
+
+### Fixed
+
+- `accelerator list` names a pack that is not valid, with what is wrong with it, after the packs
+  it can read, and exits 1. It failed on the first such pack, so one pack being written hid every
+  other one, and the console showed no accelerator at all. The console names the pack on the
+  board and keeps the others usable. The gate and a pack's own check refuse it as before.
 
 ## [2.37.0] - 2026-12-16
 

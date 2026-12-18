@@ -50,7 +50,7 @@ describe("the page's flow (ADR-0071): the board", () => {
         asked: "instances",
         event: result({ instances: [instance("pdi", "test")] }),
       },
-      { type: "event", asked: "packs", event: result({ packs: [pack("itsm")] }) },
+      { type: "event", asked: "packs", event: result({ packs: [pack("itsm")], invalid: [] }) },
     ]);
     expect(state).toMatchObject({ instance: "pdi", pack: "itsm", working: { asked: "board" } });
     expect(last).toEqual({
@@ -61,11 +61,29 @@ describe("the page's flow (ADR-0071): the board", () => {
     });
   });
 
+  it("keeps the accelerators it can read when one is not valid, and remembers which", () => {
+    const invalid = [{ id: "outcomes", problems: ["module project-order: process request"] }];
+    const { state } = play([
+      { type: "start" },
+      {
+        type: "event",
+        asked: "instances",
+        event: result({ instances: [instance("pdi", "development")] }),
+      },
+      { type: "event", asked: "packs", event: result({ packs: [pack("itsm")], invalid }) },
+    ]);
+    expect(state).toMatchObject({ pack: "itsm", invalid, working: { asked: "board" } });
+  });
+
   it("chooses the only development instance among several, and no accelerator among several", () => {
     const instances = [instance("prod", "production"), instance("pdi", "development")];
     const { state, effects } = play([
       { type: "event", asked: "instances", event: result({ instances }) },
-      { type: "event", asked: "packs", event: result({ packs: [pack("itsm"), pack("hr")] }) },
+      {
+        type: "event",
+        asked: "packs",
+        event: result({ packs: [pack("itsm"), pack("hr")], invalid: [] }),
+      },
     ]);
     expect(state).toMatchObject({ instance: "pdi", pack: null, working: null });
     expect(effects).toEqual([]);
@@ -495,6 +513,33 @@ describe("the page's flow (ADR-0071): a run being followed", () => {
       onBoard(),
     );
     expect(state).toMatchObject({ working: { asked: "pull", lines: [] }, failure: FAILED });
+  });
+
+  it("opens a module's sheet from the board, and comes back with the ticks kept", () => {
+    const ticked = play([{ type: "tick", module: "incident", on: true }], onBoard()).state;
+    const asked = play([{ type: "about", module: "incident" }], ticked);
+    expect(asked.last).toEqual({
+      kind: "run",
+      asked: "sheet",
+      useCase: "accelerator describe",
+      input: { pack: "itsm", module: "incident" },
+    });
+    const sheet = { pack: "itsm", version: "0.25.0", module: "incident", label: "Incident" };
+    const open = play([{ type: "event", asked: "sheet", event: result(sheet) }], asked.state).state;
+    expect(open).toMatchObject({ working: null, screen: { kind: "sheet", sheet } });
+    const back = play([{ type: "close" }], open);
+    expect(back.state).toMatchObject({ screen: { kind: "board" }, ticked: ["incident"] });
+    expect(back.effects).toEqual([]);
+  });
+
+  it("opens the accelerator's own sheet without a module, and only from the board", () => {
+    expect(play([{ type: "about", module: null }], onBoard()).last).toMatchObject({
+      asked: "sheet",
+      input: { pack: "itsm" },
+    });
+    expect(play([{ type: "about", module: "incident" }], onEnable()).effects).toEqual([]);
+    expect(play([{ type: "about", module: null }]).effects).toEqual([]);
+    expect(play([{ type: "close" }], onEnable()).state.screen.kind).toBe("enable");
   });
 
   it("drops a plan or a result nobody asked for", () => {

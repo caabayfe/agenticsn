@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DataSourceRequiredError } from "@snagentic/core";
@@ -140,6 +140,23 @@ describe("accelerator use cases", () => {
     expect(acceleratorCheck.render({ ...clean, modules: [stuck] }, "text")).toContain(
       "next: snagentic plugins activate pdi2 com.snc.on_call_rotation --confirm",
     );
+  });
+
+  it("lists the packs that are valid, and names the one that is not with what is wrong", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "snagentic-packs-"));
+    mkdirSync(join(dir, "broken"));
+    writeFileSync(join(dir, "broken", "accelerator.yaml"), "id: broken\nversion: x\n");
+    const fixtures = resolve(import.meta.dir, "../../../../tests/fixtures/accelerators");
+    const both = { ...context, packs: new DirectoryPackSource([fixtures, dir]) };
+    const list = await executeUseCase(acceleratorList, {}, both);
+    expect(list.output).toMatchObject({ packs: [{ id: "minimal" }], invalid: [{ id: "broken" }] });
+    expect(list.exitCode).toBe(1);
+    const text = acceleratorList.render(list.output as never, "text");
+    expect(text).toContain("minimal 1.0.0");
+    expect(text).toContain("broken: not valid");
+    expect(text).toContain("fix the pack where it lives");
+    const valid = await executeUseCase(acceleratorList, {}, context);
+    expect(valid).toMatchObject({ output: { invalid: [] }, exitCode: 0 });
   });
 
   it("says when there are no packs", async () => {

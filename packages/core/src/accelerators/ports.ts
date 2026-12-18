@@ -6,6 +6,7 @@ import type { InstallRecord } from "./domain/install-plan";
 import type { MaterializedFile } from "./domain/materialize";
 import type { PlannedDeletion } from "./domain/module-deletions";
 import type { RowProblem } from "./domain/row-problems";
+import type { SheetBlock } from "./domain/sheet";
 import type { Template } from "./domain/templates";
 import type { PreviousAdd } from "./domain/upgrade";
 
@@ -19,6 +20,11 @@ export interface PackSource {
   files(id: string): Promise<ReadonlyMap<string, string>>;
   // A pack's YAML document, parsed.
   parse(text: string): unknown;
+}
+
+// Reads a sheet's Markdown as blocks (ADR-0073), so that no interface reads Markdown itself.
+export interface SheetReader {
+  blocks(markdown: string): readonly SheetBlock[];
 }
 
 // The workspace side of `accelerator add` for one instance (ADR-0026, item 2): the pack's files,

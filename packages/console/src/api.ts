@@ -6,13 +6,20 @@ import type {
   InstanceListOutput,
   PackListOutput,
   RunEvent,
+  SheetOutput,
   StatusOutput,
 } from "@snagentic/cli";
 
 export type { InstallInput, RunEvent };
 export type Instance = InstanceListOutput["instances"][number];
 export type Pack = PackListOutput["packs"][number];
+// A pack the workspace holds that is not valid, with what is wrong with it.
+export type InvalidPack = PackListOutput["invalid"][number];
 export type Status = StatusOutput;
+// A pack's or a module's sheet (ADR-0073), as blocks.
+export type Sheet = SheetOutput;
+export type SheetBlock = Sheet["blocks"][number];
+export type SheetSpan = Extract<SheetBlock, { kind: "paragraph" }>["spans"][number];
 export type Module = Status["modules"][number];
 export type Need = Status["needs"][number];
 export type Unfinished = NonNullable<Status["unfinished"]>;
@@ -33,6 +40,7 @@ export interface Asked {
   readonly pull: Record<string, unknown>;
   readonly plan: Plan;
   readonly install: Plan;
+  readonly sheet: Sheet;
 }
 
 export const USE_CASE: Readonly<Record<keyof Asked, string>> = {
@@ -44,6 +52,7 @@ export const USE_CASE: Readonly<Record<keyof Asked, string>> = {
   pull: "pull",
   plan: "accelerator install",
   install: "accelerator install",
+  sheet: "accelerator describe",
 };
 
 // A run's output as the output of the use case that was asked. The console checked it against

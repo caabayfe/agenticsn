@@ -37,6 +37,8 @@ type FlowAction =
   | { readonly type: "continue" }
   | { readonly type: "stop" }
   | { readonly type: "board" }
+  | { readonly type: "about"; readonly module: string | null }
+  | { readonly type: "close" }
   | { readonly type: "event"; readonly asked: keyof Asked; readonly event: RunEvent }
   | { readonly type: "gone" };
 
@@ -117,6 +119,17 @@ function continued(state: State): Step {
     ? run(state, "install", input, input)
     : only(state);
 }
+
+// Opens the sheet of one of the pack's modules, or the pack's own (ADR-0073).
+function about(state: State, module: string | null): Step {
+  const { pack } = state;
+  if (pack === null || state.screen.kind !== "board") return only(state);
+  return run(state, "sheet", module === null ? { pack } : { pack, module });
+}
+
+// Back from a sheet: the board is as the person left it.
+const closed = (state: State): Step =>
+  only(state.screen.kind === "sheet" ? { ...state, screen: { kind: "board" } } : state);
 
 function onEvent(state: State, asked: keyof Asked, event: RunEvent): Step {
   const following = state.working?.asked === asked ? state.working : null;
@@ -205,6 +218,10 @@ function taken(state: State, action: FlowAction): Step {
       return stop(state);
     case "board":
       return readBoard({ ...state, screen: { kind: "board" }, ticked: [], failure: null });
+    case "about":
+      return about(state, action.module);
+    case "close":
+      return closed(state);
     case "event":
       return onEvent(state, action.asked, action.event);
     case "gone":

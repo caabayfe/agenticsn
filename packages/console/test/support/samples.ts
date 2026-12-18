@@ -17,6 +17,7 @@ export function module(id: string, overrides: Partial<Module> = {}): Module {
     licences: [],
     licenceGroup: null,
     demo: false,
+    summary: null,
     ...overrides,
   };
 }
@@ -26,6 +27,7 @@ export const REPORT = "accelerators/installs/pdi/itsm-abc123/report.md";
 export const BOARD: Status = {
   pack: "itsm",
   version: "0.25.0",
+  summary: "A service-centred ITSM implementation.",
   instance: "pdi",
   kind: "development",
   username: "admin",
@@ -174,7 +176,10 @@ export function onBoard(board: Status = BOARD, installOn: readonly string[] = ["
     {
       type: "event",
       asked: "packs",
-      event: result({ packs: [{ id: "itsm", version: "0.25.0", modules: [], profiles: {} }] }),
+      event: result({
+        packs: [{ id: "itsm", version: "0.25.0", modules: [], profiles: {} }],
+        invalid: [],
+      }),
     },
     { type: "event", asked: "board", event: result(board) },
   ]).state;

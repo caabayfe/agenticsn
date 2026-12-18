@@ -45,6 +45,7 @@ const BUTTONS = [
   "continue",
   "stop",
   "board",
+  "close",
 ] as const;
 
 // A button that arranges the board, by its data-do name and its value.
@@ -63,6 +64,8 @@ function arranging(name: string, value: string): Action | null {
 // A button, by its data-do name.
 export function clicked(name: string, value: string): Action | null {
   if (name === "profile") return value === "" ? null : { type: "profile", profile: value };
+  // A module's sheet by its id; the accelerator's own without one.
+  if (name === "about") return { type: "about", module: value === "" ? null : value };
   const arranged = arranging(name, value);
   if (arranged !== null) return arranged;
   const known = BUTTONS.find((button) => button === name);

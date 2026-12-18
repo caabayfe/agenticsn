@@ -191,6 +191,10 @@ fieldset p {
 .notice p {
   margin: 4px 0;
 }
+.notice ul {
+  margin: 4px 0;
+  padding-left: 20px;
+}
 .hint {
   color: var(--muted);
   font-size: 13px;
@@ -351,10 +355,15 @@ tr:last-child td {
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 8px;
 }
+/* A tick or a mark, the name and its tags, the buttons; under them, across the tile, what the
+   module provides and its details. */
 .tile {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: start;
+  /* A short tile beside a tall one keeps its lines together, at the top. */
+  align-content: start;
+  gap: 0 8px;
   border: 1px solid var(--line);
   border-left: 4px solid var(--muted);
   border-radius: 6px;
@@ -437,6 +446,85 @@ label.name {
 }
 .more {
   flex: none;
+  display: flex;
+  gap: 4px;
+}
+/* What a module provides, as its sheet opens: three lines on a tile, all of it once opened. */
+.summary {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.selected .summary {
+  display: block;
+  margin: 2px 0 8px;
+}
+.tile .summary {
+  grid-column: 2 / -1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.tile .details {
+  grid-column: 2 / -1;
+}
+.tile.open .summary {
+  display: block;
+}
+.summary.none {
+  font-style: italic;
+}
+.lead {
+  margin: 0 0 10px;
+  max-width: 90ch;
+  line-height: 1.45;
+}
+/* A sheet reads as a document: a measure, sections apart, tables that scroll on their own. */
+.sheet {
+  max-width: 92ch;
+}
+/* A section reached from the contents stops under the page's header, not behind it. */
+.sheet h3 {
+  margin: 24px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 64px;
+}
+.sheet h4 {
+  margin: 16px 0 6px;
+}
+.sheet p,
+.sheet li {
+  line-height: 1.5;
+}
+.sheet blockquote {
+  margin: 10px 0;
+  padding: 2px 14px;
+  border-left: 4px solid var(--accent);
+  background: var(--surface);
+  border-radius: 0 6px 6px 0;
+}
+.sheet .wide {
+  overflow-x: auto;
+  margin: 8px 0;
+}
+.sheet table {
+  font-size: 13px;
+}
+.sheet a {
+  color: var(--accent);
+}
+.contents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 10px 0 4px;
+  font-size: 13px;
+}
+.diagram {
+  margin: 8px 0;
 }
 .actions {
   display: flex;
@@ -571,4 +659,8 @@ aside:not(:empty) {
 }
 .secret input {
   margin-right: 8px;
+}
+.diagram summary {
+  color: var(--muted);
+  font-size: 13px;
 }

@@ -25,9 +25,9 @@ function instances(state: State, output: Output): Step {
 }
 
 function packs(state: State, output: Output): Step {
-  const all = outputOf("packs", output).packs;
+  const { packs: all, invalid } = outputOf("packs", output);
   const chosen = state.pack ?? sole(all, () => false)?.id ?? null;
-  return boardWhenChosen({ ...state, packs: all, pack: chosen });
+  return boardWhenChosen({ ...state, packs: all, invalid, pack: chosen });
 }
 
 function board(state: State, output: Output): Step {
@@ -74,4 +74,6 @@ export const RESULTS: Readonly<Record<keyof Asked, Result>> = {
   pull: (state) => readBoard({ ...state, working: null }),
   plan: planned,
   install: installed,
+  sheet: (state, output) =>
+    only({ ...state, working: null, screen: { kind: "sheet", sheet: outputOf("sheet", output) } }),
 };

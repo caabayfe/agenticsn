@@ -58,12 +58,16 @@ function question(need: Need, asking: Asking): Markup {
     : questions(held, "Domain", domain(need, answers));
 }
 
+// What the install covers: each module with what it provides (ADR-0073), the ones the ticked
+// modules depend on included.
 function selected(state: State, status: Status): Markup {
-  const label = (id: string) => status.modules.find((m) => m.id === id)?.label ?? id;
-  return html`<ul class="selected">${status.selected.map(
-    (id) =>
-      html`<li><strong>${label(id)}</strong> <code>${id}</code>${state.ticked.includes(id) ? "" : " (needed by the others)"}</li>`,
-  )}</ul>`;
+  const module = (id: string) => status.modules.find((m) => m.id === id);
+  return html`<ul class="selected">${status.selected.map((id) => {
+    const summary = module(id)?.summary ?? null;
+    return html`<li><strong>${module(id)?.label ?? id}</strong> <code>${id}</code>${state.ticked.includes(id) ? "" : " (needed by the others)"}${
+      summary === null ? NOTHING : html`<span class="summary">${summary}</span>`
+    }</li>`;
+  })}</ul>`;
 }
 
 export function enableView(state: State, screen: Omit<Asking, "held">): Markup {

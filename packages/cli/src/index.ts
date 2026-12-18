@@ -6,6 +6,7 @@ export type {
   InstanceListOutput,
   PackListOutput,
   RunEvent,
+  SheetOutput,
   StatusInput,
   StatusOutput,
 } from "./console/console-types";

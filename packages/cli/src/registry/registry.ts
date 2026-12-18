@@ -1,5 +1,6 @@
 import { acceleratorAdd } from "./accelerator-add";
 import { acceleratorCheck } from "./accelerator-check";
+import { acceleratorDescribe } from "./accelerator-describe";
 import { acceleratorInstall } from "./accelerator-install";
 import { acceleratorList } from "./accelerator-list";
 import { acceleratorLoad } from "./accelerator-load";
@@ -89,6 +90,7 @@ export const USE_CASES: readonly UseCase[] = [
   acceleratorList,
   acceleratorCheck,
   acceleratorStatus,
+  acceleratorDescribe,
   acceleratorAdd,
   acceleratorValidateData,
   acceleratorInstall,

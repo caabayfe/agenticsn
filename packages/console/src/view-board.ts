@@ -118,10 +118,12 @@ export function boardView(state: State, board: Status): Markup {
   const groups = groupsOf(board, state.groupBy).map((g) => groupView(tiles, g));
   return html`<section class="board">
     <h2>${board.pack} ${board.version} on ${board.instance}</h2>
+    ${board.summary === null ? NOTHING : html`<p class="lead">${board.summary}</p>`}
     <p class="who">
       <span class="kind ${board.kind}">${board.kind}</span> acting as <strong>${board.username}</strong>
       <button data-do="sign-in" class="quiet"${flag("disabled", busy)}>Sign in</button>
       <button data-do="refresh" class="quiet"${flag("disabled", busy)}>Read the instance again</button>
+      <button id="about-pack" class="quiet" data-do="about" data-value=""${flag("disabled", busy)}>About this accelerator</button>
     </p>
     ${unfinished(state, board.unfinished)}
     ${

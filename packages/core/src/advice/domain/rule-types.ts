@@ -1,11 +1,7 @@
 import type { ScriptKind } from "./script-fields";
 
 export type RuleCategory =
-  | "security"
-  | "performance"
-  | "upgradability"
-  | "manageability"
-  | "user_experience";
+  "security" | "performance" | "upgradability" | "manageability" | "user_experience";
 export type Severity = "block" | "warn" | "info";
 
 export interface Rule {

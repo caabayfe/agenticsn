@@ -10,12 +10,7 @@ export { olderThan };
 // upgradable: a store application older than the module needs, which the store offers new
 // enough, on an instance where the install may upgrade it (ADR-0070).
 export type ComponentState =
-  | "active"
-  | "inactive"
-  | "available"
-  | "missing"
-  | "too-old"
-  | "upgradable";
+  "active" | "inactive" | "available" | "missing" | "too-old" | "upgradable";
 // Most serious first: a module takes the first that applies.
 export type CapabilityState = "not-entitled" | "needs-components" | "blocked" | "ready";
 

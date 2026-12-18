@@ -3,12 +3,7 @@
 // it keeps non-ASCII and DEL unescaped, and sorts keys by UTF-16 code unit.
 
 export type JsonValue =
-  | null
-  | boolean
-  | number
-  | string
-  | readonly JsonValue[]
-  | { readonly [key: string]: JsonValue };
+  null | boolean | number | string | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 
 const SHORT_ESCAPES: ReadonlyMap<number, string> = new Map([
   [0x08, "\\b"],

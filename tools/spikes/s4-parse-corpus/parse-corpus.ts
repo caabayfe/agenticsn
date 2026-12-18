@@ -24,12 +24,7 @@ function scriptFiles(directory: string, found: string[] = []): string[] {
 }
 
 type Outcome =
-  | "parsed"
-  | "parsed-with-global-return"
-  | "function-expression"
-  | "json"
-  | "module"
-  | "failed";
+  "parsed" | "parsed-with-global-return" | "function-expression" | "json" | "module" | "failed";
 
 function tryParse(
   source: string,

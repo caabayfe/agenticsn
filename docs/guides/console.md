@@ -130,6 +130,8 @@ the address yourself.
 | `no snagentic workspace contains …` in the terminal | Start it from the workspace's folder, or name it: `snagentic --workspace <path> ui`. |
 | "This workspace has no instance yet" | Connect one from a terminal with `snagentic onboard`. |
 | "This workspace has no accelerator" | Name the packs' folder under `accelerators.paths` in `snagentic.yaml`. |
+| "The accelerator … cannot be shown" | That pack is not valid: the page lists what is wrong with it. Whoever keeps the pack fixes it in the pack's own files; then reload the page. The other accelerators work as usual. |
+| "The workspace could not be read" | The error above it says why. Fix that, or ask whoever set the workspace up, then reload the page. |
 | An error with a `snagentic …` command in its hint | The hint names the terminal command. In the page, use the matching button (**Sign in**, **Read the instance again**), or ask whoever set the workspace up. |
 
 ## What it does not do yet

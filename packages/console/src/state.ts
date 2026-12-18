@@ -6,6 +6,7 @@ import {
   type Failure,
   type InstallInput,
   type Instance,
+  type InvalidPack,
   type Module,
   type Pack,
   type Plan,
@@ -52,6 +53,8 @@ export interface State {
   readonly installOn: readonly string[] | null;
   readonly instances: readonly Instance[] | null;
   readonly packs: readonly Pack[] | null;
+  // The workspace's packs that are not valid: named on the board, never offered.
+  readonly invalid: readonly InvalidPack[];
   readonly instance: string | null;
   readonly pack: string | null;
   readonly board: Status | null;
@@ -74,6 +77,7 @@ export const INITIAL: State = {
   installOn: null,
   instances: null,
   packs: null,
+  invalid: [],
   instance: null,
   pack: null,
   board: null,

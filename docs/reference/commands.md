@@ -844,7 +844,7 @@ snagentic accelerator list [options]
 
 List packs, modules and profiles
 
-Discover bundled accelerator packs and packs configured in the workspace. Lists their modules and installation profiles.
+Discover bundled accelerator packs and packs configured in the workspace. Lists their modules and installation profiles. A pack that is not valid is named with what is wrong with it, after the others, and the command exits 1.
 
 **Effects:** Reads local pack definitions; does not call the instance.
 

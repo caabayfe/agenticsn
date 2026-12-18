@@ -5,6 +5,7 @@ import {
   type InventoryReader,
   listPacks,
   PackNotFoundError,
+  surveyPacks,
 } from "@snagentic/core";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
 
@@ -139,6 +140,18 @@ describe("accelerator list and check", () => {
     await expect(checkPack(broken, { pack: "minimal", snagentic: "1.8.0" })).rejects.toThrow(
       InvalidPackError,
     );
+  });
+
+  it("names a pack that is not valid beside the packs that are, for someone choosing one", async () => {
+    const invalid = packFiles({ ...MINIMAL, pack: { ...MINIMAL.pack, version: "x" } });
+    const packs = memoryPacks({ broken: invalid, minimal: packFiles(MINIMAL) });
+    const survey = await surveyPacks(packs);
+    expect(survey.packs.map((p) => p.id)).toEqual(["minimal"]);
+    expect(survey.invalid).toEqual([
+      { id: "broken", problems: [expect.stringContaining("version")] },
+    ]);
+    // The gate reads every pack through listPacks, and still refuses one that is not valid.
+    await expect(listPacks(packs)).rejects.toThrow(InvalidPackError);
   });
 
   it("refuses a pack still in format 1, naming the new layout", async () => {

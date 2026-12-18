@@ -39,6 +39,33 @@ describe("the page before the board", () => {
     );
   });
 
+  it("names an accelerator that is not valid, and still shows the others", () => {
+    const invalid = [{ id: "outcomes", problems: ["module a: process <b> is not named"] }];
+    const markup = main({ ...onBoard(), invalid });
+    expect(markup).toContain("<h2>The accelerator outcomes cannot be shown</h2>");
+    expect(markup).toContain("<li>module a: process &lt;b&gt; is not named</li>");
+    expect(markup).toContain("The other accelerators are not affected");
+    expect(markup).toContain('<section class="board">');
+    expect(main(onBoard())).not.toContain("cannot be shown");
+    // An install that is being prepared is not the place for it.
+    expect(main({ ...onEnable(), invalid })).not.toContain("cannot be shown");
+  });
+
+  it("does not say the workspace has no accelerator when its only one is not valid", () => {
+    const invalid = [{ id: "outcomes", problems: ["version: x"] }];
+    const markup = main({ ...INITIAL, instances: onBoard().instances, packs: [], invalid });
+    expect(markup).toContain("The accelerator outcomes cannot be shown");
+    expect(markup).not.toContain("no accelerator");
+    expect(markup).not.toContain("The other accelerators");
+  });
+
+  it("stops saying it is reading when the workspace could not be read", () => {
+    const error = { type: "error", code: "invalid-pack", message: "m", hint: "h", exitCode: 2 };
+    const failed = play([{ type: "event", asked: "packs", event: { ...error, type: "error" } }]);
+    expect(main(failed.state)).not.toContain("Reading the workspace");
+    expect(main(failed.state)).toContain("Reload this page to try again");
+  });
+
   it("offers the instances with their kind and the accelerators with their version", () => {
     const { head } = view(onBoard());
     expect(head).toContain('<option value="pdi" selected>pdi (development)</option>');

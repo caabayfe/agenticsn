@@ -40,13 +40,7 @@ export interface AnsweredEvidence extends EvidenceBase {
 export type Evidence = RecordEvidence | SeenEvidence | AnsweredEvidence;
 
 export type EvidenceStatus =
-  | "fresh"
-  | "changed"
-  | "missing"
-  | "unpinned"
-  | "seen"
-  | "recheck"
-  | "answered";
+  "fresh" | "changed" | "missing" | "unpinned" | "seen" | "recheck" | "answered";
 
 // Seen evidence asks to be checked again after this many days.
 export const SEEN_RECHECK_DAYS = 90;

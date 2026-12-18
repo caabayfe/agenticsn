@@ -28,8 +28,7 @@ export type CaptureGap =
   | { readonly kind: "content"; readonly differences: readonly string[] };
 
 export type CaptureEvidence =
-  | { readonly content: CaptureContent }
-  | { readonly content: null; readonly gap: CaptureGap };
+  { readonly content: CaptureContent } | { readonly content: null; readonly gap: CaptureGap };
 
 async function decoded(
   session: InstanceSession,

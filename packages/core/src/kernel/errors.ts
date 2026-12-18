@@ -43,9 +43,7 @@ export function exitCodeFor(error: unknown): number {
 }
 
 export type InvalidIdentifierCode =
-  | "invalid-sys-id"
-  | "invalid-table-name"
-  | "invalid-instance-name";
+  "invalid-sys-id" | "invalid-table-name" | "invalid-instance-name";
 
 const IDENTIFIER_KINDS: Readonly<Record<InvalidIdentifierCode, string>> = {
   "invalid-sys-id": "sys_id",

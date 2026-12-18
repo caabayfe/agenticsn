@@ -18,8 +18,7 @@ export interface ReleaseSource {
 
 // Whether a release binary was built by the project's release workflow (ADR-0043).
 export type Provenance =
-  | { readonly status: "verified" }
-  | { readonly status: "unchecked"; readonly reason: string };
+  { readonly status: "verified" } | { readonly status: "unchecked"; readonly reason: string };
 
 export interface ProvenanceVerifier {
   // "unchecked" when nothing can check it here (no gh, or gh not signed in); throws

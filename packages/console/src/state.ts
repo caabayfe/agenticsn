@@ -11,6 +11,7 @@ import {
   type Pack,
   type Plan,
   type Progress,
+  type Sheet,
   type Status,
   USE_CASE,
 } from "./api";
@@ -33,7 +34,9 @@ export type Screen =
       readonly input: InstallInput;
       readonly result: Plan;
       readonly text: string;
-    };
+    }
+  // What a module provides, or the pack, opened from the board; the board stays as it was.
+  | { readonly kind: "sheet"; readonly sheet: Sheet };
 
 // The run the page follows.
 export interface Working {

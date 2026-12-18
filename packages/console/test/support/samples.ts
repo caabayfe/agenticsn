@@ -17,6 +17,7 @@ export function module(id: string, overrides: Partial<Module> = {}): Module {
     licences: [],
     licenceGroup: null,
     demo: false,
+    summary: null,
     ...overrides,
   };
 }
@@ -26,6 +27,7 @@ export const REPORT = "accelerators/installs/pdi/itsm-abc123/report.md";
 export const BOARD: Status = {
   pack: "itsm",
   version: "0.25.0",
+  summary: "A service-centred ITSM implementation.",
   instance: "pdi",
   kind: "development",
   username: "admin",

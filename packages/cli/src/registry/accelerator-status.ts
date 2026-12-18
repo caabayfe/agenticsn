@@ -44,6 +44,7 @@ const Module = z.object({
     .nullable()
     .describe("the licence it is listed under: the last of those it needs, in the pack's order"),
   demo: z.boolean(),
+  summary: z.string().nullable().describe("what it provides: the opening of its sheet"),
 });
 
 const Licence = z.object({ id: z.string(), label: z.string() });
@@ -88,6 +89,7 @@ const Unfinished = z.object({
 const StatusOutput = z.object({
   pack: z.string(),
   version: z.string(),
+  summary: z.string().nullable().describe("what the pack provides: the opening of its sheet"),
   instance: z.string(),
   kind: z.enum(INSTANCE_KINDS),
   username: z.string(),

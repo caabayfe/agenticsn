@@ -6,6 +6,22 @@ import { type Action, type Effect, INITIAL, type Painted, step, view } from "../
 let state = INITIAL;
 const runs = new Map<string, string>();
 const shown: Record<keyof Painted, string> = { head: "", main: "", side: "" };
+// Where the person was on the board when they asked for a sheet: how far down, and on which
+// button. Taken at the click: the run that fetches the sheet disables the button meanwhile.
+const left = { sheet: false, at: 0, on: "" };
+
+// A sheet is read from its top, and the board is found again where the person left it.
+function place(): void {
+  const sheet = state.screen.kind === "sheet";
+  if (sheet === left.sheet) return;
+  left.sheet = sheet;
+  if (sheet) {
+    window.scrollTo(0, 0);
+  } else {
+    window.scrollTo(0, left.at);
+    document.getElementById(left.on)?.focus({ preventScroll: true });
+  }
+}
 
 // Replaces only the regions whose markup changed, and keeps the keyboard where it was.
 function paint(): void {
@@ -25,9 +41,14 @@ function paint(): void {
   if (focused !== "" && document.activeElement?.id !== focused) {
     document.getElementById(focused)?.focus();
   }
+  place();
 }
 
 function dispatch(action: Action): void {
+  if (action.type === "about") {
+    left.at = window.scrollY;
+    left.on = document.activeElement?.id ?? "";
+  }
   const next = step(state, action);
   state = next.state;
   paint();

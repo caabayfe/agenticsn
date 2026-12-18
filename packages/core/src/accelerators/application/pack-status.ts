@@ -7,6 +7,7 @@ import type { InstallRequest } from "../domain/install-request";
 import { licencesNeeded, licencesOf, packLicences } from "../domain/licences";
 import type { Manifest, PackProcess } from "../domain/manifest-types";
 import type { CapabilityReport, ComponentCheck } from "../domain/preflight";
+import { sheetPath, summaryOf } from "../domain/sheet";
 import type { InstallJournal, PackSource, PackWorkspace } from "../ports";
 import { checkPack, manifestOf, selectionOf } from "./check-pack";
 
@@ -60,6 +61,8 @@ export interface ModuleStatus {
   // the ones it includes, so this is the one that covers the module. Null when it needs none.
   readonly licenceGroup: string | null;
   readonly demo: boolean;
+  // What it provides: the opening of its sheet (ADR-0073); null where it has none.
+  readonly summary: string | null;
 }
 
 // What the person is asked before an install of the selection is planned.
@@ -88,6 +91,8 @@ export interface UnfinishedInstall {
 
 export interface PackStatus {
   readonly pack: { readonly id: string; readonly version: string };
+  // What the pack provides: the opening of its own sheet (ADR-0073); null where it has none.
+  readonly summary: string | null;
   // The pack's processes, in the order it lists them (ADR-0072).
   readonly processes: readonly PackProcess[];
   // Every licence its modules need: the pack's own in its order, then components that name none.
@@ -113,7 +118,7 @@ function moduleStatus(
   module: Manifest["capabilities"][number],
   checked: CapabilityReport | undefined,
   report: string | undefined,
-): ModuleStatus {
+): Omit<ModuleStatus, "summary"> {
   const licences = licencesNeeded(manifest, module.id);
   return {
     id: module.id,
@@ -202,15 +207,18 @@ export async function packStatus(
   const selection = chosen
     ? selectCapabilities(manifest, selectionOf(query))
     : { capabilities: [], unknown: [] };
+  const files = await deps.packs.files(query.pack);
   return {
     pack: { id: manifest.id, version: manifest.version },
+    summary: summaryOf(files.get(sheetPath())),
     processes: manifest.processes,
     licences: packLicences(manifest).map((id) => licence(manifest, id)),
     profiles: manifest.profiles,
     pulled: check.report !== null,
-    modules: manifest.capabilities.map((m) =>
-      moduleStatus(manifest, m, checked.get(m.id), installed.get(m.id)),
-    ),
+    modules: manifest.capabilities.map((m) => ({
+      ...moduleStatus(manifest, m, checked.get(m.id), installed.get(m.id)),
+      summary: summaryOf(files.get(sheetPath(m.id))),
+    })),
     selected: selection.capabilities,
     unknown: selection.unknown,
     needs: await needsOf(deps, query, manifest, selection.capabilities),

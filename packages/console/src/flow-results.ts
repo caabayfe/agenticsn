@@ -74,4 +74,6 @@ export const RESULTS: Readonly<Record<keyof Asked, Result>> = {
   pull: (state) => readBoard({ ...state, working: null }),
   plan: planned,
   install: installed,
+  sheet: (state, output) =>
+    only({ ...state, working: null, screen: { kind: "sheet", sheet: outputOf("sheet", output) } }),
 };

@@ -46,9 +46,16 @@ function pick(tiles: Tiles, module: Module): Markup {
   return html`<input type="checkbox" id="module-${module.id}" data-set="module" value="${module.id}"${flag("checked", ticked)}${flag("disabled", state.working !== null)}>`;
 }
 
+// What the module provides, as its sheet opens (ADR-0073); a module nothing describes says so.
+const summary = (module: Module): Markup =>
+  module.summary === null
+    ? html`<p class="summary none">No description yet</p>`
+    : html`<p class="summary">${module.summary}</p>`;
+
 function tile(tiles: Tiles, module: Module): Markup {
   const kind = stateOf(module);
   const open = tiles.state.opened === module.id;
+  const busy = tiles.state.working !== null;
   const tag = tiles.tag(module);
   const name = selectable(tiles.state, module)
     ? html`<label class="name" for="module-${module.id}">${tiles.name(module)}</label>`
@@ -58,9 +65,13 @@ function tile(tiles: Tiles, module: Module): Markup {
     <div class="what">
       ${name}
       <span class="tags"><span class="chip">${STATES[kind]}</span>${tag === "" ? NOTHING : html`<span class="tag">${tag}</span>`}</span>
-      ${open ? html`<ul class="details">${details(module, tiles.board).map((d) => html`<li>${d}</li>`)}</ul>` : NOTHING}
     </div>
-    <button id="detail-${module.id}" class="quiet more" data-do="detail" data-value="${module.id}" aria-expanded="${String(open)}">${open ? "Hide" : "Details"}</button>
+    <span class="more">
+      <button id="about-${module.id}" class="quiet" data-do="about" data-value="${module.id}"${flag("disabled", busy)}>About</button>
+      <button id="detail-${module.id}" class="quiet" data-do="detail" data-value="${module.id}" aria-expanded="${String(open)}">${open ? "Hide" : "Details"}</button>
+    </span>
+    ${summary(module)}
+    ${open ? html`<ul class="details">${details(module, tiles.board).map((d) => html`<li>${d}</li>`)}</ul>` : NOTHING}
   </li>`;
 }
 

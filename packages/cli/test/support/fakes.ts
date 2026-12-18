@@ -92,6 +92,7 @@ export const FAKE_CONTEXT: UseCaseContext = {
   parseToml: Bun.TOML.parse,
   spills: workspaceSpills,
   packs: { ids: async () => [], files: async () => new Map(), parse: () => null },
+  sheets: { blocks: () => [] },
   dataTemplates: {
     tracked: async () => false,
     read: async () => null,

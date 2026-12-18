@@ -6,6 +6,7 @@ import type { State, Working } from "./state";
 import { boardView } from "./view-board";
 import { enableView } from "./view-enable";
 import { planView, resultView } from "./view-plan";
+import { sheetView } from "./view-sheet";
 
 // The page's regions. Each is replaced only when its own markup changes, so a run's progress
 // never touches a form the person is filling in.
@@ -24,6 +25,7 @@ const TITLES: Readonly<Record<keyof Asked, string>> = {
   pull: "Reading the instance",
   plan: "Planning the install",
   install: "Installing",
+  sheet: "Opening the sheet",
 };
 
 function options(
@@ -105,6 +107,7 @@ function screen(state: State): Markup {
   if (shown.kind === "enable") return enableView(state, shown);
   if (shown.kind === "plan") return planView(state, shown);
   if (shown.kind === "result") return resultView(state, shown);
+  if (shown.kind === "sheet") return sheetView(shown.sheet);
   const invalid = invalidView(state.invalid, (state.packs ?? []).length > 0);
   return html`${invalid}${state.board === null ? emptyBoard(state) : boardView(state, state.board)}`;
 }

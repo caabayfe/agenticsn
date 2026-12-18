@@ -35,6 +35,7 @@ import type {
   PushJournalStore,
   ReleaseSource,
   SharedMirror,
+  SheetReader,
   SiteOutput,
   SpillStore,
   SyncStateStore,
@@ -115,6 +116,8 @@ export interface UseCaseContext {
   readonly delivery: (root: string, instance: InstanceName) => DeliveryWorkspace;
   // The accelerator packs snagentic ships (ADR-0026).
   readonly packs: PackSource;
+  // Reads a pack's or a module's sheet as blocks (ADR-0073).
+  readonly sheets: SheetReader;
   // Data templates in a directory (accelerator validate-data, load).
   readonly dataTemplates: DataTemplates;
   // The pack branches of one instance in a workspace (accelerator add).

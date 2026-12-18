@@ -908,6 +908,27 @@ Examples:
 
 All commands also take `--format agent|json|text` and `--workspace <path>`.
 
+### `accelerator describe`
+
+```
+snagentic accelerator describe <pack> [module] [options]
+```
+
+Show what a pack or a module provides
+
+Print the sheet a pack keeps for one of its modules (modules/<module>/README.md), or the pack's own README without a module: what it provides, what it delivers and how it is switched.
+
+**Effects:** Reads the pack's own files; does not call the instance.
+
+MCP tool: none.
+
+Examples:
+
+- `snagentic accelerator describe itsm incident-core`
+- `snagentic accelerator describe itsm`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
 ### `accelerator add`
 
 ```

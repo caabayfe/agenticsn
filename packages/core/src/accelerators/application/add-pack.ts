@@ -1,15 +1,18 @@
 import type { InventoryReader } from "../../plugins/index";
 import type { Selection } from "../domain/capability-graph";
+import { type DemoChoice, demoChoice } from "../domain/demo-modules";
 import { PackNotAddableError } from "../domain/errors";
 import { type Adoption, materialize } from "../domain/materialize";
 import { carried } from "../domain/upgrade";
 import type { PackSource, PackWorkspace, RepeatedProperty } from "../ports";
-import { checkPack } from "./check-pack";
+import { checkPack, manifestOf, type PackCheck } from "./check-pack";
 
 export interface AddQuery extends Selection {
   readonly pack: string;
   readonly instance: { readonly root: string; readonly name: string };
   readonly snagentic: string;
+  // Whether the pack's demo modules are added too (--demo, ADR-0048).
+  readonly demo: boolean;
 }
 
 export interface AddResult {
@@ -17,6 +20,8 @@ export interface AddResult {
   readonly instance: string;
   readonly version: string;
   readonly selected: readonly string[];
+  // Demo modules the selection holds, left out without --demo (ADR-0048).
+  readonly demoOnly: readonly string[];
   readonly branch: string;
   readonly commit: string;
   // Workspace paths of the Fluent source files written.
@@ -31,10 +36,25 @@ export interface AddResult {
   readonly repeated: readonly RepeatedProperty[];
 }
 
+// What stops the add: what the pack lacks, a demo module named without --demo, and each module
+// the add keeps that is not ready. A demo module it leaves out stops nothing.
+function notAddable(check: PackCheck, choice: DemoChoice): string[] {
+  const kept = new Set(choice.kept);
+  return [
+    ...check.unknown.map((u) => `the pack has no ${u.startsWith("profile ") ? u : `module ${u}`}`),
+    ...choice.problems,
+    ...(check.report?.problems ?? []),
+    ...(check.report?.capabilities ?? [])
+      .filter((c) => kept.has(c.id) && c.state !== "ready")
+      .map((c) => `${c.id} is ${c.state}`),
+  ];
+}
+
 // Writes a pack's selected modules into the workspace: their Fluent source into the
 // projects under source/, committed to the pack branch and merged (ADR-0026, item 2, as amended
 // by ADR-0031), and lists the out-of-box records to adopt. Nothing on the instance changes;
-// plan_push and push deliver it.
+// plan_push and push deliver it. Demo modules follow the install's rule (ADR-0048): a profile's
+// are left out and named without --demo, and one named without it stops the add.
 export async function addPack(
   deps: {
     readonly packs: PackSource;
@@ -44,13 +64,15 @@ export async function addPack(
   query: AddQuery,
 ): Promise<AddResult> {
   const check = await checkPack(deps, query);
-  const problems = [
-    ...check.unknown.map((u) => `the pack has no ${u.startsWith("profile ") ? u : `module ${u}`}`),
-    ...(check.report?.problems ?? []),
-    ...(check.report?.capabilities ?? [])
-      .filter((c) => c.state !== "ready")
-      .map((c) => `${c.id} is ${c.state}`),
-  ];
+  // The add writes no instance, and only a development instance can be pushed to.
+  const choice = demoChoice({
+    manifest: await manifestOf(deps.packs, query.pack),
+    selected: check.selected,
+    named: query.modules ?? [],
+    demo: query.demo,
+    development: true,
+  });
+  const problems = notAddable(check, choice);
   const mirror = await deps.workspace.mirrorCommit();
   if (check.report === null || mirror === null) problems.push(`pull ${query.instance.name} first`);
   else if (!(await deps.workspace.includes(mirror))) {
@@ -59,9 +81,9 @@ export async function addPack(
   if (problems.length > 0 || mirror === null) throw new PackNotAddableError(query.pack, problems);
   const files = await deps.packs.files(query.pack);
   const parse = (text: string) => deps.workspace.parse(text);
-  const result = materialize({ selected: check.selected, files, parse });
+  const result = materialize({ selected: choice.kept, files, parse });
   if (result.problems.length > 0) throw new PackNotAddableError(query.pack, result.problems);
-  const message = `snagentic accelerator add ${query.pack} ${check.pack.version}: ${check.selected.join(", ")}`;
+  const message = `snagentic accelerator add ${query.pack} ${check.pack.version}: ${choice.kept.join(", ")}`;
   const { keep, removed } = carried(
     await deps.workspace.previous(query.pack),
     result.files.map((f) => f.path),
@@ -72,7 +94,8 @@ export async function addPack(
     pack: query.pack,
     instance: query.instance.name,
     version: check.pack.version,
-    selected: check.selected,
+    selected: choice.kept,
+    demoOnly: choice.leftOut,
     branch,
     commit,
     copied: result.files.map((f) => f.path),

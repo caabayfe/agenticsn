@@ -43,6 +43,18 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Fixed
 
+- `accelerator add` leaves a pack's demo modules out unless it is run with `--demo`, as
+  `accelerator install` does (ADR-0048): a profile's or an unnamed selection's demo modules are
+  left out and named, and a demo module named without `--demo` stops the add. It wrote them into
+  the workspace with every other module, so a push delivered demo code nobody had asked for. A
+  demo module that is not ready no longer stops an add that leaves it out.
+- An install plan's components section says which demo data loads: "no application's demo data
+  is loaded", or with `--demo` that it loads only with the applications the plan marks. It said
+  "demo data is never loaded" in every plan, also in one that installs an application with its
+  demo data.
+- The `accelerator status` hint for a missing data source and the guides name the client's own
+  data (`--data <folder>`) first, and say `--demo` is for a demo instance of your own, never for
+  a client's instance.
 - `accelerator list` names a pack that is not valid, with what is wrong with it, after the packs
   it can read, and exits 1. It failed on the first such pack, so one pack being written hid every
   other one, and the console showed no accelerator at all. The console names the pack on the

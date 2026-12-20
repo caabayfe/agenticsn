@@ -241,9 +241,15 @@ A pack is ready-made Fluent source and data templates for one product area ([ADR
 ```sh
 snagentic accelerator list
 snagentic accelerator check itsm --instance dev          # each module: ready, needs-components, not-entitled or blocked
-snagentic accelerator install itsm dev --demo            # writes the plan for a platform admin; changes nothing
-snagentic accelerator install itsm dev --demo --confirm <planId>   # runs exactly that plan; resumes if stopped
+snagentic accelerator install itsm dev --data ../client-data            # writes the plan for a platform admin; changes nothing
+snagentic accelerator install itsm dev --data ../client-data --confirm <planId>   # runs exactly that plan; resumes if stopped
 ```
+
+`--data` names the client's own data, in a directory outside the workspace. `--demo` in its place
+loads the pack's fictional demo data, its demo modules and the demo data of the store applications
+that have some ([ADR-0048](../adr/0048-store-application-demo-data-on-request.md)): for a demo instance of your own, never for
+a client's instance. Demo is never a default: an install takes one of the two, and without `--demo`
+a profile's demo modules are left out and named.
 
 The plan lists components to activate, each module's update set, the out-of-box records changed, the
 data to load and the risks. Read it, hand it to the platform admin, and confirm only what they approved.

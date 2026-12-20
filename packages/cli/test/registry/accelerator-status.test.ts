@@ -108,7 +108,9 @@ describe("accelerator status (ADR-0071)", () => {
     });
     expect(text).toContain("selected: base, extra");
     expect(text).toContain("needs: a sign-in (snagentic auth login pdi)");
-    expect(text).toContain("needs: a data source (--demo, or --data <folder>)");
+    expect(text).toContain(
+      "needs: a data source (--data <folder> for the client's own data, or --demo for the pack's fictional demo data)",
+    );
   });
 
   it("names an install that has not finished, and the command that continues it", async () => {

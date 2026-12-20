@@ -30,12 +30,20 @@ export const acceleratorAdd = defineUseCase({
     pack: z.string(),
     instance: z.string(),
     ...SelectionInput,
+    demo: z
+      .boolean()
+      .default(false)
+      .describe("add the pack's demo modules too; without it they are left out and named"),
   }),
   output: z.object({
     pack: z.string(),
     instance: z.string(),
     version: z.string(),
     selected: z.array(z.string()).readonly(),
+    demoOnly: z
+      .array(z.string())
+      .readonly()
+      .describe("demo modules the selection holds, left out without --demo"),
     branch: z.string(),
     commit: z.string(),
     copied: z.array(z.string()).readonly().describe("Fluent source files written"),
@@ -75,6 +83,7 @@ export const acceleratorAdd = defineUseCase({
         pack: input.pack,
         instance: { root, name },
         snagentic: VERSION,
+        demo: input.demo,
         ...selectionOf(input),
       },
     );
@@ -84,6 +93,12 @@ export const acceleratorAdd = defineUseCase({
       `added ${output.pack} ${output.version} (${output.selected.join(", ")}): ${output.copied.length} file(s), merged from ${output.branch}`,
       ...output.copied.map((path) => `  ${path}`),
     ];
+    const demoOnly =
+      output.demoOnly.length === 0
+        ? []
+        : [
+            `demo modules left out (${output.demoOnly.length}): ${output.demoOnly.join(", ")}; add them with --demo`,
+          ];
     const removed = output.removed.map(
       (r) => `no longer in the pack, kept: ${r} (snagentic never deletes; remove it yourself)`,
     );
@@ -99,7 +114,7 @@ export const acceleratorAdd = defineUseCase({
       open.length === 0
         ? ["next: snagentic validate, then snagentic plan-push"]
         : [...open, "resolve the conflicts, commit, then snagentic validate"];
-    return [...added, ...removed, ...adopt, ...last].join("\n");
+    return [...added, ...demoOnly, ...removed, ...adopt, ...last].join("\n");
   },
   exitCode: (output) => (output.conflicts.length + output.repeated.length === 0 ? 0 : 1),
 });

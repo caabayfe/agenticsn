@@ -403,7 +403,9 @@ installing an application; for a module that is not ready it prints the commands
 ready, and it warns when the pack was not tested on the instance's platform release. `add`
 refuses until every selected module is ready and the latest pull is integrated. Without a
 selection it takes every module; `--profile <name>` takes a profile's modules and `--modules`
-names them one by one, each with the modules it depends on. It copies the pack's Fluent source into the projects under `source/`, and lists the
+names them one by one, each with the modules it depends on. A pack's demo modules are left out
+and named unless you pass `--demo`, and naming one without it stops the add, as an install does.
+It copies the pack's Fluent source into the projects under `source/`, and lists the
 out-of-box records the pack customizes: adopt each one, then make the change its note
 describes in the adopted source. snagentic never changes an out-of-box record for you. Adding
 the same version again changes nothing. A later version merges with your edits: conflicts are
@@ -413,7 +415,8 @@ The gate blocks a planned project that a module no longer ready ships source int
 
 The pack's data (groups, locations, offerings) comes as CSV templates, one per entity. Fill
 them in a directory outside the workspace: customer data is never committed, and snagentic
-refuses a directory git tracks. `--demo` uses the pack's own fictional demo data instead. After
+refuses a directory git tracks. `--demo` uses the pack's own fictional demo data instead, with
+the pack's demo modules: for a demo instance of your own, never for a client's instance. After
 the push:
 
 ```sh

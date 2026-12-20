@@ -947,6 +947,7 @@ Options:
 
 - `--profile <profile>`: install this profile's modules
 - `--modules <modules...>`: install these modules (with what they need)
+- `--demo`: add the pack's demo modules too; without it they are left out and named
 
 Examples:
 

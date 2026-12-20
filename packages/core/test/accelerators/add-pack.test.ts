@@ -80,7 +80,12 @@ function fakeWorkspace(
   return { workspace, calls };
 }
 
-const QUERY = { pack: "minimal", instance: { root: "/w", name: "pdi2" }, snagentic: "1.8.0" };
+const QUERY = {
+  pack: "minimal",
+  instance: { root: "/w", name: "pdi2" },
+  snagentic: "1.8.0",
+  demo: false,
+};
 
 describe("accelerator add (ADR-0026, ADR-0031)", () => {
   it("commits the selection's Fluent source to the pack branch, merges it, and lists what to adopt", async () => {
@@ -94,6 +99,7 @@ describe("accelerator add (ADR-0026, ADR-0031)", () => {
       instance: "pdi2",
       version: "1.0.0",
       selected: ["base", "extra"],
+      demoOnly: [],
       branch: "accelerator/minimal/pdi2",
       commit: "c1",
       copied: [
@@ -197,6 +203,95 @@ describe("accelerator add (ADR-0026, ADR-0031)", () => {
     const add = addPack({ packs: packs(old), inventory: inventory("active"), workspace }, QUERY);
     await expect(add).rejects.toThrow(InvalidPackError);
     await expect(add).rejects.toThrow("pack format 1");
+    expect(calls.committed).toBeUndefined();
+  });
+});
+
+// A profile that ends with a demo module, as the itsm pack's do (ADR-0048). The demo module needs
+// a plugin the instance may lack.
+const STORY: PackFixture = {
+  pack: { ...FIXTURE.pack, profiles: { all: ["base", "story"] } },
+  modules: {
+    base: { label: "base" },
+    story: {
+      label: "story",
+      demo: true,
+      dependsOn: ["base"],
+      components: [{ kind: "plugin", id: "com.snc.on_call_rotation", entitlement: "free" }],
+    },
+  },
+  files: {
+    "modules/base/source/x_snagentic_min/src/fluent/app.now.ts": "Record({})\n",
+    "modules/story/source/global/src/fluent/story.now.ts": "Record({})\n",
+  },
+};
+const story = (): PackSource => packs(packFiles(STORY));
+const BASE_FILE = "source/x_snagentic_min/src/fluent/app.now.ts";
+const STORY_FILE = "source/global/src/fluent/story.now.ts";
+
+describe("accelerator add and demo modules (ADR-0048)", () => {
+  it("leaves a profile's demo modules out without --demo, and names them", async () => {
+    const { workspace, calls } = fakeWorkspace();
+    const result = await addPack(
+      { packs: story(), inventory: inventory("active"), workspace },
+      { ...QUERY, profile: "all" },
+    );
+    expect(result.selected).toEqual(["base"]);
+    expect(result.demoOnly).toEqual(["story"]);
+    expect(result.copied).toEqual([BASE_FILE]);
+    expect(calls.message).toBe("snagentic accelerator add minimal 1.0.0: base");
+  });
+
+  it("leaves the demo modules out when no module is named, which selects every module", async () => {
+    const { workspace } = fakeWorkspace();
+    const result = await addPack(
+      { packs: story(), inventory: inventory("active"), workspace },
+      QUERY,
+    );
+    expect(result.selected).toEqual(["base"]);
+    expect(result.demoOnly).toEqual(["story"]);
+  });
+
+  it("adds the demo modules with --demo", async () => {
+    const { workspace } = fakeWorkspace();
+    const result = await addPack(
+      { packs: story(), inventory: inventory("active"), workspace },
+      { ...QUERY, profile: "all", demo: true },
+    );
+    expect(result.selected).toEqual(["base", "story"]);
+    expect(result.demoOnly).toEqual([]);
+    expect(result.copied).toEqual([BASE_FILE, STORY_FILE]);
+  });
+
+  it("refuses a demo module named without --demo, and writes nothing", async () => {
+    const { workspace, calls } = fakeWorkspace();
+    const add = addPack(
+      { packs: story(), inventory: inventory("active"), workspace },
+      { ...QUERY, modules: ["story"] },
+    );
+    await expect(add).rejects.toThrow(PackNotAddableError);
+    await expect(add).rejects.toThrow(
+      "story is a demo module: install it with --demo, or leave it out",
+    );
+    expect(calls.committed).toBeUndefined();
+  });
+
+  it("adds the rest when a demo module it leaves out is not ready", async () => {
+    const { workspace } = fakeWorkspace();
+    const result = await addPack(
+      { packs: story(), inventory: inventory("inactive"), workspace },
+      { ...QUERY, profile: "all" },
+    );
+    expect(result.selected).toEqual(["base"]);
+  });
+
+  it("with --demo, refuses while a demo module is not ready", async () => {
+    const { workspace, calls } = fakeWorkspace();
+    const add = addPack(
+      { packs: story(), inventory: inventory("inactive"), workspace },
+      { ...QUERY, profile: "all", demo: true },
+    );
+    await expect(add).rejects.toThrow("story is needs-components");
     expect(calls.committed).toBeUndefined();
   });
 });

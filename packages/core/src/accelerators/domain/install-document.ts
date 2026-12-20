@@ -68,11 +68,18 @@ function summary(plan: InstallPlan): string[] {
   ];
 }
 
+// What the components section says of demo data: only an application the plan marks loads its own
+// (--demo, ADR-0048).
+const demoDataLine = (plan: InstallPlan): string =>
+  plan.components.some((c) => c.demoData === true)
+    ? "demo data loads only with the applications marked *install with its demo data*"
+    : "no application's demo data is loaded";
+
 function components(plan: InstallPlan): string[] {
   return [
     "## 1. Platform components",
     "",
-    "Installed through the platform's own installer, one at a time, waiting for each to finish. Activating a plugin usually cannot be undone; demo data is never loaded.",
+    `Installed through the platform's own installer, one at a time, waiting for each to finish. Activating a plugin usually cannot be undone; ${demoDataLine(plan)}.`,
     "",
     ...componentNotes(plan),
     ...table(

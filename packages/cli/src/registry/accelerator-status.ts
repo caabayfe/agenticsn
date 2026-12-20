@@ -125,7 +125,7 @@ function needLine(need: Output["needs"][number], instance: string): string {
     case "licences":
       return `needs: the client's licences (--licences; the selection needs ${(need.licences ?? []).map((l) => `${l.id}: ${l.label}`).join(", ")})`;
     case "data-source":
-      return "needs: a data source (--demo, or --data <folder>)";
+      return "needs: a data source (--data <folder> for the client's own data, or --demo for the pack's fictional demo data)";
     default:
       return `needs: a domain (--domain, one of: ${(need.domains ?? []).join(", ")})`;
   }

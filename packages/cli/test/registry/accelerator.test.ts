@@ -209,6 +209,7 @@ describe("accelerator use cases", () => {
     );
     expect(output).toMatchObject({
       selected: ["base", "extra"],
+      demoOnly: [],
       commit: "c1",
       copied: [
         "source/global/src/fluent/app.now.ts",
@@ -252,6 +253,13 @@ describe("accelerator use cases", () => {
     };
     expect(acceleratorAdd.render(upgraded as never, "text")).toContain(
       "no longer in the pack, kept: x/old--a9.yaml (snagentic never deletes; remove it yourself)",
+    );
+    const withoutDemo = {
+      ...(output as never as Record<string, unknown>),
+      demoOnly: ["demo-history", "demo-scenarios"],
+    };
+    expect(acceleratorAdd.render(withoutDemo as never, "text")).toContain(
+      "demo modules left out (2): demo-history, demo-scenarios; add them with --demo",
     );
     expect(acceleratorAdd.exitCode(output as never)).toBe(0);
   });

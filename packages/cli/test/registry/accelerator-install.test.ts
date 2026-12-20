@@ -1,4 +1,6 @@
 import { describe, expect, it } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   DataSourceRequiredError,
@@ -81,6 +83,49 @@ async function approvedFor(input: Record<string, unknown>): Promise<InstallAppro
   const approved = records[0]?.approved;
   if (approved === undefined) throw new Error("the confirmed run journaled no approved pack");
   return approved;
+}
+
+// A pack with one module and one demo module, on a workspace that records the files an add
+// commits.
+async function installingTour() {
+  const installed = await installing();
+  const files = new Map([
+    [
+      "accelerator.yaml",
+      JSON.stringify({
+        id: "tour",
+        version: "0.1.0",
+        requires: { snagentic: ">=2.0.0" },
+        profiles: { all: ["base", "tour-demo"] },
+      }),
+    ],
+    ["modules/base/module.yaml", JSON.stringify({ label: "Tour: base", components: [] })],
+    ["modules/base/source/global/src/fluent/base.now.ts", "// base"],
+    [
+      "modules/tour-demo/module.yaml",
+      JSON.stringify({ label: "Tour: demo", demo: true, dependsOn: ["base"], components: [] }),
+    ],
+    ["modules/tour-demo/source/global/src/fluent/tour-demo.now.ts", "// demo"],
+  ]);
+  const added: string[] = [];
+  const workspace = installed.context.packWorkspace();
+  const context = {
+    ...installed.context,
+    packs: {
+      ids: async () => ["tour"],
+      files: async () => files,
+      parse: (text: string) => JSON.parse(text),
+    },
+    workspaceFiles: fsWorkspaceFiles,
+    packWorkspace: () => ({
+      ...workspace,
+      commit: async (_pack: string, _mirror: string, written: readonly { path: string }[]) => {
+        added.push(...written.map((file) => file.path));
+        return "c";
+      },
+    }),
+  };
+  return { context, added };
 }
 
 describe("accelerator install (ADR-0038)", () => {
@@ -206,6 +251,38 @@ describe("accelerator install (ADR-0038)", () => {
         { ...context, packs },
       ),
     ).rejects.toThrow(DataSourceRequiredError);
+  });
+
+  // Found by the end-to-end run of 2.38.0 on 2026-12-20: once `accelerator add` left demo modules
+  // out without --demo, the install's own add step, which names the plan's modules, was refused
+  // ("demo-on-call is a demo module: install it with --demo, or leave it out").
+  it("writes the demo modules of an install made with --demo into the workspace", async () => {
+    const { context, added } = await installingTour();
+    const input = { pack: "tour", instance: "pdi", profile: "all", demo: true };
+    const { output: plan } = await executeUseCase(acceleratorInstall, input, context);
+    expect(plan).toMatchObject({ modules: ["base", "tour-demo"], problems: [] });
+    const planId = (plan as { planId: string }).planId;
+    const { output } = await executeUseCase(
+      acceleratorInstall,
+      { ...input, confirm: planId },
+      context,
+    );
+    const details = (output as { steps: { detail: string }[] }).steps.map((s) => s.detail);
+    expect(details.filter((detail) => detail.includes("is a demo module"))).toEqual([]);
+    expect(added).toContain("source/global/src/fluent/tour-demo.now.ts");
+  });
+
+  it("writes none of a profile's demo modules into the workspace without --demo", async () => {
+    const { context, added } = await installingTour();
+    // The client's own data: a profile that holds a demo module needs a data source named.
+    const data = mkdtempSync(join(tmpdir(), "snagentic-client-data-"));
+    const input = { pack: "tour", instance: "pdi", profile: "all", data };
+    const { output: plan } = await executeUseCase(acceleratorInstall, input, context);
+    expect(plan).toMatchObject({ modules: ["base"], demoOnly: ["tour-demo"], problems: [] });
+    const planId = (plan as { planId: string }).planId;
+    await executeUseCase(acceleratorInstall, { ...input, confirm: planId }, context);
+    expect(added).toContain("source/global/src/fluent/base.now.ts");
+    expect(added).not.toContain("source/global/src/fluent/tour-demo.now.ts");
   });
 
   it("still needs --data or --demo for a pack whose modules load data", async () => {

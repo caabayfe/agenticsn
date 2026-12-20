@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
+  instanceProgress,
   instanceStatus,
   type MirrorView,
   type PullCheckpoint,
@@ -24,7 +25,11 @@ function deps(state: SyncState | null, checkpoint: PullCheckpoint | null, view =
     readTrust: async () => ({}),
     noteTrust: async () => {},
   };
-  return { state: store, inspector: { inspect: async () => view }, now: () => NOW };
+  const inspector = {
+    inspect: async () => view,
+    pending: async () => ({ ...view, integratedOnce: false }),
+  };
+  return { state: store, inspector, now: () => NOW };
 }
 
 describe("instanceStatus", () => {
@@ -110,5 +115,57 @@ describe("instanceStatus", () => {
     const view = { remoteCommit: "abc", unintegratedPulls: 0, localChanges: ["a.script.js"] };
     const status = await instanceStatus("/w", "pdi", deps(PULLED, null, view));
     expect(status).toMatchObject({ phase: "integrated", localChanges: ["a.script.js"] });
+  });
+});
+
+describe("instanceProgress (for a list of instances)", () => {
+  const CHECKPOINT = { startedAt: "2026-10-06 09:50:00", completedClasses: ["a"], records: 1 };
+  const progress = (
+    state: SyncState | null,
+    checkpoint: PullCheckpoint | null,
+    pending: { unintegratedPulls: number; integratedOnce: boolean },
+  ) => {
+    const inspector = {
+      inspect: async () => {
+        throw new Error("a list of instances reads no working tree");
+      },
+      pending: async () => ({ remoteCommit: state === null ? null : "abc", ...pending }),
+    };
+    return instanceProgress("/w", "pdi", { ...deps(state, checkpoint), inspector });
+  };
+
+  it("says where a mirror is from the pull state and git's refs, without reading its files", async () => {
+    expect(await progress(PULLED, null, { unintegratedPulls: 0, integratedOnce: true })).toEqual({
+      phase: "integrated",
+      connected: true,
+      lastPull: "2026-10-06 09:15:00",
+      minutesSinceLastPull: 45,
+    });
+  });
+
+  it("is not connected until a first read finished and reached the workspace", async () => {
+    const never = { unintegratedPulls: 0, integratedOnce: false };
+    const phases = [
+      await progress(null, null, never),
+      await progress(null, CHECKPOINT, never),
+      await progress(PULLED, null, { unintegratedPulls: 1, integratedOnce: false }),
+    ];
+    expect(phases.map((p) => [p.phase, p.connected])).toEqual([
+      ["never-pulled", false],
+      ["interrupted", false],
+      ["not-integrated", false],
+    ]);
+  });
+
+  it("stays connected when a later read waits or stopped part way", async () => {
+    const waiting = await progress(PULLED, null, { unintegratedPulls: 2, integratedOnce: true });
+    const stopped = await progress(PULLED, CHECKPOINT, {
+      unintegratedPulls: 0,
+      integratedOnce: true,
+    });
+    expect([waiting, stopped].map((p) => [p.phase, p.connected])).toEqual([
+      ["not-integrated", true],
+      ["interrupted", true],
+    ]);
   });
 });

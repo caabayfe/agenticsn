@@ -1,5 +1,6 @@
 // Public API of the workspace context: layout, manifest, agent packs, repository tuning and the
 // workspace lock.
+export { type FoundWorkspace, findWorkspaces } from "./application/find-workspaces";
 export { initWorkspace } from "./application/init-workspace";
 export {
   AGENT_HOSTS,

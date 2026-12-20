@@ -6,6 +6,9 @@ export interface WorkspaceStore {
   ancestorsOf(directory: string): readonly string[];
   // The parsed manifest of a workspace root, or null when the directory has none.
   readManifest(directory: string): Promise<unknown | null>;
+  // The folders directly inside a directory, as absolute paths; none when there is no such
+  // directory.
+  childrenOf(directory: string): Promise<readonly string[]>;
   isInsideGitRepository(directory: string): Promise<boolean>;
   isEmptyOrMissing(directory: string): Promise<boolean>;
   // Writes the manifest, .gitignore and .gitattributes (merged into one already there),

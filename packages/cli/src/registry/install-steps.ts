@@ -64,6 +64,17 @@ export const callerFor =
 // install changing its own records: such a plan is made again with those collisions allowed.
 const ownedBy = (own: readonly string[], set: string) => own.some((label) => inBatch(label, set));
 
+// accelerator add for a step's modules. The approved plan chose them, and it holds demo modules
+// only when it was made with --demo (ADR-0048): the add writes exactly them, so it is told to
+// keep them.
+const addModules =
+  (call: CallUseCase, pack: string, instance: string): InstallSteps["add"] =>
+  async (modules) => {
+    const out = await call(acceleratorAdd, { pack, instance, modules: [...modules], demo: true });
+    const repeated = out.repeated.map((r) => repeatedLine(r).replace("conflict: ", ""));
+    return { copied: out.copied, conflicts: [...out.conflicts, ...repeated] };
+  };
+
 // The platform components, then the pull that brings in what they installed.
 function componentSteps(
   call: CallUseCase,
@@ -204,11 +215,7 @@ export function installSteps(
   const delivery = () => context.delivery(where.root, where.instance);
   return {
     ...componentSteps(call, instance),
-    async add(modules) {
-      const out = await call(acceleratorAdd, { pack: where.pack, instance, modules: [...modules] });
-      const repeated = out.repeated.map((r) => repeatedLine(r).replace("conflict: ", ""));
-      return { copied: out.copied, conflicts: [...out.conflicts, ...repeated] };
-    },
+    add: addModules(call, where.pack, instance),
     async keys(paths) {
       if (paths.length === 0) return;
       const out = await call(fluentKeys, { paths: [...paths] });

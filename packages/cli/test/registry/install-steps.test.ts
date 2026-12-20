@@ -200,8 +200,9 @@ describe("an install's steps are the existing use cases (ADR-0038, item 2)", () 
     ]);
     await steps.keys(added.copied, signal);
     await steps.keys([], signal);
+    // The plan chose the modules, demo ones only with --demo: the add is told to keep them all.
     expect(calls).toEqual([
-      ["add", { pack: "itsm", instance: "pdi", modules: ["foundation"] }],
+      ["add", { pack: "itsm", instance: "pdi", modules: ["foundation"], demo: true }],
       ["fluent-keys", { paths: ["source/global/src/fluent/imports.now.ts"] }],
     ]);
     expect(commits).toEqual([

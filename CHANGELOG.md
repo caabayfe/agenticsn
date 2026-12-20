@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.38.0] - 2026-12-20
+
 ### Added
 
 - `snagentic ui` opens the console: a page in the browser, served on this computer only, that

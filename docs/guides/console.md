@@ -30,7 +30,7 @@ From the workspace's folder:
 snagentic ui
 ```
 
-`snagentic ui` is in every snagentic after 2.37.0; `snagentic --version` says which one this
+`snagentic ui` is in snagentic 2.38.0 and later; `snagentic --version` says which one this
 computer has. It prints an address and opens it in your browser:
 
 ```text

@@ -71,6 +71,21 @@ describe("GitMirrorState (ADR-0031 item 2)", () => {
     ]);
   });
 
+  // Found on 2026-12-20: Finder wrote .DS_Store files into a workspace's mirror folders, and an
+  // install stopped on SN-MNT-013 for each of them.
+  it("does not count the files a file browser writes into the mirror's folders as edits", async () => {
+    const { repo, write, records } = await integrated();
+    await write(".DS_Store", "\u0000Bud1");
+    await write("global/.DS_Store", "\u0000Bud1");
+    await write("global/sys_script_include/Thumbs.db", "thumbs");
+    await write("global/desktop.ini", "[.ShellClassInfo]\n");
+    expect(await records.edited()).toEqual([]);
+    // Committed with everything else (`git add -A`), they are still not records of the mirror.
+    await git(repo, "add", "-A");
+    await git(repo, "commit", "-qm", "everything");
+    expect(await records.edited()).toEqual([]);
+  });
+
   it("does not count a pull the branch has not integrated as an edit", async () => {
     const { repo, records } = await integrated();
     await git(repo, "switch", "-q", "servicenow-remote/pdi");

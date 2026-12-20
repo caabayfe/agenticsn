@@ -35,6 +35,19 @@ async function repository() {
 }
 
 describe("GitDeliveryWorkspace and the branch's commits (ADR-0022)", () => {
+  // An uncommitted source file stops a push ("commit the source first"): a file browser's own
+  // files in a source folder must not.
+  it("does not list the files a file browser writes into the source folders", async () => {
+    const { write, workspace } = await repository();
+    await write("source/.DS_Store", "\u0000Bud1");
+    await write("source/x_app/.DS_Store", "\u0000Bud1");
+    await write("source/x_app/src/fluent/Thumbs.db", "thumbs");
+    await write("source/x_app/desktop.ini", "[.ShellClassInfo]\n");
+    expect(await workspace.uncommittedSource()).toEqual([]);
+    await write("source/x_app/a.now.ts", "a\n");
+    expect(await workspace.uncommittedSource()).toEqual(["source/x_app/a.now.ts"]);
+  });
+
   it("lists source files whose working copy differs from HEAD: edited, staged or new", async () => {
     const { root, write, workspace } = await repository();
     expect(await workspace.uncommittedSource()).toEqual([]);

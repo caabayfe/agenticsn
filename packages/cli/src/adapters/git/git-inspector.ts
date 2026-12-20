@@ -4,6 +4,7 @@ import {
   type MirrorInspector,
   type MirrorView,
 } from "@snagentic/core";
+import { isFileBrowserFile } from "../fs/file-browser-files";
 import { runGit, runGitOrThrow } from "./run-git";
 
 async function revParse(root: string, ref: string): Promise<string | null> {
@@ -25,7 +26,9 @@ async function localChanges(root: string, base: string, owned: readonly string[]
     ["ls-files", "--others", "--exclude-standard", "--", ...owned],
     root,
   );
-  return [...new Set([...lines(edited), ...lines(added)])].sort();
+  return [...new Set([...lines(edited), ...lines(added)])]
+    .filter((path) => !isFileBrowserFile(path))
+    .sort();
 }
 
 async function inspect(root: string, instance: string): Promise<MirrorView> {

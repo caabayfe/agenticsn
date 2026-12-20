@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { resolve } from "node:path";
 import { EXIT_CODES } from "@snagentic/core";
 import { z } from "zod";
 import { type CliOptions, runCli } from "../../src/cli/run-cli";
@@ -216,7 +217,9 @@ describe("generated CLI", () => {
     const named = ["--workspace", "acme", "packs-of", "--message", "x"];
     expect(await runCli(named, [packsOf], context, io, OPTIONS)).toBe(0);
     expect(await runCli(["packs-of", "--message", "x"], [packsOf], context, io, OPTIONS)).toBe(0);
-    expect(io.out()).toBe("echo: packs of /work/acme\necho: \n");
+    // The folder as this platform writes it: D:\work\acme on Windows.
+    const folder = resolve(FAKE_CONTEXT.host.cwd, "acme");
+    expect(io.out()).toBe(`echo: packs of ${folder}\necho: \n`);
   });
 
   it("has no option for the address the console listens on, and refuses a port that is none", async () => {

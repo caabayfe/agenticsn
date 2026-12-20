@@ -15,18 +15,17 @@ import {
   trustedSecret,
   verifyReadOnlyCredential,
   verifySessionIdentity,
-  WorkspaceNotFoundError,
 } from "@snagentic/core";
 import { doctor } from "./doctor";
 import { runUseCase } from "./execute";
-import { init, resolvePath } from "./init";
+import { defaultWorkspacePath, init, resolvePath } from "./init";
 import { installAgentIntegration } from "./install-agent-integration";
 import { type CallUseCase, callerFor } from "./install-steps";
 import { instanceAdd } from "./instance-add";
 import { integrate } from "./integrate";
 import { pull } from "./pull";
 import type { RunControl, UseCaseContext } from "./use-case";
-import { inWorkspace, workspaceRoot } from "./workspace-root";
+import { inWorkspace, workspaceIfAny } from "./workspace-root";
 
 export interface OnboardInput {
   readonly name: string;
@@ -60,20 +59,16 @@ const callIn =
   (useCase, args) =>
     callerFor(contextIn(session), session.run)(useCase, args);
 
+// The workspace to continue in: the given folder, else the one the run is in, else the folder
+// a first run created it in. So a second run from the same place continues (ADR-0056, item 2).
 async function foundWorkspace(session: Session): Promise<string | null> {
   const { input, context } = session;
-  if (input.path !== undefined) {
-    const given = resolvePath(input.path, context.host);
-    return (await context.workspaces.readManifest(given)) === null ? null : given;
+  const here = input.path === undefined ? await workspaceIfAny(context) : null;
+  if (here !== null) {
+    return here;
   }
-  try {
-    return await workspaceRoot(context);
-  } catch (error) {
-    if (error instanceof WorkspaceNotFoundError) {
-      return null;
-    }
-    throw error;
-  }
+  const folder = resolvePath(input.path ?? defaultWorkspacePath(input.name), context.host);
+  return (await context.workspaces.readManifest(folder)) === null ? null : folder;
 }
 
 async function workspaceStep(session: Session): Promise<"done" | "already"> {

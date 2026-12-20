@@ -10,6 +10,9 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   (`accelerators.paths` in its `snagentic.yaml`). Before, only `SNAGENTIC_WORKSPACE` did: with
   the option, `accelerator list` and `snagentic --workspace <path> ui` showed no packs when
   started from another folder.
+- `onboard` run again from outside its workspace, with the same answers and no `--path`,
+  continues in the workspace the first run made in `~/snagentic/<name>`. Before, it stopped
+  with `workspace-exists`.
 
 ## [2.38.0] - 2026-12-20
 

@@ -72,10 +72,10 @@ describe("snagentic ui, put together (ADR-0071)", () => {
     }
   });
 
-  it("starts outside a workspace too, and says the page connects an instance", async () => {
+  it("starts outside a workspace too, and says the page lists the person's instances", async () => {
     const { url, said, serving, stop } = await started(undefined, FAKE_CONTEXT);
     try {
-      expect(said.join("")).toContain("\n  no workspace in this folder: connect an instance");
+      expect(said.join("")).toContain("\n  no workspace in this folder: the page lists your");
       expect(said.join("")).not.toContain("workspace: ");
       const cookie = await cookieOf(url);
       const list = await fetch(`${new URL(url).origin}/api/use-cases`, { headers: { cookie } });

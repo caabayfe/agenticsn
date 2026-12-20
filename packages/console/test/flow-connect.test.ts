@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import type { Onboarded } from "../src/api";
 import { NO_CONNECTION } from "../src/connect";
 import { INITIAL, type State } from "../src/state";
-import { onBoard, play, result, WORKSPACE } from "./support/samples";
+import { NO_PLACES, onBoard, places, play, result, WORKSPACE } from "./support/samples";
 
 const CATALOG = { type: "catalog", version: "2.39.0", installOn: [] } as const;
 
@@ -39,13 +39,24 @@ const ASLEEP: Onboarded = {
 
 // A console started outside any workspace, with the form filled in.
 const typed = (answers: Record<string, unknown> = TYPED): State =>
-  play([{ type: "start" }, { ...CATALOG, workspace: null }, { type: "connect-answer", answers }])
-    .state;
+  play([
+    { type: "start" },
+    { ...CATALOG, workspace: null },
+    places(NO_PLACES),
+    { type: "connect-answer", answers },
+  ]).state;
 
 describe("the page's flow (ADR-0071, phase 2): connecting an instance", () => {
-  it("opens on connecting an instance where the console serves no workspace, and reads nothing", () => {
-    const { state, effects } = play([{ type: "start" }, { ...CATALOG, workspace: null }]);
-    expect(effects).toEqual([{ kind: "catalog" }]);
+  it("opens on connecting an instance for a person who has no workspace yet", () => {
+    const { state, effects } = play([
+      { type: "start" },
+      { ...CATALOG, workspace: null },
+      places(NO_PLACES),
+    ]);
+    expect(effects).toEqual([
+      { kind: "catalog" },
+      { kind: "run", asked: "places", useCase: "workspaces", input: {} },
+    ]);
     expect(state).toMatchObject({
       workspace: null,
       instances: [],

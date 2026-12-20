@@ -165,4 +165,32 @@ describe("what the page reads from the console", () => {
       expect(workspaceIn(hash)).toBeUndefined();
     }
   });
+
+  it("reads the workspace and the instance of a row in the list of every instance", () => {
+    const at = JSON.stringify({ workspace: "/home/ana/snagentic/dev", instance: "dev" });
+    expect(clicked("open-instance", at)).toEqual({
+      type: "open-instance",
+      workspace: "/home/ana/snagentic/dev",
+      instance: "dev",
+    });
+    expect(clicked("finish-instance", at)).toEqual({
+      type: "finish-instance",
+      workspace: "/home/ana/snagentic/dev",
+      instance: "dev",
+    });
+    const empty = JSON.stringify({ workspace: "/home/ana/snagentic/new", instance: null });
+    expect(clicked("open-instance", empty)).toEqual({
+      type: "open-instance",
+      workspace: "/home/ana/snagentic/new",
+      instance: null,
+    });
+    expect(clicked("all-instances", "")).toEqual({ type: "all-instances" });
+  });
+
+  it("ignores a row it cannot read", () => {
+    for (const value of ["", "dev", "{}", '{"workspace":""}', '{"workspace":7,"instance":"dev"}']) {
+      expect(clicked("open-instance", value)).toBeNull();
+    }
+    expect(clicked("finish-instance", '{"workspace":"/w","instance":null}')).toBeNull();
+  });
 });

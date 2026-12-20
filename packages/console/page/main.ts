@@ -1,6 +1,6 @@
 // The page in the browser: it turns clicks into actions, runs what a step asks of the console
 // and paints the state. Everything it decides is in ../src, tested without a browser.
-import { catalog, changed, clicked, runEvent } from "../src/dom-actions";
+import { catalog, changed, clicked, hashFor, runEvent, workspaceIn } from "../src/dom-actions";
 import { type Action, type Effect, INITIAL, type Painted, step, view } from "../src/index";
 
 let state = INITIAL;
@@ -44,6 +44,13 @@ function paint(): void {
   place();
 }
 
+// The workspace the page serves stays in its address, so a reload finds it again.
+function address(): void {
+  const wanted = hashFor(state.workspace);
+  if (window.location.hash === wanted) return;
+  window.history.replaceState(null, "", wanted === "" ? window.location.pathname : wanted);
+}
+
 function dispatch(action: Action): void {
   if (action.type === "about") {
     left.at = window.scrollY;
@@ -52,6 +59,7 @@ function dispatch(action: Action): void {
   const next = step(state, action);
   state = next.state;
   paint();
+  address();
   for (const effect of next.effects) void perform(effect);
 }
 
@@ -78,18 +86,30 @@ function follow(asked: Extract<Effect, { kind: "run" }>["asked"], id: string): v
   };
 }
 
+// Asks the console what it offers, in the workspace the page serves when it has one.
+async function ask(workspace: string | undefined): Promise<void> {
+  const asked = workspace === undefined ? "" : `?workspace=${encodeURIComponent(workspace)}`;
+  const response = await fetch(`/api/use-cases${asked}`);
+  const action = response.ok ? catalog(await response.json()) : null;
+  dispatch(action ?? { type: "gone" });
+}
+
+// Starts a use case and follows it.
+async function start(effect: Extract<Effect, { kind: "run" }>): Promise<void> {
+  const { asked, useCase, input, workspace } = effect;
+  const response = await post("/api/runs", { useCase, input, workspace });
+  const id: unknown = response.ok ? Reflect.get(await response.json(), "id") : null;
+  if (typeof id !== "string") return dispatch({ type: "gone" });
+  runs.set(asked, id);
+  follow(asked, id);
+}
+
 async function perform(effect: Effect): Promise<void> {
   try {
     if (effect.kind === "catalog") {
-      const response = await fetch("/api/use-cases");
-      const action = response.ok ? catalog(await response.json()) : null;
-      dispatch(action ?? { type: "gone" });
+      await ask(effect.workspace);
     } else if (effect.kind === "run") {
-      const response = await post("/api/runs", { useCase: effect.useCase, input: effect.input });
-      const id: unknown = response.ok ? Reflect.get(await response.json(), "id") : null;
-      if (typeof id !== "string") return dispatch({ type: "gone" });
-      runs.set(effect.asked, id);
-      follow(effect.asked, id);
+      await start(effect);
     } else {
       const id = runs.get(effect.asked) ?? "";
       const body = effect.kind === "secret" ? { secret: effect.secret } : {};
@@ -138,9 +158,10 @@ document.addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.target;
   if (!(form instanceof HTMLFormElement)) return;
-  if (form.dataset["form"] === "plan") {
+  const asked = form.dataset["form"];
+  if (asked === "plan" || asked === "connect") {
     takeTyped();
-    dispatch({ type: "plan" });
+    dispatch({ type: asked });
   }
   const field = form.elements.namedItem("secret");
   if (form.dataset["form"] === "secret" && field instanceof HTMLInputElement) {
@@ -150,4 +171,5 @@ document.addEventListener("submit", (event) => {
   }
 });
 
-dispatch({ type: "start" });
+const named = workspaceIn(window.location.hash);
+dispatch(named === undefined ? { type: "start" } : { type: "start", workspace: named });

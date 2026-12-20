@@ -2,6 +2,7 @@
 
 import { NO_ANSWERS } from "./answers";
 import { type Asked, outputOf } from "./api";
+import { connected } from "./flow-connect";
 import { only, readBoard, readNeeds, type State, type Step } from "./state";
 
 type Output = Record<string, unknown>;
@@ -13,9 +14,12 @@ const sole = <T>(all: readonly T[], fits: (item: T) => boolean): T | undefined =
   return candidates.length === 1 ? candidates[0] : undefined;
 };
 
-// Reads the board once the instance and the pack are both known, unless it is being read.
+// Reads the board once the instance and the pack are both known, unless it is being read or
+// another screen is in front of it.
 const boardWhenChosen = (state: State): Step =>
-  state.board === null && state.working === null ? readBoard(state) : only(state);
+  state.board === null && state.working === null && state.screen.kind === "board"
+    ? readBoard(state)
+    : only(state);
 
 function instances(state: State, output: Output): Step {
   const all = outputOf("instances", output).instances;
@@ -76,4 +80,5 @@ export const RESULTS: Readonly<Record<keyof Asked, Result>> = {
   install: installed,
   sheet: (state, output) =>
     only({ ...state, working: null, screen: { kind: "sheet", sheet: outputOf("sheet", output) } }),
+  connect: connected,
 };

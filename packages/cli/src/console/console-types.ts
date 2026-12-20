@@ -6,6 +6,7 @@ import type { acceleratorInstall } from "../registry/accelerator-install";
 import type { acceleratorList } from "../registry/accelerator-list";
 import type { acceleratorStatus } from "../registry/accelerator-status";
 import type { instanceList } from "../registry/instance-list";
+import type { onboard } from "../registry/onboard";
 
 export type { RunEvent } from "./runs";
 
@@ -16,3 +17,5 @@ export type SheetOutput = z.output<typeof acceleratorDescribe.output>;
 export type StatusInput = z.input<typeof acceleratorStatus.input>;
 export type StatusOutput = z.output<typeof acceleratorStatus.output>;
 export type InstanceListOutput = z.output<typeof instanceList.output>;
+export type OnboardInput = z.input<typeof onboard.input>;
+export type OnboardOutput = z.output<typeof onboard.output>;

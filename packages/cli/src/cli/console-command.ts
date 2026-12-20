@@ -30,8 +30,10 @@ export function addConsoleCommand(
     .summary("Open the console in your browser")
     .description(
       "Serve snagentic's console on this computer and open it in the browser. The page runs " +
-        "this workspace's commands for you: an accelerator's modules on an instance, the " +
-        "install plan, its approval and its run. Only this computer can reach it. Ctrl-C stops it.",
+        "snagentic's commands for you: it connects a new instance, and shows an accelerator's " +
+        "modules on an instance, the install plan, its approval and its run. Started in a " +
+        "workspace, it works in that one; started anywhere else, it opens on connecting an " +
+        "instance. Only this computer can reach it. Ctrl-C stops it.",
     )
     .addOption(
       new Option("--port <port>", "port to listen on").argParser(port).default(0, "any free port"),

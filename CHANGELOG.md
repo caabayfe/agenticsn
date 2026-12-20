@@ -4,6 +4,17 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- The console connects a new instance (ADR-0071, phase 2, first part). `snagentic ui` now
+  starts outside a workspace too, and its page opens on **Connect an instance**: the address,
+  a short name, your user, and optionally the folder. It runs `onboard` as the terminal does:
+  it asks for the password on the page, shows each step, and says in the instance's own words
+  why it stopped (asleep, user refused, not reachable). The page then works in the workspace
+  that was made; its address names it, so a reload keeps it. In a workspace, the same button
+  adds another instance to it. Still to come in phase 2: listing every workspace and fetching
+  a pack. See `docs/guides/console.md`.
+
 ### Fixed
 
 - `--workspace <path>` now reads the accelerator packs of the workspace it names

@@ -69,7 +69,7 @@ from that workspace's folder.
 **Connect an instance**, at the top of the page, takes a new instance from nothing to a
 workspace that holds its configuration. It is the command `snagentic onboard`
 ([onboarding](onboarding.md)), with the same steps and the same checks. It reads the instance
-and changes nothing on it.
+and changes nothing on it. It is in snagentic 2.39.0 and later.
 
 1. **The instance.** Its address: the instance's name, as in `dev12345`, or its whole
    `https://` address. A short name to call it by, such as `dev`. What it is: only a
@@ -196,6 +196,7 @@ the address yourself.
 | `port … on this computer is in use` | Run `snagentic ui` without `--port`, or name another port. |
 | "The browser did not open" | Open the printed address yourself. |
 | `unknown command 'ui'` in the terminal | The snagentic on this computer is 2.37.0 or older. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
+| The page has no **Connect an instance**, or `snagentic ui` says `no snagentic workspace contains …` | The snagentic on this computer is 2.38.0. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
 | The page opens on **Connect an instance**, and you wanted a workspace you already have | The console was started outside it. Stop it, then start it from the workspace's folder, or name it: `snagentic --workspace <path> ui`. |
 | "This workspace has no instance yet" | Use **Connect an instance** on the page. |
 | `directory-not-empty` or `nested-repository` when you connect | The folder you named cannot hold a workspace: it has files in it, or it is inside a git repository. Leave **Folder** empty, or name a new one. |

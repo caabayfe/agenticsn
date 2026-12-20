@@ -1,4 +1,4 @@
-import type { SheetBlock, SheetReader, SheetSpan } from "@snagentic/core";
+import type { SheetReader, SheetSpan, WrittenBlock } from "@snagentic/core";
 
 // Reads a sheet's Markdown with the runtime's own parser (ADR-0073). Its callbacks hand back
 // strings, so each one returns the places of the nodes it made, and its parent finds them there.
@@ -6,7 +6,7 @@ import type { SheetBlock, SheetReader, SheetSpan } from "@snagentic/core";
 type Cell = readonly SheetSpan[];
 type Node =
   | { readonly span: SheetSpan }
-  | { readonly block: SheetBlock }
+  | { readonly block: WrittenBlock }
   | { readonly cell: Cell }
   | { readonly row: readonly Cell[] }
   | { readonly rows: readonly (readonly Cell[])[]; readonly head: boolean };
@@ -39,7 +39,7 @@ class Nodes {
 
 const spansIn = (nodes: readonly Node[]): SheetSpan[] =>
   nodes.flatMap((node) => ("span" in node ? [node.span] : []));
-const blocksIn = (nodes: readonly Node[]): SheetBlock[] =>
+const blocksIn = (nodes: readonly Node[]): WrittenBlock[] =>
   nodes.flatMap((node) => ("block" in node ? [node.block] : []));
 
 const alike = (a: SheetSpan, b: SheetSpan): boolean =>
@@ -151,7 +151,7 @@ function tables(nodes: Nodes): Callbacks {
 }
 
 export class MarkdownSheetReader implements SheetReader {
-  blocks(markdown: string): SheetBlock[] {
+  blocks(markdown: string): WrittenBlock[] {
     const nodes = new Nodes();
     const callbacks = { ...inline(nodes), ...blockLevel(nodes), ...tables(nodes) };
     return blocksIn(nodes.of(Bun.markdown.render(markdown, callbacks)));

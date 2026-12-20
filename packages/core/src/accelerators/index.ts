@@ -184,7 +184,14 @@ export {
 } from "./domain/required-fields";
 export { type RowFailure, type RowProblem, rowProblems } from "./domain/row-problems";
 export { type PlannedSetupJob, setupJobs } from "./domain/setup-jobs";
-export { type SheetBlock, type SheetSpan, sheetPath, summaryOf } from "./domain/sheet";
+export {
+  type SheetBlock,
+  type SheetSpan,
+  sheetPath,
+  summaryOf,
+  type WrittenBlock,
+} from "./domain/sheet";
+export type { DiagramLine, DiagramStep, SheetDiagram } from "./domain/sheet-diagram";
 export {
   type EntityReport,
   stagingRow,

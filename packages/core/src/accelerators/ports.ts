@@ -6,7 +6,7 @@ import type { InstallRecord } from "./domain/install-plan";
 import type { MaterializedFile } from "./domain/materialize";
 import type { PlannedDeletion } from "./domain/module-deletions";
 import type { RowProblem } from "./domain/row-problems";
-import type { SheetBlock } from "./domain/sheet";
+import type { WrittenBlock } from "./domain/sheet";
 import type { Template } from "./domain/templates";
 import type { PreviousAdd } from "./domain/upgrade";
 
@@ -23,8 +23,9 @@ export interface PackSource {
 }
 
 // Reads a sheet's Markdown as blocks (ADR-0073), so that no interface reads Markdown itself.
+// It gives what is written: a diagram is code, and the domain reads the flow in it (ADR-0074).
 export interface SheetReader {
-  blocks(markdown: string): readonly SheetBlock[];
+  blocks(markdown: string): readonly WrittenBlock[];
 }
 
 // The workspace side of `accelerator add` for one instance (ADR-0026, item 2): the pack's files,

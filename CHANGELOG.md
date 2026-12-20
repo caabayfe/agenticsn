@@ -4,6 +4,16 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- The console draws a module's flow (ADR-0074). **About** on a module now shows the flow its
+  sheet draws under *Data flow* as a diagram: the steps, and on each line what it is taken on,
+  instead of the diagram's source text. It is drawn across the page where it fits and down it
+  where it does not; pointing at a step shows what leads to it and what follows, and *The same
+  flow as a list* says it in words. `accelerator describe --format json` gives the flow as a
+  `diagram` block: its steps and lines. A diagram that is not a plain Mermaid flowchart is
+  shown as its source, as before.
+
 ## [2.39.0] - 2026-12-20
 
 ### Added

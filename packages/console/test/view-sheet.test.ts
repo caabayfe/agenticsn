@@ -108,6 +108,96 @@ describe("a sheet on the page (ADR-0073)", () => {
     );
   });
 
+  describe("a flow the sheet draws (ADR-0074)", () => {
+    const flow: SheetBlock = {
+      kind: "diagram",
+      direction: "right",
+      steps: [
+        { id: "I", text: "incident insert", shape: "box" },
+        { id: "V", text: "caller VIP?", shape: "question" },
+        { id: "U", text: "urgency - 1", shape: "round" },
+      ],
+      lines: [
+        { from: "I", to: "V", text: "", dotted: false },
+        { from: "V", to: "U", text: "yes, switch on", dotted: true },
+        { from: "U", to: "U", text: "until it is 1", dotted: false },
+      ],
+      text: "flowchart LR",
+    };
+
+    it("gives each step as text of the page, and marks a question, a rounded step and the start", () => {
+      const markup = shown([heading(2, "2. Data flow"), flow]);
+      // The block's place in the sheet names the flow, so the page finds what to draw.
+      expect(markup).toContain('<div class="flow" data-diagram="1">');
+      expect(markup).toContain('<div class="step start" data-step="I">incident insert</div>');
+      expect(markup).toContain('<div class="step question" data-step="V">caller VIP?</div>');
+      // The source is not shown beside its drawing.
+      expect(markup).not.toContain("flowchart LR");
+      expect(markup).not.toContain("as its source text");
+    });
+
+    it("gives each line a path for the page to draw, and what it says as text", () => {
+      const markup = shown([flow]);
+      expect(markup).toContain('<path data-line="0" data-from="I" data-to="V"></path>');
+      expect(markup).toContain(
+        '<path data-line="1" data-from="V" data-to="U" class="dotted"></path>',
+      );
+      expect(markup).toContain(
+        '<span class="said" data-said="1" data-from="V" data-to="U">yes, switch on</span>',
+      );
+      expect(markup).toContain('<marker id="tip-0"');
+      expect(markup).toContain('<marker id="tip-0-lit"');
+      expect(markup.split("<path data-line").length).toBe(3);
+    });
+
+    it("says on the step that it leads back to itself, and draws no line for it", () => {
+      const markup = shown([flow]);
+      expect(markup).toContain(
+        '<div class="step round" data-step="U">urgency - 1<small>↺ until it is 1</small></div>',
+      );
+      expect(markup).not.toContain('data-line="2"');
+      const bare: SheetBlock = {
+        ...flow,
+        lines: [{ from: "I", to: "I", text: "", dotted: false }],
+      };
+      expect(shown([bare])).toContain("<small>↺ repeats</small>");
+    });
+
+    it("says the same flow in words, line by line", () => {
+      const markup = shown([flow]);
+      expect(markup).toContain("<summary>The same flow as a list</summary>");
+      expect(markup).toContain("<li><b>incident insert</b> leads to <b>caller VIP?</b></li>");
+      expect(markup).toContain(
+        "<li><b>caller VIP?</b> leads to <b>urgency - 1</b> (dotted line): yes, switch on</li>",
+      );
+      expect(markup).toContain("<li><b>urgency - 1</b> repeats: until it is 1</li>");
+    });
+
+    it("never lets a step's text, a line's text or an id become markup", () => {
+      const sly: SheetBlock = {
+        ...flow,
+        steps: [
+          { id: 'a"><script>', text: "<img src=x onerror=alert(1)>", shape: "box" },
+          { id: "b", text: "b", shape: "box" },
+        ],
+        lines: [{ from: 'a"><script>', to: "b", text: "<b>bold</b>", dotted: false }],
+      };
+      const markup = shown([sly]);
+      expect(markup).not.toContain("<script>");
+      expect(markup).not.toContain("<img");
+      expect(markup).toContain("&lt;img src=x onerror=alert(1)&gt;");
+      expect(markup).toContain('data-step="a&quot;&gt;&lt;script&gt;"');
+      expect(markup).toContain("&lt;b&gt;bold&lt;/b&gt;");
+    });
+
+    it("numbers each flow of a sheet by its own place", () => {
+      const markup = shown([flow, paragraph("then"), flow]);
+      expect(markup).toContain('data-diagram="0"');
+      expect(markup).toContain('data-diagram="2"');
+      expect(markup).toContain('<marker id="tip-2"');
+    });
+  });
+
   it("never lets a sheet's text become markup, and opens only a web address", () => {
     const markup = shown([
       {

@@ -1,5 +1,5 @@
 import { ModuleNotFoundError } from "../domain/errors";
-import { type SheetBlock, sheetPath, summaryOf } from "../domain/sheet";
+import { type SheetBlock, sheetPath, summaryOf, withDiagrams } from "../domain/sheet";
 import type { PackSource, SheetReader } from "../ports";
 import { manifestOf } from "./check-pack";
 
@@ -44,6 +44,7 @@ export async function describePack(
     label: module?.label ?? manifest.id,
     summary: summaryOf(markdown),
     markdown,
-    blocks: deps.sheets.blocks(markdown),
+    // A flow the sheet draws is given as its steps and lines (ADR-0074).
+    blocks: withDiagrams(deps.sheets.blocks(markdown)),
   };
 }

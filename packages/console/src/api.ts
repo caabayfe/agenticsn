@@ -24,6 +24,8 @@ export type Status = StatusOutput;
 export type Sheet = SheetOutput;
 export type SheetBlock = Sheet["blocks"][number];
 export type SheetSpan = Extract<SheetBlock, { kind: "paragraph" }>["spans"][number];
+// A flow a sheet draws (ADR-0074), as its steps and lines.
+export type Diagram = Extract<SheetBlock, { kind: "diagram" }>;
 export type Module = Status["modules"][number];
 export type Need = Status["needs"][number];
 export type Unfinished = NonNullable<Status["unfinished"]>;

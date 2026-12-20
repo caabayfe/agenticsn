@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { SheetBlock, SheetSpan } from "@snagentic/core";
+import type { SheetSpan, WrittenBlock } from "@snagentic/core";
 import { MarkdownSheetReader } from "../../../src/adapters/accelerators/markdown-sheet-reader";
 
 const blocks = (markdown: string) => new MarkdownSheetReader().blocks(markdown);
@@ -11,7 +11,7 @@ const span = (text: string, style: Partial<SheetSpan> = {}): SheetSpan => ({
   href: null,
   ...style,
 });
-const texts = (block: SheetBlock | undefined) =>
+const texts = (block: WrittenBlock | undefined) =>
   block === undefined || block.kind === "table" || block.kind === "code"
     ? []
     : block.spans.map((s) => s.text);

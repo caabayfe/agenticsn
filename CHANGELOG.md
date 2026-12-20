@@ -65,6 +65,12 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 - The `accelerator status` hint for a missing data source and the guides name the client's own
   data (`--data <folder>`) first, and say `--demo` is for a demo instance of your own, never for
   a client's instance.
+- A pack folder that was opened in a file browser no longer breaks. macOS Finder and Windows
+  Explorer write their own files into every folder they show (`.DS_Store`, `Thumbs.db`,
+  `desktop.ini`), and snagentic read them as files of the pack: one at the top of a pack or of a
+  module stopped `accelerator add` and `accelerator install` with "not under modules/<module>/",
+  and one inside a module's project folder was copied into the workspace. They are left out when
+  a pack is read from a folder (found on 2026-12-20, when Finder wrote them into a pack).
 - `accelerator list` names a pack that is not valid, with what is wrong with it, after the packs
   it can read, and exits 1. It failed on the first such pack, so one pack being written hid every
   other one, and the console showed no accelerator at all. The console names the pack on the

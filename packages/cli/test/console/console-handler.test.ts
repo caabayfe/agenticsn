@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { dirname } from "node:path";
 import { z } from "zod";
 import { createConsole } from "../../src/console/console-handler";
 import { cookieName } from "../../src/console/guard";
@@ -53,6 +54,27 @@ const writeUseCase = (): UseCase =>
     flags: { readOnly: false, destructive: true, requiresDevelopmentInstance: true, lock: "none" },
   });
 
+// Says where it ran: the workspace its context names and the packs it reads there.
+const whereUseCase = (): UseCase =>
+  echoUseCase({
+    name: "where",
+    handle: async (_input, context) => ({
+      echoed: `${context.host.workspaceOverride} with ${(await context.packs.ids()).join()}`,
+    }),
+  });
+
+// A workspace with a development instance, and a console started in the folder above it:
+// outside any workspace.
+async function startedOutside(...useCases: UseCase[]) {
+  const workspace = await instanceWorkspace({});
+  const context: UseCaseContext = {
+    ...workspace.context,
+    host: { ...workspace.context.host, cwd: dirname(workspace.root) },
+    packsIn: (start) => ({ ...FAKE_CONTEXT.packs, ids: async () => [`the packs of ${start}`] }),
+  };
+  return { ...consoleIn(context, ...useCases), root: workspace.root };
+}
+
 const consoleOf = (...useCases: UseCase[]) => consoleIn(FAKE_CONTEXT, ...useCases);
 
 function consoleIn(context: UseCaseContext, ...useCases: UseCase[]) {
@@ -92,6 +114,7 @@ function consoleIn(context: UseCaseContext, ...useCases: UseCase[]) {
 // The list as the page reads it.
 const Catalog = z.object({
   version: z.string(),
+  workspace: z.string().nullable(),
   useCases: z.array(
     z.looseObject({
       name: z.string(),
@@ -296,6 +319,52 @@ describe("the console's handler (ADR-0071)", () => {
       input: { instance: "prod" },
     });
     expect(started.status).toBe(404);
+  });
+
+  it("says which workspace it serves: the one it was started in, or none", async () => {
+    const outside = await consoleOf(echoUseCase()).call("GET", "/api/use-cases");
+    expect(Catalog.parse(await outside.json()).workspace).toBeNull();
+    const workspace = await instanceWorkspace({});
+    const inside = await consoleIn(workspace.context, echoUseCase()).call("GET", "/api/use-cases");
+    expect(Catalog.parse(await inside.json()).workspace).toBe(workspace.root);
+  });
+
+  it("serves the workspace a request names, as --workspace does (ADR-0071, decision 2)", async () => {
+    const { call, root } = await startedOutside(writeUseCase(), whereUseCase());
+    const none = Catalog.parse(await (await call("GET", "/api/use-cases")).json());
+    expect(none.workspace).toBeNull();
+    expect(none.useCases.map((u) => u.name)).toEqual(["where"]);
+    const asked = `/api/use-cases?workspace=${encodeURIComponent(root)}`;
+    const there = Catalog.parse(await (await call("GET", asked)).json());
+    expect(there.workspace).toBe(root);
+    expect(there.useCases[0]).toMatchObject({
+      name: "push-it",
+      input: { properties: { instance: { enum: ["pdi"] } } },
+    });
+    await call("POST", "/api/runs", { useCase: "where", input: { message: "x" }, workspace: root });
+    const events = await eventsOf(await call("GET", "/api/runs/run-1/events"));
+    expect(events.at(-1)?.event.output).toEqual({ echoed: `${root} with the packs of ${root}` });
+  });
+
+  it("changes an instance only in a workspace that has it as a development one (ADR-0012)", async () => {
+    const { call, root } = await startedOutside(writeUseCase());
+    const push = { useCase: "push-it", input: { instance: "pdi" } };
+    expect((await call("POST", "/api/runs", push)).status).toBe(404);
+    expect((await call("POST", "/api/runs", { ...push, workspace: dirname(root) })).status).toBe(
+      404,
+    );
+    expect((await call("POST", "/api/runs", { ...push, workspace: root })).status).toBe(201);
+  });
+
+  it("answers a folder that is no workspace with no workspace", async () => {
+    const { call, root } = await startedOutside(echoUseCase());
+    const asked = `/api/use-cases?workspace=${encodeURIComponent(dirname(root))}`;
+    expect(Catalog.parse(await (await call("GET", asked)).json()).workspace).toBeNull();
+    const bodies = [{ workspace: "" }, { workspace: 5 }];
+    for (const body of bodies) {
+      const run = { useCase: "echo-text", input: { message: "x" }, ...body };
+      expect((await call("POST", "/api/runs", run)).status).toBe(400);
+    }
   });
 
   it("answers what it does not have with 404, and a body it cannot read with 400", async () => {

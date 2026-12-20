@@ -8,7 +8,7 @@ import { openBrowser } from "./adapters/console/open-browser";
 import type { ConsoleSettings } from "./cli/console-command";
 import { createConsole } from "./console/console-handler";
 import type { UseCase, UseCaseContext } from "./registry/use-case";
-import { workspaceRoot } from "./registry/workspace-root";
+import { workspaceIfAny } from "./registry/workspace-root";
 
 export interface ConsoleHost {
   readonly version: string;
@@ -30,9 +30,10 @@ export async function serveConsole(
   settings: ConsoleSettings,
   host: ConsoleHost,
 ): Promise<void> {
-  // It serves the workspace it is started in (ADR-0071, phase 1): none, and it says so in the
-  // terminal instead of opening a page that can do nothing.
-  const workspace = await workspaceRoot(context);
+  // It serves the workspace it is started in. Started outside one, its page connects an
+  // instance, which makes the workspace (ADR-0071, phase 2). A workspace that cannot be read
+  // still stops it here, in the terminal.
+  const workspace = await workspaceIfAny(context);
   const assets = await loadConsoleAssets();
   // Made at each start and kept in memory only: it reaches the browser in the address it
   // opens, and is then a cookie the page's scripts cannot read.
@@ -49,7 +50,9 @@ export async function serveConsole(
     const url = `http://${server.host}/?token=${token}`;
     host.say(
       `snagentic console: ${url}\n` +
-        `  workspace: ${workspace}\n` +
+        (workspace === null
+          ? "  no workspace in this folder: connect an instance from the page to make one\n"
+          : `  workspace: ${workspace}\n`) +
         "  only this computer can open it; the address works until the console stops (Ctrl-C)\n",
     );
     if (settings.open && !(await (host.open ?? openBrowser)(url))) {

@@ -2,13 +2,15 @@ import { z } from "zod";
 import { developmentInstances, inputFor } from "../registry/development-instances";
 import { qualifiedName, type UseCase, type UseCaseContext } from "../registry/use-case";
 import { isInternal } from "../registry/use-case-help";
+import { inWorkspace, workspaceIfAny } from "../registry/workspace-root";
 import { type ConsoleAccess, guard } from "./guard";
 import { createRuns, type RunEvent, type Runs } from "./runs";
 
 // The local console's server side (ADR-0071, decision 2): the registry and nothing else. It lists
 // the use cases, runs one and lets a page follow the run. It knows no use case by name, so every
-// guarantee of executeUseCase holds unchanged. Built on Request and Response only: the adapter
-// that listens is the composition root's.
+// guarantee of executeUseCase holds unchanged. A request may name the workspace it is about, as
+// --workspace does on the command line; otherwise it is the one the console was started in, if
+// any. Built on Request and Response only: the adapter that listens is the composition root's.
 
 export interface ConsoleOptions {
   readonly access: ConsoleAccess;
@@ -104,6 +106,7 @@ function eventStream(events: AsyncGenerator<RunEvent>, first: number): Response 
 const StartBody = z.object({
   useCase: z.string(),
   input: z.record(z.string(), z.unknown()).default({}),
+  workspace: z.string().min(1).optional(),
 });
 const SecretBody = z.object({ secret: z.string().min(1) });
 
@@ -112,12 +115,10 @@ async function bodyOf<T>(request: Request, schema: z.ZodType<T>): Promise<T | nu
   return parsed.success ? parsed.data : null;
 }
 
-async function start(request: Request, runs: Runs, offered: readonly string[]): Promise<Response> {
-  const body = await bodyOf(request, StartBody);
-  if (body === null) return empty(400);
-  const id = offered.includes(body.useCase) ? runs.start(body.useCase, body.input) : null;
-  return id === null ? empty(404) : json({ id }, 201);
-}
+// The workspace a folder is in, as the page shows it; null where there is none, or none this
+// snagentic reads: what is then run there says why.
+const servedBy = (context: UseCaseContext): Promise<string | null> =>
+  workspaceIfAny(context).catch(() => null);
 
 function follow(request: Request, runs: Runs, id: string): Response {
   const seen = Number(request.headers.get("last-event-id") ?? "-1");
@@ -156,18 +157,32 @@ export function createConsole(
 ): Console {
   const forPeople = useCases.filter((u) => u.cli !== false && !isInternal(u.help));
   const runs = createRuns(forPeople, context, { newId: options.newId });
+  const contextOf = (workspace: string | null | undefined): UseCaseContext =>
+    workspace === null || workspace === undefined ? context : inWorkspace(context, workspace);
   // Read at each request: an instance added while the console runs is offered at once.
-  const offered = async () => offeredNow(forPeople, await developmentInstances(context));
-  const routes = async (request: Request, path: string): Promise<Response> => {
+  const offered = async (inContext: UseCaseContext) =>
+    offeredNow(forPeople, await developmentInstances(inContext));
+  const catalog = async (inContext: UseCaseContext): Promise<Response> => {
+    const list = (await offered(inContext)).map(({ useCase, input }) => described(useCase, input));
+    const workspace = await servedBy(inContext);
+    return json({ version: options.version, workspace, useCases: list });
+  };
+  const start = async (request: Request): Promise<Response> => {
+    const body = await bodyOf(request, StartBody);
+    if (body === null) return empty(400);
+    const inContext = contextOf(body.workspace);
+    const names = (await offered(inContext)).map(({ useCase }) => qualifiedName(useCase));
+    const id = names.includes(body.useCase)
+      ? runs.start(body.useCase, body.input, inContext)
+      : null;
+    return id === null ? empty(404) : json({ id }, 201);
+  };
+  const routes = async (request: Request, url: URL): Promise<Response> => {
+    const path = url.pathname;
     const route = `${request.method} ${path}`;
-    if (route === "GET /api/use-cases") {
-      const list = (await offered()).map(({ useCase, input }) => described(useCase, input));
-      return json({ version: options.version, useCases: list });
-    }
-    if (route === "POST /api/runs") {
-      const names = (await offered()).map(({ useCase }) => qualifiedName(useCase));
-      return start(request, runs, names);
-    }
+    if (route === "GET /api/use-cases")
+      return catalog(contextOf(url.searchParams.get("workspace")));
+    if (route === "POST /api/runs") return start(request);
     if (path.startsWith("/api/")) return runRoute(request, runs, path);
     return request.method === "GET" ? asset(options.assets, path) : empty(404);
   };
@@ -175,7 +190,7 @@ export function createConsole(
     async handle(request) {
       const checked = guard(request, options.access);
       if (checked.kind !== "allowed") return checked.response;
-      return routes(request, new URL(request.url).pathname);
+      return routes(request, new URL(request.url));
     },
     stop: () => runs.stop(),
   };

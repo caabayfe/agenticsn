@@ -12,7 +12,7 @@ const IN_A_WORKSPACE: UseCaseContext = {
 };
 
 // The console as `snagentic ui` starts it, over a real loopback socket.
-async function started(open?: (url: string) => Promise<boolean>) {
+async function started(open?: (url: string) => Promise<boolean>, context = IN_A_WORKSPACE) {
   const stop = new AbortController();
   const said: string[] = [];
   const ready = Promise.withResolvers<void>();
@@ -20,7 +20,7 @@ async function started(open?: (url: string) => Promise<boolean>) {
   const waiting = waitForCancelUseCase(undefined, cancelled.resolve);
   const serving = serveConsole(
     [echoUseCase(), waiting],
-    IN_A_WORKSPACE,
+    context,
     { port: 0, open: open !== undefined },
     {
       version: "2.36.0",
@@ -36,6 +36,10 @@ async function started(open?: (url: string) => Promise<boolean>) {
   const url = /http:\/\/127\.0\.0\.1:\d+\/\?token=[\w-]{43}/.exec(said.join(""))?.[0] ?? "";
   return { url, said, serving, stop, cancelled: cancelled.promise };
 }
+
+// The cookie the console gives for the token in its address.
+const cookieOf = async (url: string): Promise<string> =>
+  ((await fetch(url, { redirect: "manual" })).headers.get("set-cookie") ?? "").split(";")[0] ?? "";
 
 describe("snagentic ui, put together (ADR-0071)", () => {
   it("serves the page and the registry at the address it prints, to that address's token only", async () => {
@@ -68,15 +72,33 @@ describe("snagentic ui, put together (ADR-0071)", () => {
     }
   });
 
-  it("does not start outside a workspace: it serves the one it is started in", async () => {
+  it("starts outside a workspace too, and says the page connects an instance", async () => {
+    const { url, said, serving, stop } = await started(undefined, FAKE_CONTEXT);
+    try {
+      expect(said.join("")).toContain("\n  no workspace in this folder: connect an instance");
+      expect(said.join("")).not.toContain("workspace: ");
+      const cookie = await cookieOf(url);
+      const list = await fetch(`${new URL(url).origin}/api/use-cases`, { headers: { cookie } });
+      expect(await list.json()).toMatchObject({ workspace: null });
+    } finally {
+      stop.abort();
+      await serving;
+    }
+  });
+
+  it("does not start in a workspace it cannot read", async () => {
+    const old: UseCaseContext = {
+      ...FAKE_CONTEXT,
+      workspaces: { ...FAKE_CONTEXT.workspaces, readManifest: async () => ({ layout: 1 }) },
+    };
     const said: string[] = [];
     const host = {
       version: "2.36.0",
       signal: new AbortController().signal,
       say: (text: string) => said.push(text),
     };
-    const serving = serveConsole([echoUseCase()], FAKE_CONTEXT, { port: 0, open: false }, host);
-    await expect(serving).rejects.toMatchObject({ code: "workspace-not-found" });
+    const serving = serveConsole([echoUseCase()], old, { port: 0, open: false }, host);
+    await expect(serving).rejects.toThrow("older or unreadable layout");
     expect(said).toEqual([]);
   });
 

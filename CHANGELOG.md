@@ -71,6 +71,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   module stopped `accelerator add` and `accelerator install` with "not under modules/<module>/",
   and one inside a module's project folder was copied into the workspace. They are left out when
   a pack is read from a folder (found on 2026-12-20, when Finder wrote them into a pack).
+- The same files in a workspace no longer stop a push or an install. One in the mirror's folders
+  was reported as an edit of the mirror (SN-MNT-013), one in a source folder as source to commit
+  first, and both as local changes in `status`. They are not listed any more (found by the
+  end-to-end run of this release, on a workspace Finder had been in).
 - `accelerator list` names a pack that is not valid, with what is wrong with it, after the packs
   it can read, and exits 1. It failed on the first such pack, so one pack being written hid every
   other one, and the console showed no accelerator at all. The console names the pack on the

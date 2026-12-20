@@ -9,6 +9,7 @@ import {
   instancePaths,
   type ReviewedWaivers,
 } from "@snagentic/core";
+import { isFileBrowserFile } from "../fs/file-browser-files";
 import { runGit, runGitOrThrow } from "../git/run-git";
 import { fromYamlStrings } from "../yaml/own-style";
 import { readCommitIndex, reconcileCommitIndex } from "./commit-index";
@@ -84,6 +85,7 @@ export class GitDeliveryWorkspace implements DeliveryWorkspace {
       .split("\n")
       .filter(Boolean)
       .map((line) => line.slice(3))
+      .filter((path) => !isFileBrowserFile(path))
       .sort();
   }
 

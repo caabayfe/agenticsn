@@ -92,6 +92,16 @@ describe("gitInspector", () => {
     expect((await gitInspector.inspect(root, "pdi")).localChanges).toContain(SCRIPT);
   });
 
+  it("does not list the files a file browser writes into the synced folders as local changes", async () => {
+    const root = await workspace();
+    await pullScript(root, "one();");
+    await gitIntegrator.integrate(root, "pdi");
+    await writeFile(join(root, "instances/pdi/metadata/.DS_Store"), "\u0000Bud1");
+    await writeFile(join(root, "instances/pdi/metadata/global/.DS_Store"), "\u0000Bud1");
+    await writeFile(join(root, "instances/pdi/metadata/global/sys_script/Thumbs.db"), "thumbs");
+    expect((await gitInspector.inspect(root, "pdi")).localChanges).toEqual([]);
+  });
+
   it("ignores files outside the synced folders, such as the instance profile", async () => {
     const root = await workspace();
     await pullScript(root, "one();");

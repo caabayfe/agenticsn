@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { MirrorState } from "@snagentic/core";
+import { isFileBrowserFile } from "../fs/file-browser-files";
 import { runGit, runGitOrThrow } from "../git/run-git";
 import { fromYamlStrings } from "../yaml/own-style";
 
@@ -61,7 +62,10 @@ export class GitMirrorState implements MirrorState {
           ["ls-files", "--others", "--exclude-standard", "--", this.root],
           this.workspace,
         );
-    return [...new Set([...lines(changed), ...lines(added)])].sort();
+    // A file browser's own files in the mirror's folders are not records: not edits.
+    return [...new Set([...lines(changed), ...lines(added)])]
+      .filter((path) => !isFileBrowserFile(path))
+      .sort();
   }
 
   private async text(path: string): Promise<string | null> {

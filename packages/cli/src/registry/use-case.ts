@@ -114,8 +114,11 @@ export interface UseCaseContext {
   ) => ValidateDependencies;
   // An instance's mirror branch and working tree, for plan and push.
   readonly delivery: (root: string, instance: InstanceName) => DeliveryWorkspace;
-  // The accelerator packs snagentic ships (ADR-0026).
+  // The accelerator packs snagentic ships (ADR-0026), under those of the workspace it was
+  // started in (ADR-0038, item 7).
   readonly packs: PackSource;
+  // The same for the workspace that holds another folder: `inWorkspace` is its one caller.
+  readonly packsIn: (start: string) => PackSource;
   // Reads a pack's or a module's sheet as blocks (ADR-0073).
   readonly sheets: SheetReader;
   // Data templates in a directory (accelerator validate-data, load).

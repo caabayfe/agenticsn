@@ -120,6 +120,18 @@ describe("onboard", () => {
     ]);
   });
 
+  it("continues in the workspace it made in the default place, on a second run from outside it", async () => {
+    const { context, base } = await setup(new InstanceHibernatingError("https://x"));
+    const first = await executeUseCase(onboard, INPUT, context);
+    expect(first.output["root"]).toBe(join(base, "snagentic", "pdi"));
+    const { output } = await executeUseCase(onboard, INPUT, context);
+    expect(output["root"]).toBe(join(base, "snagentic", "pdi"));
+    expect(output["steps"]).toEqual([
+      { step: "workspace", did: "already" },
+      { step: "profile", did: "already" },
+    ]);
+  });
+
   it("refuses a profile that already names another instance", async () => {
     const { context, root } = await setup(new InstanceHibernatingError("https://x"));
     await executeUseCase(onboard, { ...INPUT, path: root }, context);

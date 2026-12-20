@@ -15,6 +15,7 @@ import {
   RAN,
   result,
   STOPPED,
+  WORKSPACE,
 } from "./support/samples";
 
 const instance = (name: string, kind: "development" | "test" | "production") => ({
@@ -36,11 +37,18 @@ const FAILED: RunEvent = {
 };
 
 describe("the page's flow (ADR-0071): the board", () => {
-  it("starts by asking what the console offers, the instances and the accelerators", () => {
-    expect(step(INITIAL, { type: "start" }).effects).toEqual([
-      { kind: "catalog" },
-      { kind: "run", asked: "instances", useCase: "instance list", input: {} },
-      { kind: "run", asked: "packs", useCase: "accelerator list", input: {} },
+  it("starts by asking what the console offers, then the workspace's instances and accelerators", () => {
+    expect(step(INITIAL, { type: "start" }).effects).toEqual([{ kind: "catalog" }]);
+    const served = { type: "catalog", version: "2.36.0", installOn: [], workspace: WORKSPACE };
+    expect(play([{ type: "start" }, served as Action]).effects.slice(1)).toEqual([
+      {
+        kind: "run",
+        asked: "instances",
+        useCase: "instance list",
+        input: {},
+        workspace: WORKSPACE,
+      },
+      { kind: "run", asked: "packs", useCase: "accelerator list", input: {}, workspace: WORKSPACE },
     ]);
   });
 
@@ -183,6 +191,7 @@ describe("the page's flow (ADR-0071): enabling", () => {
       asked: "needs",
       useCase: "accelerator status",
       input: { pack: "itsm", instance: "pdi", modules: ["incident"] },
+      workspace: WORKSPACE,
     });
     const asked = step(state, { type: "event", asked: "needs", event: result(NEEDS) }).state;
     expect(asked.screen).toMatchObject({
@@ -233,6 +242,7 @@ describe("the page's flow (ADR-0071): enabling", () => {
         domain: "TOP/Acme",
         sync: true,
       },
+      workspace: WORKSPACE,
     });
     expect(state.working).toMatchObject({ asked: "plan" });
   });
@@ -326,6 +336,7 @@ describe("the page's flow (ADR-0071): the plan and the run", () => {
         sync: false,
         confirm: PLAN.planId,
       },
+      workspace: WORKSPACE,
     });
     expect(state.working).toMatchObject({ asked: "install" });
   });
@@ -427,6 +438,7 @@ describe("the page's flow (ADR-0071): the plan and the run", () => {
       asked: "install",
       useCase: "accelerator install",
       input: continueWith,
+      workspace: WORKSPACE,
     });
     const old = onBoard({ ...BOARD, unfinished: { ...unfinished, continueWith: null } });
     expect(play([{ type: "continue" }], old).effects).toEqual([]);
@@ -527,6 +539,7 @@ describe("the page's flow (ADR-0071): a run being followed", () => {
       asked: "sheet",
       useCase: "accelerator describe",
       input: { pack: "itsm", module: "incident" },
+      workspace: WORKSPACE,
     });
     const sheet = { pack: "itsm", version: "0.25.0", module: "incident", label: "Incident" };
     const open = play([{ type: "event", asked: "sheet", event: result(sheet) }], asked.state).state;

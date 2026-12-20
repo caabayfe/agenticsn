@@ -22,6 +22,9 @@ export function module(id: string, overrides: Partial<Module> = {}): Module {
   };
 }
 
+// The workspace the console was started in.
+export const WORKSPACE = "/work/acme";
+
 export const REPORT = "accelerators/installs/pdi/itsm-abc123/report.md";
 
 export const BOARD: Status = {
@@ -175,7 +178,7 @@ export function play(actions: readonly Action[], from: State = INITIAL) {
 export function onBoard(board: Status = BOARD, installOn: readonly string[] = ["pdi"]): State {
   return play([
     { type: "start" },
-    { type: "catalog", version: "2.36.0", installOn },
+    { type: "catalog", version: "2.36.0", installOn, workspace: WORKSPACE },
     {
       type: "event",
       asked: "instances",

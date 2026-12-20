@@ -38,6 +38,10 @@ secret, so it is not an MCP tool and an agent can't run it for you.
 
 Then, when you will work with a coding agent: `snagentic agent install`.
 
+Prefer a page to a terminal? `snagentic ui`, started from any folder, opens the console on
+**Connect an instance**, which runs this same command and asks for the password on the page
+([the console](console.md#connect-an-instance)).
+
 ## The same steps by hand
 
 Each step of `onboard` is also a command, which helps when you want to do one on its own.

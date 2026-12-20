@@ -38,8 +38,9 @@ interface Run {
 }
 
 export interface Runs {
-  // Starts the use case and returns its run; null when there is no such use case.
-  start(name: string, input: unknown): string | null;
+  // Starts the use case and returns its run; null when there is no such use case. `inContext`
+  // is the context of the workspace the run works in, when it is not the console's own.
+  start(name: string, input: unknown, inContext?: UseCaseContext): string | null;
   // The run's events from `from`, in order, ending with its result or error; null for a run
   // it does not hold.
   follow(id: string, from?: number): AsyncGenerator<RunEvent> | null;
@@ -130,7 +131,7 @@ export function createRuns(
   const runs = new Map<string, Run>();
   const byName = new Map(useCases.map((useCase) => [qualifiedName(useCase), useCase]));
   return {
-    start(name, input) {
+    start(name, input, inContext = context) {
       const useCase = byName.get(name);
       if (useCase === undefined) return null;
       const id = options.newId();
@@ -144,7 +145,7 @@ export function createRuns(
         finished: false,
       };
       runs.set(id, run);
-      void execute(useCase, input, context, run).then(() => {
+      void execute(useCase, input, inContext, run).then(() => {
         ended.resolve();
         forget(runs, options.keep ?? 20);
       });

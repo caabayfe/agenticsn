@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { catalog, changed, clicked, runEvent } from "../src/dom-actions";
+import { catalog, changed, clicked, hashFor, runEvent, workspaceIn } from "../src/dom-actions";
 
 const touch = (name: string, value: string, checked = false) => changed({ name, value, checked });
 
@@ -107,10 +107,11 @@ describe("what the page reads from the console", () => {
         input: { properties: { instance: { type: "string", enum: ["pdi", "pdi2", 3] } } },
       },
     ];
-    expect(catalog({ version: "2.36.0", useCases })).toEqual({
+    expect(catalog({ version: "2.36.0", workspace: "/work/acme", useCases })).toEqual({
       type: "catalog",
       version: "2.36.0",
       installOn: ["pdi", "pdi2"],
+      workspace: "/work/acme",
     });
   });
 
@@ -119,8 +120,49 @@ describe("what the page reads from the console", () => {
       type: "catalog",
       version: "2.36.0",
       installOn: [],
+      workspace: null,
     });
     expect(catalog({ useCases: [] })).toBeNull();
     expect(catalog("nope")).toBeNull();
+  });
+
+  it("serves no workspace when the console names none", () => {
+    for (const workspace of [null, 5, undefined]) {
+      expect(catalog({ version: "2.39.0", workspace, useCases: [] })).toMatchObject({
+        workspace: null,
+      });
+    }
+  });
+
+  it("turns the fields of the form that connects an instance into its answers", () => {
+    const answer = (answers: Record<string, unknown>) => ({
+      type: "connect-answer" as const,
+      answers,
+    });
+    expect(touch("connect-url", "dev12345")).toEqual(answer({ url: "dev12345" }));
+    expect(touch("connect-name", "dev")).toEqual(answer({ name: "dev" }));
+    expect(touch("connect-username", "ana.ruiz")).toEqual(answer({ username: "ana.ruiz" }));
+    expect(touch("connect-client", "abc")).toEqual(answer({ clientId: "abc" }));
+    expect(touch("connect-path", "~/work/acme")).toEqual(answer({ path: "~/work/acme" }));
+    expect(touch("connect-kind", "production")).toEqual(answer({ kind: "production" }));
+    expect(touch("connect-read-only", "", true)).toEqual(answer({ readOnly: true }));
+    expect(touch("connect-kind", "sandbox")).toBeNull();
+    expect(touch("connect-toString", "x")).toBeNull();
+  });
+
+  it("knows the buttons that connect an instance", () => {
+    expect(clicked("add-instance", "")).toEqual({ type: "add-instance" });
+    expect(clicked("connect", "")).toEqual({ type: "connect" });
+    expect(clicked("connect-edit", "")).toEqual({ type: "connect-edit" });
+  });
+
+  it("keeps the workspace in the page's address, whatever its folder is called", () => {
+    for (const workspace of ["/home/ana/snagentic/dev", "C:\\work\\acme & co", "/tmp/a#b?c=d é"]) {
+      expect(workspaceIn(hashFor(workspace))).toBe(workspace);
+    }
+    expect(hashFor(null)).toBe("");
+    for (const hash of ["", "#", "#workspace=", "#other=/x", "#workspace=%E0%A4%A"]) {
+      expect(workspaceIn(hash)).toBeUndefined();
+    }
   });
 });

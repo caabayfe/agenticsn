@@ -4,13 +4,17 @@ import type {
   InstallInput,
   InstallOutput,
   InstanceListOutput,
+  OnboardInput,
+  OnboardOutput,
   PackListOutput,
   RunEvent,
   SheetOutput,
   StatusOutput,
 } from "@snagentic/cli";
 
-export type { InstallInput, RunEvent };
+export type { InstallInput, OnboardInput, RunEvent };
+// What connecting an instance came to (`onboard`, ADR-0056): its steps, and where it stopped.
+export type Onboarded = OnboardOutput;
 export type Instance = InstanceListOutput["instances"][number];
 export type Pack = PackListOutput["packs"][number];
 // A pack the workspace holds that is not valid, with what is wrong with it.
@@ -41,6 +45,8 @@ export interface Asked {
   readonly plan: Plan;
   readonly install: Plan;
   readonly sheet: Sheet;
+  // A new instance, from nothing to a workspace that holds its configuration.
+  readonly connect: Onboarded;
 }
 
 export const USE_CASE: Readonly<Record<keyof Asked, string>> = {
@@ -53,6 +59,7 @@ export const USE_CASE: Readonly<Record<keyof Asked, string>> = {
   plan: "accelerator install",
   install: "accelerator install",
   sheet: "accelerator describe",
+  connect: "onboard",
 };
 
 // A run's output as the output of the use case that was asked. The console checked it against

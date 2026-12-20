@@ -8,6 +8,7 @@ import {
   type Instance,
   type InvalidPack,
   type Module,
+  type Onboarded,
   type Pack,
   type Plan,
   type Progress,
@@ -15,6 +16,7 @@ import {
   type Status,
   USE_CASE,
 } from "./api";
+import type { ConnectForm } from "./connect";
 import type { GroupBy, Show } from "./groups";
 
 export type Screen =
@@ -36,7 +38,17 @@ export type Screen =
       readonly text: string;
     }
   // What a module provides, or the pack, opened from the board; the board stays as it was.
-  | { readonly kind: "sheet"; readonly sheet: Sheet };
+  | { readonly kind: "sheet"; readonly sheet: Sheet }
+  // Connecting an instance: what the person has answered so far.
+  | { readonly kind: "connect"; readonly form: ConnectForm }
+  // What connecting it came to: every step, or the one it stopped at. The answers stay, to
+  // continue with them.
+  | {
+      readonly kind: "connected";
+      readonly form: ConnectForm;
+      readonly result: Onboarded;
+      readonly text: string;
+    };
 
 // The run the page follows.
 export interface Working {
@@ -51,6 +63,9 @@ export interface Working {
 
 export interface State {
   readonly version: string | null;
+  // The workspace every run works in: the one the console was started in, the one the page's
+  // address names, or the one a connected instance made. Null: none yet.
+  readonly workspace: string | null;
   // The instances the console offers `accelerator install` for: the development ones
   // (ADR-0012). Null until the console has said.
   readonly installOn: readonly string[] | null;
@@ -77,6 +92,7 @@ export interface State {
 
 export const INITIAL: State = {
   version: null,
+  workspace: null,
   installOn: null,
   instances: null,
   packs: null,
@@ -96,13 +112,15 @@ export const INITIAL: State = {
 };
 
 export type Effect =
-  // Ask the console what it offers.
-  | { readonly kind: "catalog" }
+  // Ask the console what it offers, in a workspace when one is named.
+  | { readonly kind: "catalog"; readonly workspace?: string }
   | {
       readonly kind: "run";
       readonly asked: keyof Asked;
       readonly useCase: string;
       readonly input: Record<string, unknown>;
+      // The workspace the run works in; without one, wherever the console was started.
+      readonly workspace?: string;
     }
   | { readonly kind: "secret"; readonly asked: keyof Asked; readonly secret: string }
   | { readonly kind: "cancel"; readonly asked: keyof Asked };
@@ -114,11 +132,22 @@ export interface Step {
 
 export const only = (state: State): Step => ({ state, effects: [] });
 
-export const asking = (asked: keyof Asked, input: Record<string, unknown>): Effect => ({
-  kind: "run",
-  asked,
-  useCase: USE_CASE[asked],
-  input,
+const inWorkspace = (state: State): { readonly workspace?: string } =>
+  state.workspace === null ? {} : { workspace: state.workspace };
+
+export const asking = (
+  state: State,
+  asked: keyof Asked,
+  input: Record<string, unknown>,
+): Effect => ({ kind: "run", asked, useCase: USE_CASE[asked], input, ...inWorkspace(state) });
+
+// What the console offers in the page's workspace.
+export const catalogOf = (state: State): Effect => ({ kind: "catalog", ...inWorkspace(state) });
+
+// The workspace's instances and accelerators: read at the start, and again once it has changed.
+export const readWorkspace = (state: State): Step => ({
+  state,
+  effects: [asking(state, "instances", {}), asking(state, "packs", {})],
 });
 
 // Runs a use case the page then follows.
@@ -129,7 +158,7 @@ export function run(
   install: InstallInput | null = null,
 ): Step {
   const working = { asked, lines: [], secret: null, stopping: false, input: install };
-  return { state: { ...state, failure: null, working }, effects: [asking(asked, input)] };
+  return { state: { ...state, failure: null, working }, effects: [asking(state, asked, input)] };
 }
 
 // Whether the console installs on the chosen instance: it offers the install only for

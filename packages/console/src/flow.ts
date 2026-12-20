@@ -6,13 +6,15 @@
 import { type Answers, installInput, unanswered } from "./answers";
 import type { Asked, RunEvent } from "./api";
 import { ARRANGING, type BoardAction, boardStep, isBoardAction } from "./flow-board";
+import { type ConnectAction, connectStep, isConnectAction, withoutWorkspace } from "./flow-connect";
 import { RESULTS } from "./flow-results";
 import {
-  asking,
   canInstall,
+  catalogOf,
   only,
   readBoard,
   readNeeds,
+  readWorkspace,
   run,
   type State,
   type Step,
@@ -21,8 +23,15 @@ import {
 } from "./state";
 
 type FlowAction =
-  | { readonly type: "start" }
-  | { readonly type: "catalog"; readonly version: string; readonly installOn: readonly string[] }
+  // The page opens; its address may name the workspace it was serving.
+  | { readonly type: "start"; readonly workspace?: string }
+  // What the console offers, and the workspace it says it serves for the page.
+  | {
+      readonly type: "catalog";
+      readonly version: string;
+      readonly installOn: readonly string[];
+      readonly workspace: string | null;
+    }
   | { readonly type: "choose"; readonly instance?: string; readonly pack?: string }
   | { readonly type: "tick"; readonly module: string; readonly on: boolean }
   // `demo`: with the profile's demo modules, as `--profile` with `--demo` (ADR-0048).
@@ -44,12 +53,27 @@ type FlowAction =
   | { readonly type: "event"; readonly asked: keyof Asked; readonly event: RunEvent }
   | { readonly type: "gone" };
 
-export type Action = FlowAction | BoardAction;
+export type Action = FlowAction | BoardAction | ConnectAction;
 
-const start = (state: State): Step => ({
-  state,
-  effects: [{ kind: "catalog" }, asking("instances", {}), asking("packs", {})],
-});
+type Catalog = Extract<FlowAction, { type: "catalog" }>;
+
+function start(state: State, workspace: string | undefined): Step {
+  const named = { ...state, workspace: workspace ?? null };
+  return { state: named, effects: [catalogOf(named)] };
+}
+
+// The console's first answer says where the page works: in a workspace, whose instances and
+// accelerators it then reads, or in none yet. Later answers only say what it offers there.
+function catalogued(state: State, catalog: Catalog): Step {
+  const { version, installOn, workspace } = catalog;
+  if (state.version !== null) return only({ ...state, version, installOn, workspace });
+  if (workspace === null && state.workspace !== null) {
+    // The workspace the address names is gone: the one the console was started in, if any.
+    return start(state, undefined);
+  }
+  const next = { ...state, version, installOn, workspace };
+  return workspace === null ? withoutWorkspace(next) : readWorkspace(next);
+}
 
 function choose(state: State, chosen: { instance?: string; pack?: string }): Step {
   return readBoard({
@@ -193,9 +217,9 @@ const DURING_A_RUN: readonly Action["type"][] = [
 function taken(state: State, action: FlowAction): Step {
   switch (action.type) {
     case "start":
-      return start(state);
+      return start(state, action.workspace);
     case "catalog":
-      return only({ ...state, version: action.version, installOn: action.installOn });
+      return catalogued(state, action);
     case "choose":
       return choose(state, action);
     case "tick":
@@ -243,5 +267,6 @@ function taken(state: State, action: FlowAction): Step {
 export function step(state: State, action: Action): Step {
   const busy = state.working !== null && !DURING_A_RUN.includes(action.type);
   if (state.gone || busy) return only(state);
+  if (isConnectAction(action)) return connectStep(state, action);
   return isBoardAction(action) ? boardStep(state, action) : taken(state, action);
 }

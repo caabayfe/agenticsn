@@ -4,6 +4,8 @@ export type {
   InstallInput,
   InstallOutput,
   InstanceListOutput,
+  OnboardInput,
+  OnboardOutput,
   PackListOutput,
   RunEvent,
   SheetOutput,

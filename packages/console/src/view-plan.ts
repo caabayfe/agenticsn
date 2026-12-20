@@ -79,7 +79,7 @@ const setup = (plan: Plan): Markup =>
     true,
   );
 
-const fullText = (text: string): Markup =>
+export const fullText = (text: string): Markup =>
   html`<details><summary>All of it, as the terminal prints it</summary><pre>${text}</pre></details>`;
 
 const blocked = (problems: readonly string[]): Markup =>

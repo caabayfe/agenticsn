@@ -70,6 +70,14 @@ header {
   color: var(--muted);
   font-size: 13px;
 }
+/* The workspace every run works in, on a line of its own under the bar's controls. */
+.where {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
 main,
 aside {
   max-width: 1080px;
@@ -581,6 +589,17 @@ legend {
 input[type="text"] {
   width: 100%;
   max-width: 640px;
+}
+/* The form that connects an instance: each question apart from the hint of the one above. */
+.connect .field {
+  margin-top: 12px;
+  font-weight: 600;
+}
+.connect legend + .field {
+  margin-top: 6px;
+}
+.connect .hint {
+  margin: 4px 0 0;
 }
 .selected {
   margin: 0 0 14px;

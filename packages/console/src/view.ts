@@ -4,6 +4,7 @@ import type { Asked, Failure, InvalidPack, Progress } from "./api";
 import { flag, html, type Markup, NOTHING } from "./html";
 import type { State, Working } from "./state";
 import { boardView } from "./view-board";
+import { connectedView, connectView } from "./view-connect";
 import { enableView } from "./view-enable";
 import { planView, resultView } from "./view-plan";
 import { sheetView } from "./view-sheet";
@@ -26,6 +27,7 @@ const TITLES: Readonly<Record<keyof Asked, string>> = {
   plan: "Planning the install",
   install: "Installing",
   sheet: "Opening the sheet",
+  connect: "Connecting the instance",
 };
 
 function options(
@@ -51,10 +53,12 @@ function head(state: State): Markup {
     <label>Instance
       <select id="instance" data-set="instance"${flag("disabled", locked)}>${options(instances, state.instance)}</select>
     </label>
+    <button id="add-instance" data-do="add-instance"${flag("disabled", locked)}>Connect an instance</button>
     <label>Accelerator
       <select id="pack" data-set="pack"${flag("disabled", locked)}>${options(packs, state.pack)}</select>
     </label>
     <span class="version">${state.version === null ? "" : `snagentic ${state.version}`}</span>
+    ${state.workspace === null ? NOTHING : html`<p class="where">Workspace <code>${state.workspace}</code></p>`}
   </div>`;
 }
 
@@ -88,7 +92,8 @@ function emptyBoard(state: State): Markup {
   }
   if (state.instances.length === 0) {
     return html`<section class="notice"><h2>This workspace has no instance yet</h2>
-      <p>Connect one from a terminal with <code>snagentic onboard</code>, then open the console again.</p></section>`;
+      <p>Connect one: snagentic signs in, checks that it answers and reads its configuration. Nothing changes on the instance.</p>
+      <button data-do="add-instance" class="primary">Connect an instance</button></section>`;
   }
   if (state.packs.length === 0) {
     // The only packs it has are not valid, and each is named above.
@@ -108,6 +113,8 @@ function screen(state: State): Markup {
   if (shown.kind === "plan") return planView(state, shown);
   if (shown.kind === "result") return resultView(state, shown);
   if (shown.kind === "sheet") return sheetView(shown.sheet);
+  if (shown.kind === "connect") return connectView(state, shown.form);
+  if (shown.kind === "connected") return connectedView(state, shown);
   const invalid = invalidView(state.invalid, (state.packs ?? []).length > 0);
   return html`${invalid}${state.board === null ? emptyBoard(state) : boardView(state, state.board)}`;
 }
@@ -115,7 +122,7 @@ function screen(state: State): Markup {
 const main = (state: State): Markup =>
   state.gone
     ? html`<section class="notice problem" role="alert"><h2>The console has stopped</h2>
-        <p>Start it again from the workspace's folder: <code>snagentic ui</code>.</p></section>`
+        <p>Start it again${state.workspace === null ? "" : " from the workspace's folder"}: <code>snagentic ui</code>.</p></section>`
     : html`${failureView(state.failure)}${screen(state)}`;
 
 const MARKS = { done: "✓", skipped: "–", stopped: "✗", running: "…" } as const;

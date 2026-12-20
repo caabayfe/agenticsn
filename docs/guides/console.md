@@ -8,6 +8,8 @@ with the same checks. Design decision:
 ## In short
 
 - `snagentic ui` opens the page. `Ctrl-C` in that terminal stops it.
+- The page connects a new instance: it asks for its address and your user, makes the
+  workspace, signs in and reads the instance's configuration.
 - The page shows an accelerator's modules on an instance, says what each one provides, and
   installs the ones you choose: it asks only what the install lacks, shows the plan, and waits
   for your approval.
@@ -17,14 +19,17 @@ with the same checks. Design decision:
 
 ## Before the first time
 
-Someone sets the workspace up once, from a terminal: the instance is connected
-([onboarding](onboarding.md)) and the workspace names the folder that holds the accelerator
-packs, under `accelerators.paths` in `snagentic.yaml`. The console does not yet add an instance
-or fetch a pack (see [what it does not do yet](#what-it-does-not-do-yet)).
+The page connects the instance itself: see [connect an instance](#connect-an-instance).
+
+To install accelerator modules, the workspace must also name the folder that holds the
+accelerator packs, under `accelerators.paths` in `snagentic.yaml`. Someone does that once, in a
+text editor: the console does not yet fetch a pack (see
+[what it does not do yet](#what-it-does-not-do-yet)).
 
 ## Open it
 
-From the workspace's folder:
+From a workspace's folder, to work in that workspace; or from any other folder, to connect a
+new instance:
 
 ```sh
 snagentic ui
@@ -45,7 +50,47 @@ snagentic console: http://127.0.0.1:52814/?token=…
 | `--port <port>` | you want the same address every time; without it, any free port is taken |
 | `--workspace <path>` (before `ui`) | you start it from outside the workspace's folder |
 
+Started outside a workspace, it says so instead of naming one, and the page opens on
+**Connect an instance**:
+
+```text
+snagentic console: http://127.0.0.1:52814/?token=…
+  no workspace in this folder: connect an instance from the page to make one
+```
+
 Leave the terminal open: the console runs while it does.
+
+The top of the page names the workspace it works in. The page's address names it too, after
+`#workspace=`, so reloading the page keeps it. To work in another workspace, start the console
+from that workspace's folder.
+
+## Connect an instance
+
+**Connect an instance**, at the top of the page, takes a new instance from nothing to a
+workspace that holds its configuration. It is the command `snagentic onboard`
+([onboarding](onboarding.md)), with the same steps and the same checks. It reads the instance
+and changes nothing on it.
+
+1. **The instance.** Its address: the instance's name, as in `dev12345`, or its whole
+   `https://` address. A short name to call it by, such as `dev`. What it is: only a
+   development instance can be changed; for a test or a production instance you also tick that
+   your user can only read it, and snagentic checks that it is so.
+2. **Who signs in.** Your own user on the instance. An OAuth client id only when the instance
+   signs in with one.
+3. **Where it is kept.** Leave **Folder** empty: in a workspace, the instance is added to it;
+   outside one, snagentic makes the workspace in `~/snagentic/`, in a folder with the short
+   name. Name a folder to put the workspace somewhere else.
+4. **Connect.** The page asks for the password, then shows each step as it runs: the
+   workspace, the profile, the sign-in, the checks, and the read of the instance's
+   configuration. The first read of a large instance takes a while.
+
+When it is done, the page works in the instance's workspace and **Go to the board** opens it.
+
+When it stops, the page says why in the instance's own words: asleep (wake it in the developer
+portal), the user refused (check the password and, on a recent release, the role
+`snc_basic_auth_api_access`), not reachable, or a check that failed. **Connect again** goes on
+from where it stopped; what is done is not done twice. **Change the answers** goes back to the
+form.
 
 ## What you see
 
@@ -151,9 +196,10 @@ the address yourself.
 | `port … on this computer is in use` | Run `snagentic ui` without `--port`, or name another port. |
 | "The browser did not open" | Open the printed address yourself. |
 | `unknown command 'ui'` in the terminal | The snagentic on this computer is 2.37.0 or older. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
-| `no snagentic workspace contains …` in the terminal | Start it from the workspace's folder, or name it: `snagentic --workspace <path> ui`. |
-| "This workspace has no instance yet" | Connect one from a terminal with `snagentic onboard`. |
-| "This workspace has no accelerator" | Name the packs' folder under `accelerators.paths` in `snagentic.yaml`. |
+| The page opens on **Connect an instance**, and you wanted a workspace you already have | The console was started outside it. Stop it, then start it from the workspace's folder, or name it: `snagentic --workspace <path> ui`. |
+| "This workspace has no instance yet" | Use **Connect an instance** on the page. |
+| `directory-not-empty` or `nested-repository` when you connect | The folder you named cannot hold a workspace: it has files in it, or it is inside a git repository. Leave **Folder** empty, or name a new one. |
+| "This workspace has no accelerator" | Name the packs' folder under `accelerators.paths` in the workspace's `snagentic.yaml`, then reload the page. |
 | "The accelerator … cannot be shown" | That pack is not valid: the page lists what is wrong with it. Whoever keeps the pack fixes it in the pack's own files; then reload the page. The other accelerators work as usual. |
 | "The workspace could not be read" | The error above it says why. Fix that, or ask whoever set the workspace up, then reload the page. |
 | *No description yet* on a module | Its pack has no sheet for it, or the sheet has no opening sentence. Whoever keeps the pack writes it in `modules/<module>/README.md`: see [ADR-0073](../adr/0073-a-module-says-what-it-provides-in-its-sheet.md). |
@@ -161,10 +207,14 @@ the address yourself.
 
 ## What it does not do yet
 
-The console is built in phases (ADR-0071). This is phase 1, the accelerator manager.
+The console is built in phases (ADR-0071). Phase 1, the accelerator manager, is built; of
+phase 2, connecting an instance is.
 
-- It serves the workspace it was started in. Adding an instance, fetching a pack and listing
-  every workspace come in phase 2.
+- It does not list your workspaces: it works in the one it was started in, or the one an
+  instance you connected made. Listing every workspace, fetching a pack and retiring an
+  instance are the rest of phase 2.
+- A workspace made from the page has no accelerator until its `snagentic.yaml` names the
+  packs' folder.
 - It has screens for accelerators only. Other commands come in phase 3.
 - A module already installed cannot be ticked. To install a newer version of one, use
   `snagentic accelerator install` in a terminal.

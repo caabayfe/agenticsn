@@ -1,6 +1,7 @@
 // What the page's controls mean, and what the console's answers are, read without trusting
 // their shape. Kept apart from the browser so it is tested without one.
 import type { RunEvent } from "./api";
+import type { ConnectForm } from "./connect";
 import type { Action } from "./flow";
 
 export interface Touched {
@@ -10,9 +11,31 @@ export interface Touched {
   readonly checked: boolean;
 }
 
+// The text fields of the form that connects an instance, by their data-set name.
+const CONNECT_TEXT: Readonly<Record<string, keyof ConnectForm>> = {
+  "connect-url": "url",
+  "connect-name": "name",
+  "connect-username": "username",
+  "connect-client": "clientId",
+  "connect-path": "path",
+};
+
+const answered = (answers: Partial<ConnectForm>): Action => ({ type: "connect-answer", answers });
+
+// A control of the form that connects an instance.
+function connecting(touched: Touched): Action | null {
+  const { name, value, checked } = touched;
+  const field = Object.hasOwn(CONNECT_TEXT, name) ? CONNECT_TEXT[name] : undefined;
+  if (field !== undefined) return answered({ [field]: value });
+  if (name === "connect-read-only") return answered({ readOnly: checked });
+  const isKind = value === "development" || value === "test" || value === "production";
+  return name === "connect-kind" && isKind ? answered({ kind: value }) : null;
+}
+
 // A select, a tick or a field that changed.
 export function changed(touched: Touched): Action | null {
   const { name, value, checked } = touched;
+  if (name.startsWith("connect-")) return connecting(touched);
   switch (name) {
     case "instance":
       return value === "" ? null : { type: "choose", instance: value };
@@ -48,6 +71,9 @@ const BUTTONS = [
   "stop",
   "board",
   "close",
+  "add-instance",
+  "connect",
+  "connect-edit",
 ] as const;
 
 // A button that arranges the board, by its data-do name and its value.
@@ -103,9 +129,10 @@ export function runEvent(data: string): RunEvent | null {
   }
 }
 
-// What the console offers, from its list of use cases: its version, and the instances it
-// offers `accelerator install` for. It offers a use case that changes an instance only for
-// development instances (ADR-0012), so the page asks instead of deciding.
+// What the console offers, from its list of use cases: its version, the workspace it serves
+// for the page, and the instances it offers `accelerator install` for. It offers a use case
+// that changes an instance only for development instances (ADR-0012), so the page asks instead
+// of deciding.
 export function catalog(list: unknown): Action | null {
   const version = read(list, "version");
   const useCases = read(list, "useCases");
@@ -113,5 +140,23 @@ export function catalog(list: unknown): Action | null {
   const install = useCases.find((u) => read(u, "name") === "accelerator install");
   const instances = read(read(read(read(install, "input"), "properties"), "instance"), "enum");
   const installOn = Array.isArray(instances) ? instances.filter(isText) : [];
-  return { type: "catalog", version, installOn };
+  const served = read(list, "workspace");
+  return { type: "catalog", version, installOn, workspace: isText(served) ? served : null };
 }
+
+// The workspace a page's address names after its #, and the address for a workspace. The
+// console keeps nothing (ADR-0071, decision 4): the address is what a reload finds it by.
+const WORKSPACE_MARK = "#workspace=";
+
+export function workspaceIn(hash: string): string | undefined {
+  if (!hash.startsWith(WORKSPACE_MARK)) return undefined;
+  try {
+    const named = decodeURIComponent(hash.slice(WORKSPACE_MARK.length));
+    return named === "" ? undefined : named;
+  } catch {
+    return undefined;
+  }
+}
+
+export const hashFor = (workspace: string | null): string =>
+  workspace === null ? "" : `${WORKSPACE_MARK}${encodeURIComponent(workspace)}`;

@@ -11,6 +11,7 @@ import {
   type UseCase,
   type UseCaseContext,
 } from "../registry/use-case";
+import { inWorkspace } from "../registry/workspace-root";
 import { commandHelp, configureRootHelp, helpSection } from "./command-help";
 import { addConsoleCommand, type ConsoleSettings } from "./console-command";
 import { argumentSyntax, inputDescription, optionsFor } from "./zod-options";
@@ -113,9 +114,7 @@ function withWorkspaceOverride(
   globalOptions: Record<string, unknown>,
 ): UseCaseContext {
   const workspace = globalOptions["workspace"];
-  return typeof workspace === "string"
-    ? { ...context, host: { ...context.host, workspaceOverride: workspace } }
-    : context;
+  return typeof workspace === "string" ? inWorkspace(context, workspace) : context;
 }
 
 function useCaseCommand(program: Command, useCase: UseCase): Command {

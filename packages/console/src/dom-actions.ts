@@ -28,6 +28,8 @@ export function changed(touched: Touched): Action | null {
         : null;
     case "folder":
       return { type: "answer", answers: { folder: value } };
+    case "not-client":
+      return { type: "answer", answers: { notClient: checked } };
     case "domain":
       return { type: "answer", answers: { domain: value } };
     default:
@@ -64,6 +66,9 @@ function arranging(name: string, value: string): Action | null {
 // A button, by its data-do name.
 export function clicked(name: string, value: string): Action | null {
   if (name === "profile") return value === "" ? null : { type: "profile", profile: value };
+  if (name === "profile-demo") {
+    return value === "" ? null : { type: "profile", profile: value, demo: true };
+  }
   // A module's sheet by its id; the accelerator's own without one.
   if (name === "about") return { type: "about", module: value === "" ? null : value };
   const arranged = arranging(name, value);

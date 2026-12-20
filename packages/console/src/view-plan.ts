@@ -89,12 +89,19 @@ const blocked = (problems: readonly string[]): Markup =>
         <ul>${problems.map((p) => html`<li>${p}</li>`)}</ul>
         <p>Fix these, then plan again.</p></section>`;
 
+// Said again where the plan is approved: the last step before the instance changes.
+const demoData = (plan: Plan): Markup =>
+  plan.dataSource === "demo"
+    ? html`<p class="notice">This plan puts demo data into ${plan.instance}: fictional people, records and history. Approve it only for a demo instance of your own, never for a client's instance.</p>`
+    : NOTHING;
+
 export function planView(state: State, planned: Planned): Markup {
   const { plan } = planned;
   const busy = state.working !== null;
   return html`<section class="plan">
     <h2>Install plan: ${plan.pack} ${plan.version} on ${plan.instance}</h2>
     <p class="code">Plan <code>${plan.planId}</code>, written to <code>${plan.planPath}</code></p>
+    ${demoData(plan)}
     ${blocked(plan.problems)}
     ${sections(plan)}
     <div class="actions">

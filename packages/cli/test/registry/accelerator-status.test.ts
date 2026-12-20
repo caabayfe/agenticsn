@@ -104,12 +104,31 @@ describe("accelerator status (ADR-0071)", () => {
     );
     expect(output).toMatchObject({
       selected: ["base", "extra"],
-      needs: [{ kind: "sign-in" }, { kind: "data-source" }],
+      needs: [
+        { kind: "sign-in" },
+        { kind: "data-source", demo: { modules: [], applications: [] } },
+      ],
     });
     expect(text).toContain("selected: base, extra");
     expect(text).toContain("needs: a sign-in (snagentic auth login pdi)");
     expect(text).toContain(
       "needs: a data source (--data <folder> for the client's own data, or --demo for the pack's fictional demo data)",
+    );
+  });
+
+  it("says what --demo brings for the selection, so the choice is made knowing it", async () => {
+    const { output, text } = await run({ pack: "minimal", instance: "pdi", profile: "all" });
+    expect(text).not.toContain("--demo also brings");
+    const render = (demo: { modules: string[]; applications: string[] }) =>
+      acceleratorStatus.render(
+        { ...(output as object), needs: [{ kind: "data-source", demo }] } as never,
+        "text",
+      );
+    expect(render({ modules: ["tour", "walk"], applications: ["sn_dex"] })).toContain(
+      "  --demo also brings demo modules: tour, walk; store applications with their own demo data: sn_dex",
+    );
+    expect(render({ modules: [], applications: ["sn_dex"] })).toContain(
+      "  --demo also brings store applications with their own demo data: sn_dex",
     );
   });
 

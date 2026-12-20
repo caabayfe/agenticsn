@@ -141,6 +141,11 @@ export const canInstall = (state: State): boolean =>
 export const selectable = (state: State, module: Module): boolean =>
   !module.installed && module.installable && canInstall(state);
 
+// A module a profile or a whole group ticks. Never a demo module: the person ticks that one, or
+// asks for a profile with its demo modules (owner, 2026-12-20: demo is never a default).
+export const tickedWithOthers = (state: State, module: Module): boolean =>
+  selectable(state, module) && !module.demo;
+
 // Reads the chosen pack on the chosen instance, once both are chosen.
 export function readBoard(state: State): Step {
   const { pack, instance } = state;

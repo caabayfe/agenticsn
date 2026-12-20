@@ -1,7 +1,17 @@
 import { describe, expect, it } from "bun:test";
 import { INITIAL, type State } from "../src/state";
 import { view } from "../src/view";
-import { NEEDS, onBoard, onEnable, PLAN, play, RAN, result, STOPPED } from "./support/samples";
+import {
+  DEMO_NEEDS,
+  NEEDS,
+  onBoard,
+  onEnable,
+  PLAN,
+  play,
+  RAN,
+  result,
+  STOPPED,
+} from "./support/samples";
 
 const main = (state: State) => view(state).main;
 
@@ -15,7 +25,7 @@ const buttonOf = (markup: string, action: string) =>
 const planned = (plan = PLAN) =>
   play(
     [
-      { type: "answer", answers: { data: "demo", domain: "TOP" } },
+      { type: "answer", answers: { data: "demo", notClient: true, domain: "TOP" } },
       { type: "plan" },
       { type: "event", asked: "plan", event: result(plan, "Install plan <6c3f>") },
     ],
@@ -350,5 +360,67 @@ describe("a run being followed", () => {
     expect(tileOf(main(running.state), "incident")).toContain('value="incident" checked disabled>');
     // Arranging the board asks the console nothing, so it stays possible.
     expect(buttonOf(main(running.state), "group")).not.toContain("disabled");
+  });
+});
+
+describe("the demo data is a decision, never a default (owner, 2026-12-20)", () => {
+  const submit = (markup: string) => /<button type="submit"[^>]*>/.exec(markup)?.[0] ?? "";
+  const answered = (answers: Parameters<typeof play>[0], needs = NEEDS) =>
+    play(answers, onEnable(needs)).state;
+
+  it("lists the client's own data first, chooses neither, and says who the demo data is for", () => {
+    const form = main(onEnable());
+    expect(form.indexOf('value="folder"')).toBeLessThan(form.indexOf('value="demo"'));
+    expect(form).not.toContain('value="folder" checked');
+    expect(form).not.toContain('value="demo" checked');
+    expect(form).toContain("Only for a demo instance of your own, never for a client's instance.");
+    expect(form).not.toContain('id="not-client"');
+  });
+
+  it("says what the demo data brings once it is chosen, and waits for whose instance it is", () => {
+    const chosen = answered([{ type: "answer", answers: { data: "demo" } }], DEMO_NEEDS);
+    const form = main(chosen);
+    expect(form).toContain("fictional people, records and history into pdi");
+    expect(form).toContain("Demo modules: <code>tour</code>");
+    expect(form).toContain(
+      "ServiceNow applications installed with their own demo data: <code>sn_dex</code>",
+    );
+    expect(form).toContain(
+      'id="not-client" data-set="not-client" required> pdi is not a client\'s instance',
+    );
+    expect(submit(form)).toContain("disabled");
+    const said = main(play([{ type: "answer", answers: { notClient: true } }], chosen).state);
+    expect(said).toContain('data-set="not-client" required checked>');
+    expect(submit(said)).not.toContain("disabled");
+  });
+
+  it("names only what the demo data brings for this selection", () => {
+    const form = main(answered([{ type: "answer", answers: { data: "demo" } }]));
+    expect(form).toContain('id="not-client"');
+    expect(form).not.toContain("Demo modules:");
+    expect(form).not.toContain("ServiceNow applications installed");
+    expect(form.replace(/\s+/g, "")).not.toContain("<ul></ul>");
+  });
+
+  it("says which demo modules stop an install with the client's own data", () => {
+    const folder = {
+      type: "answer",
+      answers: { data: "folder", folder: "/clients/acme" },
+    } as const;
+    const form = main(answered([folder], DEMO_NEEDS));
+    expect(form).toContain(
+      "Demo modules are installed only with the demo data: <code>tour</code>.",
+    );
+    expect(submit(form)).toContain("disabled");
+    const plain = main(answered([folder, { type: "answer", answers: { domain: "TOP" } }]));
+    expect(plain).not.toContain("Demo modules are installed only");
+    expect(submit(plain)).not.toContain("disabled");
+  });
+
+  it("says at the top of a plan that it puts demo data into the instance", () => {
+    const demo = main(planned({ ...PLAN, dataSource: "demo" }));
+    expect(demo).toContain("This plan puts demo data into pdi");
+    expect(demo).toContain("never for a client's instance");
+    expect(main(planned())).not.toContain("puts demo data");
   });
 });

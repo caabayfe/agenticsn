@@ -2,6 +2,7 @@ import type { InventoryReader } from "../../plugins/index";
 import { dataOrder, type Selection, selectCapabilities } from "../domain/capability-graph";
 import { needsDataSource } from "../domain/data-choice";
 import { activeDomainNames } from "../domain/data-domain";
+import { type DemoContent, demoContent } from "../domain/demo-modules";
 import type { InstallRecord } from "../domain/install-plan";
 import type { InstallRequest } from "../domain/install-request";
 import { licencesNeeded, licencesOf, packLicences } from "../domain/licences";
@@ -69,7 +70,8 @@ export interface ModuleStatus {
 export type StatusNeed =
   | { readonly kind: "sign-in" }
   | { readonly kind: "licences"; readonly licences: readonly PackLicence[] }
-  | { readonly kind: "data-source" }
+  // With what the demo data brings, so the person knows before they choose (ADR-0048).
+  | { readonly kind: "data-source"; readonly demo: DemoContent }
   | { readonly kind: "domain"; readonly domains: readonly string[] };
 
 export interface UnfinishedInstall {
@@ -152,9 +154,13 @@ async function domainChoices(
 async function needsOf(
   deps: StatusDependencies,
   query: StatusQuery,
-  manifest: Manifest,
-  selected: readonly string[],
+  chosen: {
+    readonly manifest: Manifest;
+    readonly selected: readonly string[];
+    readonly components: readonly ComponentCheck[];
+  },
 ): Promise<StatusNeed[]> {
+  const { manifest, selected } = chosen;
   const needs: StatusNeed[] = query.signedIn ? [] : [{ kind: "sign-in" }];
   const modules = manifest.capabilities.filter((c) => selected.includes(c.id));
   const own = new Set(modules.flatMap(licencesOf));
@@ -162,7 +168,9 @@ async function needsOf(
   if (query.licences === undefined && licences.length > 0) {
     needs.push({ kind: "licences", licences: licences.map((id) => licence(manifest, id)) });
   }
-  if (needsDataSource(manifest, selected)) needs.push({ kind: "data-source" });
+  if (needsDataSource(manifest, selected)) {
+    needs.push({ kind: "data-source", demo: demoContent(manifest, selected, chosen.components) });
+  }
   const domains = await domainChoices(deps, query, manifest, selected);
   if (domains.length > 0) needs.push({ kind: "domain", domains });
   return needs;
@@ -221,7 +229,11 @@ export async function packStatus(
     })),
     selected: selection.capabilities,
     unknown: selection.unknown,
-    needs: await needsOf(deps, query, manifest, selection.capabilities),
+    needs: await needsOf(deps, query, {
+      manifest,
+      selected: selection.capabilities,
+      components: [...checked.values()].flatMap((c) => c.components),
+    }),
     unfinished: unfinishedOf(await deps.journal.read()),
   };
 }

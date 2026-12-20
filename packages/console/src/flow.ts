@@ -17,6 +17,7 @@ import {
   type State,
   type Step,
   selectable,
+  tickedWithOthers,
 } from "./state";
 
 type FlowAction =
@@ -24,7 +25,8 @@ type FlowAction =
   | { readonly type: "catalog"; readonly version: string; readonly installOn: readonly string[] }
   | { readonly type: "choose"; readonly instance?: string; readonly pack?: string }
   | { readonly type: "tick"; readonly module: string; readonly on: boolean }
-  | { readonly type: "profile"; readonly profile: string }
+  // `demo`: with the profile's demo modules, as `--profile` with `--demo` (ADR-0048).
+  | { readonly type: "profile"; readonly profile: string; readonly demo?: boolean }
   | { readonly type: "clear" }
   | { readonly type: "enable" }
   | { readonly type: "answer"; readonly answers: Partial<Answers> }
@@ -69,13 +71,22 @@ function tick(state: State, id: string, on: boolean): Step {
   return only({ ...state, ticked: on ? [...others, id] : others });
 }
 
-function tickProfile(state: State, profile: string): Step {
+function tickProfile(state: State, profile: string, demo: boolean): Step {
   const ids = state.board?.profiles[profile] ?? [];
+  const wanted = demo ? selectable : tickedWithOthers;
   const added = (state.board?.modules ?? [])
-    .filter((m) => ids.includes(m.id) && selectable(state, m) && !state.ticked.includes(m.id))
+    .filter((m) => ids.includes(m.id) && wanted(state, m) && !state.ticked.includes(m.id))
     .map((m) => m.id);
   return only({ ...state, ticked: [...state.ticked, ...added] });
 }
+
+// An answer. Choosing the data source asks again whose instance it is: saying so for one choice
+// says nothing for the next.
+const answered = (answers: Answers, given: Partial<Answers>): Answers => ({
+  ...answers,
+  ...(given.data === undefined ? {} : { notClient: false }),
+  ...given,
+});
 
 function answer(state: State, change: (answers: Answers) => Answers): Step {
   const { screen } = state;
@@ -190,13 +201,13 @@ function taken(state: State, action: FlowAction): Step {
     case "tick":
       return tick(state, action.module, action.on);
     case "profile":
-      return tickProfile(state, action.profile);
+      return tickProfile(state, action.profile, action.demo === true);
     case "clear":
       return only({ ...state, ticked: [] });
     case "enable":
       return state.ticked.length > 0 && canInstall(state) ? readNeeds(state) : only(state);
     case "answer":
-      return answer(state, (answers) => ({ ...answers, ...action.answers }));
+      return answer(state, (answers) => answered(answers, action.answers));
     case "licence":
       return answer(state, (answers) => ({
         ...answers,

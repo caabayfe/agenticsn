@@ -11,6 +11,7 @@ export type {
   SheetOutput,
   StatusInput,
   StatusOutput,
+  WorkspacesOutput,
 } from "./console/console-types";
 export { createMcpServer } from "./mcp/create-mcp-server";
 export { USE_CASES } from "./registry/registry";

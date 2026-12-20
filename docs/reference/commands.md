@@ -33,6 +33,26 @@ Examples:
 
 All commands also take `--format agent|json|text` and `--workspace <path>`.
 
+### `workspaces`
+
+```
+snagentic workspaces [options]
+```
+
+List your workspaces and their instances
+
+List every workspace kept in your workspaces folder (~/snagentic, or the folder SNAGENTIC_WORKSPACES_DIR names), with its instances and where each one is: connected, or what is left of connecting it. Run in a workspace kept elsewhere, it lists that one too.
+
+**Effects:** Reads workspace files and local git; does not call an instance.
+
+MCP tool: none.
+
+Examples:
+
+- `snagentic workspaces`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
 ### `instance add`
 
 ```

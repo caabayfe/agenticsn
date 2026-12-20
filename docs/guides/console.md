@@ -7,7 +7,9 @@ with the same checks. Design decision:
 
 ## In short
 
-- `snagentic ui` opens the page. `Ctrl-C` in that terminal stops it.
+- `snagentic ui` opens the page, from any folder. `Ctrl-C` in that terminal stops it.
+- The page lists your instances: where each one is kept on this computer and whether it is
+  connected. Choose one to work on it.
 - The page connects a new instance: it asks for its address and your user, makes the
   workspace, signs in and reads the instance's configuration.
 - The page shows an accelerator's modules on an instance, says what each one provides, and
@@ -28,12 +30,14 @@ text editor: the console does not yet fetch a pack (see
 
 ## Open it
 
-From a workspace's folder, to work in that workspace; or from any other folder, to connect a
-new instance:
+From any folder:
 
 ```sh
 snagentic ui
 ```
+
+The page opens on **Your instances**. Started from a workspace's folder, it opens in that
+workspace instead; **All instances**, at the top, shows the others.
 
 `snagentic ui` is in snagentic 2.38.0 and later; `snagentic --version` says which one this
 computer has. It prints an address and opens it in your browser:
@@ -50,19 +54,46 @@ snagentic console: http://127.0.0.1:52814/?token=…
 | `--port <port>` | you want the same address every time; without it, any free port is taken |
 | `--workspace <path>` (before `ui`) | you start it from outside the workspace's folder |
 
-Started outside a workspace, it says so instead of naming one, and the page opens on
-**Connect an instance**:
+Started outside a workspace, it says so instead of naming one:
 
 ```text
 snagentic console: http://127.0.0.1:52814/?token=…
-  no workspace in this folder: connect an instance from the page to make one
+  no workspace in this folder: the page lists your instances
 ```
 
 Leave the terminal open: the console runs while it does.
 
-The top of the page names the workspace it works in. The page's address names it too, after
-`#workspace=`, so reloading the page keeps it. To work in another workspace, start the console
-from that workspace's folder.
+## Your instances
+
+Each instance has a workspace: a folder on this computer that holds a copy of its
+configuration. The list shows every instance of every workspace:
+
+| Column | What it says |
+|---|---|
+| Instance | Its short name and its kind: development, test or production. |
+| Address | The instance's address and the user snagentic signs in as. |
+| Where it is | **Connected**, with how long ago it was last read; or what is left of connecting it: not read yet, its first read stopped part way, or read and not in the workspace yet. |
+| Its folder on this computer | The workspace's folder. |
+
+- **Open** moves the page to that instance: its workspace is named at the top of the page, and
+  in the page's address after `#workspace=`, so reloading the page keeps it.
+- **Continue connecting** is on an instance that is not connected. It opens the form with the
+  answers the instance's profile holds; **Connect** goes on from where it stopped.
+- **All instances**, at the top of the page, brings the list back from anywhere.
+- **Connect an instance** adds a new one.
+
+The list is read from this computer only: it does not call an instance. It is the command
+`snagentic workspaces`.
+
+Workspaces are looked for in one folder, `~/snagentic`, and a new instance's workspace goes
+there. To keep them somewhere else, set `SNAGENTIC_WORKSPACES_DIR` to that folder before
+starting the console, for example in your shell's profile:
+
+```sh
+export SNAGENTIC_WORKSPACES_DIR=~/work/servicenow
+```
+
+The workspace the console is started in is listed too, wherever it is.
 
 ## Connect an instance
 
@@ -197,7 +228,10 @@ the address yourself.
 | "The browser did not open" | Open the printed address yourself. |
 | `unknown command 'ui'` in the terminal | The snagentic on this computer is 2.37.0 or older. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
 | The page has no **Connect an instance**, or `snagentic ui` says `no snagentic workspace contains …` | The snagentic on this computer is 2.38.0. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
-| The page opens on **Connect an instance**, and you wanted a workspace you already have | The console was started outside it. Stop it, then start it from the workspace's folder, or name it: `snagentic --workspace <path> ui`. |
+| The page has no **All instances** | The snagentic on this computer is 2.39.0 or older. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
+| An instance you have is not in the list | Its workspace is not in the folder the list names under it. Move the workspace's folder there, set `SNAGENTIC_WORKSPACES_DIR` to the folder that holds it, or start the console from the workspace's folder. |
+| "Cannot be used" on a row of the list | That workspace was made by an older snagentic. The row says why; connect the instance again from the page to make a new workspace. |
+| An instance says its first read stopped part way | Click **Continue connecting**, then **Connect**: it goes on from where it stopped. |
 | "This workspace has no instance yet" | Use **Connect an instance** on the page. |
 | `directory-not-empty` or `nested-repository` when you connect | The folder you named cannot hold a workspace: it has files in it, or it is inside a git repository. Leave **Folder** empty, or name a new one. |
 | "This workspace has no accelerator" | Name the packs' folder under `accelerators.paths` in the workspace's `snagentic.yaml`, then reload the page. |
@@ -209,11 +243,10 @@ the address yourself.
 ## What it does not do yet
 
 The console is built in phases (ADR-0071). Phase 1, the accelerator manager, is built; of
-phase 2, connecting an instance is.
+phase 2, connecting an instance and the list of every instance are.
 
-- It does not list your workspaces: it works in the one it was started in, or the one an
-  instance you connected made. Listing every workspace, fetching a pack and retiring an
-  instance are the rest of phase 2.
+- Fetching a pack, retiring an instance and starting the console from a shortcut are the rest
+  of phase 2. A second `snagentic ui` starts a second console; it does not open the first.
 - A workspace made from the page has no accelerator until its `snagentic.yaml` names the
   packs' folder.
 - It has screens for accelerators only. Other commands come in phase 3.

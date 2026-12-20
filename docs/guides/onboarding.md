@@ -22,6 +22,10 @@ is one, else `~/snagentic/dev`, or where `--path` says), adds the profile, asks 
 without showing it and keeps it in the OS keychain, checks that the instance answers, runs
 `doctor`, then `pull` and `integrate`. It stops at the first problem and says what to do:
 
+`snagentic workspaces` lists the workspaces you have, with each instance and whether it is
+connected. They are kept in `~/snagentic`; set `SNAGENTIC_WORKSPACES_DIR` to keep them in
+another folder.
+
 | It says | What it means | What to do |
 |---|---|---|
 | `asleep` | A developer instance that has been idle hibernates | Wake it at developer.servicenow.com (Manage > Instance), wait until it opens in a browser, run the same command again |

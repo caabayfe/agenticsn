@@ -9,6 +9,17 @@ export async function workspaceRoot(context: UseCaseContext): Promise<string> {
   return (await locateWorkspace(start, context.workspaces)).root;
 }
 
+// The context of a command that works in another workspace than the folder snagentic was
+// started in: the one --workspace names, or a console's run. That workspace's accelerator packs
+// (`accelerators.paths`) come with it: they are read from its manifest, not from the folder.
+export function inWorkspace(context: UseCaseContext, workspace: string): UseCaseContext {
+  return {
+    ...context,
+    host: { ...context.host, workspaceOverride: workspace },
+    packs: context.packsIn(resolve(context.host.cwd, workspace)),
+  };
+}
+
 // Run by the commands that write a workspace's mirror (pull, integrate): the first commands a
 // teammate's clone or a CI runner runs, so they set the large-repository git settings that only
 // init sets otherwise (spec 014, PERF2-04). Repository config only, unset keys only.

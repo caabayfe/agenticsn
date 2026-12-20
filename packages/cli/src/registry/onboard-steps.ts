@@ -26,7 +26,7 @@ import { instanceAdd } from "./instance-add";
 import { integrate } from "./integrate";
 import { pull } from "./pull";
 import type { RunControl, UseCaseContext } from "./use-case";
-import { workspaceRoot } from "./workspace-root";
+import { inWorkspace, workspaceRoot } from "./workspace-root";
 
 export interface OnboardInput {
   readonly name: string;
@@ -52,10 +52,8 @@ const rootOf = (session: Session): string => session.root ?? "";
 
 // The nested commands run in the workspace this run found or created, whatever the folder it
 // was started from.
-const contextIn = (session: Session): UseCaseContext => ({
-  ...session.context,
-  host: { ...session.context.host, workspaceOverride: rootOf(session) },
-});
+const contextIn = (session: Session): UseCaseContext =>
+  inWorkspace(session.context, rootOf(session));
 
 const callIn =
   (session: Session): CallUseCase =>

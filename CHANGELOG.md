@@ -4,6 +4,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- `--workspace <path>` now reads the accelerator packs of the workspace it names
+  (`accelerators.paths` in its `snagentic.yaml`). Before, only `SNAGENTIC_WORKSPACE` did: with
+  the option, `accelerator list` and `snagentic --workspace <path> ui` showed no packs when
+  started from another folder.
+
 ## [2.38.0] - 2026-12-20
 
 ### Added

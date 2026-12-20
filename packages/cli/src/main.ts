@@ -108,6 +108,8 @@ process.on("SIGINT", () => {
 });
 
 const workspaceOverride = process.env["SNAGENTIC_WORKSPACE"];
+// The packs of the workspace that holds a folder, read at their first use.
+const packsIn = (start: string) => new LazyPackSource(() => loadPackSource(start));
 const identities = new KeychainIdentityStore();
 const releases = new GitHubReleases({ userAgent: `snagentic/${VERSION}` });
 const context: UseCaseContext = {
@@ -196,9 +198,8 @@ const context: UseCaseContext = {
   // minimal test pack lives in tests/fixtures and never ships).
   packWorkspace: (root, instance) => new GitPackWorkspace(root, instance),
   dataTemplates: new CsvDataTemplates(),
-  packs: new LazyPackSource(() =>
-    loadPackSource(workspaceOverride === undefined ? process.cwd() : resolve(workspaceOverride)),
-  ),
+  packs: packsIn(workspaceOverride === undefined ? process.cwd() : resolve(workspaceOverride)),
+  packsIn,
   sheets: new MarkdownSheetReader(),
   pullRequests: (root) => new GhPullRequests(root),
   pushJournal: (root, instance) =>

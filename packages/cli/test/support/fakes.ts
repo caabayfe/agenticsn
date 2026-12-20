@@ -88,10 +88,17 @@ const NO_CREDENTIALS: CredentialStore = {
   remove: async () => false,
 };
 
+const NO_PACKS: UseCaseContext["packs"] = {
+  ids: async () => [],
+  files: async () => new Map(),
+  parse: () => null,
+};
+
 export const FAKE_CONTEXT: UseCaseContext = {
   parseToml: Bun.TOML.parse,
   spills: workspaceSpills,
-  packs: { ids: async () => [], files: async () => new Map(), parse: () => null },
+  packs: NO_PACKS,
+  packsIn: () => NO_PACKS,
   sheets: { blocks: () => [] },
   dataTemplates: {
     tracked: async () => false,

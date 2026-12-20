@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.39.0] - 2026-12-20
+
 ### Added
 
 - The console connects a new instance (ADR-0071, phase 2, first part). `snagentic ui` now

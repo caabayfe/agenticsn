@@ -18,6 +18,10 @@ describe("what the page's controls mean", () => {
       on: false,
     });
     expect(touch("data", "demo")).toEqual({ type: "answer", answers: { data: "demo" } });
+    expect(touch("not-client", "", true)).toEqual({
+      type: "answer",
+      answers: { notClient: true },
+    });
     expect(touch("folder", "/clients/acme")).toEqual({
       type: "answer",
       answers: { folder: "/clients/acme" },
@@ -40,6 +44,8 @@ describe("what the page's controls mean", () => {
     expect(clicked("sign-in", "")).toEqual({ type: "sign-in" });
     expect(clicked("profile", "core")).toEqual({ type: "profile", profile: "core" });
     expect(clicked("profile", "")).toBeNull();
+    expect(clicked("profile-demo", "all")).toEqual({ type: "profile", profile: "all", demo: true });
+    expect(clicked("profile-demo", "")).toBeNull();
     expect(clicked("group", "licence")).toEqual({ type: "group", by: "licence" });
     expect(clicked("group", "process")).toEqual({ type: "group", by: "process" });
     expect(clicked("group", "colour")).toBeNull();

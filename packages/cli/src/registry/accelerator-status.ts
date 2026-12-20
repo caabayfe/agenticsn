@@ -53,6 +53,15 @@ const Need = z.object({
   kind: z.enum(["sign-in", "licences", "data-source", "domain"]),
   licences: z.array(Licence).readonly().optional().describe("the licences the selection needs"),
   domains: z.array(z.string()).readonly().optional().describe("the domains to choose from"),
+  demo: z
+    .object({
+      modules: z.array(z.string()).readonly(),
+      applications: z.array(z.string()).readonly(),
+    })
+    .optional()
+    .describe(
+      "what --demo brings for the selection: its demo modules, and the store applications installed with their own demo data",
+    ),
 });
 
 const Unfinished = z.object({
@@ -118,16 +127,32 @@ function moduleLines(modules: Output["modules"]): string[] {
   ]);
 }
 
-function needLine(need: Output["needs"][number], instance: string): string {
+// What --demo brings besides the pack's demo rows: said before the choice (ADR-0048).
+function demoLines(demo: Output["needs"][number]["demo"]): string[] {
+  const parts = [
+    ...((demo?.modules ?? []).length === 0 ? [] : [`demo modules: ${demo?.modules.join(", ")}`]),
+    ...((demo?.applications ?? []).length === 0
+      ? []
+      : [`store applications with their own demo data: ${demo?.applications.join(", ")}`]),
+  ];
+  return parts.length === 0 ? [] : [`  --demo also brings ${parts.join("; ")}`];
+}
+
+function needLines(need: Output["needs"][number], instance: string): string[] {
   switch (need.kind) {
     case "sign-in":
-      return `needs: a sign-in (snagentic auth login ${instance})`;
+      return [`needs: a sign-in (snagentic auth login ${instance})`];
     case "licences":
-      return `needs: the client's licences (--licences; the selection needs ${(need.licences ?? []).map((l) => `${l.id}: ${l.label}`).join(", ")})`;
+      return [
+        `needs: the client's licences (--licences; the selection needs ${(need.licences ?? []).map((l) => `${l.id}: ${l.label}`).join(", ")})`,
+      ];
     case "data-source":
-      return "needs: a data source (--data <folder> for the client's own data, or --demo for the pack's fictional demo data)";
+      return [
+        "needs: a data source (--data <folder> for the client's own data, or --demo for the pack's fictional demo data)",
+        ...demoLines(need.demo),
+      ];
     default:
-      return `needs: a domain (--domain, one of: ${(need.domains ?? []).join(", ")})`;
+      return [`needs: a domain (--domain, one of: ${(need.domains ?? []).join(", ")})`];
   }
 }
 
@@ -257,7 +282,7 @@ export const acceleratorStatus = defineUseCase({
       "installed: as the install reports committed in this workspace show",
       ...output.unknown.map((u) => `unknown: ${u}`),
       ...(output.selected.length === 0 ? [] : [`selected: ${output.selected.join(", ")}`]),
-      ...output.needs.map((need) => needLine(need, output.instance)),
+      ...output.needs.flatMap((need) => needLines(need, output.instance)),
       ...unfinishedLines(output.unfinished),
     ].join("\n");
   },

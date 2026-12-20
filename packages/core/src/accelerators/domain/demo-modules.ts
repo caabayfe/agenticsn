@@ -41,6 +41,35 @@ export function demoChoice(input: {
   };
 }
 
+// What --demo brings for a selection, for whoever chooses its data source (ADR-0048).
+export interface DemoContent {
+  // The selection's demo modules, dependencies first: installed only with --demo.
+  readonly modules: readonly string[];
+  // The store applications installed with their own demo data. One the instance already has
+  // brings none: its demo data loads only when it is installed.
+  readonly applications: readonly string[];
+}
+
+export function demoContent(
+  manifest: Manifest,
+  // Selected modules, dependencies first (selectCapabilities).
+  selected: readonly string[],
+  // The instance's components as the pack check found them; none before its first pull.
+  checks: readonly Pick<ComponentCheck, "id" | "state">[],
+): DemoContent {
+  const isDemo = demoModules(manifest);
+  const there = new Set(
+    checks.filter((c) => c.state !== "available" && c.state !== "missing").map((c) => c.id),
+  );
+  const declared = manifest.capabilities
+    .filter((c) => selected.includes(c.id))
+    .flatMap((c) => c.components.filter((r) => r.demoData === true).map((r) => r.id));
+  return {
+    modules: selected.filter((id) => isDemo.has(id)),
+    applications: [...new Set(declared)].filter((id) => !there.has(id)),
+  };
+}
+
 // Whether the install loads a planned component's own demo data: declared by the pack, asked
 // with --demo, on a development instance, and only when the install installs it.
 export function loadsDemoData(

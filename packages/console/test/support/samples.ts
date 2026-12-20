@@ -74,9 +74,26 @@ export const NEEDS: Status = {
   selected: ["foundation", "incident"],
   needs: [
     { kind: "licences", licences: [{ id: "itsm-pro", label: "ITSM Professional" }] },
-    { kind: "data-source" },
+    { kind: "data-source", demo: { modules: [], applications: [] } },
     { kind: "domain", domains: ["TOP", "TOP/Acme"] },
   ],
+};
+
+// The board with a demo module in the incident family, which the profile "all" holds.
+export const DEMO_BOARD: Status = {
+  ...BOARD,
+  profiles: { ...BOARD.profiles, all: ["foundation", "incident", "on-call", "tour"] },
+  modules: [
+    ...BOARD.modules,
+    module("tour", { demo: true, process: "incident", dependsOn: ["incident"] }),
+  ],
+};
+
+// What status says of a selection that holds it, and a store application with demo data.
+export const DEMO_NEEDS: Status = {
+  ...DEMO_BOARD,
+  selected: ["foundation", "incident", "tour"],
+  needs: [{ kind: "data-source", demo: { modules: ["tour"], applications: ["sn_dex"] } }],
 };
 
 export const PLAN: Plan = {
@@ -96,6 +113,7 @@ export const PLAN: Plan = {
   installs: [{ id: "sn_dex", version: "5.3.2", demoData: true, modules: ["incident"] }],
   upgrades: [{ id: "sn_ex_sp", from: "44.2.3", to: "44.4.4", modules: ["incident"] }],
   demoOnly: ["incident-demo"],
+  dataSource: "directory",
   skipped: [{ id: "predictive", reason: "needs the licence ITSM Professional" }],
   missingFields: [
     {

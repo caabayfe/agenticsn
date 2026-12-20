@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import type { Status } from "../src/api";
 import type { State } from "../src/state";
 import { view } from "../src/view";
-import { BOARD, module, onBoard, play } from "./support/samples";
+import { BOARD, DEMO_BOARD, module, onBoard, play } from "./support/samples";
 
 const main = (state: State) => view(state).main;
 
@@ -305,5 +305,33 @@ describe("the board", () => {
     );
     expect(board).not.toContain("<img");
     expect(board).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+  });
+});
+
+describe("the board and the demo modules (owner, 2026-12-20)", () => {
+  it("marks a demo module on its tile", () => {
+    const board = main(onBoard(DEMO_BOARD));
+    expect(tileOf(board, "tour")).toContain('<span class="demo">Demo</span>');
+    expect(tileOf(board, "incident")).not.toContain('class="demo"');
+  });
+
+  it("offers a profile with its demo modules apart, only where it holds some", () => {
+    const board = main(onBoard(DEMO_BOARD));
+    expect(buttonOf(board, "profile", "all")).not.toBe("");
+    expect(buttonOf(board, "profile-demo", "all")).not.toBe("");
+    expect(buttonOf(board, "profile-demo", "core")).toBe("");
+    expect(board).toContain("for a demo instance of your own only");
+    expect(main(onBoard())).not.toContain("profile-demo");
+  });
+
+  it("counts no demo module in what a group's tick adds", () => {
+    expect(groupOf(main(onBoard(DEMO_BOARD)), "process:incident")).toContain("Tick the 2 ready");
+  });
+
+  it("says that an install that has not finished uses the demo data", () => {
+    expect(main(onBoard({ ...BOARD, unfinished: UNFINISHED }))).toContain("It uses the demo data.");
+    const continueWith = { pack: "itsm", instance: "pdi", demo: false, confirm: "abc123" };
+    const client = { ...UNFINISHED, continueWith: { ...continueWith, data: "/clients/acme" } };
+    expect(main(onBoard({ ...BOARD, unfinished: client }))).not.toContain("demo data");
   });
 });

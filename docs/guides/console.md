@@ -84,13 +84,26 @@ Leave the terminal open: the console runs while it does.
    | Not read yet | the instance has not been read: use **Read the instance again** |
 
 2. **Enable.** Tick modules, a group's **Tick the ready**, or a profile, then **Enable**. The page asks only what this
-   install lacks: a sign-in, the client's licences, the accelerator's demo data or a folder with
-   the client's own data, a domain. Modules the ones you ticked depend on are added and named.
-   Each module the install covers is listed with what it provides.
+   install lacks: a sign-in, the client's licences, where the data comes from, a domain. Modules
+   the ones you ticked depend on are added and named. Each module the install covers is listed
+   with what it provides.
+
+   Demo is asked for, never chosen for you:
+   - A profile and **Tick the ready** leave demo modules unticked. A demo module's tile says
+     **Demo**: tick it yourself, or tick a profile under **With its demo modules**.
+   - **Data** lists the client's own data first, from a folder on this computer, and chooses
+     neither. The accelerator's demo data is fictional people, records and history: only for a
+     demo instance of your own, never for a client's instance. When you choose it, the page
+     names what it brings for this selection (its demo modules, and the ServiceNow applications
+     installed with their own demo data) and waits until you tick that the instance is not a
+     client's.
+   - Demo modules are installed only with the demo data. With the client's own data, go back
+     to the board and untick them first.
 3. **The plan.** **Make the plan** first reads the instance as it is now, then shows what the
    install would do: what it activates, installs and upgrades, the modules, what it leaves out
    and why, missing fields, the settings it sets, warnings, and the jobs to run once afterwards.
-   When something blocks the install, the plan says what, and it cannot be approved.
+   A plan that uses the demo data says so at its top. When something blocks the install, the
+   plan says what, and it cannot be approved.
 4. **Approve and install.** Runs exactly the plan on the page. Steps appear as they finish.
    **Stop** cancels the run; what finished is kept.
 5. **The result.** Done, with the report's path and the jobs to run once on the instance. Or

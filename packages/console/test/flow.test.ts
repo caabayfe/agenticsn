@@ -4,6 +4,8 @@ import { type Action, step } from "../src/flow";
 import { INITIAL } from "../src/state";
 import {
   BOARD,
+  DEMO_BOARD,
+  DEMO_NEEDS,
   module,
   NEEDS,
   onBoard,
@@ -200,7 +202,9 @@ describe("the page's flow (ADR-0071): enabling", () => {
     expect(
       plans([{ type: "answer", answers: { data: "folder", folder: "  ", domain: "TOP" } }]),
     ).toBe(0);
-    expect(plans([{ type: "answer", answers: { data: "demo", domain: "TOP" } }])).toBe(1);
+    expect(
+      plans([{ type: "answer", answers: { data: "demo", notClient: true, domain: "TOP" } }]),
+    ).toBe(1);
     const signIn = onEnable({ ...NEEDS, needs: [{ kind: "sign-in" }] });
     expect(play([{ type: "plan" }], signIn).effects).toEqual([]);
   });
@@ -238,7 +242,7 @@ describe("the page's flow (ADR-0071): enabling", () => {
       [
         { type: "licence", licence: "itsm-pro", on: true },
         { type: "licence", licence: "itsm-pro", on: false },
-        { type: "answer", answers: { data: "demo", domain: "TOP" } },
+        { type: "answer", answers: { data: "demo", notClient: true, domain: "TOP" } },
         { type: "plan" },
       ],
       onEnable(),
@@ -290,7 +294,7 @@ describe("the page's flow (ADR-0071): enabling", () => {
 const planned = () =>
   play(
     [
-      { type: "answer", answers: { data: "demo", domain: "TOP" } },
+      { type: "answer", answers: { data: "demo", notClient: true, domain: "TOP" } },
       { type: "plan" },
       { type: "event", asked: "plan", event: { type: "progress", message: "pull and integrate" } },
       { type: "event", asked: "plan", event: result(PLAN, "Install plan 6c3f") },
@@ -329,7 +333,7 @@ describe("the page's flow (ADR-0071): the plan and the run", () => {
   it("does not approve a plan that has problems, and can plan again", () => {
     const blocked = play(
       [
-        { type: "answer", answers: { data: "demo", domain: "TOP" } },
+        { type: "answer", answers: { data: "demo", notClient: true, domain: "TOP" } },
         { type: "plan" },
         {
           type: "event",
@@ -557,5 +561,53 @@ describe("the page's flow (ADR-0071): a run being followed", () => {
     const gone = play([{ type: "refresh" }, { type: "gone" }], onBoard()).state;
     expect(gone).toMatchObject({ gone: true, working: null });
     expect(play([{ type: "start" }, { type: "board" }], gone).effects).toEqual([]);
+  });
+});
+
+describe("the page's flow: demo is asked for, never a default (owner, 2026-12-20)", () => {
+  it("leaves a profile's demo modules unticked, unless they are asked for with it", () => {
+    const plain = play([{ type: "profile", profile: "all" }], onBoard(DEMO_BOARD));
+    expect(plain.state.ticked).toEqual(["incident", "on-call"]);
+    const asked = play([{ type: "profile", profile: "all", demo: true }], onBoard(DEMO_BOARD));
+    expect(asked.state.ticked).toEqual(["incident", "on-call", "tour"]);
+  });
+
+  it("ticks a demo module the person ticks, and never with its group", () => {
+    const group = play([{ type: "tick-group", group: "process:incident" }], onBoard(DEMO_BOARD));
+    expect(group.state.ticked).toEqual(["incident", "on-call"]);
+    const own = play([{ type: "tick", module: "tour", on: true }], onBoard(DEMO_BOARD));
+    expect(own.state.ticked).toEqual(["tour"]);
+  });
+
+  it("does not plan with the demo data until the person says the instance is not a client's", () => {
+    const demo: Action = { type: "answer", answers: { data: "demo", domain: "TOP" } };
+    const said: Action = { type: "answer", answers: { notClient: true } };
+    expect(play([demo, { type: "plan" }], onEnable()).effects).toEqual([]);
+    const planned = play([demo, said, { type: "plan" }], onEnable());
+    expect(planned.last).toMatchObject({ asked: "plan", input: { demo: true } });
+    expect(planned.last).not.toMatchObject({ input: { notClient: expect.anything() } });
+  });
+
+  it("asks again whose instance it is each time the data source is chosen", () => {
+    const { state } = play(
+      [
+        { type: "answer", answers: { data: "demo" } },
+        { type: "answer", answers: { notClient: true } },
+        { type: "answer", answers: { data: "folder" } },
+        { type: "answer", answers: { data: "demo" } },
+      ],
+      onEnable(),
+    );
+    expect(state.screen).toMatchObject({ answers: { data: "demo", notClient: false } });
+  });
+
+  it("does not plan with the client's own data while the selection holds a demo module", () => {
+    const folder: Action = { type: "answer", answers: { data: "folder", folder: "/clients/acme" } };
+    expect(play([folder, { type: "plan" }], onEnable(DEMO_NEEDS)).effects).toEqual([]);
+    const demo: Action = { type: "answer", answers: { data: "demo", notClient: true } };
+    expect(play([demo, { type: "plan" }], onEnable(DEMO_NEEDS)).last).toMatchObject({
+      asked: "plan",
+      input: { demo: true },
+    });
   });
 });

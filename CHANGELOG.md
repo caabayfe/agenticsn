@@ -35,6 +35,16 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   accelerator's own, and a module nothing describes reads *No description yet*. An install does
   not read sheets.
 
+- In the console, demo is asked for, never a default (owner, 2026-12-20). A profile and a
+  group's tick leave demo modules unticked; a demo module's tile says *Demo*, and a profile
+  that holds demo modules is ticked with them from a second control, apart. The data question
+  lists the client's own data first and chooses neither. The demo data names what it brings for
+  the selection and waits until the person ticks that the instance is not a client's; a
+  selection that holds demo modules is not planned with the client's own data; and a plan that
+  uses the demo data says so above its approval. For this, `accelerator status` says with its
+  data-source need what `--demo` brings (`demo.modules`, `demo.applications`, and a line in the
+  text), and the output of `accelerator install` says where its data comes from (`dataSource`).
+
 ### Changed
 
 - CI and release binaries are built and verified with Bun 1.5.0 (was 1.4.5), the version

@@ -2,7 +2,7 @@
 import type { Module, Status } from "./api";
 import { type Group, shownOf, tally } from "./groups";
 import { counted, flag, html, type Markup, NOTHING } from "./html";
-import { type State, selectable } from "./state";
+import { type State, selectable, tickedWithOthers } from "./state";
 
 const STATES: Readonly<Record<Module["state"] | "installed", string>> = {
   installed: "Installed",
@@ -64,7 +64,7 @@ function tile(tiles: Tiles, module: Module): Markup {
     ${pick(tiles, module)}
     <div class="what">
       ${name}
-      <span class="tags"><span class="chip">${STATES[kind]}</span>${tag === "" ? NOTHING : html`<span class="tag">${tag}</span>`}</span>
+      <span class="tags"><span class="chip">${STATES[kind]}</span>${module.demo ? html`<span class="demo">Demo</span>` : NOTHING}${tag === "" ? NOTHING : html`<span class="tag">${tag}</span>`}</span>
     </div>
     <span class="more">
       <button id="about-${module.id}" class="quiet" data-do="about" data-value="${module.id}"${flag("disabled", busy)}>About</button>
@@ -90,9 +90,9 @@ function counts(group: Group): string {
   return `${counted(total, "module")}${parts.length === 0 ? "" : `: ${parts.join(", ")}`}`;
 }
 
-// The modules of the group that can be ticked and are not.
+// The modules of the group its tick adds: those that can be ticked and are not, demo ones apart.
 const untickedIn = (state: State, group: Group): number =>
-  group.modules.filter((m) => selectable(state, m) && !state.ticked.includes(m.id)).length;
+  group.modules.filter((m) => tickedWithOthers(state, m) && !state.ticked.includes(m.id)).length;
 
 export function groupView(tiles: Tiles, group: Group): Markup {
   const { state } = tiles;

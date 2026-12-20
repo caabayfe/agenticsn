@@ -32,9 +32,10 @@ function unfinished(state: State, install: Unfinished | null): Markup {
         ? `It stopped at ${last.step}: ${last.detail}`
         : `Its last step was ${last.step}.`;
   const can = install.continueWith !== null && canInstall(state);
+  const demo = install.continueWith?.demo === true ? " It uses the demo data." : "";
   return html`<section class="notice unfinished">
     <h3>An install has not finished</h3>
-    <p>${install.pack ?? "A pack"} (${install.modules.join(", ")}), started ${when(install.startedAt)}, plan <code>${install.planId}</code>. ${where}</p>
+    <p>${install.pack ?? "A pack"} (${install.modules.join(", ")}), started ${when(install.startedAt)}, plan <code>${install.planId}</code>. ${where}${demo}</p>
     ${
       can
         ? html`<button data-do="continue" class="primary"${flag("disabled", state.working !== null)}>Continue the install</button>`
@@ -87,23 +88,34 @@ function arrangement(state: State, board: Status): Markup {
   }`;
 }
 
+// The profiles, each ticked without its demo modules; and apart, the ones that hold demo
+// modules, ticked with them. As `--profile` without and with `--demo` (ADR-0048).
+function profileButtons(board: Status, busy: boolean): Markup {
+  const profiles = Object.keys(board.profiles);
+  if (profiles.length === 0) return NOTHING;
+  const demo = new Set(board.modules.filter((m) => m.demo).map((m) => m.id));
+  const withDemo = profiles.filter((p) => (board.profiles[p] ?? []).some((id) => demo.has(id)));
+  const button = (action: string, profile: string) =>
+    html`<button data-do="${action}" data-value="${profile}"${flag("disabled", busy)}>${profile}</button> `;
+  return html`<span class="profiles">Tick a profile: ${profiles.map((p) => button("profile", p))}</span>
+    ${
+      withDemo.length === 0
+        ? NOTHING
+        : html`<span class="profiles demo">With its demo modules, for a demo instance of your own only: ${withDemo.map(
+            (p) => button("profile-demo", p),
+          )}</span>`
+    }`;
+}
+
 function actions(state: State, board: Status): Markup {
   if (!canInstall(state)) {
     return html`<p class="notice">Only a development instance can be changed. This one is ${board.kind}: its modules can be read here, not installed.</p>`;
   }
   const busy = state.working !== null;
-  const profiles = Object.keys(board.profiles);
   return html`<div class="actions${busy ? "" : " dock"}">
     <button data-do="enable" class="primary"${flag("disabled", busy || state.ticked.length === 0)}>Enable ${counted(state.ticked.length, "module")}…</button>
     <button data-do="clear"${flag("disabled", busy || state.ticked.length === 0)}>Clear</button>
-    ${
-      profiles.length === 0
-        ? NOTHING
-        : html`<span class="profiles">Tick a profile: ${profiles.map(
-            (p) =>
-              html`<button data-do="profile" data-value="${p}"${flag("disabled", busy)}>${p}</button> `,
-          )}</span>`
-    }
+    ${profileButtons(board, busy)}
   </div>`;
 }
 

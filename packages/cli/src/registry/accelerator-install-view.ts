@@ -42,6 +42,11 @@ export const InstallViewOutput = {
     .array(z.string())
     .readonly()
     .describe("demo modules of the selection left out, because the install has no --demo"),
+  dataSource: z
+    .enum(["demo", "directory", "none"])
+    .describe(
+      "where the install's data comes from: the pack's demo data (--demo), the client's folder (--data), or none for a selection with no data",
+    ),
   skipped: z
     .array(z.object({ id: z.string(), reason: z.string() }))
     .readonly()
@@ -147,6 +152,7 @@ export function installView(plan: InstallPlan) {
     installs: installations(plan.components),
     upgrades: upgrades(plan.components),
     demoOnly: plan.demoOnly,
+    dataSource: plan.data.source,
     skipped: plan.skipped,
     missingFields: missingFields(plan.fields),
     notes: notesOf(plan),

@@ -1,7 +1,7 @@
 // How the person arranges the board: the grouping, what is shown, what is folded, whose details
 // are open. None of it asks the console anything.
 import { type GroupBy, groupsOf, type Show } from "./groups";
-import { only, type State, type Step, selectable } from "./state";
+import { only, type State, type Step, tickedWithOthers } from "./state";
 
 export type BoardAction =
   | { readonly type: "group"; readonly by: GroupBy }
@@ -10,7 +10,7 @@ export type BoardAction =
   // Folds every group of the grouping, or none.
   | { readonly type: "fold-all"; readonly on: boolean }
   | { readonly type: "detail"; readonly module: string }
-  // Ticks every module of a group that can be ticked.
+  // Ticks every module of a group that can be ticked, its demo modules left out.
   | { readonly type: "tick-group"; readonly group: string };
 
 const TYPES: readonly string[] = ["group", "show", "fold", "fold-all", "detail", "tick-group"];
@@ -33,7 +33,7 @@ function tickGroup(state: State, key: string): Step {
   const group =
     board === null ? undefined : groupsOf(board, state.groupBy).find((g) => g.key === key);
   const added = (group?.modules ?? [])
-    .filter((m) => selectable(state, m) && !state.ticked.includes(m.id))
+    .filter((m) => tickedWithOthers(state, m) && !state.ticked.includes(m.id))
     .map((m) => m.id);
   return only({ ...state, ticked: [...state.ticked, ...added] });
 }

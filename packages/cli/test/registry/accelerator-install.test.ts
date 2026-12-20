@@ -115,6 +115,7 @@ describe("accelerator install (ADR-0038)", () => {
       problems: [],
       reportPath: null,
       steps: [],
+      dataSource: "demo",
     });
     const planId = (output as { planId: string }).planId;
     expect(written).toEqual([
@@ -192,7 +193,12 @@ describe("accelerator install (ADR-0038)", () => {
       { pack: "agents", instance: "pdi" },
       { ...context, packs },
     );
-    expect(output).toMatchObject({ modules: ["agents"], problems: [], reportPath: null });
+    expect(output).toMatchObject({
+      modules: ["agents"],
+      problems: [],
+      reportPath: null,
+      dataSource: "none",
+    });
     await expect(
       executeUseCase(
         acceleratorInstall,
@@ -400,6 +406,7 @@ describe("accelerator install (ADR-0038)", () => {
     installs: [],
     upgrades: [],
     demoOnly: [],
+    dataSource: "demo" as const,
     skipped: [],
     missingFields: [
       {

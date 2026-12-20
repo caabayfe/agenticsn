@@ -6,19 +6,36 @@ import type { InstallInput, Need, Status } from "./api";
 export interface Answers {
   // The licences the client has, of those the selection needs. None ticked is an answer.
   readonly licences: readonly string[];
-  // The pack's fictional demo data, or the client's own from a folder.
+  // The client's own data from a folder, or the pack's fictional demo data. Neither is chosen
+  // for the person: demo is asked for, never a default (owner, 2026-12-20).
   readonly data: "demo" | "folder" | null;
   readonly folder: string;
+  // The person said the instance is not a client's. Asked each time the demo data is chosen.
+  readonly notClient: boolean;
   readonly domain: string;
 }
 
-export const NO_ANSWERS: Answers = { licences: [], data: null, folder: "", domain: "" };
+export const NO_ANSWERS: Answers = {
+  licences: [],
+  data: null,
+  folder: "",
+  notClient: false,
+  domain: "",
+};
+
+// The selection's demo modules, as status names them: installed only with the demo data.
+export const demoModules = (need: Need): readonly string[] => need.demo?.modules ?? [];
+
+// The demo data waits for whose instance it is. The client's own data waits for its folder,
+// and for a selection without demo modules: the plan would refuse them (ADR-0048).
+function dataOpen(need: Need, answers: Answers, folderGiven: boolean): boolean {
+  if (answers.data === "demo") return !answers.notClient;
+  return answers.data === null || !folderGiven || demoModules(need).length > 0;
+}
 
 const open = (need: Need, answers: Answers, folderGiven: boolean): boolean => {
   if (need.kind === "sign-in") return true;
-  if (need.kind === "data-source") {
-    return answers.data === null || (answers.data === "folder" && !folderGiven);
-  }
+  if (need.kind === "data-source") return dataOpen(need, answers, folderGiven);
   return need.kind === "domain" && answers.domain === "";
 };
 

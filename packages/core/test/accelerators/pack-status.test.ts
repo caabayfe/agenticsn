@@ -41,6 +41,7 @@ const PLUGINS = [
 interface World {
   readonly plugins?: Record<string, string>[] | null;
   readonly domains?: Record<string, string>[];
+  readonly apps?: Record<string, string>[];
   readonly installed?: readonly { module: string; report: string }[];
   readonly journal?: InstallRecord | null;
   readonly pack?: PackFixture;
@@ -55,6 +56,7 @@ function world(given: World = {}) {
       read: async (_root: string, _instance: string, file: string) => {
         reads.push(file);
         if (file === "plugins") return plugins;
+        if (file === "store_apps") return given.apps ?? [];
         return file === "domains" ? (given.domains ?? []) : [];
       },
     },
@@ -103,6 +105,18 @@ const TIERED: PackFixture = {
 function licensed(id: string, licence?: string) {
   return { kind: "plugin", id, entitlement: "licensed", ...(licence ? { licence } : {}) };
 }
+
+// DEX: an application that brings its own demo data, and a demo module on it (ADR-0048).
+const DEX: PackFixture = {
+  pack: { id: "tiered", version: "0.1.0", requires: { snagentic: ">=2.1.0" } },
+  modules: {
+    dex: { label: "DEX", components: [{ kind: "app", id: "sn_dex", demoData: true }] },
+    "dex-tour": { label: "DEX tour", demo: true, dependsOn: ["dex"] },
+  },
+};
+
+// A selection with data and nothing only the demo data brings.
+const NO_DEMO = { modules: [], applications: [] };
 
 const tiered = () => packStatus(world({ pack: TIERED }).deps, { ...QUERY, pack: "tiered" });
 
@@ -264,7 +278,7 @@ describe("accelerator status", () => {
     const status = await packStatus(world().deps, { ...QUERY, modules: ["predict"] });
     expect(status.needs).toEqual([
       { kind: "licences", licences: [{ id: "itsm-pro", label: "ITSM Professional" }] },
-      { kind: "data-source" },
+      { kind: "data-source", demo: NO_DEMO },
     ]);
   });
 
@@ -274,9 +288,34 @@ describe("accelerator status", () => {
       modules: ["predict"],
       licences: [],
     });
-    expect(stated.needs).toEqual([{ kind: "data-source" }]);
+    expect(stated.needs).toEqual([{ kind: "data-source", demo: NO_DEMO }]);
     const demoOnly = await packStatus(world().deps, { ...QUERY, modules: ["walkthrough"] });
-    expect(demoOnly.needs).toEqual([{ kind: "data-source" }]);
+    expect(demoOnly.needs).toEqual([
+      { kind: "data-source", demo: { modules: ["walkthrough"], applications: [] } },
+    ]);
+  });
+
+  it("says what the demo data brings for a selection: its demo modules", async () => {
+    const status = await packStatus(world().deps, {
+      ...QUERY,
+      modules: ["incident", "walkthrough"],
+    });
+    expect(status.needs).toEqual([
+      { kind: "data-source", demo: { modules: ["walkthrough"], applications: [] } },
+    ]);
+  });
+
+  it("says which store applications come with their own demo data, unless the instance has them", async () => {
+    const query = { ...QUERY, pack: "tiered", modules: ["dex", "dex-tour"] };
+    const fresh = await packStatus(world({ pack: DEX }).deps, query);
+    expect(fresh.needs).toEqual([
+      { kind: "data-source", demo: { modules: ["dex-tour"], applications: ["sn_dex"] } },
+    ]);
+    const apps = [{ scope: "sn_dex", active: "true", version: "5.3.2" }];
+    const there = await packStatus(world({ pack: DEX, apps }).deps, query);
+    expect(there.needs).toEqual([
+      { kind: "data-source", demo: { modules: ["dex-tour"], applications: [] } },
+    ]);
   });
 
   it("asks for the domain where the instance separates data by domain", async () => {
@@ -286,7 +325,7 @@ describe("accelerator status", () => {
     ];
     const status = await packStatus(world({ domains }).deps, { ...QUERY, profile: "core" });
     expect(status.needs).toEqual([
-      { kind: "data-source" },
+      { kind: "data-source", demo: NO_DEMO },
       { kind: "domain", domains: ["TOP/Acme"] },
     ]);
   });

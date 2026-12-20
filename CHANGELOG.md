@@ -35,6 +35,12 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   accelerator's own, and a module nothing describes reads *No description yet*. An install does
   not read sheets.
 
+### Changed
+
+- CI and release binaries are built and verified with Bun 1.5.0 (was 1.4.5), the version
+  Homebrew installs today, so `bun run verify` runs on a developer's machine again. `.bun-version`
+  stays the one place that names it.
+
 ### Fixed
 
 - `accelerator list` names a pack that is not valid, with what is wrong with it, after the packs

@@ -339,8 +339,11 @@ button.cname:hover:not(:disabled) {
   width: 100%;
   font-size: 13px;
 }
+.places,
 .foot {
   display: grid;
+}
+.foot {
   margin-top: auto;
 }
 .where {
@@ -718,6 +721,9 @@ body[data-kind="none"] #head {
 }
 .stands.blocked {
   color: var(--bad);
+}
+.stands.warned {
+  color: var(--warn);
 }
 .pick {
   white-space: nowrap;
@@ -1450,6 +1456,14 @@ tr.stopped .outcome {
     position: static;
     height: auto;
     padding: 12px;
+  }
+  /* Two places on a line, so that the page itself starts higher. */
+  .places,
+  .foot {
+    grid-template-columns: 1fr 1fr;
+  }
+  .where {
+    grid-column: 1 / -1;
   }
   #page {
     margin: 0;

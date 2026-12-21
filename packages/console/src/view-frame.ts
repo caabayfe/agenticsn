@@ -105,7 +105,7 @@ export function navigator(state: State): Markup {
       state.workspace === null
         ? NOTHING
         : html`${instanceCard(state)}<div class="choices">${choices(state, locked)}</div>
-          ${item({ action: "board", icon: "modules", title: "Modules", here: modules }, locked)}${everyday(state, locked)}
+          <div class="places">${item({ action: "board", icon: "modules", title: "Modules", here: modules }, locked)}${everyday(state, locked)}</div>
 `
     }
     <div class="foot">${state.offers.length === 0 ? NOTHING : item({ action: "tasks", icon: "tasks", title: "All tasks", here: inTasks(state) }, locked)}${item({ action: "open-settings", icon: "settings", title: "Settings", here: kind === "settings" }, locked)}

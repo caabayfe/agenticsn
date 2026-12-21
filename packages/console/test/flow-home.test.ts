@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { NO_PLACES, onBoard, PLACES, places, play, WORKSPACE } from "./support/samples";
+import { view } from "../src/view";
+import { NO_PLACES, onBoard, PLACES, places, play, result, WORKSPACE } from "./support/samples";
 
 const CATALOG = { type: "catalog", version: "2.40.0", installOn: [] } as const;
 const DEV = "/home/ana/snagentic/dev";
@@ -97,6 +98,16 @@ describe("the page's flow (ADR-0071, phase 2): every instance", () => {
     ]);
     const own = play([{ ...CATALOG, workspace: WORKSPACE }, places()], back.state);
     expect(own.state).toMatchObject({ workspace: WORKSPACE, screen: { kind: "home" } });
+    // What that workspace holds is read again: Modules, pressed next, knows its instance.
+    expect(own.effects.map((e) => e.kind === "run" && e.asked)).toEqual(["instances", "packs"]);
+    expect(own.state.instances).toBeNull();
+    const { instances } = onBoard();
+    const list = result({ instances });
+    const read = play([{ type: "event", asked: "instances", event: list }], own.state).state;
+    expect(read.screen.kind).toBe("home");
+    const modules = play([{ type: "board" }], read).state;
+    expect(modules.instances).toEqual(instances);
+    expect(view(modules).main).not.toContain("has no instance yet");
   });
 
   it("connects another instance from the list", () => {

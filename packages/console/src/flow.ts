@@ -72,7 +72,12 @@ function start(state: State, workspace: string | undefined): Step {
 // from. Later answers only say what it offers there.
 function catalogued(state: State, catalog: Catalog): Step {
   const { version, installOn, workspace, offers = [] } = catalog;
-  if (state.version !== null) return only({ ...state, version, installOn, offers, workspace });
+  if (state.version !== null) {
+    const said = { ...state, version, installOn, offers, workspace };
+    // Back at the list of every instance: what the console's own workspace holds is read again.
+    const unread = workspace !== null && state.instances === null && state.screen.kind === "home";
+    return unread ? readWorkspace(said) : only(said);
+  }
   if (workspace === null && state.workspace !== null) {
     // The workspace the address names is gone: the one the console was started in, if any.
     return start(state, undefined);

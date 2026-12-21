@@ -204,6 +204,95 @@ describe("what a command gave", () => {
     expect(nav).toMatch(/data-do="task"[^>]*aria-current="page"[^>]*>.*Update sets/);
   });
 
+  // What the page shows of a command's output.
+  const shown = (name: string, output: Record<string, unknown>) =>
+    view({
+      ...on(),
+      screen: {
+        kind: "task",
+        name,
+        values: {},
+        confirming: false,
+        notClient: false,
+        result: { output, text: "" },
+      },
+      offers: offersIn([{ name, flags: { readOnly: true } }]),
+    }).main;
+
+  it("says so when there is nothing to list", () => {
+    expect(shown("update-sets list", { instance: "pdi", updateSets: [] })).toContain(
+      "No update set is open",
+    );
+    expect(shown("update-sets show", { instance: "pdi", updateSet: SET, updates: [] })).toContain(
+      "It holds no update.",
+    );
+    expect(shown("find", { records: [] })).toContain("Nothing found.");
+    expect(shown("plugins list", { asOf: null, storeApps: [], plugins: [] })).toContain(
+      "None matches.",
+    );
+  });
+
+  it("shows what an update set holds, and what its export left out", () => {
+    const update = { name: "sys_script_1", targetName: "Set <x>", type: "Business Rule" };
+    const held = { ...update, action: "DELETE", updatedBy: "ana", updatedOn: "2026-12-20" };
+    const set = shown("update-sets show", { instance: "pdi", updateSet: SET, updates: [held] });
+    expect(set).toContain("Set &lt;x&gt;");
+    expect(set).toContain("DELETE");
+    const file = { name: "Fix", updates: 1, path: "/w/fix.xml" };
+    expect(shown("update-sets export", { ...file, withheld: [] })).not.toContain("secret");
+    const withheld = [{ target: "a <key>", reason: "holds a password" }];
+    const kept = shown("update-sets export", { ...file, withheld });
+    expect(kept).toContain("/w/fix.xml");
+    expect(kept).toContain("a &lt;key&gt;: holds a password");
+  });
+
+  it("lists store applications and plugins, and stops a long list with a word on the rest", () => {
+    const app = { scope: "sn_x", name: "App", version: "1.2", active: false };
+    const plugin = { id: "com.x", name: "Plug", version: "3", active: true };
+    const some = { asOf: "2026-12-20 10:00", storeApps: [app], plugins: [plugin] };
+    const list = shown("plugins list", some);
+    expect(list).toContain("on 2026-12-20 10:00 UTC");
+    expect(list).toMatch(/sn_x.*Store application.*1\.2.*Inactive.*com\.x.*Plugin.*Active/s);
+    const many = shown("plugins list", { ...some, plugins: Array(300).fill(plugin) });
+    expect(many).toContain("The first 200 of 301.");
+  });
+
+  it("shows what a search found, with the lines that match and a way to explain each", () => {
+    const record = {
+      path: "global/a.yaml",
+      name: "SLA <a>",
+      className: "sys_script",
+      scope: "global",
+      active: false,
+      matches: [{ line: 4, text: "if (a < b)" }],
+    };
+    const one = { instance: "pdi", total: 9, more: true, records: [record] };
+    const markup = shown("find", one);
+    expect(markup).toContain("9 found, the first 1 shown.");
+    expect(markup).toContain("4: if (a &lt; b)");
+    expect(markup).toContain("inactive");
+    expect(markup).toContain(
+      "describe&quot;,&quot;values&quot;:{&quot;target&quot;:&quot;global/a.yaml&quot;",
+    );
+    const all = { ...one, more: false, records: [{ ...record, active: true, matches: undefined }] };
+    expect(shown("find", all)).not.toContain("shown.");
+  });
+
+  it("says of each health check how it went and what to do", () => {
+    const checks = [
+      { name: "git", status: "ok", detail: "2.54", hint: null },
+      { name: "agent", status: "warn", detail: "not installed", hint: "run it" },
+      { name: "keychain", status: "fail", detail: "refused", hint: null },
+      { name: "network", status: "unavailable", detail: "not asked", hint: null },
+    ];
+    const bad = shown("doctor", { ok: false, checks });
+    for (const word of ["Good", "Look at this", "run it", "Failed", "unavailable"]) {
+      expect(bad).toContain(word);
+    }
+    expect(bad).toContain("Something needed does not work");
+    expect(shown("doctor", { ok: true, checks: [] })).toContain("Everything needed works.");
+  });
+
   it("shows any other as the terminal prints it, as text", () => {
     const run = play([{ type: "task-run" }, { type: "task-confirm" }], open("odd").state).state;
     expect(view(play([done({}, "<i>raw</i>")], run).state).main).toContain(

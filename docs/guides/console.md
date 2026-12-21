@@ -23,9 +23,8 @@ with the same checks. Design decision:
 
 The page connects the instance itself: see [connect an instance](#connect-an-instance).
 
-To install accelerator modules, the workspace must also name the folder that holds the
-accelerator packs, under `accelerators.paths` in `snagentic.yaml`. Someone does that once, in a
-text editor: the console does not yet fetch a pack (see
+To install accelerator modules, the page must know which folder on this computer holds the
+accelerators: say it once, in [Settings](#settings). The console does not yet fetch a pack (see
 [what it does not do yet](#what-it-does-not-do-yet)).
 
 ## Open it
@@ -86,8 +85,8 @@ The list is read from this computer only: it does not call an instance. It is th
 `snagentic workspaces`.
 
 Workspaces are looked for in one folder, `~/snagentic`, and a new instance's workspace goes
-there. To keep them somewhere else, set `SNAGENTIC_WORKSPACES_DIR` to that folder before
-starting the console, for example in your shell's profile:
+there. To keep them somewhere else, name the folder in [Settings](#settings), or set
+`SNAGENTIC_WORKSPACES_DIR`, which wins over it:
 
 ```sh
 export SNAGENTIC_WORKSPACES_DIR=~/work/servicenow
@@ -109,7 +108,7 @@ and changes nothing on it. It is in snagentic 2.39.0 and later.
 2. **Who signs in.** Your own user on the instance. An OAuth client id only when the instance
    signs in with one.
 3. **Where it is kept.** Leave **Folder** empty: in a workspace, the instance is added to it;
-   outside one, snagentic makes the workspace in `~/snagentic/`, in a folder with the short
+   outside one, snagentic makes the workspace in your workspaces folder, in a folder with the short
    name. Name a folder to put the workspace somewhere else.
 4. **Connect.** The page asks for the password, then shows each step as it runs: the
    workspace, the profile, the sign-in, the checks, and the read of the instance's
@@ -199,6 +198,25 @@ it" holds the text the command prints in a terminal.
   brings and waits until you tick that the instance is not a client's.
 - Demo modules are installed only with the demo data.
 
+## Settings
+
+**Settings**, at the foot of the side, holds what this computer remembers for you:
+
+| Setting | What it does |
+|---|---|
+| Instances | The folder your workspaces are kept in. Empty is `~/snagentic`. Changing it moves nothing: a workspace left in the old folder is no longer listed. |
+| Accelerators | The folder that holds the accelerators, or the repository they come from. Every workspace offers them. A workspace whose `snagentic.yaml` names its own (`accelerators.paths`) uses those first. |
+| Clients' data | The folder an install starts from when you choose the client's own data. |
+| The client's licences | For the instance and the accelerator you work on. An install saves the ones you tick, and the next one starts from them. |
+
+**Save** checks each folder first: one that holds no accelerator, for example, is refused and the
+one you had is kept. An install still shows every answer before it is checked. Whether the data
+is the client's or the demo data is never remembered.
+
+The settings are in one file on this computer; the page names it. Passwords are never in it. In
+a terminal: `snagentic settings show` and `snagentic settings save`. Design decision:
+[ADR-0076](../adr/0076-a-persons-settings-are-saved.md).
+
 ## Signing in
 
 When this computer holds no password for the instance, the page asks for it in a password
@@ -220,7 +238,8 @@ and it is written to no file or log.
 - **The same checks.** The page holds no rules of its own. Each button runs a snagentic command
   through the same path the terminal uses: the plan id as approval, the gate, the workspace
   lock.
-- **Nothing lasts.** The token, the cookie and what the page shows end when the console stops.
+- **Little lasts.** The token, the cookie and what the page shows end when the console stops.
+  Only your [settings](#settings) are kept, and no password is among them.
 
 On a computer that other people sign in to at the same time, the address is briefly visible to
 them in the list of running programs while the browser opens. Use `--no-open` there and open
@@ -237,12 +256,13 @@ the address yourself.
 | `unknown command 'ui'` in the terminal | The snagentic on this computer is 2.37.0 or older. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
 | The page has no **Connect an instance**, or `snagentic ui` says `no snagentic workspace contains …` | The snagentic on this computer is 2.38.0. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
 | The page has no list of instances | The snagentic on this computer is 2.39.0 or older. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
-| An instance you have is not in the list | Its workspace is not in the folder the list names under it. Move the workspace's folder there, set `SNAGENTIC_WORKSPACES_DIR` to the folder that holds it, or start the console from the workspace's folder. |
+| An instance you have is not in the list | Its workspace is not in the folder the list names under it. Move the workspace's folder there, name the folder that holds it in **Settings**, or start the console from the workspace's folder. |
 | "Cannot be used" on a row of the list | That workspace was made by an older snagentic. The row says why; connect the instance again from the page to make a new workspace. |
 | An instance says its first read stopped part way | Click **Continue connecting**, then **Connect**: it goes on from where it stopped. |
 | "This workspace has no instance yet" | Use **Connect an instance** on the page. |
 | `directory-not-empty` or `nested-repository` when you connect | The folder you named cannot hold a workspace: it has files in it, or it is inside a git repository. Leave **Folder** empty, or name a new one. |
-| "This workspace has no accelerator" | Name the packs' folder under `accelerators.paths` in the workspace's `snagentic.yaml`, then reload the page. |
+| "This workspace has no accelerator" | Use **Choose the folder**, and name the folder that holds the accelerators in [Settings](#settings). |
+| "the saved settings cannot be read" | The settings file was damaged or saved by a newer snagentic. Update snagentic, or move the file away and save the settings again. |
 | "The accelerator … cannot be shown" | That pack is not valid: the page lists what is wrong with it. Whoever keeps the pack fixes it in the pack's own files; then reload the page. The other accelerators work as usual. |
 | "The workspace could not be read" | The error above it says why. Fix that, or ask whoever set the workspace up, then reload the page. |
 | A sheet shows *Diagram, as its source text* | The page draws a Mermaid flowchart of steps and lines, all of it or none. This diagram is another kind, or uses something else of Mermaid (a subgraph, a style). Whoever keeps the pack draws it as a plain flowchart: see [ADR-0074](../adr/0074-a-sheets-flow-is-given-as-steps-and-lines.md). |
@@ -257,8 +277,6 @@ phase 2, connecting an instance and the list of every instance are.
 
 - Fetching a pack, retiring an instance and starting the console from a shortcut are the rest
   of phase 2. A second `snagentic ui` starts a second console; it does not open the first.
-- A workspace made from the page has no accelerator until its `snagentic.yaml` names the
-  packs' folder.
 - It has screens for accelerators only. Other commands come in phase 3.
 - A module already installed has no button. To install a newer version of one, use
   `snagentic accelerator install` in a terminal.

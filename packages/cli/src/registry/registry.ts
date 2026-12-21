@@ -40,6 +40,8 @@ import { queryAggregate } from "./query-aggregate";
 import { queryRecord } from "./query-record";
 import { querySchema } from "./query-schema";
 import { queryTable } from "./query-table";
+import { settingsSave } from "./settings-save";
+import { settingsShow } from "./settings-show";
 import { status } from "./status";
 import { takeOver } from "./take-over";
 import { updateSetsCollisions } from "./update-sets-collisions";
@@ -57,6 +59,8 @@ import { workspaces } from "./workspaces";
 export const USE_CASES: readonly UseCase[] = [
   init,
   workspaces,
+  settingsShow,
+  settingsSave,
   instanceAdd,
   instanceList,
   instanceRemove,

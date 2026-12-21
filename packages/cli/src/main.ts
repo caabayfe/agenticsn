@@ -10,6 +10,7 @@ import {
   instancePaths,
   LOCAL_STATE_DIR,
   noticeAllowed,
+  readSettings,
   runtimeOptionsRefusal,
   updateNotice,
   usernameResolvingProfiles,
@@ -62,6 +63,8 @@ import { searchIndexProbe } from "./adapters/search-index-probe";
 import { fetchTransport } from "./adapters/servicenow/fetch-transport";
 import { SYSTEM_CLOCK } from "./adapters/servicenow/http-types";
 import { InstanceConnections } from "./adapters/servicenow/instance-connections";
+import { folderProbe } from "./adapters/settings/folder-probe";
+import { JsonSettingsStore, settingsFile } from "./adapters/settings/json-settings-store";
 import { FileWorkspaceLock } from "./adapters/state/file-workspace-lock";
 import { JsonInstallJournal } from "./adapters/state/json-install-journal";
 import { JsonPushJournalStore } from "./adapters/state/json-push-journal-store";
@@ -110,7 +113,9 @@ process.on("SIGINT", () => {
 const workspaceOverride = process.env["SNAGENTIC_WORKSPACE"];
 const workspacesDir = process.env["SNAGENTIC_WORKSPACES_DIR"];
 // The packs of the workspace that holds a folder, read at their first use.
-const packsIn = (start: string) => new LazyPackSource(() => loadPackSource(start));
+const settings = new JsonSettingsStore(settingsFile(process.env, homedir(), process.platform));
+const savedPacks = async () => (await readSettings(settings)).folders.accelerators;
+const packsIn = (start: string) => new LazyPackSource(() => loadPackSource(start, savedPacks));
 const identities = new KeychainIdentityStore();
 const releases = new GitHubReleases({ userAgent: `snagentic/${VERSION}` });
 const context: UseCaseContext = {
@@ -128,6 +133,7 @@ const context: UseCaseContext = {
     clone: identities,
   }),
   identities,
+  settings: { store: settings, probe: folderProbe },
   credentials: new LayeredCredentialStore(
     new EnvironmentCredentialStore(process.env),
     new KeychainCredentialStore(),

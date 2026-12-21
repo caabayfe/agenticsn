@@ -79,14 +79,17 @@ export function navigator(state: State): Markup {
         ? NOTHING
         : html`${instanceCard(state)}<div class="choices">${choices(state, locked)}</div>
           ${item({ action: "board", icon: "modules", title: "Modules", here: modules }, locked)}
-          <p class="where">Workspace <code>${state.workspace}</code></p>`
-    }`;
+`
+    }
+    <div class="foot">${item({ action: "open-settings", icon: "settings", title: "Settings", here: kind === "settings" }, locked)}
+      ${state.workspace === null ? NOTHING : html`<p class="where">Workspace <code>${state.workspace}</code></p>`}</div>`;
 }
 
 const TITLES: Readonly<Record<State["screen"]["kind"], string>> = {
   home: "Instances",
   board: "Modules",
   sheet: "Modules",
+  settings: "Settings",
   connect: "Connect an instance",
   connected: "Connect an instance",
 };

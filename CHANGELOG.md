@@ -33,6 +33,11 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   install**, one confirm, the steps and the result. The page behind it stays where it was.
   **Install all** does it for a process; **Select several** brings back the ticks and the
   profiles. Demo data is still asked for and never chosen.
+- Settings are saved (ADR-0076). `snagentic settings save` and the console's **Settings** page
+  keep, on your computer: the folder your workspaces are in, the folder that holds accelerators
+  (for every workspace, so no `snagentic.yaml` is edited), the folder with the clients' data, and
+  the licences you answered for each instance. An install starts from them and still shows them.
+  Never a password. `snagentic settings show` prints them.
 - A module's page says where the module stands on the instance, what it lacks, what it needs and
   what needs it.
 

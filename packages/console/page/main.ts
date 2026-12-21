@@ -217,9 +217,9 @@ document.addEventListener("submit", (event) => {
   const form = event.target;
   if (!(form instanceof HTMLFormElement)) return;
   const asked = form.dataset["form"];
-  if (asked === "plan" || asked === "connect") {
+  if (asked === "plan" || asked === "connect" || asked === "settings") {
     takeTyped();
-    dispatch({ type: asked });
+    dispatch({ type: asked === "settings" ? "save-settings" : asked });
   }
   const field = form.elements.namedItem("secret");
   if (form.dataset["form"] === "secret" && field instanceof HTMLInputElement) {

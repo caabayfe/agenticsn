@@ -54,7 +54,7 @@ describe("the page: connecting an instance (ADR-0071, phase 2)", () => {
     expect(fieldOf(markup, "connect-path")).not.toContain("required");
     expect(fieldOf(markup, "connect-client")).not.toContain("required");
     expect(markup).toContain("changes nothing on it");
-    expect(markup).toContain("<code>~/snagentic/</code> under the short name");
+    expect(markup).toContain("<code>~/snagentic</code> under the short name");
     // There is no board to go back to.
     expect(buttonOf(markup, "board")).toBe("");
   });

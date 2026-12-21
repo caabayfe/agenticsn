@@ -10,6 +10,7 @@ import { kindOf, navigator, topbar } from "./view-frame";
 import { homeView } from "./view-home";
 import { followedInPanel, panelView } from "./view-panel";
 import { runView } from "./view-run";
+import { settingsView } from "./view-settings";
 import { sheetView } from "./view-sheet";
 
 // The page's regions. Each is replaced only when its own markup changes, so a run's progress
@@ -50,7 +51,8 @@ function emptyBoard(state: State): Markup {
     // The only packs it has are not valid, and each is named above.
     if (state.invalid.length > 0) return NOTHING;
     return html`<section class="notice"><h2>This workspace has no accelerator</h2>
-      <p>Name the folder that holds the packs in <code>snagentic.yaml</code>, under <code>accelerators.paths</code>.</p></section>`;
+      <p>Say which folder on this computer holds the accelerators: every workspace then offers them.</p>
+      <button data-do="open-settings" class="primary">Choose the folder</button></section>`;
   }
   if (state.instance === null || state.pack === null) {
     return html`<p>Choose an instance and an accelerator.</p>`;
@@ -64,6 +66,7 @@ function screen(state: State): Markup {
   if (shown.kind === "connect") return connectView(state, shown.form);
   if (shown.kind === "connected") return connectedView(state, shown);
   if (shown.kind === "home") return homeView(state);
+  if (shown.kind === "settings") return settingsView(state, shown.form, shown.saved);
   const invalid = invalidView(state.invalid, (state.packs ?? []).length > 0);
   return html`${invalid}${state.board === null ? emptyBoard(state) : boardView(state, state.board)}`;
 }

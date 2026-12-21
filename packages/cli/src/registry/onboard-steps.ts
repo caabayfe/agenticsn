@@ -67,7 +67,7 @@ async function foundWorkspace(session: Session): Promise<string | null> {
   if (here !== null) {
     return here;
   }
-  const folder = workspacePath(input, context.host);
+  const folder = await workspacePath(input, context);
   return (await context.workspaces.readManifest(folder)) === null ? null : folder;
 }
 

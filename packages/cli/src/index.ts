@@ -8,6 +8,8 @@ export type {
   OnboardOutput,
   PackListOutput,
   RunEvent,
+  SettingsInput,
+  SettingsOutput,
   SheetOutput,
   StatusInput,
   StatusOutput,

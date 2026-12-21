@@ -5,6 +5,7 @@ import { html, type Markup } from "./html";
 const SHAPES = {
   instances: html`<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>`,
   modules: html`<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 14v6M14 17h6"/>`,
+  settings: html`<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>`,
   check: html`<path d="m5 12.5 4.5 4.5L19 7.5"/>`,
   close: html`<path d="M6 6l12 12M18 6 6 18"/>`,
   alert: html`<path d="M12 6.5v7M12 17.5h.01"/>`,

@@ -11,6 +11,7 @@ import {
   type Pack,
   type Places,
   type Progress,
+  type Settings,
   type Sheet,
   type Status,
   USE_CASE,
@@ -18,6 +19,7 @@ import {
 import type { ConnectForm } from "./connect";
 import type { GroupBy, Show } from "./groups";
 import type { Panel } from "./panel";
+import type { SettingsForm } from "./settings-form";
 
 export type Screen =
   | { readonly kind: "board" }
@@ -25,6 +27,8 @@ export type Screen =
   | { readonly kind: "home" }
   // What a module provides, or the pack, opened from the board; the board stays as it was.
   | { readonly kind: "sheet"; readonly sheet: Sheet }
+  // The saved settings, as they are being edited. Null until they are read.
+  | { readonly kind: "settings"; readonly form: SettingsForm | null; readonly saved: boolean }
   // Connecting an instance: what the person has answered so far.
   | { readonly kind: "connect"; readonly form: ConnectForm }
   // What connecting it came to: every step, or the one it stopped at. The answers stay, to
@@ -54,6 +58,8 @@ export interface State {
   readonly workspace: string | null;
   // The person's workspaces and their instances, as last read. Null until then.
   readonly places: Places | null;
+  // What this computer remembers for the person (ADR-0076). Null until it is read.
+  readonly settings: Settings | null;
   // The instances the console offers `accelerator install` for: the development ones
   // (ADR-0012). Null until the console has said.
   readonly installOn: readonly string[] | null;
@@ -87,6 +93,7 @@ export const INITIAL: State = {
   version: null,
   workspace: null,
   places: null,
+  settings: null,
   installOn: null,
   instances: null,
   packs: null,

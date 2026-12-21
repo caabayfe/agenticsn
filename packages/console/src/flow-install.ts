@@ -1,7 +1,8 @@
 // Installing from the page (ADR-0077): one button, one panel, one confirm. What an install
 // needs, what its plan holds and how it continues are the use cases' to say (ADR-0071).
-import { type Answers, installInput, NO_ANSWERS, unanswered } from "./answers";
+import { type Answers, installInput, unanswered } from "./answers";
 import { type InstallInput, outputOf } from "./api";
+import { keepLicences, remembered } from "./flow-settings";
 import { groupsOf } from "./groups";
 import type { Panel } from "./panel";
 import {
@@ -55,8 +56,9 @@ export const isInstallAction = <A extends { readonly type: string }>(
 
 type Output = Record<string, unknown>;
 
-// Asks what the install of these modules needs, keeping the answers given so far.
-function ask(state: State, chosen: readonly string[], answers: Answers = NO_ANSWERS): Step {
+// Asks what the install of these modules needs, keeping the answers given so far: at first, the
+// ones this computer remembers (ADR-0076).
+function ask(state: State, chosen: readonly string[], answers: Answers = remembered(state)): Step {
   const { pack, instance } = state;
   if (chosen.length === 0 || !canInstall(state)) return only(state);
   const panel: Panel = { kind: "asking", chosen, answers };
@@ -113,7 +115,10 @@ function plan(state: State): Step {
   if (panel?.kind !== "needs" || pack === null || instance === null) return only(state);
   const { status, answers, chosen } = panel;
   if (status.unknown.length > 0 || unanswered(status, answers).length > 0) return only(state);
-  return makePlan(state, panel, installInput({ pack, instance, modules: chosen }, panel));
+  const input = installInput({ pack, instance, modules: chosen }, panel);
+  const making = makePlan(state, panel, input);
+  const kept = input.licences === undefined ? [] : keepLicences(state, input.licences);
+  return { ...making, effects: [...kept, ...making.effects] };
 }
 
 const install = (state: State, chosen: readonly string[], input: InstallInput): Step =>

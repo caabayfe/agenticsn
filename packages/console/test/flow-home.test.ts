@@ -14,6 +14,7 @@ describe("the page's flow (ADR-0071, phase 2): every instance", () => {
     expect(effects).toEqual([
       { kind: "catalog" },
       { kind: "run", asked: "places", useCase: "workspaces", input: {} },
+      { kind: "run", asked: "settings", useCase: "settings show", input: {} },
     ]);
     expect(state).toMatchObject({ screen: { kind: "home" }, places: null, working: null });
     expect(listed()).toMatchObject({ screen: { kind: "home" }, places: PLACES, workspace: null });

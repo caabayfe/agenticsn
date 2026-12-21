@@ -8,12 +8,16 @@ import type {
   OnboardOutput,
   PackListOutput,
   RunEvent,
+  SettingsInput,
+  SettingsOutput,
   SheetOutput,
   StatusOutput,
   WorkspacesOutput,
 } from "@snagentic/cli";
 
-export type { InstallInput, OnboardInput, RunEvent };
+export type { InstallInput, OnboardInput, RunEvent, SettingsInput };
+// What this computer remembers for the person (ADR-0076).
+export type Settings = SettingsOutput;
 // What connecting an instance came to (`onboard`, ADR-0056): its steps, and where it stopped.
 export type Onboarded = OnboardOutput;
 export type Instance = InstanceListOutput["instances"][number];
@@ -57,6 +61,10 @@ export interface Asked {
   // A new instance, from nothing to a workspace that holds its configuration.
   readonly connect: Onboarded;
   readonly places: Places;
+  readonly settings: Settings;
+  readonly saveSettings: Settings;
+  // The licences an install was told, kept in passing.
+  readonly keepLicences: Settings;
 }
 
 export const USE_CASE: Readonly<Record<keyof Asked, string>> = {
@@ -72,6 +80,9 @@ export const USE_CASE: Readonly<Record<keyof Asked, string>> = {
   how: "accelerator describe",
   connect: "onboard",
   places: "workspaces",
+  settings: "settings show",
+  saveSettings: "settings save",
+  keepLicences: "settings save",
 };
 
 // A run's output as the output of the use case that was asked. The console checked it against

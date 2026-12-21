@@ -45,6 +45,13 @@ describe("the page's flow (ADR-0071): the board", () => {
         workspace: WORKSPACE,
       },
       { kind: "run", asked: "packs", useCase: "accelerator list", input: {}, workspace: WORKSPACE },
+      {
+        kind: "run",
+        asked: "settings",
+        useCase: "settings show",
+        input: {},
+        workspace: WORKSPACE,
+      },
     ]);
   });
 

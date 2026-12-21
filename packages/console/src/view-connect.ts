@@ -60,7 +60,7 @@ const theWorkspace = (state: State, form: ConnectForm): Markup =>
     ${text("path", "Folder", form.path, false)}
     <p class="hint">${
       state.workspace === null
-        ? html`Leave it empty for a folder in <code>~/snagentic/</code> under the short name.`
+        ? html`Leave it empty for a folder in <code>${state.settings?.workspaces.folder ?? "~/snagentic"}</code> under the short name.`
         : "Leave it empty to use this workspace."
     }</p>`;
 

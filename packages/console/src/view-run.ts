@@ -17,6 +17,9 @@ const TITLES: Readonly<Record<keyof Asked, string>> = {
   how: "Opening the sheet",
   connect: "Connecting the instance",
   places: "Looking for your instances",
+  settings: "Reading your settings",
+  saveSettings: "Saving your settings",
+  keepLicences: "Saving the licences",
 };
 
 const MARKS = { done: "✓", skipped: "–", stopped: "✗", running: "…" } as const;

@@ -32,10 +32,23 @@ function connecting(touched: Touched): Action | null {
   return name === "connect-kind" && isKind ? answered({ kind: value }) : null;
 }
 
+// A control of the Settings page.
+function remembering(touched: Touched): Action | null {
+  const { name, value, checked } = touched;
+  if (name === "settings-licence") {
+    return { type: "settings-licence", licence: value, on: checked };
+  }
+  const field = (["workspaces", "accelerators", "data"] as const).find(
+    (f) => name === `settings-${f}`,
+  );
+  return field === undefined ? null : { type: "settings-answer", answers: { [field]: value } };
+}
+
 // A select, a tick or a field that changed.
 export function changed(touched: Touched): Action | null {
   const { name, value, checked } = touched;
   if (name.startsWith("connect-")) return connecting(touched);
+  if (name.startsWith("settings-")) return remembering(touched);
   switch (name) {
     case "instance":
       return value === "" ? null : { type: "choose", instance: value };
@@ -83,6 +96,7 @@ const BUTTONS = [
   "connect",
   "connect-edit",
   "all-instances",
+  "open-settings",
 ] as const;
 
 // An instance in the list of every instance: its workspace and its name, as the list wrote
@@ -174,7 +188,7 @@ export function catalog(list: unknown): Action | null {
 }
 
 // The workspace a page's address names after its #, and the address for a workspace. The
-// console keeps nothing (ADR-0071, decision 4): the address is what a reload finds it by.
+// address is what a reload finds it by: which one is open is a tab's, not the person's settings.
 const WORKSPACE_MARK = "#workspace=";
 
 export function workspaceIn(hash: string): string | undefined {

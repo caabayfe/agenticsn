@@ -339,8 +339,12 @@ button.cname:hover:not(:disabled) {
   width: 100%;
   font-size: 13px;
 }
+.foot {
+  display: grid;
+  margin-top: auto;
+}
 .where {
-  margin: auto 0 0;
+  margin: 0;
   padding: 14px 8px 0;
   color: var(--faint);
   font-size: 12px;

@@ -9,7 +9,9 @@ import { type ConnectAction, connectStep, isConnectAction } from "./flow-connect
 import { type HomeAction, homeStep, isHomeAction, listing } from "./flow-home";
 import { type InstallAction, installStep, isInstallAction, lost } from "./flow-install";
 import { RESULTS } from "./flow-results";
+import { isSettingsAction, type SettingsAction, settingsStep } from "./flow-settings";
 import {
+  asking,
   catalogOf,
   only,
   readBoard,
@@ -46,7 +48,8 @@ type FlowAction =
   | { readonly type: "event"; readonly asked: keyof Asked; readonly event: RunEvent }
   | { readonly type: "gone" };
 
-export type Action = FlowAction | BoardAction | ConnectAction | HomeAction | InstallAction;
+export type Action =
+  FlowAction | BoardAction | ConnectAction | HomeAction | InstallAction | SettingsAction;
 
 type Catalog = Extract<FlowAction, { type: "catalog" }>;
 
@@ -66,7 +69,9 @@ function catalogued(state: State, catalog: Catalog): Step {
     return start(state, undefined);
   }
   const next = { ...state, version, installOn, workspace };
-  return workspace === null ? listing({ ...next, instances: [], packs: [] }) : readWorkspace(next);
+  const shown =
+    workspace === null ? listing({ ...next, instances: [], packs: [] }) : readWorkspace(next);
+  return { ...shown, effects: [...shown.effects, asking(next, "settings", {})] };
 }
 
 function choose(state: State, chosen: { instance?: string; pack?: string }): Step {
@@ -207,6 +212,7 @@ export function step(state: State, action: Action): Step {
   if (state.gone || busy) return only(state);
   if (isConnectAction(action)) return connectStep(state, action);
   if (isHomeAction(action)) return homeStep(state, action);
+  if (isSettingsAction(action)) return settingsStep(state, action);
   if (isInstallAction(action)) return installStep(state, action);
   return isBoardAction(action) ? boardStep(state, action) : taken(state, action);
 }

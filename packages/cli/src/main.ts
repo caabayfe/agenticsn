@@ -108,6 +108,7 @@ process.on("SIGINT", () => {
 });
 
 const workspaceOverride = process.env["SNAGENTIC_WORKSPACE"];
+const workspacesDir = process.env["SNAGENTIC_WORKSPACES_DIR"];
 // The packs of the workspace that holds a folder, read at their first use.
 const packsIn = (start: string) => new LazyPackSource(() => loadPackSource(start));
 const identities = new KeychainIdentityStore();
@@ -226,6 +227,7 @@ const context: UseCaseContext = {
     home: homedir(),
     version: versionLine(),
     ...(workspaceOverride === undefined ? {} : { workspaceOverride }),
+    ...(workspacesDir === undefined ? {} : { workspacesDir }),
   },
 };
 

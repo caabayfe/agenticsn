@@ -3,7 +3,7 @@ import type { Onboarded } from "../src/api";
 import type { Action } from "../src/flow";
 import { INITIAL, type State } from "../src/state";
 import { view } from "../src/view";
-import { onBoard, play, result, WORKSPACE } from "./support/samples";
+import { NO_PLACES, onBoard, places, play, result, WORKSPACE } from "./support/samples";
 
 const main = (state: State) => view(state).main;
 
@@ -17,7 +17,7 @@ const CATALOG = { type: "catalog", version: "2.39.0", installOn: [], workspace: 
 const TYPED = { url: "dev12345", name: "dev", username: "ana.ruiz" };
 
 const outside = (...actions: Action[]): State =>
-  play([{ type: "start" }, CATALOG, ...actions]).state;
+  play([{ type: "start" }, CATALOG, places(NO_PLACES), ...actions]).state;
 
 const DONE: Onboarded = {
   root: "/home/ana/snagentic/dev",

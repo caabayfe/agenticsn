@@ -35,6 +35,7 @@ export function fakeProbe(name: string, status: "ok" | "fail" | "unavailable"): 
 const NO_WORKSPACES: WorkspaceStore = {
   ancestorsOf: (directory) => [directory],
   readManifest: async () => null,
+  childrenOf: async () => [],
   isInsideGitRepository: async () => false,
   isEmptyOrMissing: async () => true,
   create: async () => {},
@@ -253,6 +254,7 @@ export const FAKE_CONTEXT: UseCaseContext = {
   sleep: async () => {},
   inspector: {
     inspect: async () => ({ remoteCommit: null, unintegratedPulls: 0, localChanges: [] }),
+    pending: async () => ({ remoteCommit: null, unintegratedPulls: 0, integratedOnce: false }),
   },
   clock: () => new Date("2026-10-05T12:00:00Z"),
   host: { cwd: "/work", home: "/home/me", version: "snagentic test" },

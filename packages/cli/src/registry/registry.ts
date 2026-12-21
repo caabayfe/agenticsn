@@ -50,11 +50,13 @@ import { updateSetsTool } from "./update-sets-tool";
 import { upgrade } from "./upgrade";
 import type { UseCase } from "./use-case";
 import { validate } from "./validate";
+import { workspaces } from "./workspaces";
 
 // Every operation snagentic offers. Adding one here adds its CLI command and, when marked
 // `mcp: true`, its MCP tool.
 export const USE_CASES: readonly UseCase[] = [
   init,
+  workspaces,
   instanceAdd,
   instanceList,
   instanceRemove,

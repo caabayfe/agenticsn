@@ -2,6 +2,7 @@ import {
   InstanceName,
   instancePaths,
   type MirrorInspector,
+  type MirrorPending,
   type MirrorView,
 } from "@snagentic/core";
 import { isFileBrowserFile } from "../fs/file-browser-files";
@@ -31,17 +32,35 @@ async function localChanges(root: string, base: string, owned: readonly string[]
     .sort();
 }
 
-async function inspect(root: string, instance: string): Promise<MirrorView> {
-  const paths = instancePaths(InstanceName.parse(instance));
-  const remoteCommit = await revParse(root, paths.remoteBranch);
+// The mirror branch against the current one, from git's refs: no file is read.
+async function tips(root: string, remoteBranch: string) {
+  const remoteCommit = await revParse(root, remoteBranch);
   if (remoteCommit === null) {
-    return { remoteCommit, unintegratedPulls: 0, localChanges: [] };
+    return { remoteCommit, head: null, unintegratedPulls: 0 };
   }
   const head = await revParse(root, "HEAD");
   const range = head === null ? remoteCommit : `${head}..${remoteCommit}`;
   const unintegratedPulls = Number(
     (await runGitOrThrow(["rev-list", "--count", range], root)).trim(),
   );
+  return { remoteCommit, head, unintegratedPulls };
+}
+
+async function pending(root: string, instance: string): Promise<MirrorPending> {
+  const paths = instancePaths(InstanceName.parse(instance));
+  const { remoteCommit, head, unintegratedPulls } = await tips(root, paths.remoteBranch);
+  // Integrating merges the mirror branch: once done, the two branches share a commit.
+  const integratedOnce =
+    remoteCommit !== null && head !== null && (await mergeBase(root, head, remoteCommit)) !== null;
+  return { remoteCommit, unintegratedPulls, integratedOnce };
+}
+
+async function inspect(root: string, instance: string): Promise<MirrorView> {
+  const paths = instancePaths(InstanceName.parse(instance));
+  const { remoteCommit, head, unintegratedPulls } = await tips(root, paths.remoteBranch);
+  if (remoteCommit === null) {
+    return { remoteCommit, unintegratedPulls, localChanges: [] };
+  }
   const base = head === null ? null : await mergeBase(root, head, remoteCommit);
   const owned = [paths.metadata, paths.operational];
   return {
@@ -56,4 +75,4 @@ async function mergeBase(root: string, head: string, remote: string): Promise<st
   return result.exitCode === 0 ? result.stdout.trim() : null;
 }
 
-export const gitInspector: MirrorInspector = { inspect };
+export const gitInspector: MirrorInspector = { inspect, pending };

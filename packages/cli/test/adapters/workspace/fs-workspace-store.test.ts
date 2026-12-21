@@ -21,6 +21,15 @@ afterEach(async () => {
 const store = new FsWorkspaceStore();
 
 describe("FsWorkspaceStore", () => {
+  it("lists the folders directly inside a directory, and none where there is no directory", async () => {
+    const home = await scratch();
+    await mkdir(join(home, "dev", "instances"), { recursive: true });
+    await mkdir(join(home, "acme"));
+    await writeFile(join(home, "notes.txt"), "not a folder");
+    expect(await store.childrenOf(home)).toEqual([join(home, "acme"), join(home, "dev")]);
+    expect(await store.childrenOf(join(home, "missing"))).toEqual([]);
+  });
+
   it("creates the manifest, .gitignore and a tuned git repository", async () => {
     const root = join(await scratch(), "acme");
     await store.create(root, manifestFor("snagentic test"));

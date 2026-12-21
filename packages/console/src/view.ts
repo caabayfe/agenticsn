@@ -6,6 +6,7 @@ import type { State, Working } from "./state";
 import { boardView } from "./view-board";
 import { connectedView, connectView } from "./view-connect";
 import { enableView } from "./view-enable";
+import { homeView } from "./view-home";
 import { planView, resultView } from "./view-plan";
 import { sheetView } from "./view-sheet";
 
@@ -28,6 +29,7 @@ const TITLES: Readonly<Record<keyof Asked, string>> = {
   install: "Installing",
   sheet: "Opening the sheet",
   connect: "Connecting the instance",
+  places: "Looking for your instances",
 };
 
 function options(
@@ -43,6 +45,8 @@ function options(
 function head(state: State): Markup {
   // The instance and the pack are chosen on the board, and stay while a run is followed.
   const locked = state.working !== null || state.screen.kind !== "board" || state.gone;
+  // From the list of every instance, another one can be connected too.
+  const listing = state.screen.kind === "home" && state.working === null && !state.gone;
   const instances = (state.instances ?? []).map((i) => ({
     value: i.name,
     label: `${i.name} (${i.kind})`,
@@ -50,10 +54,11 @@ function head(state: State): Markup {
   const packs = (state.packs ?? []).map((p) => ({ value: p.id, label: `${p.id} ${p.version}` }));
   return html`<div class="bar">
     <h1>snagentic console</h1>
+    <button id="all-instances" data-do="all-instances"${flag("disabled", state.working !== null || state.gone)}>All instances</button>
     <label>Instance
       <select id="instance" data-set="instance"${flag("disabled", locked)}>${options(instances, state.instance)}</select>
     </label>
-    <button id="add-instance" data-do="add-instance"${flag("disabled", locked)}>Connect an instance</button>
+    <button id="add-instance" data-do="add-instance"${flag("disabled", locked && !listing)}>Connect an instance</button>
     <label>Accelerator
       <select id="pack" data-set="pack"${flag("disabled", locked)}>${options(packs, state.pack)}</select>
     </label>
@@ -115,6 +120,7 @@ function screen(state: State): Markup {
   if (shown.kind === "sheet") return sheetView(shown.sheet);
   if (shown.kind === "connect") return connectView(state, shown.form);
   if (shown.kind === "connected") return connectedView(state, shown);
+  if (shown.kind === "home") return homeView(state);
   const invalid = invalidView(state.invalid, (state.packs ?? []).length > 0);
   return html`${invalid}${state.board === null ? emptyBoard(state) : boardView(state, state.board)}`;
 }
@@ -122,7 +128,7 @@ function screen(state: State): Markup {
 const main = (state: State): Markup =>
   state.gone
     ? html`<section class="notice problem" role="alert"><h2>The console has stopped</h2>
-        <p>Start it again${state.workspace === null ? "" : " from the workspace's folder"}: <code>snagentic ui</code>.</p></section>`
+        <p>Start it again, from any folder: <code>snagentic ui</code>.</p></section>`
     : html`${failureView(state.failure)}${screen(state)}`;
 
 const MARKS = { done: "✓", skipped: "–", stopped: "✗", running: "…" } as const;

@@ -699,6 +699,32 @@ aside:not(:empty) {
   color: var(--muted);
   font-size: 13px;
 }
+
+/* Every instance of the person: one row each, its state first to the eye. */
+.instances code {
+  overflow-wrap: anywhere;
+}
+
+.instances .actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.instances .unusable {
+  color: var(--muted);
+}
+
+.state {
+  font-weight: 600;
+}
+
+.state.ready {
+  color: var(--good);
+}
+
+.state.pending {
+  color: var(--warn);
+}
 /* A sheet's flow, drawn (ADR-0074). Steps and what the lines say are text of the page, placed
    by the page once the browser has set them; the lines are thin and stay behind. A question is
    a dashed, rounded step, and the step the flow starts at carries a dot. The figure scrolls on

@@ -6,6 +6,15 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Added
 
+- The console lists every instance (ADR-0071, phase 2). `snagentic ui`, started from any
+  folder, opens on **Your instances**: each instance of each workspace, with its address, the
+  user it signs in as, the folder it is kept in and whether it is connected. **Open** moves the
+  page to that instance; **Continue connecting** goes on with one whose connection stopped,
+  with the answers its profile holds; **All instances** brings the list back from anywhere.
+- `snagentic workspaces` lists the same in a terminal. It reads this computer only: no
+  instance and no git remote is called, and no file of a mirror is read.
+- `SNAGENTIC_WORKSPACES_DIR` names the folder that holds your workspaces when it is not
+  `~/snagentic`. The list looks there, and `onboard` and `init` put a new workspace there.
 - The console draws a module's flow (ADR-0074). **About** on a module now shows the flow its
   sheet draws under *Data flow* as a diagram: the steps, and on each line what it is taken on,
   instead of the diagram's source text. It is drawn across the page where it fits and down it

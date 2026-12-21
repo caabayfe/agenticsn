@@ -3,7 +3,7 @@
 // What a workspace is, where it goes and how a stopped run continues are `onboard`'s.
 import { outputOf } from "./api";
 import { type ConnectForm, incomplete, NO_CONNECTION, onboardInput } from "./connect";
-import { catalogOf, only, readWorkspace, run, type State, type Step } from "./state";
+import { enter, only, reading, run, type State, type Step } from "./state";
 
 export type ConnectAction =
   | { readonly type: "add-instance" }
@@ -43,7 +43,9 @@ export function connectStep(state: State, action: ConnectAction): Step {
   const form = answersOf(state);
   switch (action.type) {
     case "add-instance":
-      return only(state.screen.kind === "board" ? asking(state) : state);
+      return only(
+        state.screen.kind === "board" || state.screen.kind === "home" ? asking(state) : state,
+      );
     case "connect-answer":
       return only(
         state.screen.kind === "connect"
@@ -70,16 +72,5 @@ export function connected(state: State, output: Record<string, unknown>, text: s
   if (result.root === null) return only(shown);
   const moved = result.root !== state.workspace;
   const chosen = result.stoppedAt === null ? result.instance : moved ? null : state.instance;
-  const next: State = {
-    ...shown,
-    workspace: result.root,
-    instance: chosen,
-    pack: moved ? null : state.pack,
-    instances: null,
-    packs: null,
-    invalid: [],
-    board: null,
-    ticked: [],
-  };
-  return { state: next, effects: [catalogOf(next), ...readWorkspace(next).effects] };
+  return reading(enter(shown, result.root, chosen));
 }

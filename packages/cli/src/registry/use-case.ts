@@ -58,6 +58,9 @@ export interface HostEnvironment {
   readonly version: string;
   // --workspace or SNAGENTIC_WORKSPACE; otherwise the workspace is found from cwd.
   readonly workspaceOverride?: string;
+  // SNAGENTIC_WORKSPACES_DIR: the folder that holds this person's workspaces, when it is not
+  // ~/snagentic (ADR-0071, item 7).
+  readonly workspacesDir?: string;
 }
 
 // Asks the person at the terminal for a secret; never used for agents (MCP).

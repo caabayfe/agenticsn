@@ -6,7 +6,8 @@
 import { type Answers, installInput, unanswered } from "./answers";
 import type { Asked, RunEvent } from "./api";
 import { ARRANGING, type BoardAction, boardStep, isBoardAction } from "./flow-board";
-import { type ConnectAction, connectStep, isConnectAction, withoutWorkspace } from "./flow-connect";
+import { type ConnectAction, connectStep, isConnectAction } from "./flow-connect";
+import { type HomeAction, homeStep, isHomeAction, listing } from "./flow-home";
 import { RESULTS } from "./flow-results";
 import {
   canInstall,
@@ -53,7 +54,7 @@ type FlowAction =
   | { readonly type: "event"; readonly asked: keyof Asked; readonly event: RunEvent }
   | { readonly type: "gone" };
 
-export type Action = FlowAction | BoardAction | ConnectAction;
+export type Action = FlowAction | BoardAction | ConnectAction | HomeAction;
 
 type Catalog = Extract<FlowAction, { type: "catalog" }>;
 
@@ -63,7 +64,8 @@ function start(state: State, workspace: string | undefined): Step {
 }
 
 // The console's first answer says where the page works: in a workspace, whose instances and
-// accelerators it then reads, or in none yet. Later answers only say what it offers there.
+// accelerators it then reads, or in none, and the page lists the person's instances to choose
+// from. Later answers only say what it offers there.
 function catalogued(state: State, catalog: Catalog): Step {
   const { version, installOn, workspace } = catalog;
   if (state.version !== null) return only({ ...state, version, installOn, workspace });
@@ -72,7 +74,7 @@ function catalogued(state: State, catalog: Catalog): Step {
     return start(state, undefined);
   }
   const next = { ...state, version, installOn, workspace };
-  return workspace === null ? withoutWorkspace(next) : readWorkspace(next);
+  return workspace === null ? listing({ ...next, instances: [], packs: [] }) : readWorkspace(next);
 }
 
 function choose(state: State, chosen: { instance?: string; pack?: string }): Step {
@@ -268,5 +270,6 @@ export function step(state: State, action: Action): Step {
   const busy = state.working !== null && !DURING_A_RUN.includes(action.type);
   if (state.gone || busy) return only(state);
   if (isConnectAction(action)) return connectStep(state, action);
+  if (isHomeAction(action)) return homeStep(state, action);
   return isBoardAction(action) ? boardStep(state, action) : taken(state, action);
 }

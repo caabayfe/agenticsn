@@ -61,3 +61,36 @@ export async function instanceStatus(
     next: nextCommand(phase, instance, deps.shared),
   };
 }
+
+export interface InstanceProgress {
+  readonly phase: SyncPhase;
+  // Nothing is left of connecting it (ADR-0056): a first read finished and reached the
+  // workspace once. A later read that waits, or that stopped, does not undo it.
+  readonly connected: boolean;
+  readonly lastPull: string | null;
+  readonly minutesSinceLastPull: number | null;
+}
+
+// Where an instance's mirror is, for a list of instances: from the pull state and git's refs
+// only. It reads no file of the working tree, so a large mirror costs no more than a small one,
+// and it never calls the instance.
+export async function instanceProgress(
+  root: string,
+  instance: string,
+  deps: Pick<StatusDependencies, "state" | "inspector" | "now">,
+): Promise<InstanceProgress> {
+  const state = await deps.state.readState();
+  const checkpoint = await deps.state.readCheckpoint();
+  const { unintegratedPulls, integratedOnce } = await deps.inspector.pending(root, instance);
+  const phase = syncPhase({
+    pulled: state !== null,
+    interrupted: checkpoint !== null,
+    unintegratedPulls,
+  });
+  return {
+    phase,
+    connected: state !== null && integratedOnce,
+    lastPull: state?.watermark ?? null,
+    minutesSinceLastPull: state === null ? null : minutesSince(state.watermark, deps.now()),
+  };
+}

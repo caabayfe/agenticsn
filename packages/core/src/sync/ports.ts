@@ -182,9 +182,17 @@ export interface MirrorView {
   readonly localChanges: readonly string[];
 }
 
+// The same from git's refs only: no file of the working tree is read.
+export interface MirrorPending extends Omit<MirrorView, "localChanges"> {
+  // The current branch holds at least one pull: the mirror was integrated once.
+  readonly integratedOnce: boolean;
+}
+
 // Reads, without changing anything, how the workspace relates to an instance's mirror.
 export interface MirrorInspector {
   inspect(root: string, instance: string): Promise<MirrorView>;
+  // What a list of many instances asks: it costs the same on a mirror of any size.
+  pending(root: string, instance: string): Promise<MirrorPending>;
 }
 
 // The tip of servicenow-remote/<name> on the team's git remote (ADR-0052).

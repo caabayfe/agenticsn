@@ -10,12 +10,17 @@ import type {
   RunEvent,
   SheetOutput,
   StatusOutput,
+  WorkspacesOutput,
 } from "@snagentic/cli";
 
 export type { InstallInput, OnboardInput, RunEvent };
 // What connecting an instance came to (`onboard`, ADR-0056): its steps, and where it stopped.
 export type Onboarded = OnboardOutput;
 export type Instance = InstanceListOutput["instances"][number];
+// Every workspace of the person, with its instances and where each one is (`workspaces`).
+export type Places = WorkspacesOutput;
+export type Place = Places["workspaces"][number];
+export type PlacedInstance = Place["instances"][number];
 export type Pack = PackListOutput["packs"][number];
 // A pack the workspace holds that is not valid, with what is wrong with it.
 export type InvalidPack = PackListOutput["invalid"][number];
@@ -49,6 +54,7 @@ export interface Asked {
   readonly sheet: Sheet;
   // A new instance, from nothing to a workspace that holds its configuration.
   readonly connect: Onboarded;
+  readonly places: Places;
 }
 
 export const USE_CASE: Readonly<Record<keyof Asked, string>> = {
@@ -62,6 +68,7 @@ export const USE_CASE: Readonly<Record<keyof Asked, string>> = {
   install: "accelerator install",
   sheet: "accelerator describe",
   connect: "onboard",
+  places: "workspaces",
 };
 
 // A run's output as the output of the use case that was asked. The console checked it against

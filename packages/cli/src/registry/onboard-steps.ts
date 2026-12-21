@@ -18,7 +18,7 @@ import {
 } from "@snagentic/core";
 import { doctor } from "./doctor";
 import { runUseCase } from "./execute";
-import { defaultWorkspacePath, init, resolvePath } from "./init";
+import { init, workspacePath } from "./init";
 import { installAgentIntegration } from "./install-agent-integration";
 import { type CallUseCase, callerFor } from "./install-steps";
 import { instanceAdd } from "./instance-add";
@@ -67,7 +67,7 @@ async function foundWorkspace(session: Session): Promise<string | null> {
   if (here !== null) {
     return here;
   }
-  const folder = resolvePath(input.path ?? defaultWorkspacePath(input.name), context.host);
+  const folder = workspacePath(input, context.host);
   return (await context.workspaces.readManifest(folder)) === null ? null : folder;
 }
 

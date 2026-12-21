@@ -66,6 +66,17 @@ export class FsWorkspaceStore implements WorkspaceStore {
     return { layout: Reflect.get(data, "layout"), createdWith: Reflect.get(data, "created_with") };
   }
 
+  async childrenOf(directory: string): Promise<readonly string[]> {
+    if (!existsSync(directory)) {
+      return [];
+    }
+    const entries = await readdir(directory, { withFileTypes: true });
+    return entries
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => join(directory, entry.name))
+      .toSorted();
+  }
+
   async isInsideGitRepository(directory: string): Promise<boolean> {
     const result = await runGit(["rev-parse", "--is-inside-work-tree"], nearestExisting(directory));
     return result.exitCode === 0 && result.stdout.trim() === "true";

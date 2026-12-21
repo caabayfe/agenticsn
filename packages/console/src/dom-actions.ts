@@ -60,6 +60,11 @@ export function changed(touched: Touched): Action | null {
   }
 }
 
+const read = (value: unknown, key: string): unknown =>
+  typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
+
+const isText = (value: unknown): value is string => typeof value === "string";
+
 const BUTTONS = [
   "enable",
   "clear",
@@ -74,7 +79,26 @@ const BUTTONS = [
   "add-instance",
   "connect",
   "connect-edit",
+  "all-instances",
 ] as const;
+
+// An instance in the list of every instance: its workspace and its name, as the list wrote
+// them in the button. A workspace with no instance yet has no name.
+function placed(name: string, value: string): Action | null {
+  if (name !== "open-instance" && name !== "finish-instance") return null;
+  try {
+    const at: unknown = JSON.parse(value);
+    const workspace = read(at, "workspace");
+    const instance = read(at, "instance");
+    if (!isText(workspace) || workspace === "") return null;
+    if (name === "open-instance") {
+      return { type: name, workspace, instance: isText(instance) ? instance : null };
+    }
+    return isText(instance) ? { type: name, workspace, instance } : null;
+  } catch {
+    return null;
+  }
+}
 
 // A button that arranges the board, by its data-do name and its value.
 function arranging(name: string, value: string): Action | null {
@@ -97,16 +121,11 @@ export function clicked(name: string, value: string): Action | null {
   }
   // A module's sheet by its id; the accelerator's own without one.
   if (name === "about") return { type: "about", module: value === "" ? null : value };
-  const arranged = arranging(name, value);
+  const arranged = arranging(name, value) ?? placed(name, value);
   if (arranged !== null) return arranged;
   const known = BUTTONS.find((button) => button === name);
   return known === undefined ? null : { type: known };
 }
-
-const read = (value: unknown, key: string): unknown =>
-  typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
-
-const isText = (value: unknown): value is string => typeof value === "string";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

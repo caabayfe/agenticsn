@@ -1,4 +1,4 @@
-import type { Module, Plan, RunEvent, Status } from "../../src/api";
+import type { Module, Places, Plan, RunEvent, Status } from "../../src/api";
 import { type Action, step } from "../../src/flow";
 import { type Effect, INITIAL, type State } from "../../src/state";
 
@@ -160,6 +160,58 @@ export const result = (output: Record<string, unknown>, text = "as text"): RunEv
   output,
   text,
   exitCode: 0,
+});
+
+// A person's workspaces as `workspaces` lists them: one instance connected, one whose read
+// stopped part way, and a workspace this snagentic cannot work in.
+export const PLACES: Places = {
+  folder: "/home/ana/snagentic",
+  workspaces: [
+    {
+      path: "/home/ana/snagentic/dev",
+      problem: null,
+      instances: [
+        {
+          name: "dev",
+          url: "https://dev12345.service-now.com",
+          kind: "development",
+          username: "ana.ruiz",
+          clientId: null,
+          phase: "integrated",
+          ready: true,
+          lastPull: "2026-12-20 09:00:00",
+          minutesSinceLastPull: 90,
+        },
+      ],
+    },
+    {
+      path: "/home/ana/snagentic/acme",
+      problem: null,
+      instances: [
+        {
+          name: "acme",
+          url: "https://acme.service-now.com",
+          kind: "production",
+          username: "ana.reader",
+          clientId: "console",
+          phase: "interrupted",
+          ready: false,
+          lastPull: null,
+          minutesSinceLastPull: null,
+        },
+      ],
+    },
+    { path: "/home/ana/snagentic/old", problem: "it uses an older layout", instances: [] },
+  ],
+};
+
+export const NO_PLACES: Places = { folder: "/home/ana/snagentic", workspaces: [] };
+
+// What the console says of a person's workspaces, as the page receives it.
+export const places = (listed: Places = PLACES): Action => ({
+  type: "event",
+  asked: "places",
+  event: result(listed),
 });
 
 // Plays actions one after the other, and keeps what each asked the console.

@@ -699,3 +699,29 @@ aside:not(:empty) {
   color: var(--muted);
   font-size: 13px;
 }
+
+/* Every instance of the person: one row each, its state first to the eye. */
+.instances code {
+  overflow-wrap: anywhere;
+}
+
+.instances .actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.instances .unusable {
+  color: var(--muted);
+}
+
+.state {
+  font-weight: 600;
+}
+
+.state.ready {
+  color: var(--good);
+}
+
+.state.pending {
+  color: var(--warn);
+}

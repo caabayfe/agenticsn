@@ -11,8 +11,19 @@ export function resolvePath(path: string, host: HostEnvironment): string {
   return isAbsolute(path) ? path : resolve(host.cwd, path);
 }
 
-// Where a workspace goes when no folder is given.
-export const defaultWorkspacePath = (name: string): string => `~/snagentic/${name}`;
+// The folder that holds a person's workspaces (ADR-0071, item 7): the one
+// SNAGENTIC_WORKSPACES_DIR names, else ~/snagentic.
+export const workspacesFolder = (host: HostEnvironment): string =>
+  resolvePath(host.workspacesDir ?? "~/snagentic", host);
+
+// Where a workspace goes: the folder given, else one named after it among the person's.
+export const workspacePath = (
+  given: { readonly path?: string | undefined; readonly name: string },
+  host: HostEnvironment,
+): string =>
+  given.path === undefined
+    ? join(workspacesFolder(host), given.name)
+    : resolvePath(given.path, host);
 
 export const init = defineUseCase({
   help: {
@@ -51,7 +62,7 @@ export const init = defineUseCase({
   mcp: false,
   arguments: ["path"],
   async handle(input, context) {
-    const root = resolvePath(input.path ?? defaultWorkspacePath(input.name), context.host);
+    const root = workspacePath(input, context.host);
     // Global changes have a project from the start (ADR-0031); a scope gets one when its first
     // record is adopted.
     const scaffold = () =>

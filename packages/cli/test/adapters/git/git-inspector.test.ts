@@ -74,6 +74,27 @@ describe("gitInspector", () => {
     expect((await gitInspector.inspect(root, "pdi")).unintegratedPulls).toBe(0);
   });
 
+  it("says what waits and whether the mirror was integrated once, from git's refs alone", async () => {
+    const root = await workspace();
+    expect(await gitInspector.pending(root, "pdi")).toEqual({
+      remoteCommit: null,
+      unintegratedPulls: 0,
+      integratedOnce: false,
+    });
+    await pullScript(root, "one();");
+    expect(await gitInspector.pending(root, "pdi")).toMatchObject({
+      unintegratedPulls: 1,
+      integratedOnce: false,
+    });
+    await gitIntegrator.integrate(root, "pdi");
+    await pullScript(root, "two();");
+    // A later pull waits; the first one is still in the workspace.
+    expect(await gitInspector.pending(root, "pdi")).toMatchObject({
+      unintegratedPulls: 1,
+      integratedOnce: true,
+    });
+  });
+
   it("lists local edits and new files, committed or not, but not changes waiting on the remote", async () => {
     const root = await workspace();
     await pullScript(root, "one();");

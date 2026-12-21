@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
+  findWorkspaces,
   initWorkspace,
   locateWorkspace,
   type WorkspaceManifest,
@@ -9,6 +10,8 @@ import {
 // An in-memory file system: directory path -> manifest (when it is a workspace).
 function fakeStore(options: {
   workspaces?: Record<string, unknown>;
+  // directory path -> the folders directly inside it.
+  folders?: Record<string, string[]>;
   gitRepositories?: string[];
   nonEmpty?: string[];
 }) {
@@ -21,6 +24,7 @@ function fakeStore(options: {
         .concat("/");
     },
     readManifest: async (directory) => options.workspaces?.[directory] ?? null,
+    childrenOf: async (directory) => options.folders?.[directory] ?? [],
     isInsideGitRepository: async (directory) =>
       (options.gitRepositories ?? []).some((repository) => directory.startsWith(repository)),
     isEmptyOrMissing: async (directory) => !(options.nonEmpty ?? []).includes(directory),
@@ -88,5 +92,48 @@ describe("locateWorkspace", () => {
   it("refuses a workspace with an unknown layout", async () => {
     const { store } = fakeStore({ workspaces: { "/w": { layout: 9 } } });
     await expect(locateWorkspace("/w", store)).rejects.toMatchObject({ code: "workspace-layout" });
+  });
+});
+
+describe("findWorkspaces (ADR-0071, phase 2)", () => {
+  const HOME = "/home/me/snagentic";
+
+  it("finds the workspaces among the folders of one folder, by their manifest", async () => {
+    const { store } = fakeStore({
+      folders: { [HOME]: [`${HOME}/acme`, `${HOME}/notes`, `${HOME}/dev`] },
+      workspaces: { [`${HOME}/acme`]: MANIFEST, [`${HOME}/dev`]: MANIFEST },
+    });
+    expect(await findWorkspaces(HOME, store)).toEqual([
+      { root: `${HOME}/acme`, problem: null },
+      { root: `${HOME}/dev`, problem: null },
+    ]);
+  });
+
+  it("says why a workspace cannot be read, and still lists the others", async () => {
+    const { store } = fakeStore({
+      folders: { [HOME]: [`${HOME}/old`, `${HOME}/dev`] },
+      workspaces: { [`${HOME}/old`]: { layout: 1 }, [`${HOME}/dev`]: MANIFEST },
+    });
+    const found = await findWorkspaces(HOME, store);
+    expect(found.map((workspace) => workspace.root)).toEqual([`${HOME}/dev`, `${HOME}/old`]);
+    expect(found[0]?.problem).toBeNull();
+    expect(found[1]?.problem).toContain("older or unreadable layout");
+  });
+
+  it("adds the workspace a command is in when it is kept somewhere else", async () => {
+    const { store } = fakeStore({
+      folders: { [HOME]: [`${HOME}/dev`] },
+      workspaces: { [`${HOME}/dev`]: MANIFEST, "/work/acme": MANIFEST },
+    });
+    expect((await findWorkspaces(HOME, store, "/work/acme")).map((w) => w.root)).toEqual([
+      `${HOME}/dev`,
+      "/work/acme",
+    ]);
+    expect(await findWorkspaces(HOME, store, `${HOME}/dev`)).toHaveLength(1);
+  });
+
+  it("finds none where the folder does not exist", async () => {
+    const { store } = fakeStore({});
+    expect(await findWorkspaces(HOME, store)).toEqual([]);
   });
 });

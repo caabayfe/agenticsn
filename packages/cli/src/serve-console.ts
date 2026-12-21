@@ -30,8 +30,8 @@ export async function serveConsole(
   settings: ConsoleSettings,
   host: ConsoleHost,
 ): Promise<void> {
-  // It serves the workspace it is started in. Started outside one, its page connects an
-  // instance, which makes the workspace (ADR-0071, phase 2). A workspace that cannot be read
+  // It serves the workspace it is started in. Started outside one, its page lists the person's
+  // instances, and connects a new one (ADR-0071, phase 2). A workspace that cannot be read
   // still stops it here, in the terminal.
   const workspace = await workspaceIfAny(context);
   const assets = await loadConsoleAssets();
@@ -51,7 +51,7 @@ export async function serveConsole(
     host.say(
       `snagentic console: ${url}\n` +
         (workspace === null
-          ? "  no workspace in this folder: connect an instance from the page to make one\n"
+          ? "  no workspace in this folder: the page lists your instances\n"
           : `  workspace: ${workspace}\n`) +
         "  only this computer can open it; the address works until the console stops (Ctrl-C)\n",
     );

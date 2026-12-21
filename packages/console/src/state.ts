@@ -10,6 +10,7 @@ import {
   type Module,
   type Onboarded,
   type Pack,
+  type Places,
   type Plan,
   type Progress,
   type Sheet,
@@ -21,6 +22,8 @@ import type { GroupBy, Show } from "./groups";
 
 export type Screen =
   | { readonly kind: "board" }
+  // Every instance of the person, in whatever workspace it is.
+  | { readonly kind: "home" }
   // What the ticked modules' install still needs from the person.
   | { readonly kind: "enable"; readonly status: Status; readonly answers: Answers }
   // `text` is the output as the terminal prints it: the page shows all of it under its own
@@ -66,6 +69,8 @@ export interface State {
   // The workspace every run works in: the one the console was started in, the one the page's
   // address names, or the one a connected instance made. Null: none yet.
   readonly workspace: string | null;
+  // The person's workspaces and their instances, as last read. Null until then.
+  readonly places: Places | null;
   // The instances the console offers `accelerator install` for: the development ones
   // (ADR-0012). Null until the console has said.
   readonly installOn: readonly string[] | null;
@@ -93,6 +98,7 @@ export interface State {
 export const INITIAL: State = {
   version: null,
   workspace: null,
+  places: null,
   installOn: null,
   instances: null,
   packs: null,
@@ -148,6 +154,28 @@ export const catalogOf = (state: State): Effect => ({ kind: "catalog", ...inWork
 export const readWorkspace = (state: State): Step => ({
   state,
   effects: [asking(state, "instances", {}), asking(state, "packs", {})],
+});
+
+// The page in a workspace: nothing it read in another one holds.
+export function enter(state: State, workspace: string, instance: string | null): State {
+  const moved = workspace !== state.workspace;
+  return {
+    ...state,
+    workspace,
+    instance,
+    pack: moved ? null : state.pack,
+    instances: null,
+    packs: null,
+    invalid: [],
+    board: null,
+    ticked: [],
+  };
+}
+
+// Reads the page's workspace again: what the console offers there, its instances and packs.
+export const reading = (state: State): Step => ({
+  state,
+  effects: [catalogOf(state), ...readWorkspace(state).effects],
 });
 
 // Runs a use case the page then follows.

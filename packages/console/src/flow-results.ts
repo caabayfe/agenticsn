@@ -3,6 +3,7 @@
 import { NO_ANSWERS } from "./answers";
 import { type Asked, outputOf } from "./api";
 import { connected } from "./flow-connect";
+import { placed } from "./flow-home";
 import { only, readBoard, readNeeds, type State, type Step } from "./state";
 
 type Output = Record<string, unknown>;
@@ -81,4 +82,5 @@ export const RESULTS: Readonly<Record<keyof Asked, Result>> = {
   sheet: (state, output) =>
     only({ ...state, working: null, screen: { kind: "sheet", sheet: outputOf("sheet", output) } }),
   connect: connected,
+  places: placed,
 };

@@ -106,7 +106,9 @@ export { type CatalogProgress, fetchCatalog } from "./sync/application/fetch-cat
 export { type FingerprintOutcome, fetchFingerprints } from "./sync/application/fetch-fingerprints";
 export type { IncrementalDependencies } from "./sync/application/incremental-dependencies";
 export {
+  type InstanceProgress,
   type InstanceStatus,
+  instanceProgress,
   instanceStatus,
   type StatusDependencies,
 } from "./sync/application/instance-status";
@@ -227,6 +229,7 @@ export type {
   MirrorInspector,
   MirrorIntegrator,
   MirrorMode,
+  MirrorPending,
   MirrorSession,
   MirrorTree,
   MirrorView,

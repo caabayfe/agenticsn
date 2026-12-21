@@ -3,6 +3,7 @@
 import { catalog, changed, clicked, hashFor, runEvent, workspaceIn } from "../src/dom-actions";
 import { type Action, type Effect, INITIAL, type Painted, step, view } from "../src/index";
 import { drawDiagrams, lightOnPointing } from "./diagram";
+import { jumpWithinPage, measureHeader } from "./jumps";
 
 let state = INITIAL;
 const runs = new Map<string, string>();
@@ -41,6 +42,7 @@ function paint(): void {
     if (element === null || shown[region] === next[region]) continue;
     element.innerHTML = next[region];
     shown[region] = next[region];
+    if (region === "head") measureHeader();
     if (region === "main") drawFlows();
     const wanted = element.querySelector("[autofocus]");
     if (wanted instanceof HTMLElement) wanted.focus();
@@ -184,9 +186,13 @@ document.addEventListener("submit", (event) => {
 let redraw = 0;
 window.addEventListener("resize", () => {
   cancelAnimationFrame(redraw);
-  redraw = requestAnimationFrame(drawFlows);
+  redraw = requestAnimationFrame(() => {
+    measureHeader();
+    drawFlows();
+  });
 });
 lightOnPointing();
+jumpWithinPage();
 
 const named = workspaceIn(window.location.hash);
 dispatch(named === undefined ? { type: "start" } : { type: "start", workspace: named });

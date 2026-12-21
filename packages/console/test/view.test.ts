@@ -266,6 +266,7 @@ describe("a sheet", () => {
       summary: null,
       markdown: "",
       blocks: [],
+      sections: [],
     };
     const open = play([{ type: "event", asked: "sheet", event: result(sheet) }], asked.state);
     expect(main(open.state)).toContain('<article class="sheet">');

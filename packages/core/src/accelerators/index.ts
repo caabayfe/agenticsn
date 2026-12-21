@@ -192,6 +192,7 @@ export {
   type WrittenBlock,
 } from "./domain/sheet";
 export type { DiagramLine, DiagramStep, SheetDiagram } from "./domain/sheet-diagram";
+export type { SheetPart, SheetSection } from "./domain/sheet-sections";
 export {
   type EntityReport,
   stagingRow,

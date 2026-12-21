@@ -82,8 +82,9 @@ when the table is stale.
 | [0070](0070-the-install-upgrades-a-store-application-older-than-a-module-needs.md) | The install upgrades a store application older than a module needs | Accepted |
 | [0071](0071-a-local-console-runs-use-cases-for-people-without-a-terminal.md) | A local console runs use cases for people who don't use a terminal | Accepted (amended by 0072, 0073) |
 | [0072](0072-a-pack-names-the-process-of-each-module.md) | A pack names the process of each module; the board reads by process and by licence | Accepted |
-| [0073](0073-a-module-says-what-it-provides-in-its-sheet.md) | A module says what it provides in its sheet; the status and the console show it | Accepted (amended by 0074) |
+| [0073](0073-a-module-says-what-it-provides-in-its-sheet.md) | A module says what it provides in its sheet; the status and the console show it | Accepted (amended by 0074, 0075) |
 | [0074](0074-a-sheets-flow-is-given-as-steps-and-lines.md) | A sheet's flow is given as steps and lines; the console draws it | Accepted |
+| [0075](0075-a-modules-sheet-has-named-sections.md) | A module's sheet has named sections; the console arranges them as the module's page | Accepted |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

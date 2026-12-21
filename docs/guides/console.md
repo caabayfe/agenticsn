@@ -141,11 +141,16 @@ form.
    - Each tile says **what the module provides**, in the words its authors opened its sheet
      with. *No description yet* means the pack says nothing about it: ask whoever keeps the
      pack before you enable it.
-   - **About** opens the module's sheet, the page its authors keep beside it: its purpose, what
-     it delivers on the instance, its switches, how to see it working and what to check when
-     it does not. **About this accelerator** opens the accelerator's own. **Back to the board**
-     returns with your ticks as you left them.
-   - A sheet's **flow is drawn**: each step, and on each line what it is taken on. The step it
+   - **About** opens the module's page, made from the sheet its authors keep beside it. It
+     opens with **How it works**, then **What it is made of** (what it delivers on the
+     instance, and its data), **What it needs**, **Settings**, **See it work** and **Tests and
+     troubleshooting**. The headings stay at the top while you read: click one to go there.
+     Each section keeps the title and the number it has in the sheet, so "section 5" in a text
+     is *5. Delivered* on the page. The long reading (the tests, the troubleshooting, and the
+     purpose under a drawn flow) opens when you click its title. **Back to the board** returns
+     with your ticks as you left them.
+   - **About this accelerator** opens the accelerator's own sheet, as its authors wrote it.
+   - A module's **flow is drawn**: each step, and on each line what it is taken on. The step it
      starts at carries a dot, and a question is dashed. Point at a step to see what leads to it
      and what follows. *The same flow as a list* under it says each line in words.
    - **Details** on a module shows what it needs, what the instance lacks for it, and the
@@ -241,6 +246,7 @@ the address yourself.
 | "The accelerator … cannot be shown" | That pack is not valid: the page lists what is wrong with it. Whoever keeps the pack fixes it in the pack's own files; then reload the page. The other accelerators work as usual. |
 | "The workspace could not be read" | The error above it says why. Fix that, or ask whoever set the workspace up, then reload the page. |
 | A sheet shows *Diagram, as its source text* | The page draws a Mermaid flowchart of steps and lines, all of it or none. This diagram is another kind, or uses something else of Mermaid (a subgraph, a style). Whoever keeps the pack draws it as a plain flowchart: see [ADR-0074](../adr/0074-a-sheets-flow-is-given-as-steps-and-lines.md). |
+| A section of a module is under *More from its sheet* | Its title is not one the packs' sheets share (*Purpose*, *Data flow*, *Switches* or *Settings*, *Components*, *Delivered*, *Data*, *Demo storyline*, *Client steps*, *Tests*, *Known limits*, *Troubleshooting*), so the page does not know what it is about. Nothing is lost: it is shown whole. See [ADR-0075](../adr/0075-a-modules-sheet-has-named-sections.md). |
 | *No description yet* on a module | Its pack has no sheet for it, or the sheet has no opening sentence. Whoever keeps the pack writes it in `modules/<module>/README.md`: see [ADR-0073](../adr/0073-a-module-says-what-it-provides-in-its-sheet.md). |
 | An error with a `snagentic …` command in its hint | The hint names the terminal command. In the page, use the matching button (**Sign in**, **Read the instance again**), or ask whoever set the workspace up. |
 

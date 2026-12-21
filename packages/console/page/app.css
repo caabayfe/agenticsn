@@ -506,12 +506,13 @@ label.name {
 .sheet > * {
   max-width: 92ch;
 }
-/* A section reached from the contents stops under the page's header, not behind it. */
+/* A section reached from the contents stops under the page's header, not behind it: the page
+   measures the header, which is taller where it wraps or names a workspace. */
 .sheet h3 {
   margin: 24px 0 8px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
-  scroll-margin-top: 64px;
+  scroll-margin-top: calc(var(--head, 52px) + 12px);
 }
 .sheet h4 {
   margin: 16px 0 6px;
@@ -745,6 +746,76 @@ aside:not(:empty) {
 .sheet > .stage,
 .sheet > h3 {
   max-width: none;
+}
+/* A module's page (ADR-0075): the page's own headings over the sheet's sections. Its list of
+   headings stays in reach under the page's header, whose height the page measures. */
+.sheet > .jumps {
+  position: sticky;
+  top: var(--head, 52px);
+  z-index: 1;
+  max-width: none;
+  margin: 14px 0 0;
+  padding: 9px 0;
+  gap: 4px 20px;
+  background: var(--ground);
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.jumps a {
+  text-decoration: none;
+  font-weight: 600;
+}
+.jumps a:hover {
+  text-decoration: underline;
+}
+.sheet > .topic {
+  max-width: none;
+  scroll-margin-top: calc(var(--head, 52px) + 44px);
+}
+.topic > * {
+  max-width: 92ch;
+}
+.topic > .stage,
+.topic > h3 {
+  max-width: none;
+}
+.topic > h3 {
+  margin-top: 30px;
+  padding-top: 18px;
+  font-size: 19px;
+  border-top: 0;
+}
+.topic > h3:focus {
+  outline: none;
+}
+/* A section's own title, as its sheet numbers it: quieter than the page's heading above it. */
+.topic > .from {
+  margin: 16px 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sheet h5 {
+  margin: 14px 0 4px;
+  font-size: 14px;
+}
+/* The long reading: one line until it is opened. */
+.reading {
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.reading > summary {
+  padding: 9px 14px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.reading[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+.reading > :not(summary) {
+  margin-left: 14px;
+  margin-right: 14px;
 }
 .flow {
   position: relative;

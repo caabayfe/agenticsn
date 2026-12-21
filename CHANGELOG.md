@@ -22,6 +22,18 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   flow as a list* says it in words. `accelerator describe --format json` gives the flow as a
   `diagram` block: its steps and lines. A diagram that is not a plain Mermaid flowchart is
   shown as its source, as before.
+- A module's page (ADR-0075). **About** on a module now opens with **How it works**, its flow
+  first, then **What it is made of**, **What it needs**, **Settings**, **See it work** and
+  **Tests and troubleshooting**: the sections of the module's sheet, each whole and under the
+  title it has there, in the order a person asks. The headings stay at the top of the page and
+  each is a jump. `accelerator describe --format json` gives the sheet's `sections`, each with
+  the part of the module it is about. The accelerator's own sheet is shown as written.
+
+### Fixed
+
+- A jump to a section of a sheet no longer replaces the workspace in the page's address, so a
+  reload still finds the workspace; and the section stops under the page's header, not behind
+  it, where the header is taller than one line.
 
 ## [2.39.0] - 2026-12-20
 

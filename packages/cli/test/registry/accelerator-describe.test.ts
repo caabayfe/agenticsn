@@ -85,6 +85,17 @@ describe("accelerator describe (ADR-0073)", () => {
     expect(acceleratorDescribe.render(output as never, "text")).toBe(sheet.trimEnd());
   });
 
+  it("gives a sheet's sections, each with the part of the module it is about (ADR-0075)", async () => {
+    const { output } = await executeUseCase(
+      acceleratorDescribe,
+      { pack: "itsm", module: "incident" },
+      context(),
+    );
+    expect((output as { sections: unknown[] }).sections).toEqual([
+      { title: "1. Purpose", part: "purpose", from: 2, to: 4 },
+    ]);
+  });
+
   it("says where the sheet would be for a module or a pack that has none", async () => {
     const world = context();
     const bare = await executeUseCase(acceleratorDescribe, { pack: "itsm", module: "bare" }, world);

@@ -1,41 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import type { Sheet, SheetBlock, SheetSpan } from "../src/api";
+import type { SheetBlock } from "../src/api";
 import { sheetView } from "../src/view-sheet";
+import { heading, item, paragraph, sheetOf as sheet, span } from "./support/sheets";
 
-const span = (text: string, style: Partial<SheetSpan> = {}): SheetSpan => ({
-  text,
-  strong: false,
-  emphasis: false,
-  code: false,
-  href: null,
-  ...style,
-});
-const heading = (level: number, text: string): SheetBlock => ({
-  kind: "heading",
-  level,
-  spans: [span(text)],
-});
-const paragraph = (text: string, quoted = false): SheetBlock => ({
-  kind: "paragraph",
-  quoted,
-  spans: [span(text)],
-});
-const item = (depth: number, text: string, ordered = false): SheetBlock => ({
-  kind: "item",
-  depth,
-  ordered,
-  spans: [span(text)],
-});
-
-const sheet = (blocks: readonly SheetBlock[], module: string | null = "incident-core"): Sheet => ({
-  pack: "itsm",
-  version: "0.25.0",
-  module,
-  label: module === null ? "itsm" : "ITSM accelerator: incident core",
-  summary: null,
-  markdown: "",
-  blocks,
-});
 const shown = (blocks: readonly SheetBlock[]) => sheetView(sheet(blocks)).html;
 
 describe("a sheet on the page (ADR-0073)", () => {

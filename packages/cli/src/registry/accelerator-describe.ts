@@ -53,6 +53,30 @@ const Block = z.discriminatedUnion("kind", [
   }),
 ]);
 
+// A sheet's sections (ADR-0075). The part is named for a module's sheet, by the titles the
+// packs' sheets share; any other section, and every one of a pack's own sheet, is `other`.
+const Section = z.object({
+  title: z.string().describe("the heading as written, as plain text"),
+  part: z
+    .enum([
+      "purpose",
+      "flow",
+      "settings",
+      "needs",
+      "delivered",
+      "data",
+      "story",
+      "steps",
+      "tests",
+      "limits",
+      "troubleshooting",
+      "other",
+    ])
+    .describe("what the section is about"),
+  from: z.number().describe("the place of its heading in the blocks"),
+  to: z.number().describe("the place after its last block"),
+});
+
 export const acceleratorDescribe = defineUseCase({
   help: {
     summary: "Show what a pack or a module provides",
@@ -74,7 +98,8 @@ export const acceleratorDescribe = defineUseCase({
     "What an accelerator pack or one of its modules provides, as its sheet says it (ADR-0073): " +
     "the summary (the sheet's opening), the Markdown, and the same text as blocks for an " +
     "interface that shows it. A flow the sheet draws as a Mermaid flowchart is a block of its " +
-    "steps and lines (ADR-0074). An install does not read sheets.",
+    "steps and lines (ADR-0074). Its sections are given too, each with the part of the module " +
+    "it is about (ADR-0075). An install does not read sheets.",
   input: z.object({
     pack: z.string(),
     module: z.string().optional().describe("the module; omit for the pack's own sheet"),
@@ -87,6 +112,7 @@ export const acceleratorDescribe = defineUseCase({
     summary: z.string().nullable().describe("the sheet's opening, as plain text"),
     markdown: z.string().describe("the sheet as written; empty where there is none"),
     blocks: z.array(Block).readonly(),
+    sections: z.array(Section).readonly(),
   }),
   flags: { readOnly: true, destructive: false, requiresDevelopmentInstance: false },
   mcp: false,

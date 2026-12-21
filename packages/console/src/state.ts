@@ -1,7 +1,6 @@
 // The page's state, and the use cases a step asks the console to run, as data.
 
 import {
-  type Asked,
   type Failure,
   type InstallInput,
   type Instance,
@@ -11,6 +10,7 @@ import {
   type Pack,
   type Places,
   type Progress,
+  type RunName,
   type Settings,
   type Sheet,
   type Status,
@@ -20,6 +20,7 @@ import type { ConnectForm } from "./connect";
 import type { GroupBy, Show } from "./groups";
 import type { Panel } from "./panel";
 import type { SettingsForm } from "./settings-form";
+import type { Offer, Values } from "./tasks";
 
 export type Screen =
   | { readonly kind: "board" }
@@ -27,6 +28,20 @@ export type Screen =
   | { readonly kind: "home" }
   // What a module provides, or the pack, opened from the board; the board stays as it was.
   | { readonly kind: "sheet"; readonly sheet: Sheet }
+  // Every command, and one of them as a form with what it last gave (ADR-0071, phase 3).
+  | { readonly kind: "tasks" }
+  | {
+      readonly kind: "task";
+      readonly name: string;
+      readonly values: Values;
+      // It changes something: the page says what and waits for a yes.
+      readonly confirming: boolean;
+      readonly notClient: boolean;
+      readonly result: {
+        readonly output: Record<string, unknown>;
+        readonly text: string;
+      } | null;
+    }
   // The saved settings, as they are being edited. Null until they are read.
   | { readonly kind: "settings"; readonly form: SettingsForm | null; readonly saved: boolean }
   // Connecting an instance: what the person has answered so far.
@@ -42,7 +57,7 @@ export type Screen =
 
 // The run the page follows.
 export interface Working {
-  readonly asked: keyof Asked;
+  readonly asked: RunName;
   readonly lines: readonly Progress[];
   // The run waits for a secret: its prompt. The secret itself is never in the state.
   readonly secret: string | null;
@@ -63,6 +78,8 @@ export interface State {
   // The instances the console offers `accelerator install` for: the development ones
   // (ADR-0012). Null until the console has said.
   readonly installOn: readonly string[] | null;
+  // The commands the console offers in the workspace, with their options.
+  readonly offers: readonly Offer[];
   readonly instances: readonly Instance[] | null;
   readonly packs: readonly Pack[] | null;
   // The workspace's packs that are not valid: named on the board, never offered.
@@ -95,6 +112,7 @@ export const INITIAL: State = {
   places: null,
   settings: null,
   installOn: null,
+  offers: [],
   instances: null,
   packs: null,
   invalid: [],
@@ -120,14 +138,14 @@ export type Effect =
   | { readonly kind: "catalog"; readonly workspace?: string }
   | {
       readonly kind: "run";
-      readonly asked: keyof Asked;
+      readonly asked: RunName;
       readonly useCase: string;
       readonly input: Record<string, unknown>;
       // The workspace the run works in; without one, wherever the console was started.
       readonly workspace?: string;
     }
-  | { readonly kind: "secret"; readonly asked: keyof Asked; readonly secret: string }
-  | { readonly kind: "cancel"; readonly asked: keyof Asked };
+  | { readonly kind: "secret"; readonly asked: RunName; readonly secret: string }
+  | { readonly kind: "cancel"; readonly asked: RunName };
 
 export interface Step {
   readonly state: State;
@@ -141,7 +159,7 @@ const inWorkspace = (state: State): { readonly workspace?: string } =>
 
 export const asking = (
   state: State,
-  asked: keyof Asked,
+  asked: Exclude<RunName, "task">,
   input: Record<string, unknown>,
 ): Effect => ({ kind: "run", asked, useCase: USE_CASE[asked], input, ...inWorkspace(state) });
 
@@ -184,7 +202,7 @@ export const reading = (state: State): Step => ({
 // Runs a use case the page then follows.
 export function run(
   state: State,
-  asked: keyof Asked,
+  asked: Exclude<RunName, "task">,
   input: Record<string, unknown>,
   install: InstallInput | null = null,
 ): Step {

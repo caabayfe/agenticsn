@@ -106,8 +106,21 @@ function leftOut(plan: Plan): Markup {
   return all.length === 0 ? NOTHING : check("warn", "Left out", items(all));
 }
 
-// What is in the way, what cannot be undone and where the data comes from.
-export function planBody(plan: Plan, text: string): Markup {
+// The update sets and settings a plan makes, in one sentence.
+function creates(plan: Plan, there: number): string {
+  const fresh = plan.modules.length - there;
+  const parts = [
+    ...(fresh > 0 ? [counted(fresh, "update set")] : []),
+    ...(there > 0 ? ["one update set for what is already there, brought up to this version"] : []),
+    ...(plan.settings.length > 0 ? [counted(plan.settings.length, "setting")] : []),
+  ];
+  const last = parts.at(-1) ?? "Nothing";
+  return `${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${last}` : last}.`;
+}
+
+// What is in the way, what cannot be undone and where the data comes from. `there`: how many of
+// the plan's modules the instance already has.
+export function planBody(plan: Plan, text: string, there: number): Markup {
   const changes = components(plan);
   const more = plan.missingFields.length + plan.settings.length + plan.notes.length;
   return html`${blocked(plan.problems)}
@@ -127,7 +140,7 @@ export function planBody(plan: Plan, text: string): Markup {
       ${leftOut(plan)}
     </ul>
     <h3>What it creates on ${plan.instance}</h3>
-    <p>An update set for each new module, one for the modules already there, and ${counted(plan.settings.length, "setting")}.</p>
+    <p>${creates(plan, there)}</p>
     ${setup(plan)}
     ${more === 0 ? NOTHING : html`<details><summary>Settings, warnings and missing fields (${more})</summary>${sections(plan)}</details>`}
     ${fullText(text)}

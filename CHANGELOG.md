@@ -38,6 +38,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   (for every workspace, so no `snagentic.yaml` is edited), the folder with the clients' data, and
   the licences you answered for each instance. An install starts from them and still shows them.
   Never a password. `snagentic settings show` prints them.
+- Every everyday command from the console (ADR-0071, phase 3). **Update sets** (with export),
+  **Plugins**, **Search** and **Health check** are at the side and show tables; **All tasks** lists
+  the rest, each a form made from the command's own options. What changes something says what it
+  does and asks first; what would bring demo data also asks whose instance it is.
 - A module's page says where the module stands on the instance, what it lacks, what it needs and
   what needs it.
 

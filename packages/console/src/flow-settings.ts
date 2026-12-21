@@ -2,7 +2,7 @@
 // answered. `settings show` gives them and `settings save` checks and keeps them; the page holds
 // only what is being typed.
 import { type Answers, NO_ANSWERS } from "./answers";
-import { type Asked, outputOf, type Settings, type SettingsInput } from "./api";
+import { outputOf, type RunName, type Settings, type SettingsInput } from "./api";
 import type { SettingsForm } from "./settings-form";
 import { asking, type Effect, only, reading, run, type State, type Step } from "./state";
 
@@ -112,7 +112,7 @@ type Kept = "settings" | "saveSettings" | "keepLicences";
 
 const withSettings = (state: State, asked: Kept, output: Output): State => ({
   ...state,
-  settings: outputOf(asked satisfies keyof Asked, output),
+  settings: outputOf(asked satisfies RunName, output),
 });
 
 // Read, or kept in passing: an open form is only filled in when it was waiting for them.

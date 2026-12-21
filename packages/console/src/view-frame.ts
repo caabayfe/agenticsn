@@ -3,6 +3,8 @@
 import { flag, html, type Markup, NOTHING } from "./html";
 import { type Icon, icon } from "./icons";
 import type { State } from "./state";
+import type { Values } from "./tasks";
+import { EVERYDAY } from "./view-tasks";
 
 const KINDS = {
   development: "Development",
@@ -63,10 +65,35 @@ interface Place {
   readonly icon: Icon;
   readonly title: string;
   readonly here: boolean;
+  // What the action opens, when it opens one of several.
+  readonly opens?: { readonly name: string; readonly values: Values; readonly run: boolean };
 }
 
 const item = (place: Place, locked: boolean): Markup =>
-  html`<button id="go-${place.action}" class="ni" data-do="${place.action}"${place.here ? html` aria-current="page"` : NOTHING}${flag("disabled", locked)}>${icon(place.icon, 17)}${place.title}</button>`;
+  html`<button id="go-${place.opens?.name ?? place.action}" class="ni" data-do="${place.action}"${place.opens === undefined ? NOTHING : html` data-value="${JSON.stringify(place.opens)}"`}${place.here ? html` aria-current="page"` : NOTHING}${flag("disabled", locked)}>${icon(place.icon, 17)}${place.title}</button>`;
+
+// The everyday reads of the instance in use, of those the console offers.
+function everyday(state: State, locked: boolean): Markup {
+  const { screen } = state;
+  if (state.instance === null) return NOTHING;
+  return html`${EVERYDAY.filter((e) => state.offers.some((o) => o.name === e.name)).map((e) =>
+    item(
+      {
+        action: "task",
+        icon: e.icon,
+        title: e.title,
+        here: screen.kind === "task" && screen.name === e.name,
+        opens: { name: e.name, values: e.values, run: e.run },
+      },
+      locked,
+    ),
+  )}`;
+}
+
+// A command the navigator names by itself is not also shown as one of all the tasks.
+const inTasks = ({ screen }: State): boolean =>
+  screen.kind === "tasks" ||
+  (screen.kind === "task" && !EVERYDAY.some((e) => e.name === screen.name));
 
 export function navigator(state: State): Markup {
   const locked = state.working !== null || state.gone;
@@ -78,10 +105,10 @@ export function navigator(state: State): Markup {
       state.workspace === null
         ? NOTHING
         : html`${instanceCard(state)}<div class="choices">${choices(state, locked)}</div>
-          ${item({ action: "board", icon: "modules", title: "Modules", here: modules }, locked)}
+          ${item({ action: "board", icon: "modules", title: "Modules", here: modules }, locked)}${everyday(state, locked)}
 `
     }
-    <div class="foot">${item({ action: "open-settings", icon: "settings", title: "Settings", here: kind === "settings" }, locked)}
+    <div class="foot">${state.offers.length === 0 ? NOTHING : item({ action: "tasks", icon: "tasks", title: "All tasks", here: inTasks(state) }, locked)}${item({ action: "open-settings", icon: "settings", title: "Settings", here: kind === "settings" }, locked)}
       ${state.workspace === null ? NOTHING : html`<p class="where">Workspace <code>${state.workspace}</code></p>`}</div>`;
 }
 
@@ -90,9 +117,15 @@ const TITLES: Readonly<Record<State["screen"]["kind"], string>> = {
   board: "Modules",
   sheet: "Modules",
   settings: "Settings",
+  tasks: "All tasks",
+  task: "All tasks",
   connect: "Connect an instance",
   connected: "Connect an instance",
 };
+
+const title = (screen: State["screen"]): string =>
+  (screen.kind === "task" ? EVERYDAY.find((e) => e.name === screen.name)?.title : undefined) ??
+  TITLES[screen.kind];
 
 export function topbar(state: State): Markup {
   const kind = kindOf(state);
@@ -101,6 +134,6 @@ export function topbar(state: State): Markup {
     kind === null || instance === undefined
       ? NOTHING
       : html`${instance.name} <span class="sep">/</span> `;
-  return html`<p class="crumbs">${here}<b>${TITLES[state.screen.kind]}</b></p>
+  return html`<p class="crumbs">${here}<b>${title(state.screen)}</b></p>
     ${kind === null || instance === undefined ? NOTHING : html`<span class="kpill ${kind}">${KINDS[kind]}</span><span class="as">acting as <strong>${instance.username}</strong></span>`}`;
 }

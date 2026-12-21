@@ -1,6 +1,7 @@
 // The page as markup, from its state. Every view is a function of the use cases' output: it
 // formats, and decides nothing.
 import type { InvalidPack } from "./api";
+import { offered } from "./flow-tasks";
 import { html, type Markup, NOTHING } from "./html";
 import type { State } from "./state";
 import { boardView } from "./view-board";
@@ -12,6 +13,7 @@ import { followedInPanel, panelView } from "./view-panel";
 import { runView } from "./view-run";
 import { settingsView } from "./view-settings";
 import { sheetView } from "./view-sheet";
+import { tasksView, taskView } from "./view-tasks";
 
 // The page's regions. Each is replaced only when its own markup changes, so a run's progress
 // never touches a form the person is filling in.
@@ -66,6 +68,11 @@ function screen(state: State): Markup {
   if (shown.kind === "connect") return connectView(state, shown.form);
   if (shown.kind === "connected") return connectedView(state, shown);
   if (shown.kind === "home") return homeView(state);
+  if (shown.kind === "tasks") return tasksView(state);
+  if (shown.kind === "task") {
+    const offer = offered(state, shown.name);
+    return offer === undefined ? tasksView(state) : taskView(state, offer, shown);
+  }
   if (shown.kind === "settings") return settingsView(state, shown.form, shown.saved);
   const invalid = invalidView(state.invalid, (state.packs ?? []).length > 0);
   return html`${invalid}${state.board === null ? emptyBoard(state) : boardView(state, state.board)}`;

@@ -163,7 +163,10 @@ async function perform(effect: Effect): Promise<void> {
 // What is typed in a text field reaches the state when the person acts, not at each key: the
 // page never repaints a field while it is being typed in.
 function takeTyped(): void {
-  for (const field of document.querySelectorAll<HTMLInputElement>('input[type="text"][data-set]')) {
+  const typed = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+    'input[type="text"][data-set], textarea[data-set]',
+  );
+  for (const field of typed) {
     const action = changed({
       name: field.dataset["set"] ?? "",
       value: field.value,
@@ -212,14 +215,24 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && state.panel !== null) dispatch({ type: "close-panel" });
 });
 
+// What pressing a form's own button does. The password's form is apart: it is never in the state.
+const SUBMITS: Readonly<Record<string, "plan" | "connect" | "save-settings" | "task-run">> = {
+  plan: "plan",
+  connect: "connect",
+  settings: "save-settings",
+  task: "task-run",
+};
+
 document.addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.target;
   if (!(form instanceof HTMLFormElement)) return;
   const asked = form.dataset["form"];
-  if (asked === "plan" || asked === "connect" || asked === "settings") {
+  const submitted =
+    asked === undefined || !Object.hasOwn(SUBMITS, asked) ? undefined : SUBMITS[asked];
+  if (submitted !== undefined) {
     takeTyped();
-    dispatch({ type: asked === "settings" ? "save-settings" : asked });
+    dispatch({ type: submitted });
   }
   const field = form.elements.namedItem("secret");
   if (form.dataset["form"] === "secret" && field instanceof HTMLInputElement) {

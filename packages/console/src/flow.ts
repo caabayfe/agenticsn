@@ -3,13 +3,14 @@
 // all come from the use cases' output. A step is pure: it gives the next state and the use
 // cases to run, as data.
 
-import type { Asked, RunEvent } from "./api";
+import type { RunEvent, RunName } from "./api";
 import { ARRANGING, type BoardAction, boardStep, isBoardAction } from "./flow-board";
 import { type ConnectAction, connectStep, isConnectAction } from "./flow-connect";
 import { type HomeAction, homeStep, isHomeAction, listing } from "./flow-home";
 import { type InstallAction, installStep, isInstallAction, lost } from "./flow-install";
 import { RESULTS } from "./flow-results";
 import { isSettingsAction, type SettingsAction, settingsStep } from "./flow-settings";
+import { isTaskAction, type TaskAction, taskStep } from "./flow-tasks";
 import {
   asking,
   catalogOf,
@@ -22,6 +23,7 @@ import {
   selectable,
   tickedWithOthers,
 } from "./state";
+import type { Offer } from "./tasks";
 
 type FlowAction =
   // The page opens; its address may name the workspace it was serving.
@@ -31,6 +33,7 @@ type FlowAction =
       readonly type: "catalog";
       readonly version: string;
       readonly installOn: readonly string[];
+      readonly offers?: readonly Offer[];
       readonly workspace: string | null;
     }
   | { readonly type: "choose"; readonly instance?: string; readonly pack?: string }
@@ -45,11 +48,17 @@ type FlowAction =
   | { readonly type: "board" }
   | { readonly type: "about"; readonly module: string | null }
   | { readonly type: "close" }
-  | { readonly type: "event"; readonly asked: keyof Asked; readonly event: RunEvent }
+  | { readonly type: "event"; readonly asked: RunName; readonly event: RunEvent }
   | { readonly type: "gone" };
 
 export type Action =
-  FlowAction | BoardAction | ConnectAction | HomeAction | InstallAction | SettingsAction;
+  | FlowAction
+  | BoardAction
+  | ConnectAction
+  | HomeAction
+  | InstallAction
+  | SettingsAction
+  | TaskAction;
 
 type Catalog = Extract<FlowAction, { type: "catalog" }>;
 
@@ -62,13 +71,13 @@ function start(state: State, workspace: string | undefined): Step {
 // accelerators it then reads, or in none, and the page lists the person's instances to choose
 // from. Later answers only say what it offers there.
 function catalogued(state: State, catalog: Catalog): Step {
-  const { version, installOn, workspace } = catalog;
-  if (state.version !== null) return only({ ...state, version, installOn, workspace });
+  const { version, installOn, workspace, offers = [] } = catalog;
+  if (state.version !== null) return only({ ...state, version, installOn, offers, workspace });
   if (workspace === null && state.workspace !== null) {
     // The workspace the address names is gone: the one the console was started in, if any.
     return start(state, undefined);
   }
-  const next = { ...state, version, installOn, workspace };
+  const next = { ...state, version, installOn, offers, workspace };
   const shown =
     workspace === null ? listing({ ...next, instances: [], packs: [] }) : readWorkspace(next);
   return { ...shown, effects: [...shown.effects, asking(next, "settings", {})] };
@@ -121,7 +130,7 @@ function about(state: State, module: string | null): Step {
 const closed = (state: State): Step =>
   only(state.screen.kind === "sheet" ? { ...state, screen: { kind: "board" } } : state);
 
-function onEvent(state: State, asked: keyof Asked, event: RunEvent): Step {
+function onEvent(state: State, asked: RunName, event: RunEvent): Step {
   const following = state.working?.asked === asked ? state.working : null;
   if (event.type === "result") return RESULTS[asked](state, event.output, event.text);
   if (event.type === "error") {
@@ -212,6 +221,7 @@ export function step(state: State, action: Action): Step {
   if (state.gone || busy) return only(state);
   if (isConnectAction(action)) return connectStep(state, action);
   if (isHomeAction(action)) return homeStep(state, action);
+  if (isTaskAction(action)) return taskStep(state, action);
   if (isSettingsAction(action)) return settingsStep(state, action);
   if (isInstallAction(action)) return installStep(state, action);
   return isBoardAction(action) ? boardStep(state, action) : taken(state, action);

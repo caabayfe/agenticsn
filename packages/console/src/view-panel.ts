@@ -73,8 +73,10 @@ const checking = (state: State, panel: Extract<Panel, { kind: "planning" }>): Pa
 const confirming = (state: State, panel: Extract<Panel, { kind: "plan" }>): Parts => {
   const { plan } = panel;
   const off = state.working !== null || plan.problems.length > 0;
+  const has = (id: string) => state.board?.modules.find((m) => m.id === id)?.installed === true;
+  const there = plan.modules.filter(has).length;
   return {
-    body: html`${covers(state, panel.chosen, plan.modules)}${planBody(plan, panel.text)}`,
+    body: html`${covers(state, panel.chosen, plan.modules)}${planBody(plan, panel.text, there)}`,
     foot: html`<button type="button" class="write big" data-do="approve"${flag("disabled", off)}>Install on ${plan.instance}</button>
       ${button("plan", "Check again", state)}
       ${panel.status.needs.length === 0 ? NOTHING : button("edit-install", "Change the answers", state)}`,
@@ -153,12 +155,14 @@ export function panelView(state: State): Markup {
       ? titles(state)(first)
       : `${panel.chosen.length} modules`;
   const run = followedInPanel(state) && working !== null ? runView(working) : NOTHING;
+  // An install has nothing else to show: its steps take the panel.
+  const size = how !== null ? " wide" : panel.kind === "running" && working !== null ? " runs" : "";
   const beside =
     how === null
       ? NOTHING
       : html`<aside class="dside"><button type="button" class="quiet" data-do="how" data-value="">Hide</button><h2>${how.label}</h2>${flowView(how)}</aside>`;
   return html`<div class="scrim"></div>
-    <section class="drawer${how === null ? "" : " wide"}" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+    <section class="drawer${size}" role="dialog" aria-modal="true" aria-labelledby="panel-title">
       ${beside}
       <header><div><p>${VERBS[panel.kind]} ${state.instance ?? ""}</p><h2 id="panel-title" tabindex="-1">${title}</h2></div>
         <button type="button" id="close-panel" class="x" data-do="close-panel" aria-label="Close">${icon("close", 18)}</button></header>

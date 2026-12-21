@@ -198,6 +198,32 @@ it" holds the text the command prints in a terminal.
   brings and waits until you tick that the instance is not a client's.
 - Demo modules are installed only with the demo data.
 
+## Update sets, plugins, search and health check
+
+At the side, for the instance you work on. They read and change nothing:
+
+- **Update sets**: the open ones and those changed lately. **Open** lists what one holds;
+  **Export** writes it to a file on this computer, whose path the page shows. An update that
+  holds a secret is left out and named.
+- **Plugins**: the plugins and store applications, as of the last read of the instance.
+- **Search**: records by name, or, with **Code**, by what their scripts say. **Explain** says
+  what a record does and what acts with it.
+- **Health check**: whether this computer and the instance have what snagentic needs, and what to
+  do about each thing that is missing.
+
+## All tasks
+
+**All tasks** lists every everyday command of snagentic. Each opens as a form made from the
+command's own options, with the instance and the accelerator you work on filled in; **More
+options** holds the rest. The result is a table, or the text the terminal prints.
+
+A command marked *changes something* says what it does and runs only after **Yes, run it**. When
+it would bring demo data, you also tick that the instance is not a client's. Commands that change
+an instance are offered only for development instances.
+
+Installing modules, connecting an instance and the settings have pages of their own: the list
+leads to them.
+
 ## Settings
 
 **Settings**, at the foot of the side, holds what this computer remembers for you:
@@ -273,11 +299,12 @@ the address yourself.
 ## What it does not do yet
 
 The console is built in phases (ADR-0071). Phase 1, the accelerator manager, is built; of
-phase 2, connecting an instance and the list of every instance are.
+phase 2, connecting an instance and the list of every instance are; so is phase 3, every
+everyday command as a form.
 
 - Fetching a pack, retiring an instance and starting the console from a shortcut are the rest
   of phase 2. A second `snagentic ui` starts a second console; it does not open the first.
-- It has screens for accelerators only. Other commands come in phase 3.
+- A form for a command shows its options in the words of the terminal's help.
 - A module already installed has no button. To install a newer version of one, use
   `snagentic accelerator install` in a terminal.
 - "Installed" is what this workspace's committed reports show. It is not checked against the

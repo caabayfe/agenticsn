@@ -1,10 +1,11 @@
 // What the page does with the output of each use case it asked for.
 
-import { type Asked, outputOf } from "./api";
+import { outputOf, type RunName } from "./api";
 import { connected } from "./flow-connect";
 import { placed } from "./flow-home";
 import { howSaid, installed, needed, planned, signedIn } from "./flow-install";
 import { settingsRead, settingsSaved } from "./flow-settings";
+import { taskDone } from "./flow-tasks";
 import { only, readBoard, type State, type Step } from "./state";
 
 type Output = Record<string, unknown>;
@@ -43,7 +44,7 @@ function board(state: State, output: Output): Step {
   return only({ ...state, board: status, ticked, working: null });
 }
 
-export const RESULTS: Readonly<Record<keyof Asked, Result>> = {
+export const RESULTS: Readonly<Record<RunName, Result>> = {
   instances,
   packs,
   board,
@@ -60,4 +61,5 @@ export const RESULTS: Readonly<Record<keyof Asked, Result>> = {
   settings: settingsRead("settings"),
   keepLicences: settingsRead("keepLicences"),
   saveSettings: settingsSaved,
+  task: taskDone,
 };

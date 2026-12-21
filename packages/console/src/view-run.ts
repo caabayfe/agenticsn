@@ -1,10 +1,10 @@
 // The run the page follows: its steps as they end, a password when it asks for one, a way to
 // stop it. In the install panel while that is open, and under the page otherwise.
-import type { Asked, Progress } from "./api";
+import type { Progress, RunName } from "./api";
 import { flag, html, type Markup, NOTHING } from "./html";
 import type { Working } from "./state";
 
-const TITLES: Readonly<Record<keyof Asked, string>> = {
+const TITLES: Readonly<Record<RunName, string>> = {
   instances: "Reading the instances",
   packs: "Reading the accelerators",
   board: "Reading the accelerator on the instance",
@@ -20,6 +20,7 @@ const TITLES: Readonly<Record<keyof Asked, string>> = {
   settings: "Reading your settings",
   saveSettings: "Saving your settings",
   keepLicences: "Saving the licences",
+  task: "Running",
 };
 
 const MARKS = { done: "✓", skipped: "–", stopped: "✗", running: "…" } as const;

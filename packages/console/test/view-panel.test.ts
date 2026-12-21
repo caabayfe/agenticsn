@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import type { Plan } from "../src/api";
 import type { State } from "../src/state";
 import { view } from "../src/view";
 import {
@@ -37,6 +38,15 @@ describe("the install panel (ADR-0077): what it asks", () => {
     expect(markup).toContain('<h2 id="panel-title" tabindex="-1">Incident</h2>');
     expect(markup).toContain("Install on pdi");
     expect(view(onNeeds()).main).toContain('<section class="board">');
+  });
+
+  it("says what a plan makes, and nothing of what it does not", () => {
+    const made = (settings: Plan["settings"], modules: readonly string[]) =>
+      view(onPlan({ ...PLAN, settings, modules })).panel;
+    expect(made([], ["incident"])).toContain("<p>1 update set.</p>");
+    expect(made(PLAN.settings, ["foundation", "incident"])).toContain(
+      "1 update set, one update set for what is already there, brought up to this version and 1 setting.",
+    );
   });
 
   it("lists what the install covers: chosen, needed, and what is already there", () => {

@@ -13,6 +13,7 @@ export type {
   SheetOutput,
   StatusInput,
   StatusOutput,
+  TaskOutputs,
   WorkspacesOutput,
 } from "./console/console-types";
 export { createMcpServer } from "./mcp/create-mcp-server";

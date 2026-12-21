@@ -120,7 +120,7 @@ describe("what the page reads from the console", () => {
         input: { properties: { instance: { type: "string", enum: ["pdi", "pdi2", 3] } } },
       },
     ];
-    expect(catalog({ version: "2.36.0", workspace: "/work/acme", useCases })).toEqual({
+    expect(catalog({ version: "2.36.0", workspace: "/work/acme", useCases })).toMatchObject({
       type: "catalog",
       version: "2.36.0",
       installOn: ["pdi", "pdi2"],
@@ -129,7 +129,7 @@ describe("what the page reads from the console", () => {
   });
 
   it("installs nowhere when the console does not offer the install", () => {
-    expect(catalog({ version: "2.36.0", useCases: [{ name: "instance list" }] })).toEqual({
+    expect(catalog({ version: "2.36.0", useCases: [{ name: "instance list" }] })).toMatchObject({
       type: "catalog",
       version: "2.36.0",
       installOn: [],

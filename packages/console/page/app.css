@@ -707,6 +707,7 @@ body[data-kind="none"] #head {
 }
 .stands {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 6px;
   color: var(--faint);
@@ -1342,6 +1343,42 @@ blockquote {
   background: var(--surface);
 }
 
+.drawer.runs > form {
+  flex: none;
+}
+.drawer.runs > .run {
+  flex: 1;
+}
+.drawer.runs .lines {
+  max-height: none;
+}
+/* Every command, and what one of them gave. */
+.tasks {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+}
+.tasks code {
+  color: var(--faint);
+}
+.task textarea {
+  width: 100%;
+  max-width: 620px;
+  font: inherit;
+}
+.task details {
+  margin-top: 14px;
+}
+.result {
+  margin-top: 28px;
+}
+.across {
+  overflow-x: auto;
+}
+.said-all {
+  max-height: 70vh;
+}
 /* What wins over the rules above, whatever region it is in. */
 .ck p,
 .ck ul {

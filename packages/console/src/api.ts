@@ -12,10 +12,11 @@ import type {
   SettingsOutput,
   SheetOutput,
   StatusOutput,
+  TaskOutputs,
   WorkspacesOutput,
 } from "@snagentic/cli";
 
-export type { InstallInput, OnboardInput, RunEvent, SettingsInput };
+export type { InstallInput, OnboardInput, RunEvent, SettingsInput, TaskOutputs };
 // What this computer remembers for the person (ADR-0076).
 export type Settings = SettingsOutput;
 // What connecting an instance came to (`onboard`, ADR-0056): its steps, and where it stopped.
@@ -42,8 +43,9 @@ export type Plan = InstallOutput;
 export type Progress = Extract<RunEvent, { type: "progress" }>;
 export type Failure = Extract<RunEvent, { type: "error" }>;
 
-// Each thing the page asks the console to run, and the output it reads back.
-export interface Asked {
+// Each thing the page asks the console to run, and the output it reads back; and by its own name
+// each command whose output the page shows as a table.
+export interface Asked extends TaskOutputs {
   readonly instances: InstanceListOutput;
   readonly packs: PackListOutput;
   // The pack on the instance, with nothing selected.
@@ -65,9 +67,15 @@ export interface Asked {
   readonly saveSettings: Settings;
   // The licences an install was told, kept in passing.
   readonly keepLicences: Settings;
+  // Any command, from the form its options make.
+  readonly task: Record<string, unknown>;
 }
 
-export const USE_CASE: Readonly<Record<keyof Asked, string>> = {
+// What the page itself asks for, commands from a form being all one: `task`.
+export type RunName = Exclude<keyof Asked, keyof TaskOutputs>;
+
+// A task names its own.
+export const USE_CASE: Readonly<Record<Exclude<RunName, "task">, string>> = {
   instances: "instance list",
   packs: "accelerator list",
   board: "accelerator status",

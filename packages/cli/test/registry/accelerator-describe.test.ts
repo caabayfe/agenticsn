@@ -33,7 +33,7 @@ function context() {
   );
   writeFileSync(join(pack, "modules", "incident", "README.md"), SHEET);
   const packs = new DirectoryPackSource([root]);
-  return { ...FAKE_CONTEXT, packs, sheets: new MarkdownSheetReader() };
+  return { ...FAKE_CONTEXT, root, packs, sheets: new MarkdownSheetReader() };
 }
 
 describe("accelerator describe (ADR-0073)", () => {
@@ -55,6 +55,34 @@ describe("accelerator describe (ADR-0073)", () => {
     const blocks = (output as { blocks: { kind: string }[] }).blocks;
     expect(blocks.map((b) => b.kind)).toEqual(["heading", "paragraph", "heading", "item"]);
     expect(acceleratorDescribe.render(output as never, "text")).toBe(SHEET.trimEnd());
+  });
+
+  it("gives the flow a sheet draws as a diagram, and another diagram as its text (ADR-0074)", async () => {
+    const world = context();
+    const flow = "flowchart LR\n  I[incident insert] -->|caller is a VIP| U{urgency above 1?}";
+    const other = "sequenceDiagram\n  Agent->>Incident: Resolve";
+    const sheet = `# bare\n\n## 2. Data flow\n\n\`\`\`mermaid\n${flow}\n\`\`\`\n\n\`\`\`mermaid\n${other}\n\`\`\`\n`;
+    writeFileSync(join(world.root, "itsm", "modules", "bare", "README.md"), sheet);
+    const { output } = await executeUseCase(
+      acceleratorDescribe,
+      { pack: "itsm", module: "bare" },
+      world,
+    );
+    expect((output as { blocks: unknown[] }).blocks.slice(2)).toEqual([
+      {
+        kind: "diagram",
+        direction: "right",
+        steps: [
+          { id: "I", text: "incident insert", shape: "box" },
+          { id: "U", text: "urgency above 1?", shape: "question" },
+        ],
+        lines: [{ from: "I", to: "U", text: "caller is a VIP", dotted: false }],
+        text: flow,
+      },
+      { kind: "code", language: "mermaid", text: other },
+    ]);
+    // The terminal prints the sheet as its authors wrote it.
+    expect(acceleratorDescribe.render(output as never, "text")).toBe(sheet.trimEnd());
   });
 
   it("says where the sheet would be for a module or a pack that has none", async () => {

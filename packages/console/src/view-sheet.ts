@@ -2,6 +2,7 @@
 // goes through the templates like any other, and never becomes markup.
 import type { Sheet, SheetBlock, SheetSpan } from "./api";
 import { html, type Markup, NOTHING } from "./html";
+import { diagramView } from "./view-diagram";
 
 type Item = Extract<SheetBlock, { kind: "item" }>;
 type Table = Extract<SheetBlock, { kind: "table" }>;
@@ -45,14 +46,16 @@ const table = (block: Table): Markup =>
     )}</tbody>
   </table></div>`;
 
-// A diagram is kept as its source: the page draws none.
+// A diagram that was not read as a flow (ADR-0074) is kept as its source: the page draws only
+// the steps and lines it is given.
 const code = (block: Extract<SheetBlock, { kind: "code" }>): Markup =>
   block.language === "mermaid"
     ? html`<details class="diagram"><summary>Diagram, as its source text</summary><pre>${block.text}</pre></details>`
     : html`<pre>${block.text}</pre>`;
 
-// A sheet's sections are its second-level headings; `section` counts them.
-function one(block: Exclude<SheetBlock, Item>, section: number): Markup {
+// A sheet's sections are its second-level headings; `section` counts them. `at` is the block's
+// place in the sheet.
+function one(block: Exclude<SheetBlock, Item>, section: number, at: number): Markup {
   if (block.kind === "heading") {
     // The page has the title already.
     if (block.level === 1) return NOTHING;
@@ -65,6 +68,7 @@ function one(block: Exclude<SheetBlock, Item>, section: number): Markup {
       ? html`<blockquote><p>${text(block.spans)}</p></blockquote>`
       : html`<p>${text(block.spans)}</p>`;
   }
+  if (block.kind === "diagram") return diagramView(block, at);
   return block.kind === "table" ? table(block) : code(block);
 }
 
@@ -75,7 +79,7 @@ function body(blocks: readonly SheetBlock[]): Markup[] {
   const parts: Markup[] = [];
   let items: Item[] = [];
   let section = 0;
-  for (const block of blocks) {
+  for (const [at, block] of blocks.entries()) {
     if (block.kind === "item") {
       items.push(block);
       continue;
@@ -83,7 +87,7 @@ function body(blocks: readonly SheetBlock[]): Markup[] {
     parts.push(list(items));
     items = [];
     if (isSection(block)) section += 1;
-    parts.push(one(block, section));
+    parts.push(one(block, section, at));
   }
   return [...parts, list(items)];
 }

@@ -503,7 +503,7 @@ label.name {
   line-height: 1.45;
 }
 /* A sheet reads as a document: a measure, sections apart, tables that scroll on their own. */
-.sheet {
+.sheet > * {
   max-width: 92ch;
 }
 /* A section reached from the contents stops under the page's header, not behind it. */
@@ -724,4 +724,145 @@ aside:not(:empty) {
 
 .state.pending {
   color: var(--warn);
+}
+/* A sheet's flow, drawn (ADR-0074). Steps and what the lines say are text of the page, placed
+   by the page once the browser has set them; the lines are thin and stay behind. A question is
+   a dashed, rounded step, and the step the flow starts at carries a dot. The figure scrolls on
+   its own where a flow is wider than the page. */
+.stage {
+  margin: 12px 0 16px;
+  padding: 24px 24px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background-color: var(--surface);
+  background-image: radial-gradient(circle, var(--line) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+  background-position: 9px 9px;
+  overflow-x: auto;
+}
+/* A flow takes the page's width, not the text's measure: it is read across, and narrower steps
+   are harder to read. A section's rule runs as far as the widest thing under it. */
+.sheet > .stage,
+.sheet > h3 {
+  max-width: none;
+}
+.flow {
+  position: relative;
+  margin: 0 auto 16px;
+  min-height: 40px;
+}
+.flow svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.flow svg > path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.4;
+}
+.flow svg > path.dotted {
+  stroke-dasharray: 4 4;
+}
+.flow marker path {
+  fill: var(--muted);
+}
+.flow marker.lit path {
+  fill: var(--accent);
+}
+.flow .step {
+  position: absolute;
+  width: var(--step, 188px);
+  min-width: min-content;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  font-size: 13px;
+  line-height: 1.36;
+  overflow-wrap: break-word;
+}
+.flow .step.question {
+  border-radius: 18px;
+  border-style: dashed;
+  border-color: var(--muted);
+  background: var(--ground);
+}
+.flow .step.round {
+  border-radius: 18px;
+}
+.flow .step.start {
+  padding-left: 26px;
+  font-weight: 600;
+}
+.flow .step.start::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 13px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.flow .step small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.flow .said {
+  position: absolute;
+  width: max-content;
+  max-width: var(--said, 108px);
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+/* Pointing at a step: its lines and the steps at their other ends stay, the rest steps back. */
+.flow.lighting .step:not(.lit),
+.flow.lighting .said:not(.lit) {
+  opacity: 0.45;
+}
+.flow.lighting svg > path:not(.lit) {
+  opacity: 0.3;
+}
+.flow svg > path.lit {
+  stroke: var(--accent);
+  stroke-width: 1.8;
+}
+.flow .said.lit {
+  color: var(--ink);
+}
+.flow .step.lit {
+  border-color: var(--accent);
+  border-style: solid;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flow .step,
+  .flow .said,
+  .flow svg > path {
+    transition:
+      opacity 0.12s,
+      border-color 0.12s,
+      stroke 0.12s;
+  }
+}
+/* The list under a flow stands on the figure's ground, clear of its dots. */
+.stage .diagram {
+  margin: 0;
+  width: fit-content;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--surface);
 }

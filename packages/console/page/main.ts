@@ -2,6 +2,7 @@
 // and paints the state. Everything it decides is in ../src, tested without a browser.
 import { catalog, changed, clicked, hashFor, runEvent, workspaceIn } from "../src/dom-actions";
 import { type Action, type Effect, INITIAL, type Painted, step, view } from "../src/index";
+import { drawDiagrams, lightOnPointing } from "./diagram";
 
 let state = INITIAL;
 const runs = new Map<string, string>();
@@ -23,6 +24,14 @@ function place(): void {
   }
 }
 
+// A sheet's flows are drawn where the browser has set their texts (ADR-0074): after the sheet
+// is painted, and again when the window gives them another room.
+function drawFlows(): void {
+  const main = document.getElementById("main");
+  if (main === null || state.screen.kind !== "sheet") return;
+  drawDiagrams(main, state.screen.sheet.blocks);
+}
+
 // Replaces only the regions whose markup changed, and keeps the keyboard where it was.
 function paint(): void {
   const next = view(state);
@@ -32,6 +41,7 @@ function paint(): void {
     if (element === null || shown[region] === next[region]) continue;
     element.innerHTML = next[region];
     shown[region] = next[region];
+    if (region === "main") drawFlows();
     const wanted = element.querySelector("[autofocus]");
     if (wanted instanceof HTMLElement) wanted.focus();
     // A run's newest line is the one to read.
@@ -170,6 +180,13 @@ document.addEventListener("submit", (event) => {
     dispatch({ type: "secret", secret });
   }
 });
+
+let redraw = 0;
+window.addEventListener("resize", () => {
+  cancelAnimationFrame(redraw);
+  redraw = requestAnimationFrame(drawFlows);
+});
+lightOnPointing();
 
 const named = workspaceIn(window.location.hash);
 dispatch(named === undefined ? { type: "start" } : { type: "start", workspace: named });

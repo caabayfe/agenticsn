@@ -3,7 +3,7 @@ import {
   describePack,
   InvalidPackError,
   PackNotFoundError,
-  type SheetBlock,
+  type WrittenBlock,
 } from "@snagentic/core";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
 
@@ -20,7 +20,7 @@ const PACK: PackFixture = {
 };
 
 // A reader that says what it was given: the blocks are the adapter's to get right.
-const read: SheetBlock[] = [{ kind: "code", language: "", text: "as read" }];
+const read: WrittenBlock[] = [{ kind: "code", language: "", text: "as read" }];
 const deps = (pack: PackFixture = PACK) => {
   const given: string[] = [];
   return {
@@ -48,6 +48,25 @@ describe("accelerator describe (ADR-0073)", () => {
       blocks: read,
     });
     expect(world.given).toEqual([SHEET]);
+  });
+
+  it("gives the flow a sheet draws as its steps and lines (ADR-0074)", async () => {
+    const flow = "flowchart LR\n  I[incident insert] -->|caller is a VIP| U{urgency above 1?}";
+    const drawn: WrittenBlock[] = [{ kind: "code", language: "mermaid", text: flow }];
+    const world = { ...deps(), sheets: { blocks: () => drawn } };
+    const sheet = await describePack(world, { pack: "itsm", module: "incident" });
+    expect(sheet.blocks).toEqual([
+      {
+        kind: "diagram",
+        direction: "right",
+        steps: [
+          { id: "I", text: "incident insert", shape: "box" },
+          { id: "U", text: "urgency above 1?", shape: "question" },
+        ],
+        lines: [{ from: "I", to: "U", text: "caller is a VIP", dotted: false }],
+        text: flow,
+      },
+    ]);
   });
 
   it("gives the pack's own sheet without a module", async () => {

@@ -26,6 +26,31 @@ const Block = z.discriminatedUnion("kind", [
     rows: z.array(z.array(Spans).readonly()).readonly(),
   }),
   z.object({ kind: z.literal("code"), language: z.string(), text: z.string() }),
+  // A flow the sheet draws (ADR-0074): a Mermaid flowchart of steps and lines, read.
+  z.object({
+    kind: z.literal("diagram"),
+    direction: z.enum(["right", "down"]).describe("the way its authors drew it"),
+    steps: z
+      .array(
+        z.object({
+          id: z.string(),
+          text: z.string(),
+          shape: z.enum(["box", "question", "round"]),
+        }),
+      )
+      .readonly(),
+    lines: z
+      .array(
+        z.object({
+          from: z.string().describe("a step's id"),
+          to: z.string().describe("a step's id; the same one where a step leads back to itself"),
+          text: z.string().describe("what the line says; empty where it says nothing"),
+          dotted: z.boolean(),
+        }),
+      )
+      .readonly(),
+    text: z.string().describe("the diagram as its authors wrote it"),
+  }),
 ]);
 
 export const acceleratorDescribe = defineUseCase({
@@ -48,7 +73,8 @@ export const acceleratorDescribe = defineUseCase({
   description:
     "What an accelerator pack or one of its modules provides, as its sheet says it (ADR-0073): " +
     "the summary (the sheet's opening), the Markdown, and the same text as blocks for an " +
-    "interface that shows it. An install does not read sheets.",
+    "interface that shows it. A flow the sheet draws as a Mermaid flowchart is a block of its " +
+    "steps and lines (ADR-0074). An install does not read sheets.",
   input: z.object({
     pack: z.string(),
     module: z.string().optional().describe("the module; omit for the pack's own sheet"),

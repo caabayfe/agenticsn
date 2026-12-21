@@ -52,6 +52,8 @@ export interface Asked {
   readonly plan: Plan;
   readonly install: Plan;
   readonly sheet: Sheet;
+  // The same, read beside a module's install.
+  readonly how: Sheet;
   // A new instance, from nothing to a workspace that holds its configuration.
   readonly connect: Onboarded;
   readonly places: Places;
@@ -67,6 +69,7 @@ export const USE_CASE: Readonly<Record<keyof Asked, string>> = {
   plan: "accelerator install",
   install: "accelerator install",
   sheet: "accelerator describe",
+  how: "accelerator describe",
   connect: "onboard",
   places: "workspaces",
 };

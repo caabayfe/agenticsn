@@ -56,13 +56,26 @@ describe("what the page's controls mean", () => {
       type: "fold",
       group: "process:incident",
     });
-    expect(clicked("tick-group", "licence:")).toEqual({ type: "tick-group", group: "licence:" });
-    expect(clicked("detail", "incident")).toEqual({ type: "detail", module: "incident" });
-    expect(clicked("detail", "")).toBeNull();
-    expect(clicked("fold-all", "on")).toEqual({ type: "fold-all", on: true });
-    expect(clicked("fold-all", "off")).toEqual({ type: "fold-all", on: false });
+    expect(clicked("unfold-all", "on")).toEqual({ type: "unfold-all", on: true });
+    expect(clicked("unfold-all", "off")).toEqual({ type: "unfold-all", on: false });
+    expect(clicked("select", "on")).toEqual({ type: "select", on: true });
+    expect(clicked("select", "off")).toEqual({ type: "select", on: false });
     expect(clicked("event", "")).toBeNull();
     expect(clicked("secret", "")).toBeNull();
+  });
+
+  it("knows the buttons of an install and its panel", () => {
+    expect(clicked("install", "incident")).toEqual({ type: "install", module: "incident" });
+    expect(clicked("install", "")).toBeNull();
+    expect(clicked("install-group", "process:incident")).toEqual({
+      type: "install-group",
+      group: "process:incident",
+    });
+    for (const type of ["install-ticked", "edit-install", "close-panel", "show-run"] as const) {
+      expect(clicked(type, "")).toEqual({ type });
+    }
+    expect(clicked("how", "incident")).toEqual({ type: "how", module: "incident" });
+    expect(clicked("how", "")).toEqual({ type: "how", module: null });
   });
 
   it("opens a module's sheet, or the accelerator's own, and closes it", () => {

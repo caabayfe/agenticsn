@@ -1,10 +1,10 @@
 // What the page does with the output of each use case it asked for.
 
-import { NO_ANSWERS } from "./answers";
 import { type Asked, outputOf } from "./api";
 import { connected } from "./flow-connect";
 import { placed } from "./flow-home";
-import { only, readBoard, readNeeds, type State, type Step } from "./state";
+import { howSaid, installed, needed, planned, signedIn } from "./flow-install";
+import { only, readBoard, type State, type Step } from "./state";
 
 type Output = Record<string, unknown>;
 type Result = (state: State, output: Output, text: string) => Step;
@@ -42,43 +42,16 @@ function board(state: State, output: Output): Step {
   return only({ ...state, board: status, ticked, working: null });
 }
 
-function needs(state: State, output: Output): Step {
-  const status = outputOf("needs", output);
-  // Asked again after a sign-in: the answers given so far stay.
-  const answers = state.screen.kind === "enable" ? state.screen.answers : NO_ANSWERS;
-  return only({ ...state, working: null, screen: { kind: "enable", status, answers } });
-}
-
-// After a sign-in the page asks again what it was showing: the needs, or the board.
-const signedIn = (state: State): Step =>
-  state.screen.kind === "enable"
-    ? readNeeds({ ...state, working: null })
-    : readBoard({ ...state, working: null });
-
-function planned(state: State, output: Output, text: string): Step {
-  const input = state.working?.input ?? null;
-  if (input === null) return only({ ...state, working: null });
-  const plan = outputOf("plan", output);
-  return only({ ...state, working: null, screen: { kind: "plan", input, plan, text } });
-}
-
-function installed(state: State, output: Output, text: string): Step {
-  const input = state.working?.input ?? null;
-  if (input === null) return only({ ...state, working: null });
-  const result = outputOf("install", output);
-  const screen = { kind: "result" as const, input, result, text };
-  return only({ ...state, working: null, ticked: [], screen });
-}
-
 export const RESULTS: Readonly<Record<keyof Asked, Result>> = {
   instances,
   packs,
   board,
-  needs,
+  needs: needed,
   signIn: signedIn,
   pull: (state) => readBoard({ ...state, working: null }),
   plan: planned,
   install: installed,
+  how: howSaid,
   sheet: (state, output) =>
     only({ ...state, working: null, screen: { kind: "sheet", sheet: outputOf("sheet", output) } }),
   connect: connected,

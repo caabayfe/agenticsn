@@ -1,0 +1,21 @@
+// Line icons, drawn in the page: it loads nothing from outside (ADR-0071). Each is markup
+// written here, never data.
+import { html, type Markup } from "./html";
+
+const SHAPES = {
+  instances: html`<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>`,
+  modules: html`<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 14v6M14 17h6"/>`,
+  check: html`<path d="m5 12.5 4.5 4.5L19 7.5"/>`,
+  close: html`<path d="M6 6l12 12M18 6 6 18"/>`,
+  alert: html`<path d="M12 6.5v7M12 17.5h.01"/>`,
+  lock: html`<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>`,
+  chevron: html`<path d="m6 9 6 6 6-6"/>`,
+  flow: html`<rect x="3" y="4" width="8" height="6" rx="1.8"/><rect x="13" y="14" width="8" height="6" rx="1.8"/><path d="M11 7h3a3 3 0 0 1 3 3v4"/>`,
+  needed: html`<path d="M6 5v6a3 3 0 0 0 3 3h9"/><path d="m14 10 4 4-4 4"/>`,
+  process: html`<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/>`,
+} as const;
+
+export type Icon = keyof typeof SHAPES;
+
+export const icon = (name: Icon, size = 16): Markup =>
+  html`<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${SHAPES[name]}</svg>`;

@@ -1,15 +1,18 @@
 // The page in the browser: it turns clicks into actions, runs what a step asks of the console
 // and paints the state. Everything it decides is in ../src, tested without a browser.
 import { catalog, changed, clicked, hashFor, runEvent, workspaceIn } from "../src/dom-actions";
-import { type Action, type Effect, INITIAL, type Painted, step, view } from "../src/index";
+import { type Action, type Effect, INITIAL, type Painted, step, tint, view } from "../src/index";
 import { drawDiagrams, lightOnPointing } from "./diagram";
 import { jumpWithinPage, measureHeader } from "./jumps";
 
 let state = INITIAL;
 const runs = new Map<string, string>();
-const shown: Record<keyof Painted, string> = { head: "", main: "", side: "" };
+const REGIONS = ["nav", "head", "main", "side", "panel"] as const;
+const shown: Record<keyof Painted, string> = { nav: "", head: "", main: "", side: "", panel: "" };
 // Where the person was on the board when they asked for a sheet: how far down, and on which
-// button. Taken at the click: the run that fetches the sheet disables the button meanwhile.
+// button. Taken at the click: the run that fetches the sheet disables the button meanwhile, and
+// not every browser gives a clicked button the keyboard.
+let pressed = "";
 const left = { sheet: false, at: 0, on: "" };
 
 // A sheet is read from its top, and the board is found again where the person left it.
@@ -29,27 +32,51 @@ function place(): void {
 // is painted, and again when the window gives them another room.
 function drawFlows(): void {
   const main = document.getElementById("main");
-  if (main === null || state.screen.kind !== "sheet") return;
-  drawDiagrams(main, state.screen.sheet.blocks);
+  if (main !== null && state.screen.kind === "sheet") {
+    drawDiagrams(main, state.screen.sheet.blocks);
+  }
+  const panel = document.getElementById("panel");
+  if (panel !== null && state.how !== null) drawDiagrams(panel, state.how.blocks);
+}
+
+// While the panel is open the page behind it takes no click and no key; the keyboard goes into
+// the panel when it opens, and back to the button that opened it when it closes.
+const behind = { open: false, on: "" };
+function takePanel(): void {
+  const open = state.panel !== null && !state.gone;
+  for (const id of ["nav", "page"]) document.getElementById(id)?.toggleAttribute("inert", open);
+  if (open === behind.open) return;
+  behind.open = open;
+  document.getElementById(open ? "panel-title" : behind.on)?.focus({ preventScroll: true });
+}
+
+// What a region that was just replaced needs: its height measured, its flows drawn, the keyboard
+// in a field that asks for it, a run's newest line in sight.
+function settle(region: keyof Painted, element: HTMLElement): void {
+  if (region === "head") measureHeader();
+  if (region === "main" || region === "panel") drawFlows();
+  const wanted = element.querySelector("[autofocus]");
+  if (wanted instanceof HTMLElement) wanted.focus();
+  const lines = element.querySelector(".lines");
+  if (lines !== null) lines.scrollTop = lines.scrollHeight;
 }
 
 // Replaces only the regions whose markup changed, and keeps the keyboard where it was.
 function paint(): void {
   const next = view(state);
   const focused = document.activeElement?.id ?? "";
-  for (const region of ["head", "main", "side"] as const) {
+  // How far the person had read in the panel: its next stage may repaint what they read.
+  const read = document.querySelector(".dbody")?.scrollTop ?? 0;
+  for (const region of REGIONS) {
     const element = document.getElementById(region);
     if (element === null || shown[region] === next[region]) continue;
     element.innerHTML = next[region];
     shown[region] = next[region];
-    if (region === "head") measureHeader();
-    if (region === "main") drawFlows();
-    const wanted = element.querySelector("[autofocus]");
-    if (wanted instanceof HTMLElement) wanted.focus();
-    // A run's newest line is the one to read.
-    const lines = element.querySelector(".lines");
-    if (lines !== null) lines.scrollTop = lines.scrollHeight;
+    settle(region, element);
   }
+  document.querySelector(".dbody")?.scrollTo(0, read);
+  document.body.dataset["kind"] = tint(state);
+  takePanel();
   if (focused !== "" && document.activeElement?.id !== focused) {
     document.getElementById(focused)?.focus();
   }
@@ -66,8 +93,9 @@ function address(): void {
 function dispatch(action: Action): void {
   if (action.type === "about") {
     left.at = window.scrollY;
-    left.on = document.activeElement?.id ?? "";
+    left.on = pressed;
   }
+  if (!behind.open) behind.on = pressed;
   const next = step(state, action);
   state = next.state;
   paint();
@@ -159,11 +187,29 @@ document.addEventListener("change", (event) => {
 });
 
 document.addEventListener("click", (event) => {
+  if (event.target instanceof Element && event.target.matches(".scrim")) {
+    return dispatch({ type: "close-panel" });
+  }
   const button = event.target instanceof Element ? event.target.closest("button[data-do]") : null;
   if (!(button instanceof HTMLButtonElement) || button.disabled) return;
   takeTyped();
+  pressed = button.id;
   const action = clicked(button.dataset["do"] ?? "", button.dataset["value"] ?? "");
   if (action !== null) dispatch(action);
+});
+
+// What is searched for filters at each key; the field keeps its caret when the page repaints.
+document.addEventListener("input", (event) => {
+  const field = event.target;
+  if (!(field instanceof HTMLInputElement) || field.dataset["search"] === undefined) return;
+  const at = field.selectionStart;
+  dispatch({ type: "search", text: field.value });
+  const again = document.getElementById(field.id);
+  if (again instanceof HTMLInputElement) again.setSelectionRange(at, at);
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && state.panel !== null) dispatch({ type: "close-panel" });
 });
 
 document.addEventListener("submit", (event) => {

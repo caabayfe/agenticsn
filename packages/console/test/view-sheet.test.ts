@@ -1,14 +1,15 @@
 import { describe, expect, it } from "bun:test";
 import type { SheetBlock } from "../src/api";
+import { INITIAL } from "../src/state";
 import { sheetView } from "../src/view-sheet";
 import { heading, item, paragraph, sheetOf as sheet, span } from "./support/sheets";
 
-const shown = (blocks: readonly SheetBlock[]) => sheetView(sheet(blocks)).html;
+const shown = (blocks: readonly SheetBlock[]) => sheetView(INITIAL, sheet(blocks)).html;
 
 describe("a sheet on the page (ADR-0073)", () => {
-  it("names the module and its pack, and leads back to the board", () => {
+  it("names the module and its pack, and leads back to the modules", () => {
     const markup = shown([heading(1, "incident-core"), paragraph("Routing.")]);
-    expect(markup).toContain("<h2>ITSM accelerator: incident core</h2>");
+    expect(markup).toContain("<h1>ITSM accelerator: incident core</h1>");
     expect(markup).toContain("Module <code>incident-core</code> of itsm 0.25.0");
     // The keyboard starts on the way back, and a long sheet ends with it too.
     expect(markup).toContain('<button id="close-sheet" data-do="close" class="quiet" autofocus>');
@@ -16,7 +17,9 @@ describe("a sheet on the page (ADR-0073)", () => {
     expect(markup).toContain("<p>Routing.</p>");
     // The sheet's own title would say the id twice.
     expect(markup).not.toContain("<h3");
-    expect(sheetView(sheet([paragraph("x")], null)).html).toContain("The accelerator itsm 0.25.0");
+    expect(sheetView(INITIAL, sheet([paragraph("x")], null)).html).toContain(
+      "The accelerator itsm 0.25.0",
+    );
   });
 
   it("lists the sheet's sections, each one a place to jump to", () => {
@@ -192,7 +195,7 @@ describe("a sheet on the page (ADR-0073)", () => {
     // Nothing was written, so nothing is said to be its authors' words.
     expect(markup).not.toContain("as its authors wrote it");
     expect(markup.split('data-do="close"').length).toBe(2);
-    expect(sheetView(sheet([], null)).html).toContain(
+    expect(sheetView(INITIAL, sheet([], null)).html).toContain(
       "Nothing says what this accelerator provides",
     );
   });

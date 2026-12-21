@@ -2,14 +2,14 @@ import { describe, expect, it } from "bun:test";
 import { INITIAL } from "../src/state";
 import { BOARD, onBoard, play } from "./support/samples";
 
-describe("arranging the board", () => {
-  it("starts by process, with everything shown and nothing folded or open", () => {
-    const { groupBy, show, folded, opened } = onBoard();
-    expect({ groupBy, show, folded, opened }).toEqual({
+describe("arranging the modules (ADR-0077)", () => {
+  it("starts by process, one line each: everything shown and nothing opened", () => {
+    expect(onBoard()).toMatchObject({
       groupBy: "process",
       show: "all",
-      folded: [],
-      opened: null,
+      unfolded: [],
+      query: "",
+      selecting: false,
     });
   });
 
@@ -19,103 +19,78 @@ describe("arranging the board", () => {
         { type: "group", by: "licence" },
         { type: "show", show: "left" },
         { type: "fold", group: "licence:" },
-        { type: "detail", module: "incident" },
-        { type: "tick-group", group: "licence:" },
+        { type: "search", text: "sla" },
+        { type: "select", on: true },
       ],
       onBoard(),
     );
     expect(played.effects).toEqual([]);
   });
 
-  it("folds a group and unfolds it, and forgets the folds of the other grouping", () => {
-    const folded = play([{ type: "fold", group: "process:incident" }], onBoard()).state;
-    expect(folded.folded).toEqual(["process:incident"]);
-    expect(play([{ type: "fold", group: "process:incident" }], folded).state.folded).toEqual([]);
-    const regrouped = play([{ type: "group", by: "licence" }], folded).state;
-    expect(regrouped.groupBy).toBe("licence");
-    expect(regrouped.folded).toEqual([]);
+  it("opens a group and closes it, and forgets what was open in the other grouping", () => {
+    const open = play([{ type: "fold", group: "process:incident" }], onBoard()).state;
+    expect(open.unfolded).toEqual(["process:incident"]);
+    expect(play([{ type: "fold", group: "process:incident" }], open).state.unfolded).toEqual([]);
+    const regrouped = play([{ type: "group", by: "licence" }], open).state;
+    expect(regrouped).toMatchObject({ groupBy: "licence", unfolded: [] });
   });
 
-  it("folds and ticks by licence on a pack that names no process", () => {
+  it("opens by licence on a pack that names no process", () => {
     const plain = {
       ...BOARD,
       processes: [],
       modules: BOARD.modules.map((m) => ({ ...m, process: null })),
     };
-    const folded = play([{ type: "fold-all", on: true }], onBoard(plain)).state;
-    expect(folded.folded).toEqual(["licence:", "licence:itsm-pro"]);
-    const ticked = play([{ type: "tick-group", group: "licence:" }], onBoard(plain)).state;
-    expect(ticked.ticked).toEqual(["incident", "on-call"]);
+    const open = play([{ type: "unfold-all", on: true }], onBoard(plain)).state;
+    expect(open.unfolded).toEqual(["licence:", "licence:itsm-pro"]);
   });
 
-  it("folds every group of the grouping at once, and unfolds them", () => {
-    const folded = play([{ type: "fold-all", on: true }], onBoard()).state;
-    expect(folded.folded).toEqual(["process:shared", "process:incident", "process:"]);
-    expect(play([{ type: "fold-all", on: false }], folded).state.folded).toEqual([]);
-    expect(play([{ type: "fold-all", on: true }], INITIAL).state.folded).toEqual([]);
-    const running = play([{ type: "refresh" }, { type: "fold-all", on: true }], onBoard()).state;
-    expect(running.folded).toHaveLength(3);
+  it("opens every group at once, and closes them", () => {
+    const open = play([{ type: "unfold-all", on: true }], onBoard()).state;
+    expect(open.unfolded).toEqual(["process:shared", "process:incident", "process:"]);
+    expect(play([{ type: "unfold-all", on: false }], open).state.unfolded).toEqual([]);
+    expect(play([{ type: "unfold-all", on: true }], INITIAL).state.unfolded).toEqual([]);
   });
 
-  it("ticks every module of a group that can be ticked, once", () => {
-    const one = play([{ type: "tick", module: "on-call", on: true }], onBoard()).state;
-    const all = play([{ type: "tick-group", group: "process:incident" }], one).state;
-    expect(all.ticked).toEqual(["on-call", "incident"]);
-    // Installed and blocked modules are never ticked.
-    expect(play([{ type: "tick-group", group: "process:shared" }], onBoard()).state.ticked).toEqual(
-      [],
-    );
-    expect(play([{ type: "tick-group", group: "process:" }], onBoard()).state.ticked).toEqual([]);
-    expect(play([{ type: "tick-group", group: "nope" }], onBoard()).state.ticked).toEqual([]);
-    expect(play([{ type: "tick-group", group: "process:" }], INITIAL).state.ticked).toEqual([]);
-  });
-
-  it("ticks nothing on an instance the console does not install on", () => {
-    const readOnly = onBoard({ ...BOARD, kind: "production" }, []);
-    expect(
-      play([{ type: "tick-group", group: "process:incident" }], readOnly).state.ticked,
-    ).toEqual([]);
-  });
-
-  it("keeps the grouping, and drops the folds and the open module, on another instance or pack", () => {
+  it("keeps the grouping, and drops the rest, on another instance or pack", () => {
     const arranged = play(
       [
         { type: "group", by: "licence" },
         { type: "show", show: "left" },
         { type: "fold", group: "licence:" },
-        { type: "detail", module: "incident" },
+        { type: "search", text: "sla" },
+        { type: "select", on: true },
       ],
       onBoard(),
     ).state;
-    const { groupBy, show, folded, opened } = play(
-      [{ type: "choose", pack: "ai" }],
-      arranged,
-    ).state;
-    expect({ groupBy, show, folded, opened }).toEqual({
+    expect(play([{ type: "choose", pack: "ai" }], arranged).state).toMatchObject({
       groupBy: "licence",
       show: "left",
-      folded: [],
-      opened: null,
+      unfolded: [],
+      query: "",
+      selecting: false,
     });
   });
 
-  it("stays possible while a run is followed, except ticking", () => {
-    const running = play([{ type: "refresh" }], onBoard()).state;
+  it("stays possible while a run is followed, except choosing several", () => {
     const arranged = play(
       [
+        { type: "refresh" },
         { type: "group", by: "licence" },
-        { type: "show", show: "left" },
         { type: "fold", group: "licence:" },
-        { type: "detail", module: "incident" },
-        { type: "tick-group", group: "licence:" },
+        { type: "search", text: "sla" },
+        { type: "select", on: true },
+        { type: "tick", module: "incident", on: true },
       ],
-      running,
+      onBoard(),
     ).state;
-    expect(arranged.groupBy).toBe("licence");
-    expect(arranged.show).toBe("left");
-    expect(arranged.folded).toEqual(["licence:"]);
-    expect(arranged.opened).toBe("incident");
-    expect(arranged.ticked).toEqual([]);
-    expect(arranged.working?.asked).toBe("pull");
+    expect(arranged).toMatchObject({
+      groupBy: "licence",
+      unfolded: ["licence:"],
+      query: "sla",
+      selecting: false,
+      ticked: [],
+      working: { asked: "pull" },
+    });
   });
 });

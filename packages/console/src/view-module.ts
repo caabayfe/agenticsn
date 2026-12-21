@@ -64,7 +64,18 @@ function topicView(sheet: Sheet, topic: Topic, sections: readonly Section[]): Ma
 export const arranged = (sheet: Sheet): boolean =>
   sheet.sections.some((section) => section.part !== "other");
 
-export function moduleView(sheet: Sheet): Markup {
+// A module's flow and why it is built so: what is read of it beside its install.
+export function flowView(sheet: Sheet): Markup {
+  const works = TOPICS.filter((topic) => topic.id === "works").flatMap((topic) =>
+    topic.parts.flatMap((part) => sheet.sections.filter((s) => s.part === part)),
+  );
+  return works.length === 0
+    ? html`<p>Its sheet does not say how it works.</p>`
+    : html`${works.map((section) => sectionView(sheet, section, false))}`;
+}
+
+// `standing` is what the instance has of the module, put where the person decides.
+export function moduleView(sheet: Sheet, standing: Markup = NOTHING): Markup {
   const topics = TOPICS.map((topic) => ({
     topic,
     sections: topic.parts.flatMap((part) => sheet.sections.filter((s) => s.part === part)),
@@ -76,7 +87,7 @@ export function moduleView(sheet: Sheet): Markup {
       : html`<nav class="contents jumps" aria-label="On this page">${topics.map(
           ({ topic }) => html`<a href="#about-${topic.id}">${topic.title}</a>`,
         )}</nav>`;
-  return html`${opening}${jumps}${topics.map(({ topic, sections }) =>
+  return html`${opening}${standing}${jumps}${topics.map(({ topic, sections }) =>
     topicView(sheet, topic, sections),
   )}`;
 }

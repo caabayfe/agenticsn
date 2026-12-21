@@ -7,10 +7,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 ### Added
 
 - The console lists every instance (ADR-0071, phase 2). `snagentic ui`, started from any
-  folder, opens on **Your instances**: each instance of each workspace, with its address, the
+  folder, opens on **Instances**: each instance of each workspace, with its address, the
   user it signs in as, the folder it is kept in and whether it is connected. **Open** moves the
   page to that instance; **Continue connecting** goes on with one whose connection stopped,
-  with the answers its profile holds; **All instances** brings the list back from anywhere.
+  with the answers its profile holds; **Instances**, at the side, brings the list back from anywhere.
 - `snagentic workspaces` lists the same in a terminal. It reads this computer only: no
   instance and no git remote is called, and no file of a mirror is read.
 - `SNAGENTIC_WORKSPACES_DIR` names the folder that holds your workspaces when it is not
@@ -28,6 +28,20 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   title it has there, in the order a person asks. The headings stay at the top of the page and
   each is a jump. `accelerator describe --format json` gives the sheet's `sections`, each with
   the part of the module it is about. The accelerator's own sheet is shown as written.
+- One **Install** button for each module (ADR-0077), on its line and on its page, and one panel
+  for the whole install: what comes with it and why, only the questions it raises, **Check the
+  install**, one confirm, the steps and the result. The page behind it stays where it was.
+  **Install all** does it for a process; **Select several** brings back the ticks and the
+  profiles. Demo data is still asked for and never chosen.
+- A module's page says where the module stands on the instance, what it lacks, what it needs and
+  what needs it.
+
+### Changed
+
+- The console has a new look and a frame (ADR-0077): the instances, the instance being worked on
+  in the colour of its kind, the accelerator and the pages at the side; light or dark as the
+  computer is set. The **Modules** page is one line for each process until one is opened, with a
+  search over every process.
 
 ### Fixed
 

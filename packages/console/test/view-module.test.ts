@@ -1,6 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import type { SheetBlock } from "../src/api";
+import { INITIAL, type State } from "../src/state";
 import { sheetView } from "../src/view-sheet";
+import { BOARD, onBoard, REPORT } from "./support/samples";
 import { heading, item, type Parts, paragraph, sheetOf } from "./support/sheets";
 
 // The titles the packs' sheets share, and the part of the module each is about: what the use
@@ -56,7 +58,7 @@ const SHEET: readonly SheetBlock[] = [
 ];
 
 const shown = (blocks: readonly SheetBlock[] = SHEET) =>
-  sheetView(sheetOf(blocks, "incident-core", PARTS)).html;
+  sheetView(INITIAL, sheetOf(blocks, "incident-core", PARTS)).html;
 
 // Where each of these stands in the markup, to compare their order.
 const placed = (markup: string, ...found: readonly string[]) =>
@@ -71,7 +73,7 @@ describe("a module's page (ADR-0075)", () => {
       inOrder(
         placed(
           markup,
-          "<h2>ITSM accelerator: incident core</h2>",
+          "<h1>ITSM accelerator: incident core</h1>",
           '<section class="topic" id="about-works"><h3 tabindex="-1">How it works</h3>',
           // The flow is the sheet's sixth block, and still named by its place.
           '<div class="flow" data-diagram="5">',
@@ -228,7 +230,7 @@ describe("a module's page (ADR-0075)", () => {
     }
   });
 
-  it("says where the sheet is kept, and leads back to the board at both ends", () => {
+  it("says where the sheet is kept, and leads back to the modules at both ends", () => {
     const markup = shown();
     expect(markup).toContain("<code>modules/incident-core/README.md</code>");
     expect(markup.split('data-do="close"').length).toBe(3);
@@ -236,6 +238,7 @@ describe("a module's page (ADR-0075)", () => {
 
   it("never lets a section's title become markup", () => {
     const markup = sheetView(
+      INITIAL,
       sheetOf([heading(2, "<img src=x>"), heading(2, "8. Tests")], "incident-core", {
         "<img src=x>": "tests",
         "8. Tests": "settings",
@@ -248,12 +251,48 @@ describe("a module's page (ADR-0075)", () => {
   it("shows a sheet as written where none of its sections is one the packs share", () => {
     const free = [heading(2, "Processes and modules"), paragraph("a"), heading(2, "Security")];
     for (const markup of [
-      sheetView(sheetOf(free, null)).html,
-      sheetView(sheetOf(free, "incident-core")).html,
+      sheetView(INITIAL, sheetOf(free, null)).html,
+      sheetView(INITIAL, sheetOf(free, "incident-core")).html,
     ]) {
       expect(markup).toContain('<h3 id="sheet-1">Processes and modules</h3><p>a</p>');
       expect(markup).toContain('<a href="#sheet-2">Security</a>');
       expect(markup).not.toContain("How it works");
     }
+  });
+});
+
+describe("where the module stands, on its page (ADR-0077)", () => {
+  const page = (id: string, state: State = onBoard()) =>
+    sheetView(state, sheetOf(SHEET, id, PARTS)).html;
+
+  it("says its state on the instance, with its Install button where it can be installed", () => {
+    const markup = page("incident");
+    expect(markup).toContain('data-do="install" data-value="incident">Install<');
+    expect(markup.indexOf('class="standing"')).toBeLessThan(markup.indexOf("How it works"));
+    const there = page("foundation");
+    expect(there).toContain("Installed</span>");
+    expect(there).not.toContain('data-do="install"');
+    expect(there).toContain(`Report: <code>${REPORT}</code>`);
+    const readOnly = page("incident", onBoard({ ...BOARD, kind: "production" }, []));
+    expect(readOnly).toContain("Not installed");
+    expect(readOnly).not.toContain('data-do="install"');
+  });
+
+  it("says what it lacks, what it needs and what needs it, each with its state", () => {
+    expect(page("on-call")).toContain("plugin <code>com.snc.on_call_rotation</code>: inactive");
+    expect(page("predictive")).toContain("Licence: ITSM Professional");
+    const needs = page("incident");
+    expect(needs).toContain("<h3>It needs</h3>");
+    expect(needs).toMatch(/data-value="foundation">Foundation<\/button>/);
+    expect(page("foundation")).toContain("<h3>Needed by</h3>");
+  });
+
+  it("keeps the button that installs this one while several are being chosen elsewhere", () => {
+    const choosing = { ...onBoard(), selecting: true };
+    expect(page("incident", choosing)).toContain('data-do="install"');
+  });
+
+  it("says nothing of an instance before one is read", () => {
+    expect(page("incident", INITIAL)).not.toContain('class="standing"');
   });
 });

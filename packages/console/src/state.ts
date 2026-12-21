@@ -1,6 +1,5 @@
 // The page's state, and the use cases a step asks the console to run, as data.
 
-import type { Answers } from "./answers";
 import {
   type Asked,
   type Failure,
@@ -11,7 +10,6 @@ import {
   type Onboarded,
   type Pack,
   type Places,
-  type Plan,
   type Progress,
   type Sheet,
   type Status,
@@ -19,27 +17,12 @@ import {
 } from "./api";
 import type { ConnectForm } from "./connect";
 import type { GroupBy, Show } from "./groups";
+import type { Panel } from "./panel";
 
 export type Screen =
   | { readonly kind: "board" }
   // Every instance of the person, in whatever workspace it is.
   | { readonly kind: "home" }
-  // What the ticked modules' install still needs from the person.
-  | { readonly kind: "enable"; readonly status: Status; readonly answers: Answers }
-  // `text` is the output as the terminal prints it: the page shows all of it under its own
-  // sections, so nothing the command says is missing from the page.
-  | {
-      readonly kind: "plan";
-      readonly input: InstallInput;
-      readonly plan: Plan;
-      readonly text: string;
-    }
-  | {
-      readonly kind: "result";
-      readonly input: InstallInput;
-      readonly result: Plan;
-      readonly text: string;
-    }
   // What a module provides, or the pack, opened from the board; the board stays as it was.
   | { readonly kind: "sheet"; readonly sheet: Sheet }
   // Connecting an instance: what the person has answered so far.
@@ -81,14 +64,19 @@ export interface State {
   readonly instance: string | null;
   readonly pack: string | null;
   readonly board: Status | null;
+  // Choosing several modules to install at once, and the ones chosen so far.
+  readonly selecting: boolean;
   readonly ticked: readonly string[];
-  // How the board is arranged: its grouping, whether it shows what is installed, the groups
-  // the person folded and the module whose details are open.
+  // How the board is arranged: its grouping, whether it shows what is installed, what the
+  // person searches for and the groups they opened.
   readonly groupBy: GroupBy;
   readonly show: Show;
-  readonly folded: readonly string[];
-  readonly opened: string | null;
+  readonly query: string;
+  readonly unfolded: readonly string[];
   readonly screen: Screen;
+  // The install panel, over whatever screen is shown (ADR-0077), and the sheet read beside it.
+  readonly panel: Panel | null;
+  readonly how: Sheet | null;
   readonly working: Working | null;
   readonly failure: Failure | null;
   // The console no longer answers.
@@ -106,12 +94,15 @@ export const INITIAL: State = {
   instance: null,
   pack: null,
   board: null,
+  selecting: false,
   ticked: [],
   groupBy: "process",
   show: "all",
-  folded: [],
-  opened: null,
+  query: "",
+  unfolded: [],
   screen: { kind: "board" },
+  panel: null,
+  how: null,
   working: null,
   failure: null,
   gone: false,
@@ -168,7 +159,12 @@ export function enter(state: State, workspace: string, instance: string | null):
     packs: null,
     invalid: [],
     board: null,
+    selecting: false,
     ticked: [],
+    query: "",
+    unfolded: [],
+    panel: null,
+    how: null,
   };
 }
 
@@ -207,10 +203,4 @@ export const tickedWithOthers = (state: State, module: Module): boolean =>
 export function readBoard(state: State): Step {
   const { pack, instance } = state;
   return pack === null || instance === null ? only(state) : run(state, "board", { pack, instance });
-}
-
-// Asks what the ticked modules' install still needs.
-export function readNeeds(state: State): Step {
-  const { pack, instance, ticked } = state;
-  return run(state, "needs", { pack, instance, modules: [...ticked] });
 }

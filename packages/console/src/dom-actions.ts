@@ -66,8 +66,11 @@ const read = (value: unknown, key: string): unknown =>
 const isText = (value: unknown): value is string => typeof value === "string";
 
 const BUTTONS = [
-  "enable",
   "clear",
+  "install-ticked",
+  "edit-install",
+  "close-panel",
+  "show-run",
   "sign-in",
   "refresh",
   "plan",
@@ -108,9 +111,16 @@ function arranging(name: string, value: string): Action | null {
   if (name === "show")
     return value === "all" || value === "left" ? { type: "show", show: value } : null;
   if (name === "fold") return { type: "fold", group: value };
-  if (name === "fold-all") return { type: "fold-all", on: value === "on" };
-  if (name === "tick-group") return { type: "tick-group", group: value };
-  return name === "detail" && value !== "" ? { type: "detail", module: value } : null;
+  if (name === "select") return { type: "select", on: value === "on" };
+  return name === "unfold-all" ? { type: "unfold-all", on: value === "on" } : null;
+}
+
+// A button of an install: what it installs, or whose sheet it opens beside it.
+function installing(name: string, value: string): Action | null {
+  if (name === "how") return { type: "how", module: value === "" ? null : value };
+  if (value === "") return null;
+  if (name === "install") return { type: "install", module: value };
+  return name === "install-group" ? { type: "install-group", group: value } : null;
 }
 
 // A button, by its data-do name.
@@ -121,7 +131,7 @@ export function clicked(name: string, value: string): Action | null {
   }
   // A module's sheet by its id; the accelerator's own without one.
   if (name === "about") return { type: "about", module: value === "" ? null : value };
-  const arranged = arranging(name, value) ?? placed(name, value);
+  const arranged = arranging(name, value) ?? installing(name, value) ?? placed(name, value);
   if (arranged !== null) return arranged;
   const known = BUTTONS.find((button) => button === name);
   return known === undefined ? null : { type: known };

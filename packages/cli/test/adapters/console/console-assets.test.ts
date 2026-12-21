@@ -19,8 +19,9 @@ describe("the console's page as the binary carries it (ADR-0071)", () => {
 
   it("holds nothing of the product: the page imports its types only", async () => {
     const script = (await collectConsoleAssets(PAGE))["app.js"] ?? "";
-    // A page of a few screens, not a program with a schema library and the registry in it.
-    expect(script.length).toBeLessThan(60_000);
+    // A page of screens, not a program with the registry in it. The names below are what catch
+    // product code; the size leaves room for what the page itself draws (ADR-0074).
+    expect(script.length).toBeLessThan(120_000);
     for (const product of ["executeUseCase", "defineUseCase", "ZodObject", "sys_update_set"]) {
       expect(script).not.toContain(product);
     }

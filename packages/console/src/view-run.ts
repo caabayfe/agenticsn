@@ -53,25 +53,20 @@ function far(working: Working): Markup {
   const { done, total, secondsLeft } = overall;
   const at =
     done < total ? `Module ${done + 1} of ${total}` : `All ${total} modules are in; finishing`;
-  const left =
-    secondsLeft === null || secondsLeft === 0 ? "" : `, about ${duration(secondsLeft)} left`;
+  const left = secondsLeft === 0 ? "" : `, about ${duration(secondsLeft)} left`;
   return html`<p class="far"><b>${at}</b>${left}</p>
     <svg class="fill" role="img" aria-label="${done} of ${total} modules"><rect class="in" x="0" y="0" width="${(done / total) * 100}%" height="100%"/></svg>`;
 }
 
-// What a step that has ended did on the way is no longer news: only the steps stay, and what
-// the last one is doing.
+// An install's steps, which can be a hundred: what it is doing now first, then what has ended,
+// the last one first. What an ended step did on the way, and a rest that is over, is no news.
 function news(lines: readonly Progress[]): readonly Progress[] {
-  const last = lines.findLastIndex((l) => (l.depth ?? 0) < 2);
-  const ended = new Set(lines.flatMap((l) => (l.outcome === undefined ? [] : [stepOf(l)])));
-  return lines.filter(
-    (l, at) =>
-      at >= last || ((l.depth ?? 0) < 2 && (l.outcome !== undefined || !ended.has(stepOf(l)))),
-  );
+  const top = (l: Progress) => (l.depth ?? 0) < 2;
+  const last = lines.findLastIndex(top);
+  const ended = lines.filter((l) => top(l) && l.outcome !== undefined).reverse();
+  const now = lines[last]?.outcome === undefined ? lines.slice(Math.max(last, 0)) : [];
+  return [...now, ...ended];
 }
-
-// A step's line as it starts, and as it ends: the same words before its time.
-const stepOf = ({ message }: Progress): string => message.replace(/ \(\d+ s\):.*$/s, "");
 
 export const runView = (working: Working): Markup =>
   html`<section class="run">

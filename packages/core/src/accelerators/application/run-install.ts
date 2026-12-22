@@ -15,6 +15,7 @@ import type {
   PlannedModule,
 } from "../domain/install-plan";
 import { installRequestOf } from "../domain/install-request";
+import { componentsLeft } from "../domain/install-time";
 import type { RowProblem } from "../domain/row-problems";
 import { checkEnsured, ensuredDetail } from "./check-ensured";
 import { deliverAs } from "./deliver-module";
@@ -240,6 +241,7 @@ async function run(
     title: `${plan.pack} ${plan.version} on ${plan.instance.name}`,
     modules: plan.modules.length,
     finished: plan.modules.filter((m) => finished.has(`module ${m.id}`)).length,
+    components: componentsLeft(plan, finished),
   });
   let stopped: InstallStepRecord | null = null;
   // The approved plan, less the modules of components the instance refused while it ran.

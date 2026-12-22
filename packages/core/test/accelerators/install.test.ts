@@ -618,6 +618,7 @@ describe("running an install (ADR-0038, item 2)", () => {
       title: "itsm 0.1.0 on pdi2",
       modules: 2,
       finished: 0,
+      components: 1,
     });
     expect(events.filter((e) => e.kind === "start").map((e) => [e.step, e.place])).toEqual([
       ["activate com.snc.cmdb.csdm", null],

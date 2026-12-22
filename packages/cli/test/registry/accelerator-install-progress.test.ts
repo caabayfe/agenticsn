@@ -8,7 +8,12 @@ import { FAKE_CONTEXT } from "../support/fakes";
 // What an admin watches while an install runs: where it is, and how much is left.
 describe("install progress", () => {
   it("says how many modules a run has, and on a resume how many are left", () => {
-    const begin = { kind: "begin" as const, planId: "p1", title: "itsm 0.11.1 on pdi4" };
+    const begin = {
+      kind: "begin" as const,
+      planId: "p1",
+      title: "itsm 0.11.1 on pdi4",
+      components: 0,
+    };
     expect(installProgress({ ...begin, modules: 13, finished: 0 }).message).toBe(
       "installing itsm 0.11.1 on pdi4: 13 module(s), plan p1",
     );
@@ -52,7 +57,7 @@ describe("install progress", () => {
     const waiting = (minutes: number) => installProgress({ kind: "waiting", minutes }).message;
     expect(waiting(0)).toBe("the instance stopped answering: waiting for it");
     expect(waiting(3)).toBe("still waiting for the instance, 3 min so far");
-    const none = { done: 0, total: 0, secondsLeft: null };
+    const none = { done: 0, total: 0, secondsLeft: 0 };
     expect(installProgress({ kind: "rest", seconds: 60 }, none)).not.toHaveProperty("overall");
   });
 

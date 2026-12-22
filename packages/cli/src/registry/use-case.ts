@@ -201,7 +201,7 @@ export interface ProgressEvent {
   readonly overall?: {
     readonly done: number;
     readonly total: number;
-    readonly secondsLeft: number | null;
+    readonly secondsLeft: number;
   };
   // A step that finished, as opposed to one starting.
   readonly outcome?: "done" | "skipped" | "stopped";

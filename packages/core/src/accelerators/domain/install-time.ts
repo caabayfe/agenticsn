@@ -1,4 +1,5 @@
 import { type Pace, REST_SECONDS } from "./install-pace";
+import type { InstallPlan } from "./install-plan";
 
 // How long an install takes (ADR-0079): before it, from what this instance's own reports show;
 // while it runs, from its last modules. Estimates, so the first is a range. Pure.
@@ -58,14 +59,19 @@ export interface HowFar {
   // Modules finished, of those the install delivers.
   readonly done: number;
   readonly total: number;
-  // Null until a module has finished in this run.
-  readonly secondsLeft: number | null;
+  readonly secondsLeft: number;
 }
 
 type Seen =
-  | { readonly kind: "begin"; readonly modules: number; readonly finished: number }
+  | {
+      readonly kind: "begin";
+      readonly modules: number;
+      readonly finished: number;
+      readonly components: number;
+    }
   | {
       readonly kind: "end";
+      readonly step: string;
       readonly outcome: "done" | "skipped" | "stopped";
       readonly seconds: number;
       readonly place: {
@@ -76,32 +82,47 @@ type Seen =
     }
   | { readonly kind: "start" | "rest" | "waiting" };
 
+const COMPONENT_STEP = /^(activate|install|upgrade) /;
+
+// The plugins and store applications a plan still changes, given the steps already finished.
+export function componentsLeft(plan: InstallPlan, finished: ReadonlySet<string>): number {
+  const planned = plan.components.filter((c) =>
+    ["activate", "install", "upgrade"].includes(c.action),
+  ).length;
+  const done = [...finished].filter((name) => COMPONENT_STEP.test(name)).length;
+  return Math.max(0, planned - done);
+}
+
 const LAST = 5;
 
-// Follows a run's events and says how far it is after each.
+// Follows a run's events and says how far it is after each: at the usual speed until this run has
+// finished a module of its own.
 export function installMeter(pace: Pace): (event: Seen) => HowFar {
   const speeds: number[] = [];
-  let far: HowFar = { done: 0, total: 0, secondsLeft: null };
-  const left = (count: number) => {
+  const rest = pace === "gentle" ? REST_SECONDS : { module: 0, component: 0 };
+  let components = 0;
+  let done = 0;
+  let total = 0;
+  const speed = () => {
     const last = speeds.slice(-LAST);
-    if (last.length === 0) return null;
-    const mean = last.reduce((n, s) => n + s, 0) / last.length;
-    return Math.round(count * (mean + (pace === "gentle" ? REST_SECONDS.module : 0)));
+    return last.length === 0 ? USUAL.module : last.reduce((n, s) => n + s, 0) / last.length;
   };
   return (event) => {
     if (event.kind === "begin") {
-      far = {
-        done: event.finished,
-        total: event.modules,
-        secondsLeft: left(event.modules - event.finished),
-      };
+      ({ components, modules: total, finished: done } = event);
     }
-    if (event.kind === "end" && event.place !== null && event.outcome !== "stopped") {
-      const { first, last, total } = event.place;
-      // Those already installed go together, and say nothing of how long a new one takes.
-      if (first === last) speeds.push(event.seconds);
-      far = { done: last, total, secondsLeft: left(total - last) };
+    if (event.kind === "end" && event.outcome !== "stopped") {
+      if (event.place !== null) {
+        ({ last: done, total } = event.place);
+        // Those already installed go together, and say nothing of how long a new one takes.
+        if (event.place.first === done) speeds.push(event.seconds);
+      } else if (COMPONENT_STEP.test(event.step)) {
+        components = Math.max(0, components - 1);
+      }
     }
-    return far;
+    const secondsLeft = Math.round(
+      components * (USUAL.component + rest.component) + (total - done) * (speed() + rest.module),
+    );
+    return { done, total, secondsLeft };
   };
 }

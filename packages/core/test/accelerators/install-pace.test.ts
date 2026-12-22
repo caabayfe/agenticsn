@@ -54,14 +54,31 @@ describe("how far an install is (ADR-0079)", () => {
     seconds,
     place: { first: n, last: n, total: 4 },
   });
-  const begin = { kind: "begin" as const, planId: "p", title: "t", modules: 4, finished: 0 };
+  const begin = {
+    kind: "begin" as const,
+    planId: "p",
+    title: "t",
+    modules: 4,
+    finished: 0,
+    components: 0,
+  };
 
   it("counts the modules that finished, and what is left at the speed of the last ones", () => {
     const meter = installMeter("steady");
-    expect(meter(begin)).toEqual({ done: 0, total: 4, secondsLeft: null });
+    expect(meter(begin)).toEqual({ done: 0, total: 4, secondsLeft: 480 });
     expect(meter(end(1, 100))).toEqual({ done: 1, total: 4, secondsLeft: 300 });
     expect(meter(end(2, 200))).toEqual({ done: 2, total: 4, secondsLeft: 300 });
     expect(meter(end(3, 50, "stopped"))).toEqual({ done: 2, total: 4, secondsLeft: 300 });
+  });
+
+  // On pdi18, 2026-12-22, eleven plugins took an hour and a half without a word of what was left.
+  it("counts the plugins still to turn on, and their rests", () => {
+    const meter = installMeter("gentle");
+    const modules = 4 * (120 + 60);
+    expect(meter({ ...begin, components: 2 }).secondsLeft).toBe(modules + 2 * 480);
+    const plugin = { ...end(1, 30), step: "activate com.snc.x", place: null };
+    expect(meter(plugin).secondsLeft).toBe(modules + 480);
+    expect(meter({ ...plugin, step: "check fields" }).secondsLeft).toBe(modules + 480);
   });
 
   it("counts the rests of a gentle pace, and starts from what an earlier run finished", () => {

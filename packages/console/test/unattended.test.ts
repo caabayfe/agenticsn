@@ -159,12 +159,14 @@ describe("a run left alone (ADR-0079)", () => {
     expect(finishing).toContain("<b>All 52 modules are in; finishing</b></p>");
   });
 
-  it("keeps the steps, and of what they did only the last one's", () => {
+  it("says first what it is doing now, then the steps that ended, the last one first", () => {
     const { state } = play(
       [
         say("[1/2] module a", { depth: 1 }),
         say("building a", { depth: 2 }),
         say("[1/2] module a (3 s): done", { depth: 1, outcome: "done" }),
+        say("letting the instance rest for 1 min", { depth: 1 }),
+        say("[1/2] data (3 s): done", { depth: 1, outcome: "done" }),
         say("[2/2] module b", { depth: 1 }),
         say("building b", { depth: 2 }),
       ],
@@ -173,7 +175,13 @@ describe("a run left alone (ADR-0079)", () => {
     const markup = panel(state);
     expect(markup.match(/module a/g)).toHaveLength(1);
     expect(markup).not.toContain("building a");
-    expect(markup).toContain("building b");
+    const order = ["module b", "building b", "data (3 s)", "module a"].map((s) =>
+      markup.indexOf(s),
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order[0]).toBeGreaterThan(0);
+    // A rest that is over is no longer said.
+    expect(markup).not.toContain("letting the instance rest");
   });
 
   it("is found again after a reload, by the run its address keeps", () => {

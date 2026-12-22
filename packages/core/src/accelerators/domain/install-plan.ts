@@ -254,6 +254,9 @@ export interface InstallStepRecord {
   // A component change whose outcome the run lost: the instance's progress for it, read by the
   // next run before it asks for anything (spec 011, I3 c).
   readonly progressId?: string;
+  // The stable code of the error that stopped it, when it has one: what the stop means is read
+  // from it (ADR-0079).
+  readonly code?: string;
 }
 
 // An install in progress, kept until it finishes so a re-run with the same plan id resumes it.

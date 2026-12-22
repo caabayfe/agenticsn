@@ -1,6 +1,14 @@
 // The page in the browser: it turns clicks into actions, runs what a step asks of the console
 // and paints the state. Everything it decides is in ../src, tested without a browser.
-import { catalog, changed, clicked, hashFor, runEvent, workspaceIn } from "../src/dom-actions";
+import {
+  catalog,
+  changed,
+  clicked,
+  hashFor,
+  runEvent,
+  runIn,
+  workspaceIn,
+} from "../src/dom-actions";
 import { type Action, type Effect, INITIAL, type Painted, step, tint, view } from "../src/index";
 import { drawDiagrams, lightOnPointing } from "./diagram";
 import { jumpWithinPage, measureHeader } from "./jumps";
@@ -85,7 +93,7 @@ function paint(): void {
 
 // The workspace the page serves stays in its address, so a reload finds it again.
 function address(): void {
-  const wanted = hashFor(state.workspace);
+  const wanted = hashFor(state.workspace, state.following);
   if (window.location.hash === wanted) return;
   window.history.replaceState(null, "", wanted === "" ? window.location.pathname : wanted);
 }
@@ -110,8 +118,13 @@ const post = (path: string, body: unknown): Promise<Response> =>
     body: JSON.stringify(body),
   });
 
-// Follows a run's events until its result or its error.
-function follow(asked: Extract<Effect, { kind: "run" }>["asked"], id: string): void {
+// Follows a run's events until its result or its error. `lost`: what a run the console does not
+// hold means.
+function follow(
+  asked: Extract<Effect, { kind: "run" }>["asked"],
+  id: string,
+  lost: Action = { type: "gone" },
+): void {
   const source = new EventSource(`/api/runs/${id}/events`);
   source.onmessage = (message) => {
     const event = runEvent(String(message.data));
@@ -122,7 +135,7 @@ function follow(asked: Extract<Effect, { kind: "run" }>["asked"], id: string): v
   source.onerror = () => {
     // The browser reconnects by itself and the console resumes after the last event it sent.
     // A stream it refuses is closed for good: the console stopped, or no longer holds the run.
-    if (source.readyState === EventSource.CLOSED) dispatch({ type: "gone" });
+    if (source.readyState === EventSource.CLOSED) dispatch(lost);
   };
 }
 
@@ -141,6 +154,7 @@ async function start(effect: Extract<Effect, { kind: "run" }>): Promise<void> {
   const id: unknown = response.ok ? Reflect.get(await response.json(), "id") : null;
   if (typeof id !== "string") return dispatch({ type: "gone" });
   runs.set(asked, id);
+  if (asked === "install") dispatch({ type: "following", run: id });
   follow(asked, id);
 }
 
@@ -150,6 +164,9 @@ async function perform(effect: Effect): Promise<void> {
       await ask(effect.workspace);
     } else if (effect.kind === "run") {
       await start(effect);
+    } else if (effect.kind === "follow") {
+      runs.set(effect.asked, effect.run);
+      follow(effect.asked, effect.run, { type: "not-followed" });
     } else {
       const id = runs.get(effect.asked) ?? "";
       const body = effect.kind === "secret" ? { secret: effect.secret } : {};
@@ -253,5 +270,11 @@ window.addEventListener("resize", () => {
 lightOnPointing();
 jumpWithinPage();
 
-const named = workspaceIn(window.location.hash);
-dispatch(named === undefined ? { type: "start" } : { type: "start", workspace: named });
+const { hash } = window.location;
+const named = workspaceIn(hash);
+const followed = runIn(hash);
+dispatch({
+  type: "start",
+  ...(named === undefined ? {} : { workspace: named }),
+  ...(followed === undefined ? {} : { run: followed }),
+});

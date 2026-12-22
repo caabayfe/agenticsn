@@ -42,6 +42,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   installing only the modules those need (ADR-0078). In the console, the licences are a question
   to answer: tick them, **Tick them all**, or *The client has none of these*. The check and the
   result open with the modules you chose that are left out, and why.
+- An install can be left alone (ADR-0079). `accelerator install --pace gentle` rests between
+  modules and waits, up to 30 minutes, for an instance that stops answering, then goes on by
+  itself; `--pace steady` goes straight on. Every install keeps the computer awake (macOS and
+  Linux). The plan says about how long it takes, and a stop says what it means and what to do.
+- **Install the accelerator** in the console: every module the instance can take, from one button,
+  with the totals before the detail, how far the run is and how long is left. A reload finds the
+  running install again, and the end lists what is there by process.
 - Every everyday command from the console (ADR-0071, phase 3). **Update sets** (with export),
   **Plugins**, **Search** and **Health check** are at the side and show tables; **All tasks** lists
   the rest, each a form made from the command's own options. What changes something says what it
@@ -51,6 +58,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Changed
 
+- `accelerator install --confirm` on a developer instance (`devNNNNN.service-now.com`) now rests
+  between modules unless `--pace steady` is given (ADR-0079).
 - The console has a new look and a frame (ADR-0077): the instances, the instance being worked on
   in the colour of its kind, the accelerator and the pages at the side; light or dark as the
   computer is set. The **Modules** page is one line for each process until one is opened, with a

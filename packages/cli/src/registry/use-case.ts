@@ -162,6 +162,8 @@ export interface UseCaseContext {
   // New files a use case writes for the person, such as an export; never overwrites.
   readonly files: { create(path: string, content: string): Promise<"created" | "exists"> };
   readonly clock: () => Date;
+  // Keeps this computer from sleeping while a long run goes on (ADR-0079).
+  readonly keepAwake: KeepAwake;
   readonly sleep: (milliseconds: number, signal: AbortSignal) => Promise<void>;
   readonly host: HostEnvironment;
   // The workspace's documentation, the mirrors it is checked against and its built site
@@ -186,12 +188,21 @@ export interface UseCaseContext {
   };
 }
 
+// Starts keeping the computer awake, until released. Not held: it cannot here, and says so.
+export type KeepAwake = () => { readonly held: boolean; release(): void };
+
 export interface ProgressEvent {
   readonly message: string;
   readonly completed?: number;
   readonly total?: number;
   // How deep in a longer run this is: a step's sub-steps are indented under it.
   readonly depth?: number;
+  // How far the whole run is, where it knows: an install's modules, and about how long is left.
+  readonly overall?: {
+    readonly done: number;
+    readonly total: number;
+    readonly secondsLeft: number | null;
+  };
   // A step that finished, as opposed to one starting.
   readonly outcome?: "done" | "skipped" | "stopped";
 }

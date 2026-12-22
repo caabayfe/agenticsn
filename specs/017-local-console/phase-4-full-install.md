@@ -1,7 +1,7 @@
 # Phase 4: a full install from the page
 
-Status: proposed, 2026-12-22. Step 0 is built (ADR-0078, proposed). Steps 1 to 5 wait for the
-product owner.
+Status: built, 2026-12-22 (ADR-0078 and ADR-0079, both proposed), on the product owner's approval
+of the five steps and of one full install on pdi18.
 
 ## 1. Goal
 
@@ -46,6 +46,9 @@ module at a time with rests. The page does not do it.
    hand, and a link to each module's *See it work*.
 
 ## 4. Questions for the product owner
+
+Not answered with the approval. The first and the last are built as proposed here; the licences
+keep their ticks and the pack is untouched.
 
 - **Pace.** Proposed: gentle by default for developer instances, with a switch to go without rests.
 - **Which licence includes which.** Step 1 needs the pack to say it: one key in the pack's

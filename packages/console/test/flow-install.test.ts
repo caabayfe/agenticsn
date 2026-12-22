@@ -243,6 +243,7 @@ describe("the plan and the run in the panel (ADR-0077)", () => {
         domain: "TOP",
         sync: false,
         confirm: PLAN.planId,
+        pace: "gentle",
       },
       workspace: WORKSPACE,
     });

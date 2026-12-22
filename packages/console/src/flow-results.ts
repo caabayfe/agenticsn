@@ -3,8 +3,8 @@
 import { outputOf, type RunName } from "./api";
 import { connected } from "./flow-connect";
 import { placed } from "./flow-home";
-import { howSaid, installed, needed, planned, signedIn } from "./flow-install";
-import { settingsRead, settingsSaved } from "./flow-settings";
+import { howSaid, installed, needed, planned, pulled, rejoined, signedIn } from "./flow-install";
+import { settingsRead, settingsSaved, usedBefore } from "./flow-settings";
 import { taskDone } from "./flow-tasks";
 import { only, readBoard, type State, type Step } from "./state";
 
@@ -33,7 +33,7 @@ function instances(state: State, output: Output): Step {
 
 function packs(state: State, output: Output): Step {
   const { packs: all, invalid } = outputOf("packs", output);
-  const chosen = state.pack ?? sole(all, () => false)?.id ?? null;
+  const chosen = state.pack ?? sole(all, (p) => p.id === usedBefore(state))?.id ?? null;
   return boardWhenChosen({ ...state, packs: all, invalid, pack: chosen });
 }
 
@@ -41,7 +41,7 @@ function board(state: State, output: Output): Step {
   const status = outputOf("board", output);
   const known = new Set(status.modules.filter((m) => !m.installed).map((m) => m.id));
   const ticked = state.ticked.filter((id) => known.has(id));
-  return only({ ...state, board: status, ticked, working: null });
+  return rejoined({ ...state, board: status, ticked, working: null });
 }
 
 export const RESULTS: Readonly<Record<RunName, Result>> = {
@@ -50,7 +50,8 @@ export const RESULTS: Readonly<Record<RunName, Result>> = {
   board,
   needs: needed,
   signIn: signedIn,
-  pull: (state) => readBoard({ ...state, working: null }),
+  pull: pulled,
+  merge: (state) => readBoard({ ...state, working: null }),
   plan: planned,
   install: installed,
   how: howSaid,

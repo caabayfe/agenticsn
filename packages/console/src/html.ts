@@ -58,3 +58,9 @@ export function listed(title: string, items: readonly Markup[], ordered = false)
     ordered ? html`<ol>${rows}</ol>` : html`<ul>${rows}</ul>`
   }</section>`;
 }
+
+// A time as a person says it: "40 min", "2.5 h".
+export function duration(seconds: number): string {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  return minutes < 90 ? `${minutes} min` : `${Math.round(minutes / 30) / 2} h`;
+}

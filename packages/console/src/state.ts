@@ -101,6 +101,9 @@ export interface State {
   readonly panel: Panel | null;
   readonly how: Sheet | null;
   readonly working: Working | null;
+  // The console's run of the install that is going on: the page's address keeps it, so a reload
+  // finds the install again.
+  readonly following: string | null;
   readonly failure: Failure | null;
   // The console no longer answers.
   readonly gone: boolean;
@@ -129,6 +132,7 @@ export const INITIAL: State = {
   panel: null,
   how: null,
   working: null,
+  following: null,
   failure: null,
   gone: false,
 };
@@ -144,6 +148,8 @@ export type Effect =
       // The workspace the run works in; without one, wherever the console was started.
       readonly workspace?: string;
     }
+  // Follow a run that is already going on, from its first event.
+  | { readonly kind: "follow"; readonly asked: "install"; readonly run: string }
   | { readonly kind: "secret"; readonly asked: RunName; readonly secret: string }
   | { readonly kind: "cancel"; readonly asked: RunName };
 
@@ -190,6 +196,7 @@ export function enter(state: State, workspace: string, instance: string | null):
     unfolded: [],
     panel: null,
     how: null,
+    following: null,
   };
 }
 
@@ -223,6 +230,17 @@ export const selectable = (state: State, module: Module): boolean =>
 // asks for a profile with its demo modules (owner, 2026-12-20: demo is never a default).
 export const tickedWithOthers = (state: State, module: Module): boolean =>
   selectable(state, module) && !module.demo;
+
+// The whole accelerator on this instance: what can be installed of what its profiles hold. A
+// module no profile holds is one the pack leaves to be added by name, such as its test harness.
+export function whole(state: State): readonly Module[] {
+  const { board } = state;
+  const profiles = Object.values(board?.profiles ?? {});
+  const held = new Set(profiles.flat());
+  return (board?.modules ?? []).filter(
+    (m) => tickedWithOthers(state, m) && (profiles.length === 0 || held.has(m.id)),
+  );
+}
 
 // Reads the chosen pack on the chosen instance, once both are chosen.
 export function readBoard(state: State): Step {

@@ -42,6 +42,20 @@ describe("install progress", () => {
     });
   });
 
+  it("says it rests, that it waits for the instance, and how far the whole run is (ADR-0079)", () => {
+    const far = { done: 14, total: 52, secondsLeft: 5400 };
+    expect(installProgress({ kind: "rest", seconds: 60 }, far)).toEqual({
+      message: "letting the instance rest for 1 min",
+      depth: 1,
+      overall: far,
+    });
+    const waiting = (minutes: number) => installProgress({ kind: "waiting", minutes }).message;
+    expect(waiting(0)).toBe("the instance stopped answering: waiting for it");
+    expect(waiting(3)).toBe("still waiting for the instance, 3 min so far");
+    const none = { done: 0, total: 0, secondsLeft: null };
+    expect(installProgress({ kind: "rest", seconds: 60 }, none)).not.toHaveProperty("overall");
+  });
+
   it("shows each use case an install calls as a sub-step, in plain words", async () => {
     const events: ProgressEvent[] = [];
     const run = {

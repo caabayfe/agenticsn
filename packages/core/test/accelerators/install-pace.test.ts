@@ -1,0 +1,117 @@
+import { describe, expect, it } from "bun:test";
+import {
+  estimateInstall,
+  type InstallStepRecord,
+  installMeter,
+  paceFor,
+  stopAdvice,
+} from "@snagentic/core";
+
+const report = (...seconds: number[]) =>
+  [
+    "| Step | Outcome | Detail | Seconds |",
+    "|---|---|---|---|",
+    ...seconds.map((s, i) => `| module m${i} | done | 5 unit(s) into a \\| b | ${s} |`),
+    "| module late | stopped | no answer | 9000 |",
+    "| data | done | 10 inserted | 80 |",
+  ].join("\n");
+
+describe("the pace of an install (ADR-0079)", () => {
+  it("is gentle on a developer instance, which goes offline under a long load", () => {
+    expect(paceFor("https://dev12345.service-now.com")).toBe("gentle");
+    for (const url of ["https://acmedev.service-now.com", "https://dev1.example.com"]) {
+      expect(paceFor(url)).toBe("steady");
+    }
+  });
+});
+
+describe("how long an install takes (ADR-0079)", () => {
+  const work = { modules: 10, components: 0, data: false };
+
+  it("reads it from the modules this instance finished before, as a range", () => {
+    const { steady } = estimateInstall(work, [report(100, 60), report(110)]);
+    expect(steady.low).toBe(10 * 100 + 80);
+    expect(steady.high).toBeGreaterThan(2 * steady.low - 100);
+  });
+
+  it("has a figure of its own before the instance has finished a few", () => {
+    expect(estimateInstall(work, [])).toEqual(estimateInstall(work, [report(1)]));
+  });
+
+  it("adds the rests of a gentle pace, longer after a plugin", () => {
+    const { steady, gentle } = estimateInstall({ ...work, components: 2 }, []);
+    expect(gentle.low - steady.low).toBe(9 * 60 + 2 * 300);
+    expect(gentle.high - steady.high).toBe(9 * 60 + 2 * 300);
+  });
+});
+
+describe("how far an install is (ADR-0079)", () => {
+  const end = (n: number, seconds: number, outcome: "done" | "stopped" = "done") => ({
+    kind: "end" as const,
+    step: `module m${n}`,
+    outcome,
+    detail: "",
+    seconds,
+    place: { first: n, last: n, total: 4 },
+  });
+  const begin = { kind: "begin" as const, planId: "p", title: "t", modules: 4, finished: 0 };
+
+  it("counts the modules that finished, and what is left at the speed of the last ones", () => {
+    const meter = installMeter("steady");
+    expect(meter(begin)).toEqual({ done: 0, total: 4, secondsLeft: null });
+    expect(meter(end(1, 100))).toEqual({ done: 1, total: 4, secondsLeft: 300 });
+    expect(meter(end(2, 200))).toEqual({ done: 2, total: 4, secondsLeft: 300 });
+    expect(meter(end(3, 50, "stopped"))).toEqual({ done: 2, total: 4, secondsLeft: 300 });
+  });
+
+  it("counts the rests of a gentle pace, and starts from what an earlier run finished", () => {
+    const meter = installMeter("gentle");
+    expect(meter({ ...begin, finished: 2 })).toMatchObject({ done: 2 });
+    expect(meter(end(3, 100))).toEqual({ done: 3, total: 4, secondsLeft: 160 });
+  });
+});
+
+describe("what a stop means for the person (ADR-0079)", () => {
+  const stopped = (detail: string, code?: string): InstallStepRecord => ({
+    step: "module incident",
+    outcome: "stopped",
+    detail,
+    seconds: 1,
+    ...(code === undefined ? {} : { code }),
+  });
+
+  it("knows what an instance that does not answer needs", () => {
+    expect(stopAdvice(stopped("x", "instance-unreachable")).kind).toBe("no-answer");
+    expect(stopAdvice(stopped("x", "request-timed-out")).kind).toBe("no-answer");
+    expect(stopAdvice(stopped("x", "instance-hibernating"))).toMatchObject({ kind: "asleep" });
+    expect(stopAdvice(stopped("x", "authentication-failed"))).toMatchObject({
+      kind: "sign-in",
+      action: "sign-in",
+    });
+  });
+
+  it("reads the reasons snagentic itself writes", () => {
+    const kinds = {
+      "plan not ready: sys_script_1: changed on the instance since it last agreed with source: run x":
+        "changed-there",
+      "plan not ready: sys_script_1 is held in another update set": "other-update-set",
+      "git merge accelerator/itsm/pdi failed: error: Your local changes to the following files":
+        "local-changes",
+      "plan not ready: source: commit the source first: source/global/a.ts": "local-changes",
+      "cannot add itsm: integrate pdi first: the latest pull is not merged": "not-merged",
+      "ENOSPC: no space left on device, copyfile": "disk-full",
+      "user: 1 row(s) not taken (claire): the transform failed it": "rows",
+      "customized on the instance: sys_ui_form 1 (review it, then resume)": "changed-there",
+      "sys_script_1: unfinished delivery: source changed": "half-delivered",
+    };
+    for (const [detail, kind] of Object.entries(kinds)) {
+      expect(`${stopAdvice(stopped(detail)).kind}`).toBe(kind);
+    }
+  });
+
+  it("names only an action the page can take, and invents nothing for what it does not know", () => {
+    expect(stopAdvice(stopped("integrate pdi first: x")).action).toBe("read-again");
+    expect(stopAdvice(stopped("sys_script_1 is held in another update set")).action).toBeNull();
+    expect(stopAdvice(stopped("HTTP 500: null"))).toMatchObject({ kind: "other", action: null });
+  });
+});

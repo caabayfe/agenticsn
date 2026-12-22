@@ -128,6 +128,46 @@ async function installingTour() {
   return { context, added };
 }
 
+describe("an install left alone (ADR-0079)", () => {
+  const input = { pack: "minimal", instance: "pdi", profile: "core", demo: true };
+
+  it("plans how long it takes at each pace, and keeps nothing awake", async () => {
+    const { context } = await installing();
+    const held: string[] = [];
+    const keepAwake = () => {
+      held.push("held");
+      return { held: true, release: () => {} };
+    };
+    const { output } = await executeUseCase(acceleratorInstall, input, { ...context, keepAwake });
+    expect(output).toMatchObject({ rows: expect.any(Number), stop: null });
+    const { time } = output as { time: Record<"gentle" | "steady", { low: number }> };
+    expect(time.gentle.low).toBeGreaterThanOrEqual(time.steady.low);
+    expect(held).toEqual([]);
+  });
+
+  it("keeps the computer awake while it runs, says when it cannot, and what a stop means", async () => {
+    const installed = await installing();
+    const seen: string[] = [];
+    const context = {
+      ...installed.context,
+      workspaceFiles: fsWorkspaceFiles,
+      keepAwake: () => ({ held: false, release: () => seen.push("released") }),
+    };
+    const { output: plan } = await executeUseCase(acceleratorInstall, input, context);
+    const { planId } = plan as { planId: string };
+    const { output } = await executeUseCase(
+      acceleratorInstall,
+      { ...input, confirm: planId, pace: "steady" },
+      context,
+      { signal: new AbortController().signal, progress: (e) => seen.push(e.message) },
+    );
+    expect(seen[0]).toContain("cannot keep this computer awake");
+    expect(seen.at(-1)).toBe("released");
+    const { stopped, stop } = output as { stopped: object | null; stop: { says: string } | null };
+    expect(stop === null).toBe(stopped === null);
+  });
+});
+
 describe("accelerator install (ADR-0038)", () => {
   it("pulls and integrates before it plans with --sync, and refuses --sync with --confirm", async () => {
     const { context } = await installing();
@@ -464,6 +504,10 @@ describe("accelerator install (ADR-0038)", () => {
 
   // The plan pdi3 gave on 2026-10-24, shortened.
   const VIEW = {
+    rows: 0,
+    pace: "gentle" as const,
+    time: { gentle: { low: 7200, high: 16200 }, steady: { low: 3600, high: 12600 } },
+    stop: null,
     pack: "itsm",
     version: "0.8.1",
     instance: "pdi3",
@@ -514,6 +558,7 @@ describe("accelerator install (ADR-0038)", () => {
     expect(acceleratorInstall.render(VIEW, "text").split("\n")).toEqual([
       "Install plan adc383e455869b0c: itsm 0.8.1 on pdi3",
       "  review: accelerators/installs/pdi3/itsm-adc383e455869b0c/plan.md",
+      "  time: about 2 h to 4.5 h, resting between modules (--pace steady goes straight on)",
       "",
       "Modules (5)",
       "  foundation, incident-core, incident-problem, incident-analytics, major-incident",
@@ -764,11 +809,28 @@ describe("accelerator install (ADR-0038)", () => {
       "Stopped at module base, 1 min so far.",
       "0 of 5 module(s) installed; still to install (5):",
       "  foundation, incident-core, incident-problem, incident-analytics, major-incident",
-      "Fix it, then run the same command to resume.",
+      "Run the same command to resume.",
       "Report: report.md",
     ]);
     expect(acceleratorInstall.exitCode(run)).toBe(1);
     expect(acceleratorInstall.exitCode({ ...run, stopped: null })).toBe(0);
+  });
+
+  it("says what a stop means and what to do, before the command that goes on (ADR-0079)", () => {
+    const stopped = { step: "module base", outcome: "stopped" as const, detail: "d", seconds: 3 };
+    const stop = {
+      kind: "asleep" as const,
+      says: "The instance is asleep.",
+      next: "Wake it.",
+      action: null,
+    };
+    const run = { ...VIEW, reportPath: "report.md", steps: [stopped], stopped, stop, commit: "c" };
+    expect(acceleratorInstall.render(run, "text").split("\n").slice(-4)).toEqual([
+      "The instance is asleep.",
+      "Wake it.",
+      "Run the same command to resume.",
+      "Report: report.md",
+    ]);
   });
 
   it("names the modules left out because the instance refused a component, apart from those left to install", () => {

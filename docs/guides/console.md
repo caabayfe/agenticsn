@@ -180,21 +180,34 @@ Press **Install**. A panel opens over the page and everything happens in it:
    and what is in the way. A module you chose that would be left out is named first, with the
    reason. When something blocks the install, or none of what you chose would be installed, it
    cannot be confirmed.
+   For a large install the totals come first: modules, plugins turned on for good, rows of data
+   and about how long it takes. The modules are folded by process.
 4. **Install on …** runs exactly what the check showed. The steps appear as they finish.
    **Stop** cancels the run; what finished is kept. You can close the panel: the install goes on.
 5. **The result.** Done, with the report's path and the jobs to run once on the instance. Or
-   stopped at a step, with the reason and **Continue the install**.
+   stopped at a step: what that means, what to do, and **Continue the install**.
 
 An install that stopped earlier, in the console or in a terminal, shows on the Modules page with
 **Continue the install**. You do not retype what it was asked. "All of it, as the terminal prints
 it" holds the text the command prints in a terminal.
+
+**The whole accelerator.** **Install the accelerator**, at the top of the page, installs every
+module the instance can take, in one run you can leave alone (ADR-0079):
+
+- It rests between modules, and longer after a plugin, because a developer instance goes offline
+  under a long load. If the instance stops answering, the install waits up to 30 minutes and goes
+  on by itself. Untick **Rest between modules** where the instance needs none of this. On an
+  instance that is not a developer one it starts unticked.
+- It says how many modules are done and about how long is left, and keeps the computer awake.
+  Leave the terminal running and a laptop's lid open. On Windows, set the computer not to sleep.
+- You can reload the page, or close it and open the same address: it finds the install again.
 
 **Several at once.** **Install all** on an open process installs every module of it that can be.
 **Select several** puts a tick on each module and offers the accelerator's profiles.
 
 **Demo data is asked for, never chosen for you:**
 
-- **Install all**, and a profile, leave demo modules out. A demo module says *Demo data only*:
+- **Install the accelerator**, **Install all** and a profile leave demo modules out. A demo module says *Demo data only*:
   install it yourself, or choose a profile under **With its demo modules**.
 - **Data** lists the client's own data first, from a folder on this computer, and chooses
   neither. The accelerator's demo data is fictional people, records and history: only for a demo

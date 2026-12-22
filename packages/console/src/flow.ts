@@ -26,8 +26,8 @@ import {
 import type { Offer } from "./tasks";
 
 type FlowAction =
-  // The page opens; its address may name the workspace it was serving.
-  | { readonly type: "start"; readonly workspace?: string }
+  // The page opens; its address may name the workspace it was serving, and the install it followed.
+  | { readonly type: "start"; readonly workspace?: string; readonly run?: string }
   // What the console offers, and the workspace it says it serves for the page.
   | {
       readonly type: "catalog";
@@ -183,13 +183,15 @@ const DURING_A_RUN: readonly Action["type"][] = [
   "gone",
   "close-panel",
   "show-run",
+  "following",
+  "not-followed",
   ...ARRANGING,
 ];
 
 function taken(state: State, action: FlowAction): Step {
   switch (action.type) {
     case "start":
-      return start(state, action.workspace);
+      return start({ ...state, following: action.run ?? null }, action.workspace);
     case "catalog":
       return catalogued(state, action);
     case "choose":

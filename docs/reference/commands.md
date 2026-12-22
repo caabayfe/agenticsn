@@ -1077,6 +1077,7 @@ Options:
 - `--licences <licences...>`: the client's licences: install only the modules they cover (ADR-0059)
 - `--sync`: pull and integrate before planning, so the plan reads the instance as it is now
 - `--confirm <confirm>`: the plan id the admin approved
+- `--pace <pace>`: gentle rests between modules and waits for an instance that stops answering; steady goes straight on (default: gentle on a developer instance, ADR-0079) (one of: gentle, steady)
 
 Examples:
 

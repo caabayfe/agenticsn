@@ -55,6 +55,8 @@ export interface Asked extends TaskOutputs {
   readonly signIn: Record<string, unknown>;
   // The instance's metadata, fetched into the mirror.
   readonly pull: Record<string, unknown>;
+  // What was fetched, brought into the workspace.
+  readonly merge: Record<string, unknown>;
   readonly plan: Plan;
   readonly install: Plan;
   readonly sheet: Sheet;
@@ -82,6 +84,7 @@ export const USE_CASE: Readonly<Record<Exclude<RunName, "task">, string>> = {
   needs: "accelerator status",
   signIn: "auth login",
   pull: "pull",
+  merge: "integrate",
   plan: "accelerator install",
   install: "accelerator install",
   sheet: "accelerator describe",

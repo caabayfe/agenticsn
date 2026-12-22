@@ -116,9 +116,12 @@ async function deliver(
       place,
     );
   }
+  let worked = false;
   for (const module of plan.modules.filter((m) => !done.includes(m.id))) {
     done.push(module.id);
     if (finished.has(`module ${module.id}`)) continue;
+    if (worked) await deps.rest?.("module", signal);
+    worked = true;
     // Every module up to this one: a later add never drops an earlier module's files.
     const ids = [...done];
     const changes = stepChanges(plan, [module]);

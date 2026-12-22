@@ -98,6 +98,7 @@ export async function components(
     await step(deps, record, name, () =>
       change(component, refused, request, (s) => `${verb} after ${s} s`),
     );
+    await deps.rest?.("component", signal);
   }
   if (changes.length > 0) {
     await step(deps, record, "pull and integrate", async () => {

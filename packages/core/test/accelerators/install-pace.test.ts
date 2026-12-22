@@ -111,6 +111,7 @@ describe("what a stop means for the person (ADR-0079)", () => {
     const kinds = {
       "plan not ready: sys_script_1: changed on the instance since it last agreed with source: run x":
         "changed-there",
+      "plan not ready: SN-MNT-012 source/global: module a of itsm is blocked": "component-missing",
       "plan not ready: sys_script_1 is held in another update set": "other-update-set",
       "git merge accelerator/itsm/pdi failed: error: Your local changes to the following files":
         "local-changes",

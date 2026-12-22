@@ -17,6 +17,7 @@ export const STOP_KINDS = [
   "not-merged",
   "disk-full",
   "rows",
+  "component-missing",
   "other",
 ] as const;
 export type StopKind = (typeof STOP_KINDS)[number];
@@ -92,6 +93,11 @@ const WORDS: Readonly<Record<StopKind, Words>> = {
     next: "The rows and the reason are below. Correct them, then continue.",
     action: null,
   },
+  "component-missing": {
+    says: "A plugin or application this module needs is not active on the instance.",
+    next: "Its name is below. Activate it, read the instance again, then continue.",
+    action: "read-again",
+  },
   other: {
     says: "This step did not finish.",
     next: "The reason is below. When it is solved, continue.",
@@ -111,6 +117,7 @@ const BY_CODE: Readonly<Record<string, StopKind>> = {
 };
 
 const BY_WORDS: readonly (readonly [RegExp, StopKind])[] = [
+  [/SN-MNT-012/, "component-missing"],
   [/\bENOSPC\b/, "disk-full"],
   [/unfinished delivery/, "half-delivered"],
   [/changed on the instance since|customized on the instance:/, "changed-there"],

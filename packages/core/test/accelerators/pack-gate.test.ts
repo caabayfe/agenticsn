@@ -76,6 +76,9 @@ describe("the gate's accelerator check (SN-MNT-012, ADR-0026, ADR-0031)", () => 
         },
         files: {
           "modules/base/source/global/src/fluent/base.now.ts": `Record({ $id: '${"b".repeat(32)}' })`,
+          // The same file in both, as the analytics modules ship their shared breakdowns.
+          "modules/base/source/global/src/fluent/shared.now.ts": `Record({ $id: '${"5".repeat(32)}' })`,
+          "modules/extra/source/global/src/fluent/shared.now.ts": `Record({ $id: '${"5".repeat(32)}' })`,
           "modules/extra/source/global/src/fluent/rule.now.ts": `BusinessRule({ $id: '${"e".repeat(32)}' })`,
         },
       }),
@@ -87,6 +90,13 @@ describe("the gate's accelerator check (SN-MNT-012, ADR-0026, ADR-0031)", () => 
       units: [{ project: "source/global", sysId: "b".repeat(32) }],
     });
     expect(baseOnly).toEqual([]);
+    // Found on pdi18, 2026-12-23: change-analytics stopped for problem-analytics.
+    const sharedToo = await packFindings(deps, {
+      ...QUERY,
+      paths: ["source/global"],
+      units: [{ project: "source/global", sysId: "5".repeat(32) }],
+    });
+    expect(sharedToo).toEqual([]);
     const withExtra = await packFindings(deps, {
       ...QUERY,
       paths: ["source/global"],

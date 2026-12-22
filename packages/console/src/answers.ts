@@ -4,8 +4,11 @@
 import type { InstallInput, Need, Status } from "./api";
 
 export interface Answers {
-  // The licences the client has, of those the selection needs. None ticked is an answer.
+  // The licences the client has, of those the selection needs.
   readonly licences: readonly string[];
+  // The person said the client has none of them. No tick at all is a question not answered: an
+  // install planned on it leaves out what was chosen (ADR-0078).
+  readonly noLicences: boolean;
   // The client's own data from a folder, or the pack's fictional demo data. Neither is chosen
   // for the person: demo is asked for, never a default (owner, 2026-12-20).
   readonly data: "demo" | "folder" | null;
@@ -17,6 +20,7 @@ export interface Answers {
 
 export const NO_ANSWERS: Answers = {
   licences: [],
+  noLicences: false,
   data: null,
   folder: "",
   notClient: false,
@@ -35,6 +39,7 @@ function dataOpen(need: Need, answers: Answers, folderGiven: boolean): boolean {
 
 const open = (need: Need, answers: Answers, folderGiven: boolean): boolean => {
   if (need.kind === "sign-in") return true;
+  if (need.kind === "licences") return answers.licences.length === 0 && !answers.noLicences;
   if (need.kind === "data-source") return dataOpen(need, answers, folderGiven);
   return need.kind === "domain" && answers.domain === "";
 };

@@ -24,6 +24,8 @@ export type InstallAction =
   | { readonly type: "install-ticked" }
   | { readonly type: "answer"; readonly answers: Partial<Answers> }
   | { readonly type: "licence"; readonly licence: string; readonly on: boolean }
+  // The client has every licence the install asks about.
+  | { readonly type: "all-licences" }
   // Checks the install: makes its plan, or makes it again.
   | { readonly type: "plan" }
   | { readonly type: "edit-install" }
@@ -41,6 +43,7 @@ const TYPES: readonly string[] = [
   "install-ticked",
   "answer",
   "licence",
+  "all-licences",
   "plan",
   "edit-install",
   "approve",
@@ -79,10 +82,11 @@ function installGroup(state: State, key: string): Step {
 }
 
 // An answer. Choosing the data source asks again whose instance it is: saying so for one choice
-// says nothing for the next.
+// says nothing for the next. A client with none of the licences has no licence ticked.
 const answered = (answers: Answers, given: Partial<Answers>): Answers => ({
   ...answers,
   ...(given.data === undefined ? {} : { notClient: false }),
+  ...(given.noLicences === true ? { licences: [] } : {}),
   ...given,
 });
 
@@ -96,6 +100,14 @@ function answer(state: State, change: (answers: Answers) => Answers): Step {
   return panel?.kind === "needs"
     ? only({ ...state, panel: { ...panel, answers: change(panel.answers) } })
     : only(state);
+}
+
+// Every licence the install asks about, ticked: a licence that includes others is ticked with them.
+function allLicences(state: State): Step {
+  const { panel } = state;
+  if (panel?.kind !== "needs") return only(state);
+  const licences = panel.status.needs.flatMap((n) => (n.licences ?? []).map((l) => l.id));
+  return answer(state, (answers) => ({ ...answers, licences, noLicences: false }));
 }
 
 type Asked = Extract<Panel, { readonly kind: "needs" | "planning" | "plan" }>;
@@ -192,7 +204,10 @@ export function installStep(state: State, action: InstallAction): Step {
       return answer(state, (answers) => ({
         ...answers,
         licences: toggled(answers.licences, action.licence, action.on),
+        ...(action.on ? { noLicences: false } : {}),
       }));
+    case "all-licences":
+      return allLicences(state);
     case "plan":
       return plan(state);
     case "edit-install":

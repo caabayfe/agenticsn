@@ -173,9 +173,13 @@ Press **Install**. A panel opens over the page and everything happens in it:
    Modules the instance already has are brought up to this version with it. **How it works**
    shows a module's flow beside the panel.
 2. **What the install lacks.** Only what this one needs: a sign-in, the client's licences, where
-   the data comes from, a domain.
+   the data comes from, a domain. Tick every licence the client has, the smaller ones too: a
+   module whose licence is not ticked is left out. For a client without any, tick *The client has
+   none of these*.
 3. **Check the install.** The page reads the instance as it is now and shows what would change,
-   and what is in the way. When something blocks the install it cannot be confirmed.
+   and what is in the way. A module you chose that would be left out is named first, with the
+   reason. When something blocks the install, or none of what you chose would be installed, it
+   cannot be confirmed.
 4. **Install on …** runs exactly what the check showed. The steps appear as they finish.
    **Stop** cancels the run; what finished is kept. You can close the panel: the install goes on.
 5. **The result.** Done, with the report's path and the jobs to run once on the instance. Or

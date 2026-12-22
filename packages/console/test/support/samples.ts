@@ -273,7 +273,10 @@ export function onNeeds(needs: Status = NEEDS): State {
 export function onPlan(plan: Plan = PLAN, text = "Install plan <6c3f>"): State {
   return play(
     [
-      { type: "answer", answers: { data: "demo", notClient: true, domain: "TOP" } },
+      {
+        type: "answer",
+        answers: { noLicences: true, data: "demo", notClient: true, domain: "TOP" },
+      },
       { type: "plan" },
       { type: "event", asked: "plan", event: result(plan, text) },
     ],

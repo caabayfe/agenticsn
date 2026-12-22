@@ -212,19 +212,37 @@ export function installPlanId(plan: Omit<InstallPlan, "planId">): string {
   return sha256Hex(material).slice(0, 16);
 }
 
-// What stops the plan: the pack's own problems, and a selection the install would skip whole.
-// A component it cannot install skips the modules needing it instead (skippedModules).
+// A plan that leaves out every module the person named would still install what those need: work
+// on the instance nobody asked for by itself (ADR-0078).
+function noneAsked(asked: readonly string[], kept: readonly string[]): string[] {
+  if (asked.length === 0 || kept.length === 0 || asked.some((id) => kept.includes(id))) return [];
+  const [only] = asked;
+  const what =
+    asked.length === 1
+      ? `${only} would not be installed, only modules it needs`
+      : `none of the ${asked.length} modules asked for would be installed, only modules they need`;
+  return [`${what}: see the skipped modules`];
+}
+
+// What stops the plan: the pack's own problems, and a selection the install would skip whole, or
+// all of what was asked for. A component it cannot install skips the modules needing it instead
+// (skippedModules).
 export function blockingProblems(
   report: PreflightReport,
-  selection: { readonly kept: number; readonly skipped: number },
+  selection: {
+    readonly kept: readonly string[];
+    readonly skipped: readonly unknown[];
+    // The modules named one by one; none for a profile.
+    readonly asked?: readonly string[] | undefined;
+  },
 ): string[] {
   const empty =
-    selection.kept === 0 && selection.skipped > 0
+    selection.kept.length === 0 && selection.skipped.length > 0
       ? [
           "nothing to install: every selected module needs a component the install cannot install (see the skipped modules)",
         ]
       : [];
-  return [...report.problems, ...empty];
+  return [...report.problems, ...empty, ...noneAsked(selection.asked ?? [], selection.kept)];
 }
 
 // One step of an install, as the journal and the report record it.

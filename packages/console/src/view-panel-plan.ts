@@ -93,15 +93,38 @@ function dataLine(plan: Plan): Markup {
   );
 }
 
+// The modules the person chose that this plan leaves out, said before anything else: the plan
+// can hold many others, which those need. Many share one reason, so it is said once.
+export function notInstalled(plan: Plan, chosen: readonly string[]): Markup {
+  const out = chosen.filter((id) => !plan.modules.includes(id));
+  if (out.length === 0) return NOTHING;
+  const all = out.length === chosen.length;
+  const reasons = Map.groupBy(
+    out,
+    (id) => plan.skipped.find((s) => s.id === id)?.reason ?? "it is a demo module",
+  );
+  const title =
+    chosen.length === 1
+      ? "The module you chose will not be installed"
+      : `${all ? "None" : out.length} of the ${chosen.length} modules you chose will ${all ? "" : "not "}be installed`;
+  return html`<section class="notice${all ? " problem" : ""}"><h3>${title}</h3>
+    <ul>${[...reasons].map(([reason, ids]) => html`<li>${ids.map((id, i) => html`${i === 0 ? "" : ", "}<code>${id}</code>`)}: ${reason}</li>`)}</ul></section>`;
+}
+
 const items = (all: readonly Markup[]): Markup =>
   html`<ul>${all.map((i) => html`<li>${i}</li>`)}</ul>`;
 
-function leftOut(plan: Plan): Markup {
+// The rest of what is left out: what the person did not choose themselves.
+function leftOut(plan: Plan, chosen: readonly string[]): Markup {
   const all = [
-    ...plan.skipped.map((m) => html`<code>${m.id}</code>: ${m.reason}`),
-    ...plan.demoOnly.map(
-      (m) => html`<code>${m}</code>: a demo module, and this install does not use the demo data`,
-    ),
+    ...plan.skipped
+      .filter((m) => !chosen.includes(m.id))
+      .map((m) => html`<code>${m.id}</code>: ${m.reason}`),
+    ...plan.demoOnly
+      .filter((id) => !chosen.includes(id))
+      .map(
+        (m) => html`<code>${m}</code>: a demo module, and this install does not use the demo data`,
+      ),
   ];
   return all.length === 0 ? NOTHING : check("warn", "Left out", items(all));
 }
@@ -120,7 +143,11 @@ function creates(plan: Plan, there: number): string {
 
 // What is in the way, what cannot be undone and where the data comes from. `there`: how many of
 // the plan's modules the instance already has.
-export function planBody(plan: Plan, text: string, there: number): Markup {
+export function planBody(
+  plan: Plan,
+  text: string,
+  at: { readonly there: number; readonly chosen: readonly string[] },
+): Markup {
   const changes = components(plan);
   const more = plan.missingFields.length + plan.settings.length + plan.notes.length;
   return html`${blocked(plan.problems)}
@@ -137,23 +164,24 @@ export function planBody(plan: Plan, text: string, there: number): Markup {
             )
       }
       ${dataLine(plan)}
-      ${leftOut(plan)}
+      ${leftOut(plan, at.chosen)}
     </ul>
     <h3>What it creates on ${plan.instance}</h3>
-    <p>${creates(plan, there)}</p>
+    <p>${creates(plan, at.there)}</p>
     ${setup(plan)}
     ${more === 0 ? NOTHING : html`<details><summary>Settings, warnings and missing fields (${more})</summary>${sections(plan)}</details>`}
     ${fullText(text)}
     <p class="hint">Plan <code>${plan.planId}</code>, kept in <code>${plan.planPath}</code></p>`;
 }
 
-export function resultBody(result: Plan, text: string): Markup {
+export function resultBody(result: Plan, text: string, chosen: readonly string[]): Markup {
   const { stopped } = result;
   return html`${
     stopped === null
       ? html`<div class="okhero"><span class="okmark">${icon("check", 22)}</span><p><b>Installed ${counted(result.modules.length, "module")}</b>on ${result.instance}</p></div>`
       : html`<section class="notice problem" role="alert"><h3>The install stopped at ${stopped.step}</h3><p>${stopped.detail}</p></section>`
   }
+    ${notInstalled(result, chosen)}
     ${blocked(result.problems)}
     ${stopped === null ? setup(result) : NOTHING}
     <details${stopped === null ? "" : " open"}><summary>Its steps (${result.steps.length})</summary><table class="steps"><tbody>${result.steps.map(stepRow)}</tbody></table></details>

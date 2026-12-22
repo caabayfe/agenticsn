@@ -80,7 +80,9 @@ describe("the saved settings (ADR-0076)", () => {
         [
           { type: "install", module: "incident" },
           asks(["licences"]),
-          { type: "licence", licence: "itsm-pro", on },
+          on
+            ? { type: "licence", licence: "itsm-pro", on }
+            : { type: "answer", answers: { noLicences: true } },
           { type: "plan" },
         ],
         withKept(settings),

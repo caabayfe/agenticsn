@@ -38,6 +38,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   (for every workspace, so no `snagentic.yaml` is edited), the folder with the clients' data, and
   the licences you answered for each instance. An install starts from them and still shows them.
   Never a password. `snagentic settings show` prints them.
+- An install that would leave out every module you asked for by name is refused, instead of
+  installing only the modules those need (ADR-0078). In the console, the licences are a question
+  to answer: tick them, **Tick them all**, or *The client has none of these*. The check and the
+  result open with the modules you chose that are left out, and why.
 - Every everyday command from the console (ADR-0071, phase 3). **Update sets** (with export),
   **Plugins**, **Search** and **Health check** are at the side and show tables; **All tasks** lists
   the rest, each a form made from the command's own options. What changes something says what it

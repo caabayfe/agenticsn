@@ -27,7 +27,7 @@ const event = (
 const NOTHING_ASKED = { ...NEEDS, needs: [] };
 const ANSWERED: Action = {
   type: "answer",
-  answers: { data: "demo", notClient: true, domain: "TOP" },
+  answers: { noLicences: true, data: "demo", notClient: true, domain: "TOP" },
 };
 const CANCELLED: RunEvent = {
   type: "error",
@@ -126,10 +126,15 @@ describe("installing from the page (ADR-0077): one button, one panel", () => {
 
   it("does not plan with the client's own data before its folder is named", () => {
     for (const folder of ["", "  "]) {
-      const answers = { data: "folder", folder, domain: "TOP" } as const;
+      const answers = { noLicences: true, data: "folder", folder, domain: "TOP" } as const;
       expect(play([{ type: "answer", answers }, { type: "plan" }], onNeeds()).effects).toEqual([]);
     }
-    const answers = { data: "folder", folder: " /clients/acme ", domain: "TOP" } as const;
+    const answers = {
+      noLicences: true,
+      data: "folder",
+      folder: " /clients/acme ",
+      domain: "TOP",
+    } as const;
     expect(play([{ type: "answer", answers }, { type: "plan" }], onNeeds()).last).toMatchObject({
       input: { data: "/clients/acme", domain: "TOP" },
     });
@@ -140,11 +145,34 @@ describe("installing from the page (ADR-0077): one button, one panel", () => {
     expect(play([{ type: "plan" }], from).effects).toEqual([]);
   });
 
+  it("waits for the licences: no tick is a question not answered, not a client with none", () => {
+    const rest: Action = {
+      type: "answer",
+      answers: { data: "demo", notClient: true, domain: "TOP" },
+    };
+    expect(play([rest, { type: "plan" }], onNeeds()).effects).toEqual([]);
+    const none: Action = { type: "answer", answers: { noLicences: true } };
+    expect(play([rest, none, { type: "plan" }], onNeeds()).last).toMatchObject({
+      input: { licences: [] },
+    });
+  });
+
+  it("ticks every licence asked about at once, and unticks them for a client with none", () => {
+    const all = play([{ type: "all-licences" }], onNeeds()).state;
+    expect(all.panel).toMatchObject({ answers: { licences: ["itsm-pro"], noLicences: false } });
+    const none = play([{ type: "answer", answers: { noLicences: true } }], all).state;
+    expect(none.panel).toMatchObject({ answers: { licences: [], noLicences: true } });
+    const one = play([{ type: "licence", licence: "itsm-pro", on: true }], none).state;
+    expect(one.panel).toMatchObject({ answers: { licences: ["itsm-pro"], noLicences: false } });
+    expect(play([{ type: "all-licences" }], onBoard()).state.panel).toBeNull();
+  });
+
   it("states the licences the client has, or that it has none", () => {
     const tick = (on: boolean): Action => ({ type: "licence", licence: "itsm-pro", on });
-    const plans = (ticks: Action[]) => play([...ticks, ANSWERED, { type: "plan" }], onNeeds()).last;
+    const plans = (ticks: Action[]) => play([ANSWERED, ...ticks, { type: "plan" }], onNeeds()).last;
     expect(plans([tick(true)])).toMatchObject({ input: { licences: ["itsm-pro"] } });
-    expect(plans([tick(true), tick(false)])).toMatchObject({ input: { licences: [] } });
+    expect(plans([])).toMatchObject({ input: { licences: [] } });
+    expect(plans([tick(true), tick(false)])).toBeUndefined();
   });
 
   it("goes back from the plan to the answers, and keeps them", () => {

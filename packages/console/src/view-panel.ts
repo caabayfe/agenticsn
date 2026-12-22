@@ -8,7 +8,7 @@ import type { State } from "./state";
 import { failureView } from "./view-failure";
 import { flowView } from "./view-module";
 import { needsView } from "./view-panel-needs";
-import { planBody, resultBody } from "./view-panel-plan";
+import { notInstalled, planBody, resultBody } from "./view-panel-plan";
 import { runView } from "./view-run";
 
 // The runs the panel shows itself; any other is followed under the page.
@@ -76,7 +76,7 @@ const confirming = (state: State, panel: Extract<Panel, { kind: "plan" }>): Part
   const has = (id: string) => state.board?.modules.find((m) => m.id === id)?.installed === true;
   const there = plan.modules.filter(has).length;
   return {
-    body: html`${covers(state, panel.chosen, plan.modules)}${planBody(plan, panel.text, there)}`,
+    body: html`${notInstalled(plan, panel.chosen)}${covers(state, panel.chosen, plan.modules)}${planBody(plan, panel.text, { there, chosen: panel.chosen })}`,
     foot: html`<button type="button" class="write big" data-do="approve"${flag("disabled", off)}>Install on ${plan.instance}</button>
       ${button("plan", "Check again", state)}
       ${panel.status.needs.length === 0 ? NOTHING : button("edit-install", "Change the answers", state)}`,
@@ -101,7 +101,7 @@ function finished(state: State, panel: Extract<Panel, { kind: "result" }>): Part
   const [only] = panel.chosen;
   const busy = flag("disabled", state.working !== null);
   return {
-    body: resultBody(panel.result, panel.text),
+    body: resultBody(panel.result, panel.text, panel.chosen),
     foot:
       stopped !== null
         ? button("continue", "Continue the install", state, "primary big")
@@ -121,7 +121,8 @@ function parts(state: State, panel: Panel): Parts {
       const { status, answers, chosen } = panel;
       const asked = needsView({ status, answers, held: state.working !== null });
       return {
-        body: html`${covers(state, chosen, status.selected)}${asked.body}`,
+        // The questions first: under a long list nobody sees them (ADR-0078).
+        body: html`${asked.body}${covers(state, chosen, status.selected)}`,
         foot: asked.foot,
       };
     }

@@ -77,6 +77,8 @@ export function changed(touched: Touched): Action | null {
       return { type: "answer", answers: { folder: value } };
     case "not-client":
       return { type: "answer", answers: { notClient: checked } };
+    case "no-licences":
+      return { type: "answer", answers: { noLicences: checked } };
     case "domain":
       return { type: "answer", answers: { domain: value } };
     default:
@@ -96,6 +98,7 @@ const BUTTONS = [
   "clear",
   "install-ticked",
   "edit-install",
+  "all-licences",
   "close-panel",
   "show-run",
   "sign-in",

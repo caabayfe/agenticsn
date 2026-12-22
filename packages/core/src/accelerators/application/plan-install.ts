@@ -263,7 +263,7 @@ export async function planInstall(
   const leftover = leftoverProblem(leftovers);
   const problems = [
     ...picked.problems,
-    ...blockingProblems(report, { kept: selected.length, skipped: skipped.length }),
+    ...blockingProblems(report, { kept: selected, skipped, asked: query.modules }),
     ...required.problems,
     ...built.problems,
     ...planned.problems,

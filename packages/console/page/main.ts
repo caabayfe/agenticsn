@@ -1,5 +1,6 @@
 // The page in the browser: it turns clicks into actions, runs what a step asks of the console
 // and paints the state. Everything it decides is in ../src, tested without a browser.
+import { installAsked } from "../src/asked";
 import {
   catalog,
   changed,
@@ -132,6 +133,10 @@ function follow(
     if (event.type === "result" || event.type === "error") source.close();
     dispatch({ type: "event", asked, event });
   };
+  source.addEventListener("asked", (message) => {
+    const input = asked === "install" ? installAsked(String(message.data)) : null;
+    if (input !== null) dispatch({ type: "asked", input });
+  });
   source.onerror = () => {
     // The browser reconnects by itself and the console resumes after the last event it sent.
     // A stream it refuses is closed for good: the console stopped, or no longer holds the run.

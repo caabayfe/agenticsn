@@ -12,6 +12,7 @@ import {
   installOne,
   toggled,
 } from "./flow-ask";
+import { askedAgain } from "./flow-rejoin";
 import { keepLicences } from "./flow-settings";
 import type { Panel } from "./panel";
 import { asking, canInstall, only, readBoard, run, type State, type Step } from "./state";
@@ -37,6 +38,8 @@ export type InstallAction =
   | { readonly type: "read-again" }
   // The run of the install, to find it again after a reload; and that it could not be.
   | { readonly type: "following"; readonly run: string }
+  // What the console says the followed run was asked.
+  | { readonly type: "asked"; readonly input: InstallInput }
   | { readonly type: "not-followed" }
   | { readonly type: "continue" }
   | { readonly type: "close-panel" }
@@ -59,6 +62,7 @@ const TYPES: readonly string[] = [
   "pace",
   "read-again",
   "following",
+  "asked",
   "not-followed",
   "continue",
   "close-panel",
@@ -188,6 +192,8 @@ export function installStep(state: State, action: InstallAction): Step {
         : run(state, "pull", { instance: state.instance });
     case "following":
       return only({ ...state, following: action.run });
+    case "asked":
+      return askedAgain(state, action.input);
     case "not-followed":
       return only({ ...state, working: null, panel: null, following: null });
     case "continue":
@@ -252,21 +258,6 @@ export function lost(state: State): Step {
   return {
     state: { ...state, failure, working, following: null },
     effects: [asking(state, "board", { pack, instance })],
-  };
-}
-
-// A page opened again while its install runs finds it again (ADR-0079): what the board says has not
-// finished is followed from its first event.
-export function rejoined(state: State): Step {
-  const { following, board, panel } = state;
-  const unfinished = board?.unfinished ?? null;
-  const input = unfinished?.continueWith ?? null;
-  if (following === null || panel !== null || state.working !== null) return only(state);
-  if (unfinished === null || input === null) return only({ ...state, following: null });
-  const working = { asked: "install", lines: [], secret: null, stopping: false, input } as const;
-  return {
-    state: { ...state, working, panel: { kind: "running", chosen: unfinished.modules, input } },
-    effects: [{ kind: "follow", asked: "install", run: following }],
   };
 }
 

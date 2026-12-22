@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import type { Module, Plan, RunEvent, Settings } from "../src/api";
+import { installAsked } from "../src/asked";
 import { changed, clicked, hashFor, runIn, workspaceIn } from "../src/dom-actions";
 import type { Action } from "../src/flow";
 import { INITIAL, type State } from "../src/state";
@@ -180,27 +181,36 @@ describe("a run left alone (ADR-0079)", () => {
     expect([workspaceIn(hash), runIn(hash)]).toEqual([WORKSPACE, "run 7"]);
     expect(runIn(hashFor(WORKSPACE))).toBeUndefined();
     expect(play([{ type: "following", run: "r1" }], running()).state.following).toBe("r1");
-    const unfinished = {
-      planId: "p",
-      startedAt: "2026-12-22T10:00:00.000Z",
-      pack: "itsm",
-      modules: ["incident"],
-      done: 1,
-      last: null,
-      continueWith: { pack: "itsm", instance: "pdi", demo: true, confirm: "p" },
-    };
     expect(play([{ type: "start", run: "r1" }], INITIAL).state.following).toBe("r1");
+    // Found on pdi18, 2026-12-22: no step was reported yet, and the page forgot the run.
     const reloaded: State = { ...onBoard(), following: "r1" };
-    const { state, last } = play([event("board", result({ ...BOARD, unfinished }))], reloaded);
+    const { state, last } = play([event("board", result(BOARD))], reloaded);
     expect(last).toEqual({ kind: "follow", asked: "install", run: "r1" });
     expect(state).toMatchObject({ panel: { kind: "running" }, working: { asked: "install" } });
+    // The console says what it was asked: the page is as before the reload.
+    const input = {
+      pack: "itsm",
+      instance: "pdi",
+      modules: ["incident"],
+      licences: ["pro"],
+      demo: true,
+      domain: "global",
+      confirm: "p",
+      pace: "gentle" as const,
+    };
+    const read = installAsked(JSON.stringify({ useCase: "accelerator install", input }));
+    expect(read).toEqual(input);
+    const said = { type: "asked", input } as const;
+    const again = play([said], state).state;
+    expect(again).toMatchObject({ panel: { chosen: ["incident"], input }, working: { input } });
+    expect(play([said], onBoard()).state.panel).toBeNull();
+    const nameless = '{"useCase":"accelerator install","input":{}}';
+    for (const other of ["nonsense", '{"useCase":"pull","input":{}}', nameless]) {
+      expect(installAsked(other)).toBeNull();
+    }
     // The console no longer holds it: the page is as if it had not looked.
     const gone = play([{ type: "not-followed" }], state).state;
     expect(gone).toMatchObject({ panel: null, working: null, following: null, gone: false });
-    // It ended meanwhile: there is nothing to follow.
-    const over = play([event("board", result(BOARD))], reloaded);
-    expect(over.effects).toEqual([]);
-    expect(over.state.following).toBeNull();
   });
 });
 

@@ -3,7 +3,8 @@
 import { outputOf, type RunName } from "./api";
 import { connected } from "./flow-connect";
 import { placed } from "./flow-home";
-import { howSaid, installed, needed, planned, pulled, rejoined, signedIn } from "./flow-install";
+import { howSaid, installed, needed, planned, pulled, signedIn } from "./flow-install";
+import { rejoined } from "./flow-rejoin";
 import { settingsRead, settingsSaved, usedBefore } from "./flow-settings";
 import { taskDone } from "./flow-tasks";
 import { only, readBoard, type State, type Step } from "./state";

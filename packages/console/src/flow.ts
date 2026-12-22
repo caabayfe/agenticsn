@@ -184,6 +184,7 @@ const DURING_A_RUN: readonly Action["type"][] = [
   "close-panel",
   "show-run",
   "following",
+  "asked",
   "not-followed",
   ...ARRANGING,
 ];

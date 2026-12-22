@@ -39,7 +39,8 @@
    pack's test harness, is installed by name. The panel shows the totals first and folds the modules by process.
    It opens on the accelerator used before on the instance.
 7. **A reload finds the running install again.** The page's address keeps the run's id beside the
-   workspace. The console still keeps nothing.
+   workspace, and the run's stream opens with what the run was asked, so the page finds it from
+   its first second, before any step is reported. The console still keeps nothing on disk.
 
 ## Consequences
 

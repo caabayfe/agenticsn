@@ -26,7 +26,14 @@ export type RunEvent =
 
 const isLast = (event: RunEvent) => event.type === "result" || event.type === "error";
 
+// What a run was asked, for a page that finds it again after a reload (ADR-0079).
+export interface AskedOfRun {
+  readonly useCase: string;
+  readonly input: unknown;
+}
+
 interface Run {
+  readonly asked: AskedOfRun;
   readonly events: RunEvent[];
   readonly listeners: Set<() => void>;
   readonly cancel: AbortController;
@@ -44,6 +51,8 @@ export interface Runs {
   // The run's events from `from`, in order, ending with its result or error; null for a run
   // it does not hold.
   follow(id: string, from?: number): AsyncGenerator<RunEvent> | null;
+  // What the run was asked; null for a run it does not hold.
+  asked(id: string): AskedOfRun | null;
   // Gives the run the secret it waits for; false when it waits for none.
   answer(id: string, secret: string): boolean;
   cancel(id: string): boolean;
@@ -137,6 +146,7 @@ export function createRuns(
       const id = options.newId();
       const ended = Promise.withResolvers<void>();
       const run: Run = {
+        asked: { useCase: name, input },
         events: [],
         listeners: new Set(),
         cancel: new AbortController(),
@@ -155,6 +165,7 @@ export function createRuns(
       const run = runs.get(id);
       return run === undefined ? null : eventsOf(run, from);
     },
+    asked: (id) => runs.get(id)?.asked ?? null,
     answer(id, secret) {
       const run = runs.get(id);
       const waiting = run?.waiting ?? null;

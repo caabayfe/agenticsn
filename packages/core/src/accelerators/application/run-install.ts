@@ -15,6 +15,7 @@ import type {
   PlannedModule,
 } from "../domain/install-plan";
 import { installRequestOf } from "../domain/install-request";
+import { modulesBefore } from "../domain/install-requirements";
 import { componentsLeft } from "../domain/install-time";
 import type { RowProblem } from "../domain/row-problems";
 import { checkEnsured, ensuredDetail } from "./check-ensured";
@@ -60,8 +61,15 @@ async function completeEarlier(
 }
 
 // The modules the working branch already holds: re-installing them is an upgrade. Any of its
-// files counts: a module that gained files since is still installed, with stale ones.
-async function installedBefore(deps: InstallRunDependencies, plan: InstallPlan) {
+// files counts: a module that gained files since is still installed, with stale ones. A resumed
+// run keeps to what its journal says was there: the workspace now holds this install's files too.
+async function installedBefore(
+  deps: InstallRunDependencies,
+  plan: InstallPlan,
+  record: InstallRecord,
+) {
+  const known = modulesBefore(record.steps);
+  if (known !== null) return plan.modules.filter((m) => known.includes(m.id));
   const present = new Set(await deps.workspace.present(plan.modules.flatMap((m) => m.files)));
   return plan.modules.filter((m) => m.files.some((f) => present.has(f)));
 }
@@ -95,12 +103,7 @@ async function deliver(
   const finished = new Set(
     record.current.steps.filter((s) => s.outcome !== "stopped").map((s) => s.step),
   );
-  // A module this install's journal records was added by this install, not before it: a resumed
-  // run keeps it in its own update set although the workspace now holds its files.
-  const journaled = new Set(record.current.steps.map((s) => s.step));
-  const before = (await installedBefore(deps, plan)).filter(
-    (m) => !journaled.has(`module ${m.id}`),
-  );
+  const before = await installedBefore(deps, plan, record.current);
   const done = before.map((m) => m.id);
   const upgradeSet = upgradeLabel(plan);
   // Every update set this install names, in this run or an earlier one.

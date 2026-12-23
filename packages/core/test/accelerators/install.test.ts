@@ -804,6 +804,54 @@ describe("running an install (ADR-0038, item 2)", () => {
     );
   });
 
+  // pdi18, 2026-12-23: change-analytics stopped and left the files it shares with
+  // incident-analytics, so the resume took incident-analytics for installed before the install.
+  it("takes no module for installed from the files a stopped module left (ADR-0079)", async () => {
+    const first = fakeSteps({ notApplied: { foundation: 1 } });
+    const { journal } = memoryJournal();
+    const plan = await planInstall(deps(READY), QUERY);
+    await installPack(deps(READY, { steps: first.steps, journal }), {
+      ...QUERY,
+      confirm: plan.planId,
+    });
+    const second = fakeSteps();
+    const resumed = await installPack(
+      {
+        ...deps(READY, { steps: second.steps, journal }),
+        // Only foundation ran, and the workspace holds a file incident ships too.
+        workspace: workspace("m1", ["source/global/src/fluent/incident.now.ts"]),
+      },
+      { ...QUERY, confirm: plan.planId },
+    );
+    expect(second.calls.filter((c) => c.startsWith("plan"))).toEqual([
+      "plan ITSM: foundation 0.1.0",
+      "plan ITSM: incident 0.1.0",
+    ]);
+    expect(resumed.steps.map((s) => s.step).filter((s) => s.includes("already"))).toEqual([]);
+  });
+
+  it("keeps to the modules the first run found installed when it resumes", async () => {
+    const holds = ["source/global/src/fluent/imports.now.ts"];
+    const first = fakeSteps({ notApplied: { incident: 1 } });
+    const { journal } = memoryJournal();
+    const before = {
+      ...deps(READY, { steps: first.steps, journal }),
+      workspace: workspace("m1", holds),
+    };
+    const plan = await planInstall(before, QUERY);
+    await installPack(before, { ...QUERY, confirm: plan.planId });
+    const second = fakeSteps();
+    const resumed = await installPack(
+      {
+        ...deps(READY, { steps: second.steps, journal }),
+        workspace: workspace("m1", [...holds, "source/global/src/fluent/incident.now.ts"]),
+      },
+      { ...QUERY, confirm: plan.planId },
+    );
+    expect(second.calls.filter((c) => c.startsWith("plan"))).toEqual(["plan ITSM: incident 0.1.0"]);
+    expect(resumed.stopped).toBeNull();
+  });
+
   it("re-installs the modules already in the workspace together, under one upgrade update set", async () => {
     const { steps, calls } = fakeSteps();
     const ready = {

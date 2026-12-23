@@ -26,3 +26,18 @@ export function modulesInstalledBy(report: string): string[] {
     return step.startsWith(MODULE_STEP) ? [step.slice(MODULE_STEP.length)] : [];
   });
 }
+
+// The modules an install found installed before it, from its journal: its first delivery says.
+// Null when it delivered nothing yet. A resumed run cannot read them from the workspace, which
+// holds the files of a module that stopped, some of them shared with modules not installed.
+export function modulesBefore(
+  steps: readonly { readonly step: string }[],
+): readonly string[] | null {
+  const first = steps.find(
+    (s) => s.step.startsWith(UPGRADE_STEP) || s.step.startsWith(MODULE_STEP),
+  );
+  if (first === undefined) return null;
+  return first.step.startsWith(UPGRADE_STEP)
+    ? first.step.slice(UPGRADE_STEP.length).split(", ")
+    : [];
+}

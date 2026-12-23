@@ -69,6 +69,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 - An install no longer stops at a module because another one, which the instance cannot take, ships
   the same record: `change-analytics` stopped for `problem-analytics` (SN-MNT-012).
+- An install that resumes no longer takes a module for already installed because the module that
+  stopped left a file both ship. It keeps to the modules its first run found.
 - A jump to a section of a sheet no longer replaces the workspace in the page's address, so a
   reload still finds the workspace; and the section stops under the page's header, not behind
   it, where the header is taller than one line.

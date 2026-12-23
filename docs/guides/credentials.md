@@ -180,7 +180,7 @@ checks are skipped and no request is sent.
 
 | Code | Meaning | What to do |
 |---|---|---|
-| `credentials-missing` | No password for `<username>@<host>` (or client secret for `oauth:<client id>@<host>`) | `snagentic auth login <name>`; in CI, set the three variables |
+| `credentials-missing` | No password for `<username>@<host>` (or client secret for `oauth:<client id>@<host>`) | If the keychain asked for access and it was denied or dismissed, run the command again and choose *Always Allow*. Otherwise `snagentic auth login <name>`; in CI, set the three variables |
 | `profile-not-trusted` | `instance.yaml` doesn't match what the password was stored for. The message names the field and both values | If you made the change, log in again. If not, restore the file |
 | `authentication-failed` | The instance rejected the username or password | Check both, then `snagentic auth login <name>` |
 | `read-only-credential-required` | A test or production account doesn't hold `snc_read_only` | Ask the ServiceNow admin to grant the role, then check with `doctor` |

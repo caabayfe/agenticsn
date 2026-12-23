@@ -71,6 +71,9 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   the same record: `change-analytics` stopped for `problem-analytics` (SN-MNT-012).
 - An install that resumes no longer takes a module for already installed because the module that
   stopped left a file both ship. It keeps to the modules its first run found.
+- An install no longer stops at a merge conflict in a project's `package.json` when only the SDK
+  version differs (`incident-sla` after `incident-quality`): the accelerator's copy is taken. A
+  `package.json` with any other change is still left for you to resolve.
 - A keychain that was not allowed to give the password no longer reads as a missing one only: the
   hint says to run again and choose *Always Allow* before it says to log in.
 - A jump to a section of a sheet no longer replaces the workspace in the page's address, so a

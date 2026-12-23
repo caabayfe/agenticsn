@@ -93,6 +93,42 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     });
   });
 
+  // pdi18, 2026-12-23: a form section made the project of sn_sow_inc, which a later module ships.
+  const PACKAGE = "source/x_min/package.json";
+  const manifest = (sdk: string, extra: object = {}) =>
+    `${JSON.stringify({ name: "x-min", ...extra, devDependencies: { "@servicenow/sdk": sdk } }, null, 4)}\n`;
+  async function madeBeforeThePack(ours: string) {
+    const { root, packs } = await workspace();
+    const mirror = (await packs.mirrorCommit()) ?? "";
+    mkdirSync(join(root, "source/x_min"), { recursive: true });
+    writeFileSync(join(root, PACKAGE), ours);
+    await git(root, "add", ".");
+    await git(root, "commit", "-qm", "the form sections the accelerator adds to");
+    await packs.commit(
+      "minimal",
+      mirror,
+      [...files("a"), file(PACKAGE, manifest("4.14.3"))],
+      "1",
+      [],
+    );
+    return { root, merged: await packs.merge("minimal") };
+  }
+
+  it("takes the pack's package.json where the workspace's differs only in the SDK it declares", async () => {
+    const { root, merged } = await madeBeforeThePack(manifest("4.15.0"));
+    expect(merged.conflicts).toEqual([]);
+    expect(read(root, PACKAGE)).toBe(manifest("4.14.3"));
+    expect(read(root, APP)).toBe("Record({ value: 'a' })\n");
+    // Committed whole: nothing is left to finish by hand.
+    expect(await git(root, "status", "--porcelain")).toBe("");
+  });
+
+  it("leaves a package.json someone added to as a conflict", async () => {
+    const mine = manifest("4.15.0", { scripts: { lint: "mine" } });
+    const { merged } = await madeBeforeThePack(mine);
+    expect(merged.conflicts).toEqual([PACKAGE]);
+  });
+
   it("leaves the merge open when it sets a property twice: each side added it in a different place", async () => {
     const { root, packs } = await workspace();
     const mirror = (await packs.mirrorCommit()) ?? "";

@@ -185,6 +185,7 @@ export {
   type PreflightReport,
   preflight,
 } from "./domain/preflight";
+export { differsOnlyInSdk } from "./domain/project-manifest";
 export {
   type FieldCheck,
   type FieldState,

@@ -32,7 +32,7 @@ export interface SeenEvidence extends EvidenceBase {
 
 // A fact someone decided: the answer to one of the documentation's questions (ADR-0041),
 // cited as Q03, or on-call/Q03 from another process.
-export interface AnsweredEvidence extends EvidenceBase {
+interface AnsweredEvidence extends EvidenceBase {
   readonly kind: "answered";
   readonly question: string;
 }

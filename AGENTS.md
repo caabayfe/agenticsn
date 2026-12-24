@@ -40,6 +40,19 @@ Bun is pinned to the exact version in `.bun-version`: every workflow reads it, a
 `bun run verify` fails on another version, because coverage counts and compiled binaries
 differ between Bun patch releases. To move Bun, change that file only.
 
+## Principles (ADR-0083)
+
+1. **Remove before adding.** Say in the pull request what the change replaces or removes, or why
+   nothing can go.
+2. **Each area has a size budget** (`scripts/area-budgets.json`, checked by `bun run size`). Only the
+   product owner raises one.
+3. **One area, one job**, used only through its `index.ts`. There are no exceptions.
+4. **Decide on codes and types, never on the words of a message** snagentic wrote. Text from
+   another program (git, the SDK, ServiceNow) is read in its adapter, and only when it gives no code.
+5. **One place for each fact and helper.** Look for it before writing it. Nothing is exported that
+   no other file uses (a test checks it).
+6. **No feature without a person who needs it.** What nobody uses is removed.
+
 ## Read before changing anything
 
 - `docs/architecture/significant-requirements.md`: the requirements (`ASR-nn`).
@@ -58,7 +71,7 @@ bun run typecheck          # tsc --noEmit, strict
 bun run lint               # biome check; warnings fail
 bun run format             # biome format --write
 bun run arch               # dependency-cruiser boundary rules
-bun run size               # no product file over 300 lines
+bun run size               # no product file over 300 lines, no area over its budget
 bun run verify             # typecheck + lint + arch + size + test: run before every commit
 bun run build              # compile the snagentic binary for this platform
 SNAGENTIC_LIVE_INSTANCE=pdi bun test tests/live   # opt-in, real instance
@@ -79,7 +92,10 @@ packages/
     authoring/         adopt, Fluent projects, ledgers
     delivery/          plan-push, the gate and waivers, push, update-set batches
     investigation/     bounded live reads (`query`): query policy, redaction
-    accelerators/      packs, install plans, data loads, the pack gate
+    accelerators/      seven parts, each using only itself and those before it (ADR-0083): pack/
+                       (manifest, checks, the gate), data/ (templates, loads), layouts/ (what modules
+                       add to lists and forms), add/ (a pack in the workspace), plan/, run/, guide/
+                       (sheets, checklist, status)
     documentation/     verified documentation sites
     updatesets/        list, show, collisions, export
     plugins/           plugin and store app inventory, activation
@@ -118,9 +134,8 @@ tests/fixtures/        hash vectors, Fluent projects, SDK and layout samples, ca
   request guard (`cli/src/console/guard.ts`) is a safety invariant.
 - Contexts use `kernel` and `metadata` directly. Otherwise they talk through application
   services, never each other's internals: a context imports another only through its
-  `index.ts`. Reach-ins that predate the rule are listed in
-  `.dependency-cruiser-known-violations.json`; that list may only shrink (a test enforces
-  it). Remove an entry when you fix it; never add one.
+  `index.ts`, with no exceptions (`bun run arch`). Pure `domain/` code cannot import an `index.ts`:
+  what the domains of two contexts share belongs in `kernel` or `metadata`.
 
 ## How to work (TDD, always)
 
@@ -179,7 +194,8 @@ Choosing the test:
   - The implementation. Script rules use the ESLint rule API in
     `packages/rules-basic/src/rules/<category>.ts`. Rules on records (ACLs, roles, flows,
     Fluent, documentation) are checks in `packages/core/src/governance/` (pure ones in
-    `domain/`); accelerator pack rules are in `packages/core/src/accelerators/`.
+    `domain/`); accelerator pack rules are in
+    `packages/core/src/accelerators/pack/`.
   - Spec tests with at least one triggering and one passing sample: a row in the `CASES`
     table of `packages/rules-basic/test/rules.test.ts` for a script rule (a test fails when
     a catalog script rule has no implementation or no samples), or a test next to the

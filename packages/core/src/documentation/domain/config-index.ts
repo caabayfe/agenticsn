@@ -25,7 +25,7 @@ export const CONFIG_RECORD_TYPES: readonly ConfigRecordType[] = [
 
 const OTHER = "Other records";
 
-export function typeTitle(table: string): string {
+function typeTitle(table: string): string {
   return CONFIG_RECORD_TYPES.find((type) => type.table === table)?.title ?? OTHER;
 }
 

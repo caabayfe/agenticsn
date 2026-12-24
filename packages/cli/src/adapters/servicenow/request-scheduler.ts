@@ -20,7 +20,7 @@ import {
 } from "./http-types";
 import { SlotQueue } from "./slot-queue";
 
-export interface SchedulerSettings {
+interface SchedulerSettings {
   readonly controller?: ConcurrencyController;
   readonly clock?: SchedulerClock;
   // Maximum requests of the scheduler's own run (ADR-0016); unlimited when omitted.
@@ -32,7 +32,7 @@ export interface SchedulerSettings {
 }
 
 // One run: the requests of one connection, with its own budget and statistics.
-export interface RunSettings {
+interface RunSettings {
   readonly budget?: number;
   // Named in the error when the budget runs out.
   readonly budgetVariable?: string;

@@ -8,7 +8,7 @@ import { type ScriptKind, scriptKindsOf } from "./script-fields";
 // The ServiceNow rules snagentic checks (validate) and cites (advise). Ids are stable and
 // never reused (AGENTS.md). Categories follow ServiceNow Instance Scan. Ported from v1.
 
-export type { Rule, RuleCategory, Severity } from "./rule-types";
+export type { Rule, RuleCategory } from "./rule-types";
 export type { ScriptKind };
 
 const SERVER: readonly ScriptKind[] = ["server"];

@@ -1,16 +1,13 @@
 import {
-  type BuiltUnit,
   compareUnit,
   contentAgrees,
-  type Fields,
-  type InstanceCopy,
   type LedgerEntry,
   readUnits,
-  type UnitRecord,
   unitDigest,
 } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
 import { TableName } from "../../kernel/table-name";
+import type { BuiltUnit, Fields, InstanceCopy, UnitRecord } from "../../metadata/domain/unit";
 import { changesOf, type PlannedUnit, unitName } from "../domain/unit-plan";
 import type { CaptureDecoder } from "../ports";
 
@@ -21,13 +18,13 @@ import type { CaptureDecoder } from "../ports";
 // The version sources the platform records when it installs a record, not when someone saves one.
 export const SHIPPED_SOURCES = ["sys_store_app", "sys_plugins", "sys_upgrade_history"];
 
-export interface ReleasedShipped {
+interface ReleasedShipped {
   readonly unit: PlannedUnit;
   // The shipped version as a unit, and the payload push loads: only for a restore.
   readonly built?: { readonly unit: BuiltUnit; readonly xml: string };
 }
 
-export interface RestoreContext {
+interface RestoreContext {
   readonly reader: InstanceReader;
   readonly signal: AbortSignal;
   readonly decode: CaptureDecoder | undefined;

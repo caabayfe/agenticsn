@@ -92,6 +92,7 @@ when the table is stale.
 | [0080](0080-what-to-install-is-chosen-by-process.md) | What to install is chosen by process | Proposed (amended by 0084) |
 | [0081](0081-an-install-ends-in-a-checklist.md) | An install ends in a checklist | Proposed |
 | [0082](0082-a-set-up-is-asked-and-approved-once.md) | A set-up is asked and approved once | Proposed |
+| [0083](0083-the-code-stays-small-enough-to-maintain.md) | The code stays small enough to maintain | Accepted |
 | [0084](0084-a-choice-is-made-by-process-everywhere.md) | What to install is chosen by process everywhere, and profiles go | Accepted |
 <!-- adr-index:end -->
 

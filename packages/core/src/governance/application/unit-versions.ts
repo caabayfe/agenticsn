@@ -1,7 +1,6 @@
 import { scriptFieldsOf } from "../../advice/index";
-import { unitDigest } from "../../authoring/domain/digest";
-import type { BuiltUnit } from "../../authoring/domain/unit";
-import { normalizeValue } from "../../authoring/domain/values";
+import { normalizeValue, unitDigest } from "../../authoring/index";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 import type { RecordVersion } from "../ports";
 
 // What validate checks in a Fluent project (ADR-0031 item 6): each unit the change added or

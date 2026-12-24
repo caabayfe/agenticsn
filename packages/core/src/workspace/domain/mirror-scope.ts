@@ -1,7 +1,6 @@
 import { SnagenticError } from "../../kernel/errors";
 import type { InstanceName } from "../../kernel/instance-name";
-import { PULL_FOLDER } from "../../sync/domain/pull-state";
-import { instancePaths } from "./layout";
+import { instancePaths, PULL_FOLDER } from "./layout";
 
 // One path a mirror commit adds, changes or removes, with the git mode it has afterwards.
 export interface MirrorTreeEntry {

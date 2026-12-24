@@ -35,7 +35,7 @@ export function macosProfile(writable: readonly string[]): string {
   ].join("");
 }
 
-export interface SandboxHost {
+interface SandboxHost {
   readonly platform: NodeJS.Platform;
   readonly exists: (path: string) => boolean;
 }

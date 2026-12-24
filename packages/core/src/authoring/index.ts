@@ -39,7 +39,7 @@ export {
   draftContentAgrees,
   publishedCapture,
 } from "./domain/capture-content";
-export { compareUnit, type Difference } from "./domain/compare";
+export { compareUnit } from "./domain/compare";
 export {
   CONVERSION_FIXES_SDK_VERSION,
   type ConversionOutcome,
@@ -47,7 +47,7 @@ export {
 } from "./domain/conversion-fixes";
 export type { PendingDelivery } from "./domain/delivery-receipt";
 export { unitDigest } from "./domain/digest";
-export { driftedUnits, type PulledRecord } from "./domain/drift";
+export { driftedUnits } from "./domain/drift";
 export { SdkRouteRefusedError, UnreadableBuildError } from "./domain/errors";
 export { type KeptValue, keptValues } from "./domain/kept-values";
 export {
@@ -64,11 +64,11 @@ export {
   knownLoss,
   LOSS_DESCRIPTIONS,
   LOSSES_SDK_VERSION,
-  type LossId,
+  lossSets,
 } from "./domain/losses";
 export {
-  NATIVE_TRIGGER_TYPES,
   type NativeTriggerContract,
+  nativeTriggers,
   TRIGGER_OUTPUT_FIELDS,
 } from "./domain/native-trigger-capture";
 export {
@@ -80,21 +80,14 @@ export {
 } from "./domain/pending-delivery";
 export { planUnit, type UnitDecision } from "./domain/plan-unit";
 export { conversionRefusal, knownRefusal } from "./domain/refusals";
-export { ledgerEntryOf } from "./domain/renamed-units";
+export { carriedNames, ledgerEntryOf, namedLists } from "./domain/renamed-units";
 export { sdkRouteAllowed } from "./domain/sdk-routes";
-export {
-  type BuiltUnit,
-  type Fields,
-  type InstanceCopy,
-  isDeletion,
-  type UnitAction,
-  type UnitRecord,
-} from "./domain/unit";
 export { draftFileSecrets, unitSecrets } from "./domain/unit-secrets";
 export {
   type ChildSpec,
   childLink,
   coalesceValues,
+  keyedTableOf,
   type UnitSpec,
   unitSpec,
 } from "./domain/unit-specs";

@@ -59,6 +59,7 @@ async function job(message: Record<string, unknown>): Promise<void> {
     return send({ kind: "built", outcome: { success: true, records: ["../escape.xml"] } });
   if (mode === "garbage") return send({ kind: "built", outcome: { success: "yes" } });
   if (mode === "crash") process.exit(7);
+  if (mode === "full") return send({ kind: "failed", message: "no space", code: "ENOSPC" });
   if (mode === "ask") return send({ kind: "ask", id: 1, request: { method: "POST", url } });
   if (mode === "read") return send({ kind: "ask", id: 1, request: { method: "GET", url } });
 }

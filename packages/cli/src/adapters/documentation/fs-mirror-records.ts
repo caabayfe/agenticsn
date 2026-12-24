@@ -45,7 +45,7 @@ interface TableIndex {
   readonly folders: ReadonlyMap<string, readonly string[]>;
 }
 
-export type ScanFiles = (pattern: string, cwd: string) => AsyncIterable<string>;
+type ScanFiles = (pattern: string, cwd: string) => AsyncIterable<string>;
 
 // Records of one instance's mirror, found by table and sys_id (instances/<name>/metadata/
 // <scope>/<table>/<slug>--<sys_id>.yaml). A PDI's mirror holds about a million files, so each

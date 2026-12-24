@@ -1,6 +1,5 @@
+import type { InstanceCopy, LossId } from "../../metadata/domain/unit";
 import type { LedgerEntry } from "./ledger";
-import type { LossId } from "./losses";
-import type { InstanceCopy } from "./unit";
 import { unitSpec } from "./unit-specs";
 import { contentOf } from "./unit-version";
 

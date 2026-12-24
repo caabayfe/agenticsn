@@ -1,7 +1,7 @@
 import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
-import { SdkRouteRefusedError, SnagenticError } from "@snagentic/core";
+import { InstallStopError, SdkRouteRefusedError, SnagenticError } from "@snagentic/core";
 import { allowedExchange, type InstanceExchange } from "./instance-exchange";
 import type { FluentRuntime } from "./sdk-runtime";
 import { workerEnvironment } from "./worker-environment";
@@ -22,6 +22,12 @@ class FluentWorkerError extends SnagenticError {
     );
   }
 }
+
+// A full disk is the person's to free; any other failure of the worker is snagentic's.
+const failure = (failed: { readonly message: string; readonly code?: string | undefined }) =>
+  failed.code === "ENOSPC"
+    ? new InstallStopError("disk-full", failed.message)
+    : new FluentWorkerError(failed.message);
 
 export interface WorkerOptions {
   readonly sdkVersion: string;
@@ -158,7 +164,7 @@ export function workerRuntime(options: WorkerOptions): FluentRuntime {
       }
       const [refused] = job.refusals;
       if (refused !== undefined) throw refused;
-      if (outcome.message.kind === "failed") throw new FluentWorkerError(outcome.message.message);
+      if (outcome.message.kind === "failed") throw failure(outcome.message);
       return outcome.message;
     } finally {
       await rm(scratch, { recursive: true, force: true });

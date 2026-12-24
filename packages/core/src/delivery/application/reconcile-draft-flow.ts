@@ -1,12 +1,7 @@
-import {
-  type BuiltUnit,
-  draftContentAgrees,
-  type InstanceCopy,
-  unitDigest,
-  versionOf,
-} from "../../authoring/index";
+import { draftContentAgrees, unitDigest, versionOf } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
 import { TableName } from "../../kernel/table-name";
+import type { BuiltUnit, InstanceCopy } from "../../metadata/domain/unit";
 import type { CaptureDecoder, PendingDelivery } from "../ports";
 import { captureReferences } from "./capture-references";
 import { type DraftSchemaCache, readDraftFlowGraph } from "./draft-flow-graph";

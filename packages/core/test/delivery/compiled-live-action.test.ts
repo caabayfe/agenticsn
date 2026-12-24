@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 import { compiledCopyAgrees } from "../../src/authoring/domain/capture-content";
-import type { BuiltUnit } from "../../src/authoring/domain/unit";
+import type { BuiltUnit } from "../../src/metadata/domain/unit";
 
 it("rejects a live action that is no longer published despite a valid captured snapshot", () => {
   const action: BuiltUnit = {

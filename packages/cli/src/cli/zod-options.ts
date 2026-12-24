@@ -33,7 +33,7 @@ function fieldExtras(field: z.core.$ZodType, defaultValue: unknown): string[] {
   return range === "" ? defaults : [...defaults, range];
 }
 
-export function fieldDescription(original: z.core.$ZodType, fallback: string): string {
+function fieldDescription(original: z.core.$ZodType, fallback: string): string {
   const { field, defaultValue } = unwrap(original);
   const extras = fieldExtras(field, defaultValue);
   return `${fallback}${extras.length === 0 ? "" : ` (${extras.join("; ")})`}`;

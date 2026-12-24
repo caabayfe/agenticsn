@@ -51,7 +51,7 @@ import type { UseCaseHelp } from "./use-case-help";
 
 export const OUTPUT_FORMATS = ["agent", "json", "text"] as const;
 export type OutputFormat = (typeof OUTPUT_FORMATS)[number];
-export type RenderFormat = Exclude<OutputFormat, "json">;
+type RenderFormat = Exclude<OutputFormat, "json">;
 
 // Facts about the machine and process, resolved once by the composition root.
 export interface HostEnvironment {
@@ -66,7 +66,7 @@ export interface HostEnvironment {
 }
 
 // Asks the person at the terminal for a secret; never used for agents (MCP).
-export interface SecretReader {
+interface SecretReader {
   read(prompt: string): Promise<string>;
 }
 
@@ -232,7 +232,7 @@ export interface RunControl {
 // - "none": only for a command with nothing to lock itself (init creates the workspace).
 export type LockScope = { readonly instance: string } | "workspace" | "none";
 
-export interface UseCaseFlags {
+interface UseCaseFlags {
   readonly readOnly: boolean;
   readonly destructive: boolean;
   readonly requiresDevelopmentInstance: boolean;

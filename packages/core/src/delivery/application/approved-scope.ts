@@ -1,4 +1,5 @@
-import { type BuiltUnit, isDeletion, unitSpec } from "../../authoring/index";
+import { unitSpec } from "../../authoring/index";
+import { type BuiltUnit, isDeletion } from "../../metadata/domain/unit";
 import type { ApprovedDeletion } from "../domain/approved-deletions";
 import type { PlannedUnit } from "../domain/unit-plan";
 import type { ProjectLoad } from "./plan-project";
@@ -19,7 +20,7 @@ function names(approved: ApprovedDeletion, unit: BuiltUnit): boolean {
 }
 
 // A unit an install's step may send: anything but a deletion, or a deletion its plan lists.
-export function approvedUnit(unit: BuiltUnit, approved: readonly ApprovedDeletion[]): boolean {
+function approvedUnit(unit: BuiltUnit, approved: readonly ApprovedDeletion[]): boolean {
   return !isDeletion(unit) || approved.some((a) => names(a, unit));
 }
 

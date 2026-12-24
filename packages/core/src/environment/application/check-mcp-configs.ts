@@ -1,5 +1,5 @@
-import { mcpServerEnvironment } from "../../workspace/domain/mcp-config";
-import type { WorkspaceFiles } from "../../workspace/ports";
+import type { WorkspaceFiles } from "../../workspace/index";
+import { mcpServerEnvironment } from "../../workspace/index";
 import type { Check } from "../domain/check";
 import { RUNTIME_VARIABLES, riskyVariables } from "../domain/network";
 

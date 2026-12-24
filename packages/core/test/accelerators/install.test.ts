@@ -447,6 +447,7 @@ describe("deciding what the install does with each component", () => {
     const plan = await planInstall(ready, QUERY);
     const result = await installPack(ready, { ...QUERY, confirm: plan.planId });
     expect(result.stopped?.step).toBe("module foundation");
+    expect(result.stopped?.code).toBe("changed-there");
     expect(result.stopped?.detail).toContain(
       `customized on the instance: sys_properties ${"a".repeat(32)}`,
     );
@@ -757,7 +758,10 @@ describe("running an install (ADR-0038, item 2)", () => {
     const plan = await planInstall(deps(READY), QUERY);
     const confirmed = { ...QUERY, confirm: plan.planId };
     const result = await installPack(deps(READY, { steps: merging }), confirmed);
-    expect(result.stopped?.detail).toBe("merge conflicts: source/x/package.json");
+    expect(result.stopped).toMatchObject({
+      code: "merge-conflict",
+      detail: "merge conflicts: source/x/package.json",
+    });
     expect(result.commit).toBeNull();
     expect(files.has(result.reportPath ?? "")).toBe(true);
     // A finished install that cannot be recorded is not said to be installed.
@@ -801,6 +805,17 @@ describe("running an install (ADR-0038, item 2)", () => {
     expect(begun[0]).toMatchObject({ kind: "begin", modules: 2, finished: 1 });
   });
 
+  it("knows a full disk by the system's code, not its words", async () => {
+    const { steps } = fakeSteps();
+    const keys = async () => {
+      throw Object.assign(new Error("no hay espacio"), { code: "ENOSPC" });
+    };
+    const plan = await planInstall(deps(READY), QUERY);
+    const full = deps(READY, { steps: { ...steps, keys } });
+    const result = await installPack(full, { ...QUERY, confirm: plan.planId });
+    expect(result.stopped).toMatchObject({ code: "disk-full", detail: "no hay espacio" });
+  });
+
   it("stops at data rows not taken, with the platform's reason and what to do", async () => {
     const notTaken = {
       reason: "column schedule names a record service_offering.schedule does not find",
@@ -810,7 +825,7 @@ describe("running an install (ADR-0038, item 2)", () => {
     const { steps } = fakeSteps({ notTaken });
     const plan = await planInstall(deps(READY), QUERY);
     const result = await installPack(deps(READY, { steps }), { ...QUERY, confirm: plan.planId });
-    expect(result.stopped?.step).toBe("data");
+    expect(result.stopped).toMatchObject({ step: "data", code: "rows" });
     expect(result.stopped?.detail).toBe(
       `group: 2 row(s) not taken (VPN, ERP): ${notTaken.reason}; ${notTaken.action}`,
     );

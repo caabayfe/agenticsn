@@ -1,25 +1,42 @@
 // Public API of the accelerators context (ADR-0026).
 
-export { type AddQuery, type AddResult, addPack } from "./application/add-pack";
-export { checkFields } from "./application/check-fields";
+export { type AddQuery, type AddResult, addPack } from "./add/application/add-pack";
+export { PackNotAddableError } from "./add/domain/errors";
 export {
-  checkPack,
-  type InvalidPack,
-  listPacks,
-  manifestOf,
-  type PackCheck,
-  type PackQuery,
-  type PackSummary,
-  type PackSurvey,
-  surveyPacks,
-} from "./application/check-pack";
-export { describePack, type Sheet, type SheetQuery } from "./application/describe-pack";
-export { ensureLayouts, readLayouts } from "./application/ensure-layouts";
-export { installPatiently, type Patience } from "./application/install-patiently";
-export { type EntityLoad, type LoadResult, loadData } from "./application/load-data";
-export { mirrorSchema } from "./application/mirror-schema";
-export { packFindings } from "./application/pack-gate";
-export { type DeclaredJob, knownJobs, packJobs } from "./application/pack-jobs";
+  type Adoption,
+  type Materialized,
+  type MaterializedFile,
+  type MaterializeInput,
+  materialize,
+} from "./add/domain/materialize";
+export { type Carried, carried, leftoverProblem, type PreviousAdd } from "./add/domain/upgrade";
+export type { InstalledModule, PackMerge, PackWorkspace, RepeatedProperty } from "./add/ports";
+export { type EntityLoad, type LoadResult, loadData } from "./data/application/load-data";
+export { type DataQuery, type DataSource, validateData } from "./data/application/validate-data";
+export {
+  activeDomainNames,
+  type DataDomain,
+  domainEntity,
+  domainRow,
+  resolveDataDomain,
+} from "./data/domain/data-domain";
+export {
+  DataDomainError,
+  DataSourceRequiredError,
+  LoadConfirmationRequiredError,
+  TemplatesInvalidError,
+  TrackedDataError,
+} from "./data/domain/errors";
+export { type RowFailure, type RowProblem, rowProblems } from "./data/domain/row-problems";
+export {
+  type EntityReport,
+  stagingRow,
+  type Template,
+  type TemplateReport,
+  validateTemplates,
+} from "./data/domain/templates";
+export type { DataTemplates, ImportSetWriter, ImportStatus } from "./data/ports";
+export { describePack, type Sheet, type SheetQuery } from "./guide/application/describe-pack";
 export {
   type ModuleStatus,
   type PackLicence,
@@ -29,43 +46,25 @@ export {
   type StatusNeed,
   type StatusQuery,
   type UnfinishedInstall,
-} from "./application/pack-status";
-export {
-  type InstallPlanDependencies,
-  type InstallQuery,
-  planInstall,
-} from "./application/plan-install";
-export { readSections } from "./application/read-sections";
-export {
-  type InstallPlace,
-  type InstallProgress,
-  type InstallResult,
-  type InstallRunDependencies,
-  installPack,
-} from "./application/run-install";
+} from "./guide/application/pack-status";
 export {
   type ChecklistDependencies,
   type ChecklistQuery,
   type SetupChecklist,
   setupChecklist,
-} from "./application/setup-checklist";
-export { type PushedCapture, uncapturedNames } from "./application/uncaptured";
-export { type DataQuery, type DataSource, validateData } from "./application/validate-data";
-export { dataOrder, type Selection, selectCapabilities } from "./domain/capability-graph";
+} from "./guide/application/setup-checklist";
 export {
-  activeDomainNames,
-  type DataDomain,
-  domainEntity,
-  domainRow,
-  resolveDataDomain,
-} from "./domain/data-domain";
-export {
-  deliveredDetail,
-  earlierSets,
-  type OpenSet,
-  type PackNaming,
-  recordedSets,
-} from "./domain/earlier-sets";
+  type SheetBlock,
+  type SheetSpan,
+  sheetPath,
+  summaryOf,
+  type WrittenBlock,
+} from "./guide/domain/sheet";
+export type { DiagramLine, DiagramStep, SheetDiagram } from "./guide/domain/sheet-diagram";
+export type { SheetPart, SheetSection } from "./guide/domain/sheet-sections";
+export type { SheetReader } from "./guide/ports";
+export { readLayouts } from "./layouts/application/read-layouts";
+export { readSections } from "./layouts/application/read-sections";
 export {
   type EnsureFact,
   ensureEntryId,
@@ -77,7 +76,7 @@ export {
   isListFact,
   type ListFact,
   type ListState,
-} from "./domain/ensure";
+} from "./layouts/domain/ensure";
 export {
   type FormFieldFact,
   type FormFieldStatus,
@@ -88,69 +87,36 @@ export {
   type SectionElement,
   type SectionState,
   sectionSource,
-} from "./domain/ensure-form";
+} from "./layouts/domain/ensure-form";
 export {
   droppedElements,
   type FormSectionRecord,
   formRecordOf,
   formRecordText,
-} from "./domain/ensure-form-record";
+} from "./layouts/domain/ensure-form-record";
+export { checkFields } from "./pack/application/check-fields";
 export {
-  DataDomainError,
-  DataSourceRequiredError,
+  checkPack,
+  type InvalidPack,
+  listPacks,
+  manifestOf,
+  type PackCheck,
+  type PackQuery,
+  type PackSummary,
+  type PackSurvey,
+  surveyPacks,
+} from "./pack/application/check-pack";
+export { mirrorSchema } from "./pack/application/mirror-schema";
+export { packFindings } from "./pack/application/pack-gate";
+export { type DeclaredJob, knownJobs, packJobs } from "./pack/application/pack-jobs";
+export { dataOrder, type Selection, selectCapabilities } from "./pack/domain/capability-graph";
+export {
   INVALID_PACK_HINT,
-  InstallBlockedError,
-  InstallPlanChangedError,
-  InstallResumeChangedError,
-  InstallResumeUnknownError,
-  InstallSyncConfirmedError,
   InvalidPackError,
-  LoadConfirmationRequiredError,
   ModuleNotFoundError,
-  PackNotAddableError,
   PackNotFoundError,
-  RequiredModulesMissingError,
-  TemplatesInvalidError,
-  TrackedDataError,
-} from "./domain/errors";
-export { installApproval } from "./domain/install-approval";
-export { installPlanDocument, installReportDocument } from "./domain/install-document";
-export { PACES, type Pace, paceFor } from "./domain/install-pace";
-export {
-  type ComponentAction,
-  type InstallApproval,
-  type InstallPlan,
-  type InstallRecord,
-  type InstallStepRecord,
-  installPlanId,
-  type PlannedComponent,
-  type PlannedEntity,
-  type PlannedField,
-  type PlannedModule,
-  plannedComponents,
-} from "./domain/install-plan";
-export { type InstallRequest, installRequestOf } from "./domain/install-request";
-export { type MetRequirement, modulesInstalledBy } from "./domain/install-requirements";
-export {
-  chooseSettings,
-  decideSetting,
-  type PlannedSetting,
-  plannedState,
-  SETTINGS_FILE,
-  type SettingOutcome,
-  type SettingState,
-  settingLine,
-  settingState,
-} from "./domain/install-settings";
-export { settingRows } from "./domain/install-settings-section";
-export { STOP_KINDS, type StopAdvice, stopAdvice } from "./domain/install-stop";
-export {
-  estimateInstall,
-  type HowFar,
-  type InstallTime,
-  installMeter,
-} from "./domain/install-time";
-export { type ManifestOutcome, parseManifest } from "./domain/manifest";
+} from "./pack/domain/errors";
+export { type ManifestOutcome, parseManifest } from "./pack/domain/manifest";
 export type {
   AffectedRecords,
   Capability,
@@ -164,14 +130,7 @@ export type {
   PlatformAction,
   RequiredField,
   SetupJob,
-} from "./domain/manifest-types";
-export {
-  type Adoption,
-  type Materialized,
-  type MaterializedFile,
-  type MaterializeInput,
-  materialize,
-} from "./domain/materialize";
+} from "./pack/domain/manifest-types";
 export {
   demoPath,
   isPackOnly,
@@ -179,7 +138,7 @@ export {
   PACK_MANIFEST,
   packDocument,
   workspacePathOf,
-} from "./domain/pack-layout";
+} from "./pack/domain/pack-layout";
 export {
   type AvailableApp,
   type CapabilityReport,
@@ -190,50 +149,91 @@ export {
   olderThan,
   type PreflightReport,
   preflight,
-} from "./domain/preflight";
-export { differsOnlyInSdk } from "./domain/project-manifest";
+} from "./pack/domain/preflight";
+export { differsOnlyInSdk } from "./pack/domain/project-manifest";
 export {
   type FieldCheck,
   type FieldState,
   fieldIssues,
   requiredFields,
-} from "./domain/required-fields";
-export { type RowFailure, type RowProblem, rowProblems } from "./domain/row-problems";
-export { type PlannedSetupJob, setupJobs } from "./domain/setup-jobs";
+} from "./pack/domain/required-fields";
+export type { PackSource, SchemaReader } from "./pack/ports";
 export {
-  type SheetBlock,
-  type SheetSpan,
-  sheetPath,
-  summaryOf,
-  type WrittenBlock,
-} from "./domain/sheet";
-export type { DiagramLine, DiagramStep, SheetDiagram } from "./domain/sheet-diagram";
-export type { SheetPart, SheetSection } from "./domain/sheet-sections";
+  type InstallPlanDependencies,
+  type InstallQuery,
+  planInstall,
+} from "./plan/application/plan-install";
 export {
-  type EntityReport,
-  stagingRow,
-  type Template,
-  type TemplateReport,
-  validateTemplates,
-} from "./domain/templates";
-export { type Carried, carried, leftoverProblem, type PreviousAdd } from "./domain/upgrade";
-export type {
-  ActionCheck,
-  AffectedCounter,
-  DataTemplates,
-  ImportSetWriter,
-  ImportStatus,
-  InstalledModule,
-  InstallJournal,
-  InstallSteps,
-  InstanceSettings,
-  PackMerge,
-  PackSource,
-  PackWorkspace,
-  PlatformActions,
-  RepeatedProperty,
-  SchemaReader,
-  SettingRow,
-  SheetReader,
-  StoreCatalog,
-} from "./ports";
+  deliveredDetail,
+  earlierSets,
+  type OpenSet,
+  type PackNaming,
+  recordedSets,
+} from "./plan/domain/earlier-sets";
+export {
+  InstallBlockedError,
+  InstallPlanChangedError,
+  RequiredModulesMissingError,
+} from "./plan/domain/errors";
+export { installPlanDocument, installReportDocument } from "./plan/domain/install-document";
+export { PACES, type Pace, paceFor } from "./plan/domain/install-pace";
+export {
+  type ComponentAction,
+  type InstallApproval,
+  type InstallPlan,
+  type InstallRecord,
+  type InstallStepRecord,
+  installPlanId,
+  type PlannedComponent,
+  type PlannedEntity,
+  type PlannedField,
+  type PlannedModule,
+  plannedComponents,
+} from "./plan/domain/install-plan";
+export { type InstallRequest, installRequestOf } from "./plan/domain/install-request";
+export { type MetRequirement, modulesInstalledBy } from "./plan/domain/install-requirements";
+export {
+  chooseSettings,
+  decideSetting,
+  type PlannedSetting,
+  plannedState,
+  SETTINGS_FILE,
+  type SettingOutcome,
+  type SettingState,
+  settingLine,
+  settingState,
+} from "./plan/domain/install-settings";
+export { settingRows } from "./plan/domain/install-settings-section";
+export {
+  estimateInstall,
+  type HowFar,
+  type InstallTime,
+  installMeter,
+} from "./plan/domain/install-time";
+export { type PlannedSetupJob, setupJobs } from "./plan/domain/setup-jobs";
+export type { AffectedCounter, InstanceSettings, SettingRow, StoreCatalog } from "./plan/ports";
+export { ensureLayouts } from "./run/application/ensure-layouts";
+export { installPatiently, type Patience } from "./run/application/install-patiently";
+export {
+  type InstallPlace,
+  type InstallProgress,
+  type InstallResult,
+  type InstallRunDependencies,
+  installPack,
+} from "./run/application/run-install";
+export { type PushedCapture, uncapturedNames } from "./run/application/uncaptured";
+export {
+  InstallResumeChangedError,
+  InstallResumeUnknownError,
+  InstallSyncConfirmedError,
+} from "./run/domain/errors";
+export { installApproval } from "./run/domain/install-approval";
+export {
+  InstallStopError,
+  planStop,
+  STOP_KINDS,
+  type StopAdvice,
+  type StopKind,
+  stopAdvice,
+} from "./run/domain/install-stop";
+export type { ActionCheck, InstallJournal, InstallSteps, PlatformActions } from "./run/ports";

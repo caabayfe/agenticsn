@@ -1,4 +1,4 @@
-import type { Difference } from "./compare";
+import type { Difference } from "../../metadata/domain/unit";
 
 // Differences adopt refuses by design, each with its reason (spec 009 test plan, L1): what the
 // SDK would change is not cosmetic, and the product owner chose not to accept it.

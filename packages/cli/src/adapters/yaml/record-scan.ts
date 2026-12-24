@@ -4,7 +4,7 @@
 // Multi-line values (block scalars and anything else spanning lines) are skipped: indexing
 // needs names, tables, timing and flags, never scripts.
 
-export interface ScannedRecord {
+interface ScannedRecord {
   readonly meta: Readonly<Record<string, string>>;
   readonly fields: Readonly<Record<string, string>>;
 }

@@ -1,14 +1,14 @@
-import type { InstanceReader } from "../../connection/ports";
+import type { InstanceReader } from "../../connection/index";
 import type { Row } from "../../kernel/row";
 import { TableName } from "../../kernel/table-name";
-import { KeysetPager } from "../../sync/application/keyset-pager";
+import { KeysetPager } from "../../sync/index";
 import { AdoptRecordsNotFoundError, AdoptStoreApplicationError } from "../domain/adopt-errors";
 import { sourceScopeName } from "../domain/source-scope";
 import type { TransformTarget } from "../ports";
 
 // Where records live on the instance before adopt converts them: their class and application.
 
-export interface Located {
+interface Located {
   readonly target: TransformTarget;
   readonly scope: { readonly name: string; readonly sysId: string };
 }

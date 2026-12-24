@@ -15,7 +15,7 @@ export class GitCommandFailedError extends SnagenticError {
   }
 }
 
-export interface GitResult {
+interface GitResult {
   readonly exitCode: number;
   readonly stdout: string;
   readonly stderr: string;
@@ -52,6 +52,12 @@ export async function runGitOrThrow(
     throw new GitCommandFailedError(args, result.stderr);
   }
   return result.stdout;
+}
+
+// The commit a ref points at, or null when there is no such ref.
+export async function revParse(repository: string, ref: string): Promise<string | null> {
+  const result = await runGit(["rev-parse", "--verify", "--quiet", ref], repository);
+  return result.exitCode === 0 ? result.stdout.trim() : null;
 }
 
 // Streams git's output line by line, so large listings are never held as one string.

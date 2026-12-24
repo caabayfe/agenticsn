@@ -8,7 +8,7 @@ declare const SNAGENTIC_EMBEDDED_CONSOLE: boolean | undefined;
 export const EMBEDDED_CONSOLE_ENTRY = "console-page";
 
 // The page's files by the name the console serves them under.
-export type ConsoleAssets = Readonly<Record<string, string>>;
+type ConsoleAssets = Readonly<Record<string, string>>;
 
 // The page as the console serves it: the document, its styles, and its script bundled for the
 // browser. The release build and a run from source both make it here.

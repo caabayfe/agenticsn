@@ -2,7 +2,7 @@ import type { Catalog } from "../../metadata/domain/catalog";
 import { deniedAncestor } from "../../metadata/domain/field-rules";
 import { fieldsToRedact, type RedactionPolicy } from "../../metadata/domain/redaction";
 import { scanSecrets } from "../../metadata/domain/secret-scan";
-import type { BuiltUnit, UnitRecord } from "./unit";
+import type { BuiltUnit, UnitRecord } from "../../metadata/domain/unit";
 
 // What a built unit would put in source that a pull keeps out of the mirror (security finding
 // S2): a class the mirror never holds, or a non-empty value of a field pull redacts. One entry

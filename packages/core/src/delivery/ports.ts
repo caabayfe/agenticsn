@@ -1,4 +1,5 @@
-import type { BuiltUnit, InstanceCopy, PendingDelivery } from "../authoring/index";
+import type { PendingDelivery } from "../authoring/index";
+import type { BuiltUnit, InstanceCopy } from "../metadata/domain/unit";
 import type { BranchWaivers, ReviewedWaivers } from "./domain/waivers";
 
 export type { PendingDelivery } from "../authoring/index";

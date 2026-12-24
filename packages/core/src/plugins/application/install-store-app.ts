@@ -1,6 +1,6 @@
 import { TableName } from "../../kernel/table-name";
 import { olderThan } from "../../kernel/version-order";
-import type { KeysetPager } from "../../sync/application/keyset-pager";
+import type { KeysetPager } from "../../sync/index";
 import {
   StoreAppInstallFailedError,
   StoreAppInstallStateUnknownError,

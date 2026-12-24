@@ -4,6 +4,7 @@ import {
   type InstanceName,
   inBatch,
   LEDGER_FILE,
+  planStop,
   uncapturedNames,
 } from "@snagentic/core";
 import type { z } from "zod";
@@ -71,7 +72,7 @@ const addModules =
   (call: CallUseCase, pack: string, instance: string): InstallSteps["add"] =>
   async (modules) => {
     const out = await call(acceleratorAdd, { pack, instance, modules: [...modules], demo: true });
-    const repeated = out.repeated.map((r) => repeatedLine(r).replace("conflict: ", ""));
+    const repeated = out.repeated.map(repeatedLine);
     return { copied: out.copied, conflicts: [...out.conflicts, ...repeated] };
   };
 
@@ -116,6 +117,7 @@ function planAnswer(out: z.output<typeof PlanOutput>, collisionsAllowed: boolean
     ready: out.ready,
     units: out.units.length,
     problems,
+    stop: planStop({ ...out, held: out.collisions.length > 0 && !collisionsAllowed }),
     changedDeletions: changedDeletionsOf(out.units),
     withheld: (out.withheld ?? []).map((u) => `${u.table} ${u.name}`),
   };

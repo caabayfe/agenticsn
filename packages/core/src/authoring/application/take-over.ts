@@ -1,9 +1,9 @@
-import type { InstanceReader } from "../../connection/ports";
+import type { InstanceReader } from "../../connection/index";
 import { TableName } from "../../kernel/table-name";
-import { KeysetPager } from "../../sync/application/keyset-pager";
+import type { BuiltUnit, InstanceCopy } from "../../metadata/domain/unit";
+import { KeysetPager } from "../../sync/index";
 import { TakeOverBuildFailedError } from "../domain/adopt-errors";
 import { type LedgerEntry, withEntries } from "../domain/ledger";
-import type { BuiltUnit, InstanceCopy } from "../domain/unit";
 import type { AuthoringWorkspace, FluentToolchain, SourceProject, TransformTarget } from "../ports";
 import { readUnits } from "./read-units";
 

@@ -1,6 +1,6 @@
 import { canonicalJson } from "../../kernel/canonical-json";
 import { sha256Hex } from "../../kernel/sha256";
-import type { BuiltUnit, UnitRecord } from "./unit";
+import type { BuiltUnit, UnitRecord } from "../../metadata/domain/unit";
 import { comparedValue, isNamedReference } from "./values";
 
 // A built unit's content digest: equal for two builds of the same source. Named references are

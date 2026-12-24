@@ -1,9 +1,10 @@
+import type { Difference, LossId } from "../../metadata/domain/unit";
+import { type BuiltUnit, type InstanceCopy, isDeletion } from "../../metadata/domain/unit";
 import { loneChoiceRefusal } from "./choice-list";
 import { emptyLengthRefusal } from "./column-length";
-import { compareUnit, type Difference } from "./compare";
+import { compareUnit } from "./compare";
 import type { LedgerEntry } from "./ledger";
-import { knownLoss, type LossId } from "./losses";
-import { type BuiltUnit, type InstanceCopy, isDeletion } from "./unit";
+import { knownLoss } from "./losses";
 import { unitSpec } from "./unit-specs";
 import { agreedWithoutRows, contentAgrees } from "./unit-version";
 
@@ -33,7 +34,11 @@ export type UnitDecision =
   // The unit has rows in other domains, which a load might replace (S16), would replace a field's
   // choice list with one choice, or the platform would refuse the load while answering success
   // (a column with no max length).
-  | { readonly kind: "unsafe"; readonly reason: string };
+  | {
+      readonly kind: "unsafe";
+      readonly reason: string;
+      readonly cause?: "unfinished-delivery";
+    };
 
 function lossesOf(differences: readonly Difference[], scope: string | undefined): LossId[] {
   const losses = new Set<LossId>();

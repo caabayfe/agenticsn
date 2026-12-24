@@ -1,10 +1,8 @@
-import type { LedgerEntry } from "../../authoring/domain/ledger";
-import { carriedNames, namedLists } from "../../authoring/domain/renamed-units";
-import type { BuiltUnit } from "../../authoring/domain/unit";
-import { keyedTableOf } from "../../authoring/domain/unit-specs";
-import type { SourceProject } from "../../authoring/ports";
-import type { InstanceReader } from "../../connection/ports";
+import type { LedgerEntry, SourceProject } from "../../authoring/index";
+import { carriedNames, keyedTableOf, namedLists } from "../../authoring/index";
+import type { InstanceReader } from "../../connection/index";
 import { TableName } from "../../kernel/table-name";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 import { deletionFor, type PlannedUnit, recordOf, type UnitProblem } from "../domain/unit-plan";
 import type { CaptureDecoder } from "../ports";
 import { releasedShipped, SHIPPED_SOURCES } from "./restore-shipped";

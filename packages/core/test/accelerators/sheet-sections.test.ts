@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import fc from "fast-check";
-import type { SheetSpan, WrittenBlock } from "../../src/accelerators/domain/sheet";
-import { type SheetPart, sectionsOf } from "../../src/accelerators/domain/sheet-sections";
+import type { SheetSpan, WrittenBlock } from "../../src/accelerators/guide/domain/sheet";
+import { type SheetPart, sectionsOf } from "../../src/accelerators/guide/domain/sheet-sections";
 
 const run = (text: string, code = false): SheetSpan => ({
   text,

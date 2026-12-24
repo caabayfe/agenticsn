@@ -1,4 +1,4 @@
-import type { BuiltUnit } from "./unit";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 
 // The platform records a field's choices as one update, sys_choice_<table>_<field>, holding the
 // whole list; committing it replaces the list. Record({ table: 'sys_choice' }) builds a lone

@@ -19,7 +19,7 @@ export function titles(state: State): (id: string) => string {
   };
 }
 
-export interface ByProcess {
+interface ByProcess {
   readonly title: string;
   readonly ids: readonly string[];
 }

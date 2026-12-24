@@ -1,4 +1,5 @@
 import { SHELL_DENY } from "@snagentic/agent-packs";
+import { fieldOf } from "@snagentic/core";
 import { z } from "zod";
 import { isEditTool, isShellTool, toolCallOf } from "./host-payload";
 
@@ -40,11 +41,6 @@ export type ClaudeHookEvent = (typeof CLAUDE_HOOK_EVENTS)[number];
 
 const OK: HookOutcome = { exitCode: 0, stdout: "", stderr: "" };
 
-const field = (value: unknown, key: string): unknown =>
-  value !== null && typeof value === "object" && key in value
-    ? Object.fromEntries(Object.entries(value))[key]
-    : undefined;
-
 const findingsOf = (output: Record<string, unknown>): Finding[] =>
   Findings.parse(output["findings"]);
 
@@ -77,7 +73,7 @@ function preShell(command: string): HookOutcome {
 // Before the agent ends its turn: no block finding may remain in what it changed. Asked once
 // per stop (the host marks a repeated stop), so the agent can explain instead of looping.
 async function stop(payload: unknown, run: RunUseCase): Promise<HookOutcome> {
-  if (field(payload, "stop_hook_active") === true) {
+  if (fieldOf(payload, "stop_hook_active") === true) {
     return OK;
   }
   const blocking = findingsOf(await run("validate", {})).filter((f) => f.severity === "block");

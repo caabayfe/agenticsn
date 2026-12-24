@@ -10,7 +10,7 @@ export interface ConsoleAccess {
   readonly token: string;
 }
 
-export type GuardResult =
+type GuardResult =
   | { readonly kind: "allowed" }
   // The first request: the token leaves the address and becomes a cookie scripts cannot read.
   | { readonly kind: "exchange"; readonly response: Response }

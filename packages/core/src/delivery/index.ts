@@ -42,6 +42,7 @@ export {
   type UnitPlanQuery,
   type UnitPushPlan,
 } from "./application/plan-units";
+export { plannedOrProblem } from "./application/planned-unit";
 export {
   type PullRequestOutcome,
   pullRequestFor,
@@ -101,7 +102,6 @@ export {
   changesOf,
   deletionFor,
   type PlannedUnit,
-  plannedOrProblem,
   type UnitOperation,
   type UnitProblem,
   type UnitProblemKind,

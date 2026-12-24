@@ -1,7 +1,6 @@
 # 0084. What to install is chosen by process everywhere, and profiles go
 
-- Status: Proposed (2026-12-24; the product owner agreed the regrouping and the plan it is the
-  first step of. The format below is this record's proposal, for them to accept or change)
+- Status: Accepted (2026-12-24, by the product owner)
 - Date: 2026-12-24
 - Requirements: G1, ASR-08, ASR-10
 - Amends: 0038 (profiles), 0048 (a profile's demo modules), 0072 (processes decide nothing about

@@ -48,7 +48,10 @@
   is given: about an hour more for 52 modules, and 5 min for each plugin.
 - An install can wait up to 30 min for an instance that is gone before it says so.
 - The licences are still ticked one by one: the pack does not say which includes which.
-- Closing a laptop's lid still puts it to sleep.
+- Closing a laptop's lid still puts it to sleep, and so does an empty battery (pdi18, 2026-12-24:
+  13 hours). The page says to keep it plugged in. The hours asleep are not counted as work: the
+  steps are timed by how long the computer was awake.
+- A stop is always said, even where git cannot commit the report, as while a merge is open.
 
 ## Alternatives considered
 

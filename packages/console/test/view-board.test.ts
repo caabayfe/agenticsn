@@ -37,6 +37,7 @@ const UNFINISHED: NonNullable<Status["unfinished"]> = {
   modules: ["incident"],
   done: 1,
   last: { step: "module incident", outcome: "stopped", detail: "the gate blocks 1" },
+  says: "This step did not finish.",
   continueWith: { pack: "itsm", instance: "pdi", demo: true, confirm: "abc123" },
 };
 
@@ -221,7 +222,10 @@ describe("an install that has not finished", () => {
     const markup = main(onBoard({ ...BOARD, unfinished: UNFINISHED }));
     expect(markup).toContain("An install has not finished");
     expect(markup).toContain("2026-12-13 10:00 UTC");
-    expect(markup).toContain("It stopped at module incident: the gate blocks 1");
+    expect(markup).toContain("It stopped at module incident. This step did not finish.");
+    expect(markup).toContain(
+      '<summary>Details</summary><p class="stop-detail">the gate blocks 1</p>',
+    );
     expect(markup).toContain("It uses the demo data.");
     expect(buttonOf(markup, "continue")).not.toBe("");
     const old = main(onBoard({ ...BOARD, unfinished: { ...UNFINISHED, continueWith: null } }));

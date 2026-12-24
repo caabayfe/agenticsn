@@ -1566,3 +1566,9 @@ tr.stopped .outcome {
     opacity: 0;
   }
 }
+/* What stopped an install, as snagentic said it: it can be pages long. */
+.stop-detail {
+  max-height: 240px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}

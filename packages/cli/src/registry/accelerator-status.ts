@@ -77,6 +77,7 @@ const Unfinished = z.object({
       detail: z.string(),
     })
     .nullable(),
+  says: z.string().nullable().describe("what its stop means, in plain words"),
   continueWith: z
     .object({
       pack: z.string(),

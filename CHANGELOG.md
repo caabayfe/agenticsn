@@ -67,6 +67,12 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Fixed
 
+- The console tells the person to keep the computer plugged in during an install, and the time an
+  install took leaves out the hours the computer slept.
+- An install that stops says so in one plain sentence, with snagentic's own words folded under
+  *Details*. A merge conflict is named as one, and no longer hidden by git refusing to commit the
+  report while the merge is open.
+- An install that resumes counts the modules that were there before it in how far it is.
 - An install no longer stops at a module because another one, which the instance cannot take, ships
   the same record: `change-analytics` stopped for `problem-analytics` (SN-MNT-012).
 - An install that resumes no longer takes a module for already installed because the module that

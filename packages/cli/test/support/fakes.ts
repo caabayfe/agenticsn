@@ -261,6 +261,7 @@ export const FAKE_CONTEXT: UseCaseContext = {
   },
   sleep: async () => {},
   keepAwake: () => ({ held: true, release: () => {} }),
+  awakeTime: () => ({ elapsed: () => 0, stop: () => {} }),
   inspector: {
     inspect: async () => ({ remoteCommit: null, unintegratedPulls: 0, localChanges: [] }),
     pending: async () => ({ remoteCommit: null, unintegratedPulls: 0, integratedOnce: false }),

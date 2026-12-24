@@ -743,6 +743,64 @@ describe("running an install (ADR-0038, item 2)", () => {
     ).toBe(true);
   });
 
+  // Found on pdi18, 2026-12-23: a merge conflict left the merge open, git refused the report's
+  // commit, and the page heard of that instead of the stop.
+  it("says where it stopped even when git cannot commit the report", async () => {
+    const { steps, files } = fakeSteps();
+    const merging: InstallSteps = {
+      ...steps,
+      add: async () => ({ copied: [], conflicts: ["source/x/package.json"] }),
+      commit: async () => {
+        throw new Error("fatal: cannot do a partial commit during a merge.");
+      },
+    };
+    const plan = await planInstall(deps(READY), QUERY);
+    const confirmed = { ...QUERY, confirm: plan.planId };
+    const result = await installPack(deps(READY, { steps: merging }), confirmed);
+    expect(result.stopped?.detail).toBe("merge conflicts: source/x/package.json");
+    expect(result.commit).toBeNull();
+    expect(files.has(result.reportPath ?? "")).toBe(true);
+    // A finished install that cannot be recorded is not said to be installed.
+    const unrecorded = { ...steps, commit: merging.commit };
+    await expect(installPack(deps(READY, { steps: unrecorded }), confirmed)).rejects.toThrow(
+      "partial commit",
+    );
+  });
+
+  it("times its steps by the time the computer was awake, where it is told it (ADR-0079)", async () => {
+    let awake = 0;
+    const plan = await planInstall(deps(READY), QUERY);
+    const result = await installPack(
+      { ...deps(READY), elapsed: () => (awake += 1500) },
+      { ...QUERY, confirm: plan.planId },
+    );
+    expect(result.steps.length).toBeGreaterThan(1);
+    for (const step of result.steps) expect(step.seconds).toBe(1.5);
+  });
+
+  it("counts the modules that were there before when it resumes (ADR-0079)", async () => {
+    const { journal } = memoryJournal();
+    const begun: InstallProgress[] = [];
+    const plan = await planInstall(deps(READY), QUERY);
+    const approved = { ...QUERY, confirm: plan.planId };
+    const failing = fakeSteps({ notApplied: { incident: 1 } });
+    await installPack(deps(READY, { steps: failing.steps, journal }), approved);
+    const record = await journal.read();
+    if (record === null) throw new Error("the stopped install left no journal");
+    // As a journal whose first delivery refreshed a module of an earlier install.
+    await journal.write({
+      ...record,
+      steps: record.steps.map((s) =>
+        s.step === "module foundation"
+          ? { ...s, step: "modules already installed: foundation" }
+          : s,
+      ),
+    });
+    const progress = (event: InstallProgress) => begun.push(event);
+    await installPack({ ...deps(READY, { journal }), progress }, approved);
+    expect(begun[0]).toMatchObject({ kind: "begin", modules: 2, finished: 1 });
+  });
+
   it("stops at data rows not taken, with the platform's reason and what to do", async () => {
     const notTaken = {
       reason: "column schedule names a record service_offering.schedule does not find",

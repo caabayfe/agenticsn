@@ -60,13 +60,33 @@ function ended(state: State, result: Plan, chosen: readonly string[]): Markup {
     ${installedList(state, kept)}`;
 }
 
+const TOGETHER = "modules already installed: ";
+
+// The modules the finished steps cover: each on its own, and those there before in one step.
+const finishedModules = (result: Plan): number =>
+  new Set(
+    result.steps
+      .filter((s) => s.outcome !== "stopped")
+      .flatMap(({ step }) =>
+        step.startsWith(TOGETHER)
+          ? step.slice(TOGETHER.length).split(", ")
+          : step.startsWith("module ")
+            ? [step]
+            : [],
+      )
+      .map((name) => name.replace(/^module /, "")),
+  ).size;
+
+// A reason snagentic has no plain words for is all there is to read: open, unless it is long.
+const SHORT = 300;
+
 function halted(result: Plan, stopped: NonNullable<Plan["stopped"]>): Markup {
   const { stop } = result;
-  const done = result.steps.filter((s) => s.step.startsWith("module ") && s.outcome !== "stopped");
+  const open = (stop?.kind ?? "other") === "other" && stopped.detail.length <= SHORT;
   return html`<section class="notice problem" role="alert"><h3>${stop?.says ?? "The install stopped."}</h3>
       <p>${stop?.next ?? ""}</p>
-      <p class="hint">${counted(done.length, "module")} of ${result.modules.length} finished. What is done is not done twice.</p></section>
-    <h3>The install stopped at ${stopped.step}</h3><p>${stopped.detail}</p>`;
+      <p class="hint">${counted(finishedModules(result), "module")} of ${result.modules.length} finished. What is done is not done twice.</p></section>
+    <details class="reason"${flag("open", open)}><summary>The install stopped at ${stopped.step}: details</summary><p class="stop-detail">${stopped.detail}</p></details>`;
 }
 
 // What the page can do about a stop, before it goes on.

@@ -121,6 +121,7 @@ describe("what a stop means for the person (ADR-0079)", () => {
       "user: 1 row(s) not taken (claire): the transform failed it": "rows",
       "customized on the instance: sys_ui_form 1 (review it, then resume)": "changed-there",
       "sys_script_1: unfinished delivery: source changed": "half-delivered",
+      "merge conflicts: source/sn_sow_inc/package.json": "merge-conflict",
     };
     for (const [detail, kind] of Object.entries(kinds)) {
       expect(`${stopAdvice(stopped(detail)).kind}`).toBe(kind);

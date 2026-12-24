@@ -15,6 +15,7 @@ export const STOP_KINDS = [
   "half-delivered",
   "local-changes",
   "not-merged",
+  "merge-conflict",
   "disk-full",
   "rows",
   "component-missing",
@@ -83,6 +84,11 @@ const WORDS: Readonly<Record<StopKind, Words>> = {
     next: "Read the instance again, then continue.",
     action: "read-again",
   },
+  "merge-conflict": {
+    says: "The workspace and the accelerator each changed the same file.",
+    next: "The files are named in the details. In the workspace, keep the lines that should stay and commit. Then continue.",
+    action: null,
+  },
   "disk-full": {
     says: "This computer has no space left.",
     next: "Free some space, then continue.",
@@ -90,17 +96,17 @@ const WORDS: Readonly<Record<StopKind, Words>> = {
   },
   rows: {
     says: "The instance did not take some of the data.",
-    next: "The rows and the reason are below. Correct them, then continue.",
+    next: "The rows and the reason are in the details. Correct them, then continue.",
     action: null,
   },
   "component-missing": {
     says: "A plugin or application this module needs is not active on the instance.",
-    next: "Its name is below. Activate it, read the instance again, then continue.",
+    next: "Its name is in the details. Activate it, read the instance again, then continue.",
     action: "read-again",
   },
   other: {
     says: "This step did not finish.",
-    next: "The reason is below. When it is solved, continue.",
+    next: "The reason is in the details. When it is solved, continue.",
     action: null,
   },
 };
@@ -124,6 +130,7 @@ const BY_WORDS: readonly (readonly [RegExp, StopKind])[] = [
   [/is held in another update set/, "other-update-set"],
   [/Your local changes to the following files|commit the source first/, "local-changes"],
   [/integrate \S+ first/, "not-merged"],
+  [/^merge conflicts: /, "merge-conflict"],
   [/row\(s\) not taken/, "rows"],
 ];
 

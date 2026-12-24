@@ -191,6 +191,7 @@ export const acceleratorInstall = defineUseCase({
     // The field check opens the knowledge index; it is closed whatever the install does.
     const schema = mirrorSchema(() => knowledgeSession(context, String(name), run.progress));
     const awake = input.confirm === undefined ? null : heldAwake(context, run);
+    const time = context.awakeTime();
     try {
       const pace = input.pace ?? paceFor(profile.url);
       const result = await installPatiently(
@@ -212,6 +213,7 @@ export const acceleratorInstall = defineUseCase({
           journal: context.installJournal(root, name),
           actions: platformActions(connection, { clock: context.clock, sleep: context.sleep }),
           now: context.clock,
+          elapsed: time.elapsed,
           progress: (event, far) => run.progress(installProgress(event, far)),
         },
         queryOf(input, connection, context, run.signal),
@@ -234,6 +236,7 @@ export const acceleratorInstall = defineUseCase({
       };
     } finally {
       awake?.release();
+      time.stop();
       await schema.close();
     }
   },

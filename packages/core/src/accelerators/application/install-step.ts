@@ -42,6 +42,9 @@ export interface InstallRunDependencies extends InstallPlanDependencies {
   readonly steps: InstallSteps;
   readonly journal: InstallJournal;
   readonly now: () => Date;
+  // Milliseconds this computer has been awake, to time the steps by; absent: the clock. A step
+  // cut off by a sleeping computer did not work for those hours (ADR-0079).
+  readonly elapsed?: () => number;
   readonly progress?: (event: InstallProgress) => void;
   // Lets the instance rest after some work (ADR-0079); absent: the install goes straight on.
   readonly rest?: (after: Worked, signal: AbortSignal) => Promise<void>;
@@ -57,8 +60,9 @@ export async function step(
   run: () => Promise<{ outcome: "done" | "skipped"; detail: string }>,
   place: InstallPlace | null = null,
 ): Promise<void> {
-  const started = deps.now().getTime();
-  const seconds = () => Math.round((deps.now().getTime() - started) / 100) / 10;
+  const at = () => deps.elapsed?.() ?? deps.now().getTime();
+  const started = at();
+  const seconds = () => Math.round((at() - started) / 100) / 10;
   const finish = (finished: InstallStepRecord) => {
     record.current = { ...record.current, steps: [...record.current.steps, finished] };
     deps.progress?.({ kind: "end", place, ...finished });

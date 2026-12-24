@@ -48,14 +48,16 @@ const confirming = (state: State, panel: Extract<Panel, { kind: "plan" }>): Part
 };
 
 function running(state: State): Parts {
-  if (state.working !== null) {
+  if (state.working?.asked === "install") {
     return {
-      body: html`<p>You can leave it: this computer is kept awake. Do not close the lid or stop the console. If it is cut off, what is done stays done and <b>Continue</b> goes on.</p>`,
+      body: html`<p>You can leave it. Keep this computer plugged in and its lid open, and do not stop the console: it does not go to sleep by itself meanwhile, but an empty battery ends that. If it is cut off, what is done stays done and <b>Continue</b> goes on.</p>`,
       foot: NOTHING,
     };
   }
+  // With an error above it, the page knows how it ended.
+  const lost = state.failure === null ? "The page lost sight of this install. " : "";
   return {
-    body: html`<p>The page lost sight of this install. Continuing goes on from where it stopped: what is done is not done twice.</p>`,
+    body: html`<p>${lost}Continuing goes on from where it stopped: what is done is not done twice.</p>`,
     foot: button("continue", "Continue the install", state, "primary big"),
   };
 }

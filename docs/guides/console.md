@@ -198,8 +198,10 @@ module the instance can take, in one run you can leave alone (ADR-0079):
   under a long load. If the instance stops answering, the install waits up to 30 minutes and goes
   on by itself. Untick **Rest between modules** where the instance needs none of this. On an
   instance that is not a developer one it starts unticked.
-- It says how many modules are done and about how long is left, and keeps the computer awake.
-  Leave the terminal running and a laptop's lid open. On Windows, set the computer not to sleep.
+- It says how many modules are done and about how long is left.
+- It keeps the computer from going to sleep by itself. Leave the terminal running, the computer
+  plugged in and a laptop's lid open: an empty battery or a closed lid still puts it to sleep.
+  On Windows, set the computer not to sleep.
 - You can reload the page, or close it and open the same address: it finds the install again.
 
 **Several at once.** **Install all** on an open process installs every module of it that can be.

@@ -30,13 +30,14 @@ function unfinished(state: State, install: Unfinished | null): Markup {
     last === null
       ? "It has not finished."
       : last.outcome === "stopped"
-        ? `It stopped at ${last.step}: ${last.detail}`
+        ? `It stopped at ${last.step}. ${install.says ?? ""}`
         : `Its last step was ${last.step}.`;
   const can = install.continueWith !== null && canInstall(state);
   const demo = install.continueWith?.demo === true ? " It uses the demo data." : "";
   return html`<section class="notice unfinished">
     <h2>An install has not finished</h2>
     <p>${install.pack ?? "A pack"} (${install.modules.join(", ")}), started ${when(install.startedAt)}, plan <code>${install.planId}</code>. ${where}${demo}</p>
+    ${last?.outcome === "stopped" ? html`<details class="reason"><summary>Details</summary><p class="stop-detail">${last.detail}</p></details>` : NOTHING}
     ${
       can
         ? html`<button data-do="continue" class="primary"${flag("disabled", state.working !== null)}>Continue the install</button>`

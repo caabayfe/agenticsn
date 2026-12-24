@@ -341,6 +341,7 @@ describe("the plan and the run in the panel (ADR-0077)", () => {
       modules: ["incident"],
       done: 1,
       last: null,
+      says: null,
       continueWith,
     };
     const { state, last } = play([{ type: "continue" }], onBoard({ ...BOARD, unfinished }));

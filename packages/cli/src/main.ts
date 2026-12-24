@@ -53,6 +53,7 @@ import { gitSharedMirror } from "./adapters/git/git-shared-mirror";
 import { gitProbe } from "./adapters/git-probe";
 import { EslintScriptChecker } from "./adapters/governance/eslint-script-checker";
 import { GitMirrorState } from "./adapters/governance/git-mirror-state";
+import { awakeTime } from "./adapters/host/awake-time";
 import { keepAwake } from "./adapters/host/keep-awake";
 import { keychainProbe } from "./adapters/keychain-probe";
 import { GitMirrorFiles } from "./adapters/knowledge/git-mirror-files";
@@ -216,6 +217,7 @@ const context: UseCaseContext = {
   clock: () => new Date(),
   sleep: SYSTEM_CLOCK.sleep,
   keepAwake,
+  awakeTime,
   upgrade: {
     releases,
     binary: new ExecutableBinary(installedPath(process.execPath)),

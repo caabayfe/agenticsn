@@ -5,6 +5,7 @@ import { activeDomainNames } from "../domain/data-domain";
 import { type DemoContent, demoContent } from "../domain/demo-modules";
 import type { InstallRecord } from "../domain/install-plan";
 import type { InstallRequest } from "../domain/install-request";
+import { stopAdvice } from "../domain/install-stop";
 import { licencesNeeded, licencesOf, packLicences } from "../domain/licences";
 import type { Manifest, PackProcess } from "../domain/manifest-types";
 import type { CapabilityReport, ComponentCheck } from "../domain/preflight";
@@ -87,6 +88,8 @@ export interface UnfinishedInstall {
     readonly outcome: "done" | "skipped" | "stopped";
     readonly detail: string;
   } | null;
+  // What a stop means, in plain words (ADR-0079); null where its last step did not stop.
+  readonly says: string | null;
   // What it was asked, to continue it with; null for a journal written before installs kept it.
   readonly request: InstallRequest | null;
 }
@@ -187,6 +190,7 @@ function unfinishedOf(record: InstallRecord | null): UnfinishedInstall | null {
     done: record.steps.filter((s) => s.outcome !== "stopped").length,
     last:
       last === undefined ? null : { step: last.step, outcome: last.outcome, detail: last.detail },
+    says: last?.outcome === "stopped" ? stopAdvice(last).says : null,
     request: record.request ?? null,
   };
 }

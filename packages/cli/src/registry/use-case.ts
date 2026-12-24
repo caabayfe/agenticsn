@@ -164,6 +164,7 @@ export interface UseCaseContext {
   readonly clock: () => Date;
   // Keeps this computer from sleeping while a long run goes on (ADR-0079).
   readonly keepAwake: KeepAwake;
+  readonly awakeTime: AwakeTime;
   readonly sleep: (milliseconds: number, signal: AbortSignal) => Promise<void>;
   readonly host: HostEnvironment;
   // The workspace's documentation, the mirrors it is checked against and its built site
@@ -190,6 +191,8 @@ export interface UseCaseContext {
 
 // Starts keeping the computer awake, until released. Not held: it cannot here, and says so.
 export type KeepAwake = () => { readonly held: boolean; release(): void };
+// Counts the milliseconds this computer is awake from now on, until stopped.
+export type AwakeTime = () => { elapsed(): number; stop(): void };
 
 export interface ProgressEvent {
   readonly message: string;

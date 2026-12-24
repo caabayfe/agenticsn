@@ -15,7 +15,7 @@ import type {
   PlannedModule,
 } from "../domain/install-plan";
 import { installRequestOf } from "../domain/install-request";
-import { modulesBefore } from "../domain/install-requirements";
+import { modulesBefore, modulesFinished } from "../domain/install-requirements";
 import { componentsLeft } from "../domain/install-time";
 import type { RowProblem } from "../domain/row-problems";
 import { checkEnsured, ensuredDetail } from "./check-ensured";
@@ -238,12 +238,13 @@ async function run(
 ): Promise<InstallResult> {
   const record = { current: start };
   const finished = new Set(start.steps.filter((s) => s.outcome !== "stopped").map((s) => s.step));
+  const there = modulesFinished(finished);
   deps.progress?.({
     kind: "begin",
     planId: start.planId,
     title: `${plan.pack} ${plan.version} on ${plan.instance.name}`,
     modules: plan.modules.length,
-    finished: plan.modules.filter((m) => finished.has(`module ${m.id}`)).length,
+    finished: plan.modules.filter((m) => there.includes(m.id)).length,
     components: componentsLeft(plan, finished),
   });
   let stopped: InstallStepRecord | null = null;
@@ -276,10 +277,13 @@ async function run(
   const { folder, planPath } = where;
   const reportPath = `${folder}/report.md`;
   await deps.steps.writeFile(reportPath, installReportDocument(plan, record.current, stopped));
-  const commit = await deps.steps.commit(
-    [planPath, reportPath],
-    `snagentic accelerator install ${plan.pack} ${plan.version} on ${plan.instance.name}: ${stopped === null ? "done" : `stopped at ${stopped.step}`}`,
-  );
+  const message = `snagentic accelerator install ${plan.pack} ${plan.version} on ${plan.instance.name}: ${stopped === null ? "done" : `stopped at ${stopped.step}`}`;
+  const commit = await deps.steps.commit([planPath, reportPath], message).catch((error) => {
+    // A stop can leave git unable to commit (a merge a person must finish): the stop is what they
+    // must hear of. The report is in its folder, and is committed when the install goes on.
+    if (stopped === null) throw error;
+    return null;
+  });
   if (stopped === null) await deps.journal.clear();
   return { plan, planPath, reportPath, steps: record.current.steps, stopped, commit };
 }

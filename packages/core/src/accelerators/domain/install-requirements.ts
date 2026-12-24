@@ -22,9 +22,20 @@ export function modulesInstalledBy(report: string): string[] {
   return report.split("\n").flatMap((line) => {
     const [step = "", outcome = ""] = line.replace(/^\| /, "").split(" | ");
     if (!line.startsWith("| ") || (outcome !== "done" && outcome !== "skipped")) return [];
-    if (step.startsWith(UPGRADE_STEP)) return step.slice(UPGRADE_STEP.length).split(", ");
-    return step.startsWith(MODULE_STEP) ? [step.slice(MODULE_STEP.length)] : [];
+    return modulesFinished([step]);
   });
+}
+
+// The modules an install's finished steps cover: each delivered on its own, and those already
+// installed, delivered together as one step.
+export function modulesFinished(finished: Iterable<string>): string[] {
+  return [...finished].flatMap((step) =>
+    step.startsWith(UPGRADE_STEP)
+      ? step.slice(UPGRADE_STEP.length).split(", ")
+      : step.startsWith(MODULE_STEP)
+        ? [step.slice(MODULE_STEP.length)]
+        : [],
+  );
 }
 
 // The modules an install found installed before it, from its journal: its first delivery says.

@@ -153,7 +153,8 @@ describe("a run left alone (ADR-0079)", () => {
     const markup = panel(play([say("module a", { depth: 1, overall })], running()).state);
     expect(markup).toContain("<b>Module 14 of 52</b>, about 1.5 h left");
     expect(markup).toContain('width="25%"');
-    expect(markup).toContain("kept awake");
+    // Kept awake is not enough on battery: a computer that runs out goes to sleep.
+    expect(markup).toContain("Keep this computer plugged in");
     const last = { done: 52, total: 52, secondsLeft: 0 };
     const finishing = panel(play([say("data", { depth: 1, overall: last })], running()).state);
     expect(finishing).toContain("<b>All 52 modules are in; finishing</b></p>");
@@ -235,6 +236,39 @@ describe("a stop says what to do (ADR-0079)", () => {
     );
     expect(markup).toContain("Wake it.");
     expect(markup).not.toMatch(/data-do="(sign-in|read-again)"/);
+  });
+
+  it("folds what snagentic said, however long, and opens it only where it is all there is", () => {
+    const long = `plan not ready: ${"sla_1: never adopted; ".repeat(60)}`;
+    const said = (kind: "not-merged" | "other", detail: string) => {
+      const last = { ...STOPPED.steps[0], step: "module b", outcome: "stopped" as const, detail };
+      const stopped = { ...last, seconds: 3 };
+      const words = { kind, says: "It stopped.", next: "Go on.", action: null };
+      return panel(ended({ ...STOPPED, steps: [stopped], stopped, stop: words }));
+    };
+    expect(said("not-merged", "short")).toContain('<details class="reason"><summary>');
+    expect(said("other", "short")).toContain('<details class="reason" open><summary>');
+    expect(said("other", long)).toContain('<details class="reason"><summary>');
+    expect(said("other", long)).toContain("The install stopped at module b: details");
+  });
+
+  it("counts the modules an earlier install had put there", () => {
+    const together = { step: "modules already installed: x, y", outcome: "done" as const };
+    const steps = [{ ...together, detail: "", seconds: 1 }, ...RAN.steps, ...STOPPED.steps];
+    const markup = panel(
+      ended({ ...stop(null), modules: ["x", "y", "incident", "on-call"], steps }),
+    );
+    expect(markup).toContain("3 modules of 4 finished");
+  });
+
+  it("never says it lost sight of an install that ended with an error", () => {
+    const error = { type: "error", code: "x", message: "It broke.", hint: "Fix it.", exitCode: 1 };
+    const failed = play([event("install", error as RunEvent)], running()).state;
+    expect(panel(failed)).toContain("It broke.");
+    expect(panel(failed)).not.toContain("lost sight");
+    expect(panel(failed)).toContain("Continue the install</button>");
+    const lost = panel({ ...failed, failure: null });
+    expect(lost).toContain("lost sight");
   });
 
   it("with a button where the page can do it, and keeps the panel meanwhile", () => {

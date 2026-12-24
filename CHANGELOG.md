@@ -75,6 +75,9 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Fixed
 
+- An install plan warns when the accelerator was not tested on the instance's release, as ADR-0038
+  asks. The check existed, but nothing read the instance's release for it. It is one small read,
+  and only when the pack names the releases it was tested on.
 - The console tells the person to keep the computer plugged in during an install, and the time an
   install took leaves out the hours the computer slept.
 - An install that stops says so in one plain sentence, with snagentic's own words folded under

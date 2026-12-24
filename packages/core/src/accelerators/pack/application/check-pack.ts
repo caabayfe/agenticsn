@@ -112,6 +112,8 @@ export interface PackCheck {
 export interface StoreFacts {
   readonly available: readonly AvailableApp[];
   readonly upgrades: boolean;
+  // The instance's platform release ("brazil"); absent or null when it was not read.
+  readonly family?: string | null;
 }
 
 export const selectionOf = (query: Selection): Selection => ({

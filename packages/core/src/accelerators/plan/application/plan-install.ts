@@ -3,12 +3,7 @@ import { materialize } from "../../add/domain/materialize";
 import { leftoverProblem } from "../../add/domain/upgrade";
 import { requireDataSource } from "../../data/domain/data-choice";
 import type { DataDomain } from "../../data/domain/data-domain";
-import {
-  checkPack,
-  manifestOf,
-  type StoreFacts,
-  selectionOf,
-} from "../../pack/application/check-pack";
+import { checkPack, manifestOf, selectionOf } from "../../pack/application/check-pack";
 import { selectCapabilities } from "../../pack/domain/capability-graph";
 import {
   demoChoice,
@@ -34,6 +29,7 @@ import {
 import { deletionsOf } from "../domain/module-deletions";
 import { warningsOf } from "../domain/plan-warning";
 import type { InstallPlanDependencies, InstallQuery } from "./install-query";
+import { instanceFacts } from "./instance-facts";
 import { plannedAffected } from "./plan-affected";
 import { plannedData } from "./plan-data";
 import { plannedFields } from "./plan-fields";
@@ -163,22 +159,6 @@ function withDemoData(
   };
 }
 
-// What the store offers for the selected modules' applications, asked only when one needs any,
-// and whether the install may upgrade one: on a development instance only (ADR-0070).
-async function offered(
-  deps: InstallPlanDependencies,
-  manifest: Manifest,
-  chosen: readonly string[],
-  query: InstallQuery,
-): Promise<StoreFacts> {
-  const scopes = manifest.capabilities
-    .filter((c) => chosen.includes(c.id))
-    .flatMap((c) => c.components.filter((r) => r.kind === "app").map((r) => r.id));
-  const unique = [...new Set(scopes)];
-  const available = unique.length === 0 ? [] : await deps.catalog.available(unique, query.signal);
-  return { available, upgrades: query.instance.kind === "development" };
-}
-
 // The modules the plan keeps after the demo choice (ADR-0048), and the preflight of those only,
 // against the mirror and the store's offer for their applications.
 async function plannedSelection(
@@ -201,7 +181,7 @@ async function plannedSelection(
   const check = await checkPack(
     deps,
     { ...selection, pack: query.pack, instance: query.instance, snagentic: query.snagentic },
-    await offered(deps, manifest, chosen, query),
+    await instanceFacts(deps, manifest, chosen, query),
   );
   const checked = check.report ?? { problems: [], warnings: [], capabilities: [] };
   const report = {

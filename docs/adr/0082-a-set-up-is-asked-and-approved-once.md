@@ -66,9 +66,6 @@ see the plan first leaves the limits unticked, and everything is as it is today.
 
 - *Use the accelerator's* does not exist: snagentic refuses to load over a record someone changed.
   It needs the difference shown, and an approval that names the record and the version seen.
-- The warning that an accelerator was not tested on the instance's release is never given today
-  (found 2026-12-24): the check exists, and nothing reads the instance's release for it. Without
-  that, the second of the two warnings that should stop a set-up cannot stop it.
 - Deleting a retired record that someone changed is planned today (ADR-0063). Inside limits it
   sets the module aside instead, because nobody has seen the plan.
 

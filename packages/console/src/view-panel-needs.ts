@@ -19,19 +19,22 @@ const signIn = (status: Status): Markup =>
   html`<p>This computer holds no password for ${status.instance}.</p>
     <button type="button" data-do="sign-in">Sign in to ${status.instance}</button>`;
 
-const licences = (need: Need, answers: Answers): Markup =>
-  html`
-    <p>Tick every one the client has, the smaller ones too. A module that needs a licence you do not tick is left out.</p>
-    ${(need.licences ?? []).map(
-      (l) =>
-        html`<label class="choice"><input type="checkbox" id="licence-${l.id}" data-set="licence" value="${l.id}"${flag("checked", answers.licences.includes(l.id))}> ${l.label}</label>`,
-    )}
+// The licences to tick, and the answer that there is none (ADR-0078).
+export const licenceChoices = (all: Status["licences"], answers: Answers): Markup =>
+  html`${all.map(
+    (l) =>
+      html`<label class="choice"><input type="checkbox" id="licence-${l.id}" data-set="licence" value="${l.id}"${flag("checked", answers.licences.includes(l.id))}> ${l.label}</label>`,
+  )}
     <label class="choice"><input type="checkbox" id="no-licences" data-set="no-licences"${flag("checked", answers.noLicences)}> The client has none of these</label>
     ${
-      (need.licences ?? []).length < 2
+      all.length < 2
         ? NOTHING
         : html`<button type="button" class="link" data-do="all-licences">Tick them all</button>`
     }`;
+
+const licences = (need: Need, answers: Answers): Markup =>
+  html`<p>Tick every one the client has, the smaller ones too. A module that needs a licence you do not tick is left out.</p>
+    ${licenceChoices(need.licences ?? [], answers)}`;
 
 // `a`, `b`: ids, as code.
 const named = (ids: readonly string[]): Markup[] =>

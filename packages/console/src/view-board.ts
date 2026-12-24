@@ -46,11 +46,16 @@ function unfinished(state: State, install: Unfinished | null): Markup {
   </section>`;
 }
 
-// The whole accelerator, from one button (ADR-0079).
+// The whole accelerator, or some of its processes, from one button (ADR-0079, ADR-0080).
 function wholeButton(state: State, board: Status): Markup {
   const count = whole(state).length;
   if (count < 2 || state.selecting || board.unfinished !== null) return NOTHING;
-  return html`<p class="whole"><button id="install-all" class="primary big" data-do="install-all"${flag("disabled", state.working !== null)}>Install the accelerator</button>
+  const busy = flag("disabled", state.working !== null);
+  if (namesProcesses(board)) {
+    return html`<p class="whole"><button id="choose-install" class="primary big" data-do="choose-install"${busy}>Choose what to install</button>
+    <span class="hint">By process, all ${count} modules this instance can take or only some, in one run you can leave alone.</span></p>`;
+  }
+  return html`<p class="whole"><button id="install-all" class="primary big" data-do="install-all"${busy}>Install the accelerator</button>
     <span class="hint">All ${count} modules this instance can take, in one run you can leave alone.</span></p>`;
 }
 

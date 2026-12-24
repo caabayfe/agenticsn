@@ -191,8 +191,23 @@ An install that stopped earlier, in the console or in a terminal, shows on the M
 **Continue the install**. You do not retype what it was asked. "All of it, as the terminal prints
 it" holds the text the command prints in a terminal.
 
-**The whole accelerator.** **Install the accelerator**, at the top of the page, installs every
-module the instance can take, in one run you can leave alone (ADR-0079):
+**Several processes, or the whole accelerator.** **Choose what to install**, at the top of the
+page, opens the panel on the accelerator's processes (ADR-0080):
+
+1. Tick the client's licences. They decide what you can pick.
+2. Tick the processes you want, or **Pick all**. Each line says how many modules that is, what it
+   brings from another process, and which process needs it.
+3. **Choose modules** opens a process, to leave single modules out. What needs one of them is left
+   out too, and says why. **Only for the processes ticked** keeps a process, such as the reports,
+   from bringing others along.
+4. **Continue** asks what is left to ask, then checks the install. **Change what to install**
+   goes back to the processes.
+
+To add a process later, use the same button. A process cannot be removed: ServiceNow does not turn
+plugins off again. An accelerator that names no process has **Install the accelerator** instead,
+which installs every module the instance can take.
+
+It is one run you can leave alone (ADR-0079):
 
 - It rests between modules, and longer after a plugin, because a developer instance goes offline
   under a long load. If the instance stops answering, the install waits up to 30 minutes and goes
@@ -209,7 +224,7 @@ module the instance can take, in one run you can leave alone (ADR-0079):
 
 **Demo data is asked for, never chosen for you:**
 
-- **Install the accelerator**, **Install all** and a profile leave demo modules out. A demo module says *Demo data only*:
+- **Choose what to install**, **Install all** and a profile leave demo modules out. A demo module says *Demo data only*:
   install it yourself, or choose a profile under **With its demo modules**.
 - **Data** lists the client's own data first, from a folder on this computer, and chooses
   neither. The accelerator's demo data is fictional people, records and history: only for a demo

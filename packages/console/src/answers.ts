@@ -2,6 +2,7 @@
 // `accelerator status` (its needs); this only holds the answers and turns them into the
 // install's input.
 import type { InstallInput, Need, Status } from "./api";
+import type { Picks } from "./picks";
 
 export interface Answers {
   // The licences the client has, of those the selection needs.
@@ -16,6 +17,9 @@ export interface Answers {
   // The person said the instance is not a client's. Asked each time the demo data is chosen.
   readonly notClient: boolean;
   readonly domain: string;
+  // What was picked by process, with the licences answered there (ADR-0080); null for an install
+  // that did not start from the processes.
+  readonly picks: Picks | null;
 }
 
 export const NO_ANSWERS: Answers = {
@@ -25,6 +29,7 @@ export const NO_ANSWERS: Answers = {
   folder: "",
   notClient: false,
   domain: "",
+  picks: null,
 };
 
 // The selection's demo modules, as status names them: installed only with the demo data.
@@ -65,12 +70,14 @@ export function installInput(
   asked: { readonly status: Status; readonly answers: Answers },
 ): InstallInput {
   const needs = new Set(asked.status.needs.map((need) => need.kind));
-  const { answers } = asked;
+  const { answers, status } = asked;
+  // Answered with the processes, they are not a need any more, and the plan still filters by them.
+  const stated = answers.picks !== null && status.licences.length > 0;
   return {
     pack: target.pack,
     instance: target.instance,
     modules: [...target.modules],
-    ...(needs.has("licences") ? { licences: [...answers.licences] } : {}),
+    ...(needs.has("licences") || stated ? { licences: [...answers.licences] } : {}),
     ...(needs.has("data-source") ? dataOf(answers) : {}),
     ...(needs.has("domain") && answers.domain !== "" ? { domain: answers.domain } : {}),
     sync: true,

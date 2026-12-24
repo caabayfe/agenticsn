@@ -69,6 +69,11 @@ export function changed(touched: Touched): Action | null {
       return { type: "tick", module: value, on: checked };
     case "licence":
       return { type: "licence", licence: value, on: checked };
+    case "pick":
+    case "pick-only":
+      return { type: name, process: value, on: checked };
+    case "pick-module":
+      return { type: name, module: value, on: checked };
     case "data":
       return value === "demo" || value === "folder"
         ? { type: "answer", answers: { data: value } }
@@ -181,6 +186,15 @@ function installing(name: string, value: string): Action | null {
   return name === "install-group" ? { type: "install-group", group: value } : null;
 }
 
+// A button of the choice by process (ADR-0080).
+function picking(name: string, value: string): Action | null {
+  if (name === "choose-install" || name === "pick-done" || name === "pick-again") {
+    return { type: name };
+  }
+  if (name === "pick-all") return { type: name, on: value === "on" };
+  return name === "pick-open" ? { type: name, process: value } : null;
+}
+
 // A button, by its data-do name.
 export function clicked(name: string, value: string): Action | null {
   if (name === "profile") return value === "" ? null : { type: "profile", profile: value };
@@ -192,6 +206,7 @@ export function clicked(name: string, value: string): Action | null {
   const arranged =
     arranging(name, value) ??
     installing(name, value) ??
+    picking(name, value) ??
     placed(name, value) ??
     opening(name, value);
   if (arranged !== null) return arranged;

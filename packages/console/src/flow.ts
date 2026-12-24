@@ -8,6 +8,7 @@ import { ARRANGING, type BoardAction, boardStep, isBoardAction } from "./flow-bo
 import { type ConnectAction, connectStep, isConnectAction } from "./flow-connect";
 import { type HomeAction, homeStep, isHomeAction, listing } from "./flow-home";
 import { type InstallAction, installStep, isInstallAction, lost } from "./flow-install";
+import { isPickAction, type PickAction, pickStep } from "./flow-pick";
 import { RESULTS } from "./flow-results";
 import { isSettingsAction, type SettingsAction, settingsStep } from "./flow-settings";
 import { isTaskAction, type TaskAction, taskStep } from "./flow-tasks";
@@ -57,6 +58,7 @@ export type Action =
   | ConnectAction
   | HomeAction
   | InstallAction
+  | PickAction
   | SettingsAction
   | TaskAction;
 
@@ -232,5 +234,6 @@ export function step(state: State, action: Action): Step {
   if (isTaskAction(action)) return taskStep(state, action);
   if (isSettingsAction(action)) return settingsStep(state, action);
   if (isInstallAction(action)) return installStep(state, action);
+  if (isPickAction(action)) return pickStep(state, action);
   return isBoardAction(action) ? boardStep(state, action) : taken(state, action);
 }

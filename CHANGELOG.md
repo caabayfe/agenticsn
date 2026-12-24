@@ -6,6 +6,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Added
 
+- What to install is chosen by process in the console (ADR-0080). **Choose what to install** asks
+  the client's licences, then lists the accelerator's processes to tick, each with its modules to
+  leave out one by one. It says what a process brings along and which one needs it, and how many
+  modules the choice comes to.
 - The console lists every instance (ADR-0071, phase 2). `snagentic ui`, started from any
   folder, opens on **Instances**: each instance of each workspace, with its address, the
   user it signs in as, the folder it is kept in and whether it is connected. **Open** moves the

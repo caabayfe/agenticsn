@@ -25,7 +25,10 @@ export function ask(
   const { pack, instance } = state;
   if (chosen.length === 0 || !canInstall(state)) return only(state);
   const panel: Panel = { kind: "asking", chosen, answers };
-  return run({ ...state, panel, how: null }, "needs", { pack, instance, modules: [...chosen] });
+  // Licences answered with the processes are not asked again (ADR-0080).
+  const licences = answers.picks === null ? {} : { licences: [...answers.licences] };
+  const input = { pack, instance, modules: [...chosen], ...licences };
+  return run({ ...state, panel, how: null }, "needs", input);
 }
 
 export function installOne(state: State, id: string): Step {
@@ -64,7 +67,7 @@ export const toggled = (list: readonly string[], value: string, on: boolean): st
 
 export function answer(state: State, change: (answers: Answers) => Answers): Step {
   const { panel } = state;
-  return panel?.kind === "needs"
+  return panel?.kind === "needs" || panel?.kind === "pick"
     ? only({ ...state, panel: { ...panel, answers: change(panel.answers) } })
     : only(state);
 }
@@ -72,7 +75,11 @@ export function answer(state: State, change: (answers: Answers) => Answers): Ste
 // Every licence the install asks about, ticked: a licence that includes others is ticked with them.
 export function allLicences(state: State): Step {
   const { panel } = state;
-  if (panel?.kind !== "needs") return only(state);
-  const licences = panel.status.needs.flatMap((n) => (n.licences ?? []).map((l) => l.id));
+  if (panel?.kind !== "needs" && panel?.kind !== "pick") return only(state);
+  const asked =
+    panel.kind === "pick"
+      ? (state.board?.licences ?? [])
+      : panel.status.needs.flatMap((n) => n.licences ?? []);
+  const licences = asked.map((l) => l.id);
   return answer(state, (answers) => ({ ...answers, licences, noLicences: false }));
 }

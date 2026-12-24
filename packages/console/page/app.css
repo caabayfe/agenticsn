@@ -1572,3 +1572,57 @@ tr.stopped .outcome {
   overflow: auto;
   overflow-wrap: anywhere;
 }
+
+/* Choosing what to install, by process (ADR-0080). */
+.pick-all {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.picks,
+.pick-modules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pick-row {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.pick-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.picks .choice {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.pick-line .hint {
+  display: block;
+  margin: 0;
+}
+.pick-open {
+  flex: none;
+}
+.brings {
+  margin: 2px 0 4px 24px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.pick-modules {
+  margin: 4px 0 8px 24px;
+  padding: 4px 14px 8px;
+  border-radius: 12px;
+  background: var(--subtle);
+}
+.why-out {
+  color: var(--warn);
+  font-size: 13px;
+}
+.dfoot .pick-sum {
+  flex-basis: 100%;
+  margin: 0;
+}

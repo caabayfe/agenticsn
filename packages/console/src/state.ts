@@ -1,8 +1,7 @@
 // The page's state, and the use cases a step asks the console to run, as data.
 
-import type { Answers } from "./answers";
 import {
-  type Asked,
+  type Checklist,
   type Failure,
   type InstallInput,
   type Instance,
@@ -11,37 +10,43 @@ import {
   type Onboarded,
   type Pack,
   type Places,
-  type Plan,
   type Progress,
+  type RunName,
+  type Settings,
   type Sheet,
   type Status,
   USE_CASE,
 } from "./api";
 import type { ConnectForm } from "./connect";
 import type { GroupBy, Show } from "./groups";
+import type { Panel } from "./panel";
+import type { SettingsForm } from "./settings-form";
+import type { Offer, Values } from "./tasks";
 
 export type Screen =
   | { readonly kind: "board" }
   // Every instance of the person, in whatever workspace it is.
   | { readonly kind: "home" }
-  // What the ticked modules' install still needs from the person.
-  | { readonly kind: "enable"; readonly status: Status; readonly answers: Answers }
-  // `text` is the output as the terminal prints it: the page shows all of it under its own
-  // sections, so nothing the command says is missing from the page.
-  | {
-      readonly kind: "plan";
-      readonly input: InstallInput;
-      readonly plan: Plan;
-      readonly text: string;
-    }
-  | {
-      readonly kind: "result";
-      readonly input: InstallInput;
-      readonly result: Plan;
-      readonly text: string;
-    }
   // What a module provides, or the pack, opened from the board; the board stays as it was.
   | { readonly kind: "sheet"; readonly sheet: Sheet }
+  // What is left to do after an install; null until it is read.
+  | { readonly kind: "checklist"; readonly list: Checklist | null }
+  // Every command, and one of them as a form with what it last gave (ADR-0071, phase 3).
+  | { readonly kind: "tasks" }
+  | {
+      readonly kind: "task";
+      readonly name: string;
+      readonly values: Values;
+      // It changes something: the page says what and waits for a yes.
+      readonly confirming: boolean;
+      readonly notClient: boolean;
+      readonly result: {
+        readonly output: Record<string, unknown>;
+        readonly text: string;
+      } | null;
+    }
+  // The saved settings, as they are being edited. Null until they are read.
+  | { readonly kind: "settings"; readonly form: SettingsForm | null; readonly saved: boolean }
   // Connecting an instance: what the person has answered so far.
   | { readonly kind: "connect"; readonly form: ConnectForm }
   // What connecting it came to: every step, or the one it stopped at. The answers stay, to
@@ -55,7 +60,7 @@ export type Screen =
 
 // The run the page follows.
 export interface Working {
-  readonly asked: keyof Asked;
+  readonly asked: RunName;
   readonly lines: readonly Progress[];
   // The run waits for a secret: its prompt. The secret itself is never in the state.
   readonly secret: string | null;
@@ -71,9 +76,13 @@ export interface State {
   readonly workspace: string | null;
   // The person's workspaces and their instances, as last read. Null until then.
   readonly places: Places | null;
+  // What this computer remembers for the person (ADR-0076). Null until it is read.
+  readonly settings: Settings | null;
   // The instances the console offers `accelerator install` for: the development ones
   // (ADR-0012). Null until the console has said.
   readonly installOn: readonly string[] | null;
+  // The commands the console offers in the workspace, with their options.
+  readonly offers: readonly Offer[];
   readonly instances: readonly Instance[] | null;
   readonly packs: readonly Pack[] | null;
   // The workspace's packs that are not valid: named on the board, never offered.
@@ -81,15 +90,23 @@ export interface State {
   readonly instance: string | null;
   readonly pack: string | null;
   readonly board: Status | null;
+  // Choosing several modules to install at once, and the ones chosen so far.
+  readonly selecting: boolean;
   readonly ticked: readonly string[];
-  // How the board is arranged: its grouping, whether it shows what is installed, the groups
-  // the person folded and the module whose details are open.
+  // How the board is arranged: its grouping, whether it shows what is installed, what the
+  // person searches for and the groups they opened.
   readonly groupBy: GroupBy;
   readonly show: Show;
-  readonly folded: readonly string[];
-  readonly opened: string | null;
+  readonly query: string;
+  readonly unfolded: readonly string[];
   readonly screen: Screen;
+  // The install panel, over whatever screen is shown (ADR-0077), and the sheet read beside it.
+  readonly panel: Panel | null;
+  readonly how: Sheet | null;
   readonly working: Working | null;
+  // The console's run of the install that is going on: the page's address keeps it, so a reload
+  // finds the install again.
+  readonly following: string | null;
   readonly failure: Failure | null;
   // The console no longer answers.
   readonly gone: boolean;
@@ -99,20 +116,26 @@ export const INITIAL: State = {
   version: null,
   workspace: null,
   places: null,
+  settings: null,
   installOn: null,
+  offers: [],
   instances: null,
   packs: null,
   invalid: [],
   instance: null,
   pack: null,
   board: null,
+  selecting: false,
   ticked: [],
   groupBy: "process",
   show: "all",
-  folded: [],
-  opened: null,
+  query: "",
+  unfolded: [],
   screen: { kind: "board" },
+  panel: null,
+  how: null,
   working: null,
+  following: null,
   failure: null,
   gone: false,
 };
@@ -122,14 +145,16 @@ export type Effect =
   | { readonly kind: "catalog"; readonly workspace?: string }
   | {
       readonly kind: "run";
-      readonly asked: keyof Asked;
+      readonly asked: RunName;
       readonly useCase: string;
       readonly input: Record<string, unknown>;
       // The workspace the run works in; without one, wherever the console was started.
       readonly workspace?: string;
     }
-  | { readonly kind: "secret"; readonly asked: keyof Asked; readonly secret: string }
-  | { readonly kind: "cancel"; readonly asked: keyof Asked };
+  // Follow a run that is already going on, from its first event.
+  | { readonly kind: "follow"; readonly asked: "install"; readonly run: string }
+  | { readonly kind: "secret"; readonly asked: RunName; readonly secret: string }
+  | { readonly kind: "cancel"; readonly asked: RunName };
 
 export interface Step {
   readonly state: State;
@@ -143,7 +168,7 @@ const inWorkspace = (state: State): { readonly workspace?: string } =>
 
 export const asking = (
   state: State,
-  asked: keyof Asked,
+  asked: Exclude<RunName, "task">,
   input: Record<string, unknown>,
 ): Effect => ({ kind: "run", asked, useCase: USE_CASE[asked], input, ...inWorkspace(state) });
 
@@ -168,7 +193,13 @@ export function enter(state: State, workspace: string, instance: string | null):
     packs: null,
     invalid: [],
     board: null,
+    selecting: false,
     ticked: [],
+    query: "",
+    unfolded: [],
+    panel: null,
+    how: null,
+    following: null,
   };
 }
 
@@ -181,7 +212,7 @@ export const reading = (state: State): Step => ({
 // Runs a use case the page then follows.
 export function run(
   state: State,
-  asked: keyof Asked,
+  asked: Exclude<RunName, "task">,
   input: Record<string, unknown>,
   install: InstallInput | null = null,
 ): Step {
@@ -203,14 +234,19 @@ export const selectable = (state: State, module: Module): boolean =>
 export const tickedWithOthers = (state: State, module: Module): boolean =>
   selectable(state, module) && !module.demo;
 
+// The whole accelerator on this instance: what can be installed of what its profiles hold. A
+// module no profile holds is one the pack leaves to be added by name, such as its test harness.
+export function whole(state: State): readonly Module[] {
+  const { board } = state;
+  const profiles = Object.values(board?.profiles ?? {});
+  const held = new Set(profiles.flat());
+  return (board?.modules ?? []).filter(
+    (m) => tickedWithOthers(state, m) && (profiles.length === 0 || held.has(m.id)),
+  );
+}
+
 // Reads the chosen pack on the chosen instance, once both are chosen.
 export function readBoard(state: State): Step {
   const { pack, instance } = state;
   return pack === null || instance === null ? only(state) : run(state, "board", { pack, instance });
-}
-
-// Asks what the ticked modules' install still needs.
-export function readNeeds(state: State): Step {
-  const { pack, instance, ticked } = state;
-  return run(state, "needs", { pack, instance, modules: [...ticked] });
 }

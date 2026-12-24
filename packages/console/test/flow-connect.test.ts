@@ -56,6 +56,7 @@ describe("the page's flow (ADR-0071, phase 2): connecting an instance", () => {
     expect(effects).toEqual([
       { kind: "catalog" },
       { kind: "run", asked: "places", useCase: "workspaces", input: {} },
+      { kind: "run", asked: "settings", useCase: "settings show", input: {} },
     ]);
     expect(state).toMatchObject({
       workspace: null,
@@ -266,6 +267,13 @@ describe("the page's flow (ADR-0071, phase 2): connecting an instance", () => {
         workspace: WORKSPACE,
       },
       { kind: "run", asked: "packs", useCase: "accelerator list", input: {}, workspace: WORKSPACE },
+      {
+        kind: "run",
+        asked: "settings",
+        useCase: "settings show",
+        input: {},
+        workspace: WORKSPACE,
+      },
     ]);
   });
 });

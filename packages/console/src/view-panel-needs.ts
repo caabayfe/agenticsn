@@ -1,9 +1,8 @@
-// What the ticked modules' install still needs from the person. `accelerator status` says
+// What an install still needs from the person. `accelerator status` says
 // which questions there are; this asks them.
 import { type Answers, demoModules, unanswered } from "./answers";
 import type { Need, Status } from "./api";
-import { counted, flag, html, type Markup, NOTHING } from "./html";
-import type { State } from "./state";
+import { flag, html, type Markup, NOTHING } from "./html";
 
 interface Asking {
   readonly status: Status;
@@ -20,13 +19,22 @@ const signIn = (status: Status): Markup =>
   html`<p>This computer holds no password for ${status.instance}.</p>
     <button type="button" data-do="sign-in">Sign in to ${status.instance}</button>`;
 
+// The licences to tick, and the answer that there is none (ADR-0078).
+export const licenceChoices = (all: Status["licences"], answers: Answers): Markup =>
+  html`${all.map(
+    (l) =>
+      html`<label class="choice"><input type="checkbox" id="licence-${l.id}" data-set="licence" value="${l.id}"${flag("checked", answers.licences.includes(l.id))}> ${l.label}</label>`,
+  )}
+    <label class="choice"><input type="checkbox" id="no-licences" data-set="no-licences"${flag("checked", answers.noLicences)}> The client has none of these</label>
+    ${
+      all.length < 2
+        ? NOTHING
+        : html`<button type="button" class="link" data-do="all-licences">Tick them all</button>`
+    }`;
+
 const licences = (need: Need, answers: Answers): Markup =>
-  html`
-    <p>Tick the ones the client has. A module that needs a licence the client does not have is left out.</p>
-    ${(need.licences ?? []).map(
-      (l) =>
-        html`<label class="choice"><input type="checkbox" id="licence-${l.id}" data-set="licence" value="${l.id}"${flag("checked", answers.licences.includes(l.id))}> ${l.label}</label>`,
-    )}`;
+  html`<p>Tick every one the client has, the smaller ones too. A module that needs a licence you do not tick is left out.</p>
+    ${licenceChoices(need.licences ?? [], answers)}`;
 
 // `a`, `b`: ids, as code.
 const named = (ids: readonly string[]): Markup[] =>
@@ -40,7 +48,7 @@ function ownData(need: Need, answers: Answers): Markup {
     ${
       demo.length === 0
         ? NOTHING
-        : html`<p class="notice problem told">Demo modules are installed only with the demo data: ${named(demo)}. Go back to the board and untick them, or choose the demo data.</p>`
+        : html`<p class="notice problem told">Demo modules are installed only with the demo data: ${named(demo)}. Leave them out, or choose the demo data.</p>`
     }`;
 }
 
@@ -96,36 +104,17 @@ function question(need: Need, asking: Asking): Markup {
     : questions(held, "Domain", domain(need, answers));
 }
 
-// What the install covers: each module with what it provides (ADR-0073), the ones the ticked
-// modules depend on included.
-function selected(state: State, status: Status): Markup {
-  const module = (id: string) => status.modules.find((m) => m.id === id);
-  return html`<ul class="selected">${status.selected.map((id) => {
-    const summary = module(id)?.summary ?? null;
-    return html`<li><strong>${module(id)?.label ?? id}</strong> <code>${id}</code>${state.ticked.includes(id) ? "" : " (needed by the others)"}${
-      summary === null ? NOTHING : html`<span class="summary">${summary}</span>`
-    }</li>`;
-  })}</ul>`;
-}
-
-export function enableView(state: State, screen: Omit<Asking, "held">): Markup {
-  const { status, answers } = screen;
-  const asking = { status, answers, held: state.working !== null };
-  // The folder's text is the field's to require: see answers.ts.
+// The panel's body and its button. The folder's text is the field's to require: see answers.ts.
+export function needsView(asking: Asking): { readonly body: Markup; readonly foot: Markup } {
+  const { status, answers, held } = asking;
   const waiting = unanswered(status, answers, true).length > 0 || status.unknown.length > 0;
-  return html`<form data-form="plan" class="enable">
-    <h2>Enable ${counted(status.selected.length, "module")} on ${status.instance}</h2>
-    ${selected(state, status)}
-    ${
+  return {
+    body: html`${
       status.unknown.length === 0
         ? NOTHING
         : html`<p class="notice problem">The accelerator has no module named ${status.unknown.join(", ")}.</p>`
-    }
-    ${status.needs.length === 0 ? html`<p>The install needs nothing more from you.</p>` : status.needs.map((need) => question(need, asking))}
-    <div class="actions">
-      <button type="submit" class="primary"${flag("disabled", waiting || state.working !== null)}>Make the plan</button>
-      <button type="button" data-do="board"${flag("disabled", state.working !== null)}>Back to the board</button>
-    </div>
-    <p class="hint">The plan first reads the instance as it is now. Nothing changes on the instance until you approve the plan.</p>
-  </form>`;
+    }${status.needs.map((need) => question(need, asking))}`,
+    foot: html`<button type="submit" class="primary big"${flag("disabled", waiting || held)}>Check the install</button>
+      <p class="hint">The check reads the instance as it is now. Nothing changes until you confirm.</p>`,
+  };
 }

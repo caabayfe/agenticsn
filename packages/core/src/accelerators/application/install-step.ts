@@ -1,5 +1,7 @@
+import { SnagenticError } from "../../kernel/errors";
 import { UnknownOutcomeError } from "../../plugins/index";
 import { InstallStepStoppedError } from "../domain/errors";
+import type { Worked } from "../domain/install-pace";
 import type { InstallRecord, InstallStepRecord } from "../domain/install-plan";
 import { UPGRADE_STEP } from "../domain/install-requirements";
 import type { InstallJournal, InstallSteps, PlatformActions } from "../ports";
@@ -27,15 +29,25 @@ export type InstallProgress =
       readonly modules: number;
       // Modules an earlier run of the same plan finished: a resumed run skips them.
       readonly finished: number;
+      // Plugins and store applications still to activate, install or upgrade.
+      readonly components: number;
     }
   | { readonly kind: "start"; readonly step: string; readonly place: InstallPlace | null }
+  // A gentle install resting, and one waiting for an instance that stopped answering (ADR-0079).
+  | { readonly kind: "rest"; readonly seconds: number }
+  | { readonly kind: "waiting"; readonly minutes: number }
   | ({ readonly kind: "end"; readonly place: InstallPlace | null } & InstallStepRecord);
 
 export interface InstallRunDependencies extends InstallPlanDependencies {
   readonly steps: InstallSteps;
   readonly journal: InstallJournal;
   readonly now: () => Date;
+  // Milliseconds this computer has been awake, to time the steps by; absent: the clock. A step
+  // cut off by a sleeping computer did not work for those hours (ADR-0079).
+  readonly elapsed?: () => number;
   readonly progress?: (event: InstallProgress) => void;
+  // Lets the instance rest after some work (ADR-0079); absent: the install goes straight on.
+  readonly rest?: (after: Worked, signal: AbortSignal) => Promise<void>;
   // Absent: this snagentic cannot perform platform actions, and the install says so (ADR-0066).
   readonly actions?: PlatformActions;
 }
@@ -48,8 +60,9 @@ export async function step(
   run: () => Promise<{ outcome: "done" | "skipped"; detail: string }>,
   place: InstallPlace | null = null,
 ): Promise<void> {
-  const started = deps.now().getTime();
-  const seconds = () => Math.round((deps.now().getTime() - started) / 100) / 10;
+  const at = () => deps.elapsed?.() ?? deps.now().getTime();
+  const started = at();
+  const seconds = () => Math.round((at() - started) / 100) / 10;
   const finish = (finished: InstallStepRecord) => {
     record.current = { ...record.current, steps: [...record.current.steps, finished] };
     deps.progress?.({ kind: "end", place, ...finished });
@@ -63,7 +76,8 @@ export async function step(
     // A lost outcome keeps its progress, for the next run to read before it asks again.
     const lost = error instanceof UnknownOutcomeError ? error.progressId : null;
     const progressId = lost === null ? {} : { progressId: lost };
-    finish({ step: name, outcome: "stopped", detail, seconds: seconds(), ...progressId });
+    const code = error instanceof SnagenticError ? { code: error.code } : {};
+    finish({ step: name, outcome: "stopped", detail, seconds: seconds(), ...progressId, ...code });
     // Stops the run where it is, with the reason the report gives.
     throw new InstallStepStoppedError(name, detail);
   } finally {

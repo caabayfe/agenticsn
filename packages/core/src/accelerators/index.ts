@@ -15,6 +15,7 @@ export {
 } from "./application/check-pack";
 export { describePack, type Sheet, type SheetQuery } from "./application/describe-pack";
 export { ensureLayouts, readLayouts } from "./application/ensure-layouts";
+export { installPatiently, type Patience } from "./application/install-patiently";
 export { type EntityLoad, type LoadResult, loadData } from "./application/load-data";
 export { mirrorSchema } from "./application/mirror-schema";
 export { packFindings } from "./application/pack-gate";
@@ -42,6 +43,12 @@ export {
   type InstallRunDependencies,
   installPack,
 } from "./application/run-install";
+export {
+  type ChecklistDependencies,
+  type ChecklistQuery,
+  type SetupChecklist,
+  setupChecklist,
+} from "./application/setup-checklist";
 export { type PushedCapture, uncapturedNames } from "./application/uncaptured";
 export { type DataQuery, type DataSource, validateData } from "./application/validate-data";
 export { dataOrder, type Selection, selectCapabilities } from "./domain/capability-graph";
@@ -108,6 +115,7 @@ export {
 } from "./domain/errors";
 export { installApproval } from "./domain/install-approval";
 export { installPlanDocument, installReportDocument } from "./domain/install-document";
+export { PACES, type Pace, paceFor } from "./domain/install-pace";
 export {
   type ComponentAction,
   type InstallApproval,
@@ -135,6 +143,13 @@ export {
   settingState,
 } from "./domain/install-settings";
 export { settingRows } from "./domain/install-settings-section";
+export { STOP_KINDS, type StopAdvice, stopAdvice } from "./domain/install-stop";
+export {
+  estimateInstall,
+  type HowFar,
+  type InstallTime,
+  installMeter,
+} from "./domain/install-time";
 export { type ManifestOutcome, parseManifest } from "./domain/manifest";
 export type {
   AffectedRecords,
@@ -176,6 +191,7 @@ export {
   type PreflightReport,
   preflight,
 } from "./domain/preflight";
+export { differsOnlyInSdk } from "./domain/project-manifest";
 export {
   type FieldCheck,
   type FieldState,
@@ -192,6 +208,7 @@ export {
   type WrittenBlock,
 } from "./domain/sheet";
 export type { DiagramLine, DiagramStep, SheetDiagram } from "./domain/sheet-diagram";
+export type { SheetPart, SheetSection } from "./domain/sheet-sections";
 export {
   type EntityReport,
   stagingRow,

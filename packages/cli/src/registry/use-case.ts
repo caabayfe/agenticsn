@@ -11,6 +11,7 @@ import type {
   EnvironmentProbe,
   FluentProjects,
   FluentToolchain,
+  FolderProbe,
   IdentityStore,
   IncrementalMirror,
   InstalledBinary,
@@ -34,6 +35,7 @@ import type {
   PullRequests,
   PushJournalStore,
   ReleaseSource,
+  SettingsStore,
   SharedMirror,
   SheetReader,
   SiteOutput,
@@ -58,8 +60,8 @@ export interface HostEnvironment {
   readonly version: string;
   // --workspace or SNAGENTIC_WORKSPACE; otherwise the workspace is found from cwd.
   readonly workspaceOverride?: string;
-  // SNAGENTIC_WORKSPACES_DIR: the folder that holds this person's workspaces, when it is not
-  // ~/snagentic (ADR-0071, item 7).
+  // SNAGENTIC_WORKSPACES_DIR: the folder that holds this person's workspaces. It wins over the
+  // saved one (ADR-0076) and over ~/snagentic.
   readonly workspacesDir?: string;
 }
 
@@ -82,6 +84,8 @@ export interface UseCaseContext {
   readonly environmentProbes: readonly EnvironmentProbe[];
   readonly workspaces: WorkspaceStore;
   readonly profiles: ProfileStore;
+  // What this computer remembers for the person, outside every workspace (ADR-0076).
+  readonly settings: { readonly store: SettingsStore; readonly probe: FolderProbe };
   readonly credentials: CredentialStore;
   // This clone's identity per instance (ADR-0054); profiles already carry the resolved username.
   readonly identities: IdentityStore;
@@ -158,6 +162,9 @@ export interface UseCaseContext {
   // New files a use case writes for the person, such as an export; never overwrites.
   readonly files: { create(path: string, content: string): Promise<"created" | "exists"> };
   readonly clock: () => Date;
+  // Keeps this computer from sleeping while a long run goes on (ADR-0079).
+  readonly keepAwake: KeepAwake;
+  readonly awakeTime: AwakeTime;
   readonly sleep: (milliseconds: number, signal: AbortSignal) => Promise<void>;
   readonly host: HostEnvironment;
   // The workspace's documentation, the mirrors it is checked against and its built site
@@ -182,12 +189,23 @@ export interface UseCaseContext {
   };
 }
 
+// Starts keeping the computer awake, until released. Not held: it cannot here, and says so.
+export type KeepAwake = () => { readonly held: boolean; release(): void };
+// Counts the milliseconds this computer is awake from now on, until stopped.
+export type AwakeTime = () => { elapsed(): number; stop(): void };
+
 export interface ProgressEvent {
   readonly message: string;
   readonly completed?: number;
   readonly total?: number;
   // How deep in a longer run this is: a step's sub-steps are indented under it.
   readonly depth?: number;
+  // How far the whole run is, where it knows: an install's modules, and about how long is left.
+  readonly overall?: {
+    readonly done: number;
+    readonly total: number;
+    readonly secondsLeft: number;
+  };
   // A step that finished, as opposed to one starting.
   readonly outcome?: "done" | "skipped" | "stopped";
 }

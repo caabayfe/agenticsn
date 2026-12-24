@@ -1,10 +1,14 @@
 // What the page does with the output of each use case it asked for.
 
-import { NO_ANSWERS } from "./answers";
-import { type Asked, outputOf } from "./api";
+import { outputOf, type RunName } from "./api";
+import { listed, marked } from "./flow-checklist";
 import { connected } from "./flow-connect";
 import { placed } from "./flow-home";
-import { only, readBoard, readNeeds, type State, type Step } from "./state";
+import { howSaid, installed, needed, planned, pulled, signedIn } from "./flow-install";
+import { rejoined } from "./flow-rejoin";
+import { settingsRead, settingsSaved, usedBefore } from "./flow-settings";
+import { taskDone } from "./flow-tasks";
+import { only, readBoard, type State, type Step } from "./state";
 
 type Output = Record<string, unknown>;
 type Result = (state: State, output: Output, text: string) => Step;
@@ -31,7 +35,7 @@ function instances(state: State, output: Output): Step {
 
 function packs(state: State, output: Output): Step {
   const { packs: all, invalid } = outputOf("packs", output);
-  const chosen = state.pack ?? sole(all, () => false)?.id ?? null;
+  const chosen = state.pack ?? sole(all, (p) => p.id === usedBefore(state))?.id ?? null;
   return boardWhenChosen({ ...state, packs: all, invalid, pack: chosen });
 }
 
@@ -39,48 +43,28 @@ function board(state: State, output: Output): Step {
   const status = outputOf("board", output);
   const known = new Set(status.modules.filter((m) => !m.installed).map((m) => m.id));
   const ticked = state.ticked.filter((id) => known.has(id));
-  return only({ ...state, board: status, ticked, working: null });
+  return rejoined({ ...state, board: status, ticked, working: null });
 }
 
-function needs(state: State, output: Output): Step {
-  const status = outputOf("needs", output);
-  // Asked again after a sign-in: the answers given so far stay.
-  const answers = state.screen.kind === "enable" ? state.screen.answers : NO_ANSWERS;
-  return only({ ...state, working: null, screen: { kind: "enable", status, answers } });
-}
-
-// After a sign-in the page asks again what it was showing: the needs, or the board.
-const signedIn = (state: State): Step =>
-  state.screen.kind === "enable"
-    ? readNeeds({ ...state, working: null })
-    : readBoard({ ...state, working: null });
-
-function planned(state: State, output: Output, text: string): Step {
-  const input = state.working?.input ?? null;
-  if (input === null) return only({ ...state, working: null });
-  const plan = outputOf("plan", output);
-  return only({ ...state, working: null, screen: { kind: "plan", input, plan, text } });
-}
-
-function installed(state: State, output: Output, text: string): Step {
-  const input = state.working?.input ?? null;
-  if (input === null) return only({ ...state, working: null });
-  const result = outputOf("install", output);
-  const screen = { kind: "result" as const, input, result, text };
-  return only({ ...state, working: null, ticked: [], screen });
-}
-
-export const RESULTS: Readonly<Record<keyof Asked, Result>> = {
+export const RESULTS: Readonly<Record<RunName, Result>> = {
   instances,
   packs,
   board,
-  needs,
+  needs: needed,
   signIn: signedIn,
-  pull: (state) => readBoard({ ...state, working: null }),
+  pull: pulled,
+  merge: (state) => readBoard({ ...state, working: null }),
   plan: planned,
   install: installed,
+  how: howSaid,
   sheet: (state, output) =>
     only({ ...state, working: null, screen: { kind: "sheet", sheet: outputOf("sheet", output) } }),
   connect: connected,
   places: placed,
+  settings: settingsRead("settings"),
+  keepLicences: settingsRead("keepLicences"),
+  saveSettings: settingsSaved,
+  checklist: listed,
+  saveDone: marked,
+  task: taskDone,
 };

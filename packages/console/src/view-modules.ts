@@ -1,118 +1,123 @@
-// A group of the board and its modules, one tile each.
+// A process, or a licence, of the Modules page and its modules: one line each, with one button.
+
 import type { Module, Status } from "./api";
-import { type Group, shownOf, tally } from "./groups";
-import { counted, flag, html, type Markup, NOTHING } from "./html";
-import { type State, selectable, tickedWithOthers } from "./state";
+import { type Group, shownOf, type Tally, tally, titled } from "./groups";
+import { flag, html, type Markup, NOTHING } from "./html";
+import { icon } from "./icons";
+import { whileWorking } from "./in-use";
+import { canInstall, type State, selectable, tickedWithOthers } from "./state";
 
-const STATES: Readonly<Record<Module["state"] | "installed", string>> = {
-  installed: "Installed",
-  ready: "Ready",
-  "needs-components": "Ready: the install activates what it needs",
-  "not-entitled": "Needs a licensed product",
-  blocked: "Blocked",
-  unknown: "Not read yet",
-};
-
-export const stateOf = (module: Module) => (module.installed ? "installed" : module.state);
-
-// What a tile needs besides its module.
-export interface Tiles {
+// What a line needs besides its module.
+export interface Lines {
   readonly state: State;
   readonly board: Status;
   readonly name: (module: Module) => string;
   readonly tag: (module: Module) => string;
 }
 
-function details(module: Module, board: Status): Markup[] {
-  const label = (id: string) => board.licences.find((l) => l.id === id)?.label ?? id;
-  return [
-    html`Module <code>${module.id}</code>`,
-    ...(module.dependsOn.length === 0 ? [] : [html`Needs ${module.dependsOn.join(", ")}`]),
-    ...module.components.map((c) => html`${c.kind} <code>${c.id}</code>: ${c.state}`),
-    ...(module.waitsOn.length === 0 ? [] : [html`Waits on ${module.waitsOn.join(", ")}`]),
-    ...module.licences.map((id) => html`Licence: ${label(id)}`),
-    ...(module.demo ? [html`Demo module: installed only with the demo data`] : []),
-    ...(module.report === null ? [] : [html`Report: <code>${module.report}</code>`]),
-  ];
-}
+// The licence's name alone: what it covers is on the module's own page.
+const licenceOf = (board: Status, module: Module): string =>
+  titled(board.licences.find((l) => l.id === module.licenceGroup)?.label ?? "a licensed product")
+    .title;
 
-// The tick of a module that can be installed; a mark for one that cannot.
-function pick(tiles: Tiles, module: Module): Markup {
-  const { state } = tiles;
-  if (!selectable(state, module)) {
-    return html`<span class="sign" aria-hidden="true">${module.installed ? "✓" : "·"}</span>`;
+const said = (mark: Markup, text: string, kind: string): Markup =>
+  html`<span class="stands ${kind}">${mark}${text}</span>`;
+
+// What the instance has of a module, in words: where there is nothing to press.
+export function standing(state: State, board: Status, module: Module): Markup {
+  if (module.installed) return said(icon("check", 15), "Installed", "installed");
+  if (module.state === "not-entitled") {
+    return said(icon("lock", 14), `Needs ${licenceOf(board, module)}`, "not-entitled");
   }
-  const ticked = state.ticked.includes(module.id);
-  return html`<input type="checkbox" id="module-${module.id}" data-set="module" value="${module.id}"${flag("checked", ticked)}${flag("disabled", state.working !== null)}>`;
+  if (module.state === "blocked") return said(icon("alert", 14), "Blocked", "blocked");
+  if (module.state === "unknown") return said(NOTHING, "Not read yet", "unknown");
+  return said(NOTHING, canInstall(state) ? "Can be installed" : "Not installed", "ready");
 }
 
-// What the module provides, as its sheet opens (ADR-0073); a module nothing describes says so.
-const summary = (module: Module): Markup =>
-  module.summary === null
-    ? html`<p class="summary none">No description yet</p>`
-    : html`<p class="summary">${module.summary}</p>`;
+const installing = (state: State, module: Module): boolean =>
+  state.working?.asked === "install" && (state.working.input?.modules ?? []).includes(module.id);
 
-function tile(tiles: Tiles, module: Module): Markup {
-  const kind = stateOf(module);
-  const open = tiles.state.opened === module.id;
-  const busy = tiles.state.working !== null;
-  const tag = tiles.tag(module);
-  const name = selectable(tiles.state, module)
-    ? html`<label class="name" for="module-${module.id}">${tiles.name(module)}</label>`
-    : html`<span class="name">${tiles.name(module)}</span>`;
-  return html`<li class="tile ${kind}${open ? " open" : ""}" data-module="${module.id}">
-    ${pick(tiles, module)}
-    <div class="what">
-      ${name}
-      <span class="tags"><span class="chip">${STATES[kind]}</span>${module.demo ? html`<span class="demo">Demo</span>` : NOTHING}${tag === "" ? NOTHING : html`<span class="tag">${tag}</span>`}</span>
+// The one thing to do with a module: install it, choose it with others, or read where it stands.
+export function doing(state: State, board: Status, module: Module): Markup {
+  if (installing(state, module)) {
+    return said(html`<span class="spin"></span>`, "Installing", "working");
+  }
+  if (!selectable(state, module)) return standing(state, board, module);
+  const busy = whileWorking(state);
+  if (state.selecting) {
+    return html`<label class="pick"><input type="checkbox" id="module-${module.id}" data-set="module" value="${module.id}"${flag("checked", state.ticked.includes(module.id))}${busy}> Select</label>`;
+  }
+  return html`<button id="install-${module.id}" class="get" data-do="install" data-value="${module.id}"${busy}>Install</button>`;
+}
+
+function line(lines: Lines, module: Module): Markup {
+  const { state, board } = lines;
+  const tag = lines.tag(module);
+  return html`<li class="cap${module.installed ? " is-in" : ""}" data-module="${module.id}">
+    <div>
+      <button id="about-${module.id}" class="cname" data-do="about" data-value="${module.id}"${whileWorking(state)}>${lines.name(module)}</button>
+      <code>${module.id}</code>${module.demo ? html`<span class="tag demo">Demo data only</span>` : NOTHING}${tag === "" ? NOTHING : html`<span class="tag">${tag}</span>`}
+      ${module.summary === null ? html`<p class="summary none">No description yet</p>` : html`<p class="summary">${module.summary}</p>`}
     </div>
-    <span class="more">
-      <button id="about-${module.id}" class="quiet" data-do="about" data-value="${module.id}"${flag("disabled", busy)}>About</button>
-      <button id="detail-${module.id}" class="quiet" data-do="detail" data-value="${module.id}" aria-expanded="${String(open)}">${open ? "Hide" : "Details"}</button>
-    </span>
-    ${summary(module)}
-    ${open ? html`<ul class="details">${details(module, tiles.board).map((d) => html`<li>${d}</li>`)}</ul>` : NOTHING}
+    ${doing(state, board, module)}
   </li>`;
 }
 
-// "1 needs", "2 need".
-export const needing = (count: number): string => (count === 1 ? "needs" : "need");
-
-// "22 modules: 20 installed, 2 ready".
-function counts(group: Group): string {
-  const { total, installed, ready, licensed, blocked } = tally(group.modules);
-  const parts = [
-    ...(installed === 0 ? [] : [`${installed} installed`]),
-    ...(ready === 0 ? [] : [`${ready} ready`]),
-    ...(licensed === 0 ? [] : [`${licensed} ${needing(licensed)} a licensed product`]),
-    ...(blocked === 0 ? [] : [`${blocked} blocked`]),
-  ];
-  return `${counted(total, "module")}${parts.length === 0 ? "" : `: ${parts.join(", ")}`}`;
+// Installed, installable and the rest, as one bar. Widths are attributes: the page allows no
+// style from markup.
+export function bar(counts: Tally): Markup {
+  const { total, installed, ready, licensed } = counts;
+  const share = (count: number) => (total === 0 ? 0 : (count / total) * 100);
+  const part = (kind: string, from: number, count: number) =>
+    count === 0
+      ? NOTHING
+      : html`<rect class="${kind}" x="${share(from)}%" y="0" width="${share(count)}%" height="100%"/>`;
+  return html`<svg class="fill" role="img" aria-label="${installed} of ${total} installed">${part("in", 0, installed)}${part("can", installed, ready)}${part("no", installed + ready, licensed)}</svg>`;
 }
 
-// The modules of the group its tick adds: those that can be ticked and are not, demo ones apart.
-const untickedIn = (state: State, group: Group): number =>
-  group.modules.filter((m) => tickedWithOthers(state, m) && !state.ticked.includes(m.id)).length;
+function left(state: State, counts: Tally): Markup {
+  const { total, installed, ready, licensed } = counts;
+  if (installed === total)
+    return html`<span class="pill all">${icon("check", 14)}All installed</span>`;
+  if (ready > 0) {
+    return html`<span class="pill can"><b>${ready}</b> ${canInstall(state) ? "can be installed" : "not installed"}</span>`;
+  }
+  return licensed > 0
+    ? html`<span class="pill">${icon("lock", 13)}Needs a licence</span>`
+    : html`<span class="pill">${total - installed} not ready</span>`;
+}
 
-export function groupView(tiles: Tiles, group: Group): Markup {
-  const { state } = tiles;
-  const shown = shownOf(group.modules, state.show);
+const found = (query: string, lines: Lines, module: Module): boolean =>
+  `${lines.name(module)} ${module.id} ${module.summary ?? ""}`
+    .toLowerCase()
+    .includes(query.trim().toLowerCase());
+
+function whole(state: State, group: Group): Markup {
+  const count = group.modules.filter((m) => tickedWithOthers(state, m)).length;
+  if (count < 2 || state.selecting || state.query !== "") return NOTHING;
+  return html`<div class="gbar"><span>${count} modules of ${group.title} can be installed.</span>
+    <button id="all-${group.key}" data-do="install-group" data-value="${group.key}"${whileWorking(state)}>Install all ${count}</button></div>`;
+}
+
+export function groupView(lines: Lines, group: Group): Markup {
+  const { state } = lines;
+  const shown = shownOf(group.modules, state.show).filter((m) => found(state.query, lines, m));
   if (shown.length === 0) return NOTHING;
-  const folded = state.folded.includes(group.key);
-  const { total, installed } = tally(group.modules);
-  const free = untickedIn(state, group);
-  return html`<section class="group${folded ? " folded" : ""}">
-    <div class="group-head">
-      <button id="fold-${group.key}" class="fold" data-do="fold" data-value="${group.key}" aria-expanded="${String(!folded)}"><span class="caret" aria-hidden="true">${folded ? "▸" : "▾"}</span> ${group.title}</button>
-      <span class="count">${counts(group)}</span>
-      <progress max="${total}" value="${installed}" aria-label="${installed} of ${total} installed"></progress>
-      ${
-        free === 0
-          ? NOTHING
-          : html`<button class="quiet" data-do="tick-group" data-value="${group.key}"${flag("disabled", state.working !== null)}>Tick the ${free} ready</button>`
-      }
-    </div>
-    ${group.note === "" || folded ? NOTHING : html`<p class="note">${group.note}</p>`}
-    ${folded ? NOTHING : html`<ul class="tiles">${shown.map((m) => tile(tiles, m))}</ul>`}
+  // What a search finds is shown, whatever the person had opened.
+  const open = state.unfolded.includes(group.key) || state.query.trim() !== "";
+  const counts = tally(group.modules);
+  return html`<section class="group${open ? " open" : ""}">
+    <h2><button id="fold-${group.key}" class="gh" data-do="fold" data-value="${group.key}" aria-expanded="${String(open)}">
+      <span class="ptile">${icon("process", 18)}</span>
+      <span class="gt">${group.title}<span class="gsub">${counts.installed} of ${counts.total} installed</span></span>
+      ${bar(counts)}
+      <span class="gleft">${left(state, counts)}</span>
+      ${icon("chevron")}
+    </button></h2>
+    ${
+      open
+        ? html`${group.note === "" ? NOTHING : html`<p class="note">${group.note}</p>`}${whole(state, group)}<ul class="caps">${shown.map((m) => line(lines, m))}</ul>`
+        : NOTHING
+    }
   </section>`;
 }

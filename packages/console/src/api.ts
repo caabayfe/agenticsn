@@ -1,6 +1,7 @@
 // What the page reads from the console, as the types of the use cases it runs (ADR-0071,
 // decision 3). Types only: nothing of the product is in the page's bundle.
 import type {
+  ChecklistOutput,
   InstallInput,
   InstallOutput,
   InstanceListOutput,
@@ -8,12 +9,17 @@ import type {
   OnboardOutput,
   PackListOutput,
   RunEvent,
+  SettingsInput,
+  SettingsOutput,
   SheetOutput,
   StatusOutput,
+  TaskOutputs,
   WorkspacesOutput,
 } from "@snagentic/cli";
 
-export type { InstallInput, OnboardInput, RunEvent };
+export type { InstallInput, OnboardInput, RunEvent, SettingsInput, TaskOutputs };
+// What this computer remembers for the person (ADR-0076).
+export type Settings = SettingsOutput;
 // What connecting an instance came to (`onboard`, ADR-0056): its steps, and where it stopped.
 export type Onboarded = OnboardOutput;
 export type Instance = InstanceListOutput["instances"][number];
@@ -25,6 +31,8 @@ export type Pack = PackListOutput["packs"][number];
 // A pack the workspace holds that is not valid, with what is wrong with it.
 export type InvalidPack = PackListOutput["invalid"][number];
 export type Status = StatusOutput;
+// What is left to do after an install (ADR-0081).
+export type Checklist = ChecklistOutput;
 // A pack's or a module's sheet (ADR-0073), as blocks.
 export type Sheet = SheetOutput;
 export type SheetBlock = Sheet["blocks"][number];
@@ -38,8 +46,9 @@ export type Plan = InstallOutput;
 export type Progress = Extract<RunEvent, { type: "progress" }>;
 export type Failure = Extract<RunEvent, { type: "error" }>;
 
-// Each thing the page asks the console to run, and the output it reads back.
-export interface Asked {
+// Each thing the page asks the console to run, and the output it reads back; and by its own name
+// each command whose output the page shows as a table.
+export interface Asked extends TaskOutputs {
   readonly instances: InstanceListOutput;
   readonly packs: PackListOutput;
   // The pack on the instance, with nothing selected.
@@ -49,26 +58,50 @@ export interface Asked {
   readonly signIn: Record<string, unknown>;
   // The instance's metadata, fetched into the mirror.
   readonly pull: Record<string, unknown>;
+  // What was fetched, brought into the workspace.
+  readonly merge: Record<string, unknown>;
   readonly plan: Plan;
   readonly install: Plan;
   readonly sheet: Sheet;
+  // The same, read beside a module's install.
+  readonly how: Sheet;
   // A new instance, from nothing to a workspace that holds its configuration.
   readonly connect: Onboarded;
   readonly places: Places;
+  readonly settings: Settings;
+  readonly saveSettings: Settings;
+  // The licences an install was told, kept in passing.
+  readonly keepLicences: Settings;
+  readonly checklist: Checklist;
+  // The steps of the checklist a person ticked.
+  readonly saveDone: Settings;
+  // Any command, from the form its options make.
+  readonly task: Record<string, unknown>;
 }
 
-export const USE_CASE: Readonly<Record<keyof Asked, string>> = {
+// What the page itself asks for, commands from a form being all one: `task`.
+export type RunName = Exclude<keyof Asked, keyof TaskOutputs>;
+
+// A task names its own.
+export const USE_CASE: Readonly<Record<Exclude<RunName, "task">, string>> = {
   instances: "instance list",
   packs: "accelerator list",
   board: "accelerator status",
   needs: "accelerator status",
   signIn: "auth login",
   pull: "pull",
+  merge: "integrate",
   plan: "accelerator install",
   install: "accelerator install",
   sheet: "accelerator describe",
+  how: "accelerator describe",
   connect: "onboard",
   places: "workspaces",
+  settings: "settings show",
+  saveSettings: "settings save",
+  keepLicences: "settings save",
+  checklist: "accelerator checklist",
+  saveDone: "settings save",
 };
 
 // A run's output as the output of the use case that was asked. The console checked it against

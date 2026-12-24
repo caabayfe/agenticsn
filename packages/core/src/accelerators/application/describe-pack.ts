@@ -1,5 +1,6 @@
 import { ModuleNotFoundError } from "../domain/errors";
 import { type SheetBlock, sheetPath, summaryOf, withDiagrams } from "../domain/sheet";
+import { type SheetSection, sectionsOf } from "../domain/sheet-sections";
 import type { PackSource, SheetReader } from "../ports";
 import { manifestOf } from "./check-pack";
 
@@ -23,6 +24,9 @@ export interface Sheet {
   // The sheet as written; empty where there is none.
   readonly markdown: string;
   readonly blocks: readonly SheetBlock[];
+  // The sheet's sections, each a run of the blocks (ADR-0075). A module's say which part of
+  // the module they are about.
+  readonly sections: readonly SheetSection[];
 }
 
 export async function describePack(
@@ -37,6 +41,8 @@ export async function describePack(
   }
   const files = await deps.packs.files(query.pack);
   const markdown = files.get(sheetPath(query.module)) ?? "";
+  // A flow the sheet draws is given as its steps and lines (ADR-0074).
+  const blocks = withDiagrams(deps.sheets.blocks(markdown));
   return {
     pack: manifest.id,
     version: manifest.version,
@@ -44,7 +50,7 @@ export async function describePack(
     label: module?.label ?? manifest.id,
     summary: summaryOf(markdown),
     markdown,
-    // A flow the sheet draws is given as its steps and lines (ADR-0074).
-    blocks: withDiagrams(deps.sheets.blocks(markdown)),
+    blocks,
+    sections: sectionsOf(blocks, module === undefined ? "pack" : "module"),
   };
 }

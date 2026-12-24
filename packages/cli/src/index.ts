@@ -1,6 +1,7 @@
 // Public API of @snagentic/cli.
 export { type CliIo, type CliOptions, runCli } from "./cli/run-cli";
 export type {
+  ChecklistOutput,
   InstallInput,
   InstallOutput,
   InstanceListOutput,
@@ -8,9 +9,12 @@ export type {
   OnboardOutput,
   PackListOutput,
   RunEvent,
+  SettingsInput,
+  SettingsOutput,
   SheetOutput,
   StatusInput,
   StatusOutput,
+  TaskOutputs,
   WorkspacesOutput,
 } from "./console/console-types";
 export { createMcpServer } from "./mcp/create-mcp-server";

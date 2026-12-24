@@ -1,6 +1,8 @@
 // The text an admin reads from accelerator install: the plan in sections (what it installs,
 // activates and lacks, then the next command), or the run as one line per step.
 
+import { stopLines, timeLine, type UnattendedView } from "./accelerator-install-unattended-text";
+
 export interface MissingFieldView {
   readonly field: string;
   // The plugin that ships it, when the pack names one.
@@ -24,7 +26,7 @@ export interface SettingView {
   readonly onInstance: string;
 }
 
-export interface InstallView {
+export interface InstallView extends UnattendedView {
   readonly pack: string;
   readonly version: string;
   readonly instance: string;
@@ -168,6 +170,7 @@ export function renderPlan(view: InstallView): string {
   return [
     `Install plan ${view.planId}: ${view.pack} ${view.version} on ${view.instance}`,
     `  review: ${view.planPath}`,
+    timeLine(view),
     ...contentSections(view),
     ...section(`Blocked (${view.problems.length})`, [
       ...bullets(others),
@@ -283,7 +286,8 @@ export function renderRun(view: InstallView): string {
           `Stopped at ${view.stopped.step}, ${total} min so far.`,
           ...pending(view),
           ...leftOutLines(view),
-          "Fix it, then run the same command to resume.",
+          ...stopLines(view),
+          "Run the same command to resume.",
           `Report: ${view.reportPath ?? ""}`,
         ]),
   ].join("\n");

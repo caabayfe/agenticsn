@@ -6,11 +6,19 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Added
 
+- An install ends in a checklist (ADR-0081). `snagentic accelerator checklist` and the console's
+  **Checklist** say what is left to do for the modules an instance has: the settings that are not
+  set, read on the instance; the plugins that are not active; the jobs to run once; and the client
+  steps of each module's sheet, to tick when done (`settings save --done`).
+- What to install is chosen by process in the console (ADR-0080). **Choose what to install** asks
+  the client's licences, then lists the accelerator's processes to tick, each with its modules to
+  leave out one by one. It says what a process brings along and which one needs it, and how many
+  modules the choice comes to.
 - The console lists every instance (ADR-0071, phase 2). `snagentic ui`, started from any
-  folder, opens on **Your instances**: each instance of each workspace, with its address, the
+  folder, opens on **Instances**: each instance of each workspace, with its address, the
   user it signs in as, the folder it is kept in and whether it is connected. **Open** moves the
   page to that instance; **Continue connecting** goes on with one whose connection stopped,
-  with the answers its profile holds; **All instances** brings the list back from anywhere.
+  with the answers its profile holds; **Instances**, at the side, brings the list back from anywhere.
 - `snagentic workspaces` lists the same in a terminal. It reads this computer only: no
   instance and no git remote is called, and no file of a mirror is read.
 - `SNAGENTIC_WORKSPACES_DIR` names the folder that holds your workspaces when it is not
@@ -22,6 +30,69 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   flow as a list* says it in words. `accelerator describe --format json` gives the flow as a
   `diagram` block: its steps and lines. A diagram that is not a plain Mermaid flowchart is
   shown as its source, as before.
+- A module's page (ADR-0075). **About** on a module now opens with **How it works**, its flow
+  first, then **What it is made of**, **What it needs**, **Settings**, **See it work** and
+  **Tests and troubleshooting**: the sections of the module's sheet, each whole and under the
+  title it has there, in the order a person asks. The headings stay at the top of the page and
+  each is a jump. `accelerator describe --format json` gives the sheet's `sections`, each with
+  the part of the module it is about. The accelerator's own sheet is shown as written.
+- One **Install** button for each module (ADR-0077), on its line and on its page, and one panel
+  for the whole install: what comes with it and why, only the questions it raises, **Check the
+  install**, one confirm, the steps and the result. The page behind it stays where it was.
+  **Install all** does it for a process; **Select several** brings back the ticks and the
+  profiles. Demo data is still asked for and never chosen.
+- Settings are saved (ADR-0076). `snagentic settings save` and the console's **Settings** page
+  keep, on your computer: the folder your workspaces are in, the folder that holds accelerators
+  (for every workspace, so no `snagentic.yaml` is edited), the folder with the clients' data, and
+  the licences you answered for each instance. An install starts from them and still shows them.
+  Never a password. `snagentic settings show` prints them.
+- An install that would leave out every module you asked for by name is refused, instead of
+  installing only the modules those need (ADR-0078). In the console, the licences are a question
+  to answer: tick them, **Tick them all**, or *The client has none of these*. The check and the
+  result open with the modules you chose that are left out, and why.
+- An install can be left alone (ADR-0079). `accelerator install --pace gentle` rests between
+  modules and waits, up to 30 minutes, for an instance that stops answering, then goes on by
+  itself; `--pace steady` goes straight on. Every install keeps the computer awake (macOS and
+  Linux). The plan says about how long it takes, and a stop says what it means and what to do.
+- **Install the accelerator** in the console: every module the instance can take, from one button,
+  with the totals before the detail, how far the run is and how long is left. A reload finds the
+  running install again, and the end lists what is there by process.
+- Every everyday command from the console (ADR-0071, phase 3). **Update sets** (with export),
+  **Plugins**, **Search** and **Health check** are at the side and show tables; **All tasks** lists
+  the rest, each a form made from the command's own options. What changes something says what it
+  does and asks first; what would bring demo data also asks whose instance it is.
+- A module's page says where the module stands on the instance, what it lacks, what it needs and
+  what needs it.
+
+### Changed
+
+- `accelerator install --confirm` on a developer instance (`devNNNNN.service-now.com`) now rests
+  between modules unless `--pace steady` is given (ADR-0079).
+- The console has a new look and a frame (ADR-0077): the instances, the instance being worked on
+  in the colour of its kind, the accelerator and the pages at the side; light or dark as the
+  computer is set. The **Modules** page is one line for each process until one is opened, with a
+  search over every process.
+
+### Fixed
+
+- The console tells the person to keep the computer plugged in during an install, and the time an
+  install took leaves out the hours the computer slept.
+- An install that stops says so in one plain sentence, with snagentic's own words folded under
+  *Details*. A merge conflict is named as one, and no longer hidden by git refusing to commit the
+  report while the merge is open.
+- An install that resumes counts the modules that were there before it in how far it is.
+- An install no longer stops at a module because another one, which the instance cannot take, ships
+  the same record: `change-analytics` stopped for `problem-analytics` (SN-MNT-012).
+- An install that resumes no longer takes a module for already installed because the module that
+  stopped left a file both ship. It keeps to the modules its first run found.
+- An install no longer stops at a merge conflict in a project's `package.json` when only the SDK
+  version differs (`incident-sla` after `incident-quality`): the accelerator's copy is taken. A
+  `package.json` with any other change is still left for you to resolve.
+- A keychain that was not allowed to give the password no longer reads as a missing one only: the
+  hint says to run again and choose *Always Allow* before it says to log in.
+- A jump to a section of a sheet no longer replaces the workspace in the page's address, so a
+  reload still finds the workspace; and the section stops under the page's header, not behind
+  it, where the header is taller than one line.
 
 ## [2.39.0] - 2026-12-20
 

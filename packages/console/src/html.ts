@@ -43,8 +43,8 @@ export function html(strings: TemplateStringsArray, ...values: readonly Value[])
 export const NOTHING: Markup = markup("");
 
 // A word and its count: "1 module", "3 modules".
-export const counted = (count: number, word: string): string =>
-  `${count} ${word}${count === 1 ? "" : "s"}`;
+export const counted = (count: number, word: string, many = `${word}s`): string =>
+  `${count} ${count === 1 ? word : many}`;
 
 // A boolean attribute, with its leading space: ` disabled`, or nothing.
 export const flag = (name: "disabled" | "checked" | "selected" | "open", on: boolean): string =>
@@ -57,4 +57,10 @@ export function listed(title: string, items: readonly Markup[], ordered = false)
   return html`<section class="part"><h3>${title} (${items.length})</h3>${
     ordered ? html`<ol>${rows}</ol>` : html`<ul>${rows}</ul>`
   }</section>`;
+}
+
+// A time as a person says it: "40 min", "2.5 h".
+export function duration(seconds: number): string {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  return minutes < 90 ? `${minutes} min` : `${Math.round(minutes / 30) / 2} h`;
 }

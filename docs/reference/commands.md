@@ -41,7 +41,7 @@ snagentic workspaces [options]
 
 List your workspaces and their instances
 
-List every workspace kept in your workspaces folder (~/snagentic, or the folder SNAGENTIC_WORKSPACES_DIR names), with its instances and where each one is: connected, or what is left of connecting it. Run in a workspace kept elsewhere, it lists that one too.
+List every workspace kept in your workspaces folder (~/snagentic, unless snagentic settings save or SNAGENTIC_WORKSPACES_DIR names another), with its instances and where each one is: connected, or what is left of connecting it. Run in a workspace kept elsewhere, it lists that one too.
 
 **Effects:** Reads workspace files and local git; does not call an instance.
 
@@ -50,6 +50,57 @@ MCP tool: none.
 Examples:
 
 - `snagentic workspaces`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
+### `settings show`
+
+```
+snagentic settings show [options]
+```
+
+Show what this computer remembers for you
+
+Show the saved settings: the folder your workspaces are kept in, the folder that holds accelerators, the folder with the clients' own data, and the licences you answered for each instance. No password is ever among them: those are in the keychain.
+
+**Effects:** Reads this computer only; does not call an instance.
+
+MCP tool: none.
+
+Examples:
+
+- `snagentic settings show`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
+### `settings save`
+
+```
+snagentic settings save [options]
+```
+
+Save folders and licences for next time
+
+Save where you keep things and what you answered, on this computer: the folder your workspaces are kept in, the folder that holds accelerators, the folder with the clients' own data, a client's licences on an instance, and the steps of its set-up that are done. What is not named stays as it is.
+
+**Effects:** Writes your settings file; does not call an instance and moves no file.
+
+MCP tool: none.
+
+Options:
+
+- `--workspaces <workspaces>`: the folder your workspaces are kept in; empty goes back to ~/snagentic
+- `--accelerators <accelerators>`: the folder that holds accelerator packs, for every workspace; empty forgets it
+- `--data <data>`: the folder with the clients' own data templates; empty forgets it
+- `--instance <instance>`: the instance the licences or the steps are for
+- `--pack <pack>`: the accelerator the licences or the steps are for
+- `--licences <licences...>`: the client's licences on that instance, of those the accelerator names
+- `--done <done...>`: every step of its accelerator checklist that is done, by id; the others are not
+
+Examples:
+
+- `snagentic settings save --accelerators "~/accelerators/packs"`
+- `snagentic settings save --instance dev --pack itsm --licences itsm-pro`
 
 All commands also take `--format agent|json|text` and `--workspace <path>`.
 
@@ -902,6 +953,26 @@ Examples:
 
 All commands also take `--format agent|json|text` and `--workspace <path>`.
 
+### `accelerator checklist`
+
+```
+snagentic accelerator checklist <pack> <instance> [options]
+```
+
+List what is left to do after an install
+
+For the modules an instance has, check the settings they need and the plugins they use, and list what they leave to a person: jobs to run once and the client steps of each module's sheet. Mark a step done with settings save --done.
+
+**Effects:** Reads the pack, the mirrored inventory, the committed install reports and, on the instance, the settings the modules name; changes nothing.
+
+MCP tool: none.
+
+Examples:
+
+- `snagentic accelerator checklist itsm dev`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
 ### `accelerator status`
 
 ```
@@ -1027,6 +1098,7 @@ Options:
 - `--licences <licences...>`: the client's licences: install only the modules they cover (ADR-0059)
 - `--sync`: pull and integrate before planning, so the plan reads the instance as it is now
 - `--confirm <confirm>`: the plan id the admin approved
+- `--pace <pace>`: gentle rests between modules and waits for an instance that stops answering; steady goes straight on (default: gentle on a developer instance, ADR-0079) (one of: gentle, steady)
 
 Examples:
 

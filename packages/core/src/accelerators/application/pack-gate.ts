@@ -31,9 +31,23 @@ function declaredIds(files: ReadonlyMap<string, string>): Map<string, Set<string
 
 // Whether the planned units touch a capability: one of its records is planned. A capability
 // whose source declares no fixed id cannot be told apart, so any planned unit counts.
-function touches(ids: ReadonlySet<string> | undefined, units: readonly GatedUnit[]): boolean {
-  if (ids === undefined || ids.size === 0) return units.length > 0;
-  return units.some((u) => ids.has(u.sysId));
+function touches(
+  ids: ReadonlySet<string> | undefined,
+  planned: { readonly all: readonly GatedUnit[]; readonly notReadys: readonly GatedUnit[] },
+): boolean {
+  if (ids === undefined || ids.size === 0) return planned.all.length > 0;
+  return planned.notReadys.some((u) => ids.has(u.sysId));
+}
+
+// The planned records no ready module ships. Modules may ship one record word for word, as the
+// analytics modules do their shared breakdowns: it is then the ready module's to deliver.
+function notReadys(
+  states: readonly CapabilityReport[],
+  ids: ReadonlyMap<string, ReadonlySet<string>>,
+  units: readonly GatedUnit[],
+): readonly GatedUnit[] {
+  const ready = states.filter((s) => s.state === "ready").map((s) => ids.get(s.id));
+  return units.filter((u) => !ready.some((own) => own?.has(u.sysId)));
 }
 
 // The project (source/<scope>) each pack file is copied into, and the capabilities shipping it.
@@ -96,7 +110,8 @@ export async function packFindings(
     const states = check.report?.capabilities ?? [];
     for (const project of query.paths) {
       const capabilities = shipped.get(project) ?? new Set<string>();
-      const planned = (query.units ?? []).filter((u) => u.project === project);
+      const all = (query.units ?? []).filter((u) => u.project === project);
+      const planned = { all, notReadys: ids === null ? all : notReadys(states, ids, all) };
       const owning = states.filter(
         (state) =>
           capabilities.has(state.id) && (ids === null || touches(ids.get(state.id), planned)),

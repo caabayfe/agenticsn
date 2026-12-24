@@ -101,6 +101,7 @@ export {
 } from "./metadata/domain/secret-scan";
 export type { RecordStore, StoredRecord } from "./metadata/ports";
 export * from "./plugins/index";
+export * from "./settings/index";
 export { forEachConcurrently } from "./sync/application/concurrently";
 export { type CatalogProgress, fetchCatalog } from "./sync/application/fetch-catalog";
 export { type FingerprintOutcome, fetchFingerprints } from "./sync/application/fetch-fingerprints";

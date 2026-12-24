@@ -1,14 +1,27 @@
 // The page in the browser: it turns clicks into actions, runs what a step asks of the console
 // and paints the state. Everything it decides is in ../src, tested without a browser.
-import { catalog, changed, clicked, hashFor, runEvent, workspaceIn } from "../src/dom-actions";
-import { type Action, type Effect, INITIAL, type Painted, step, view } from "../src/index";
+import { installAsked } from "../src/asked";
+import {
+  catalog,
+  changed,
+  clicked,
+  hashFor,
+  runEvent,
+  runIn,
+  workspaceIn,
+} from "../src/dom-actions";
+import { type Action, type Effect, INITIAL, type Painted, step, tint, view } from "../src/index";
 import { drawDiagrams, lightOnPointing } from "./diagram";
+import { jumpWithinPage, measureHeader } from "./jumps";
 
 let state = INITIAL;
 const runs = new Map<string, string>();
-const shown: Record<keyof Painted, string> = { head: "", main: "", side: "" };
+const REGIONS = ["nav", "head", "main", "side", "panel"] as const;
+const shown: Record<keyof Painted, string> = { nav: "", head: "", main: "", side: "", panel: "" };
 // Where the person was on the board when they asked for a sheet: how far down, and on which
-// button. Taken at the click: the run that fetches the sheet disables the button meanwhile.
+// button. Taken at the click: the run that fetches the sheet disables the button meanwhile, and
+// not every browser gives a clicked button the keyboard.
+let pressed = "";
 const left = { sheet: false, at: 0, on: "" };
 
 // A sheet is read from its top, and the board is found again where the person left it.
@@ -28,26 +41,58 @@ function place(): void {
 // is painted, and again when the window gives them another room.
 function drawFlows(): void {
   const main = document.getElementById("main");
-  if (main === null || state.screen.kind !== "sheet") return;
-  drawDiagrams(main, state.screen.sheet.blocks);
+  if (main !== null && state.screen.kind === "sheet") {
+    drawDiagrams(main, state.screen.sheet.blocks);
+  }
+  const panel = document.getElementById("panel");
+  if (panel !== null && state.how !== null) drawDiagrams(panel, state.how.blocks);
+}
+
+// While the panel is open the page behind it takes no click and no key; the keyboard goes into
+// the panel when it opens, and back to the button that opened it when it closes.
+const behind = { open: false, on: "" };
+function takePanel(): void {
+  const open = state.panel !== null && !state.gone;
+  for (const id of ["nav", "page"]) document.getElementById(id)?.toggleAttribute("inert", open);
+  if (open === behind.open) return;
+  behind.open = open;
+  document.getElementById(open ? "panel-title" : behind.on)?.focus({ preventScroll: true });
+}
+
+// What a region that was just replaced needs: its height measured, its flows drawn, the keyboard
+// in a field that asks for it, a run's newest line in sight.
+function settle(region: keyof Painted, element: HTMLElement): void {
+  if (region === "head") measureHeader();
+  if (region === "main" || region === "panel") drawFlows();
+  const wanted = element.querySelector("[autofocus]");
+  if (wanted instanceof HTMLElement) wanted.focus();
+  const lines = element.querySelector(".lines");
+  if (lines !== null) lines.scrollTop = lines.scrollHeight;
+}
+
+// Replaces a region's markup. What the person had unfolded, where it has a name, stays unfolded.
+function replace(element: HTMLElement, markup: string): void {
+  const unfolded = [...element.querySelectorAll("details[open][id]")].map((d) => d.id);
+  element.innerHTML = markup;
+  for (const id of unfolded) document.getElementById(id)?.setAttribute("open", "");
 }
 
 // Replaces only the regions whose markup changed, and keeps the keyboard where it was.
 function paint(): void {
   const next = view(state);
   const focused = document.activeElement?.id ?? "";
-  for (const region of ["head", "main", "side"] as const) {
+  // How far the person had read in the panel: its next stage may repaint what they read.
+  const read = document.querySelector(".dbody")?.scrollTop ?? 0;
+  for (const region of REGIONS) {
     const element = document.getElementById(region);
     if (element === null || shown[region] === next[region]) continue;
-    element.innerHTML = next[region];
+    replace(element, next[region]);
     shown[region] = next[region];
-    if (region === "main") drawFlows();
-    const wanted = element.querySelector("[autofocus]");
-    if (wanted instanceof HTMLElement) wanted.focus();
-    // A run's newest line is the one to read.
-    const lines = element.querySelector(".lines");
-    if (lines !== null) lines.scrollTop = lines.scrollHeight;
+    settle(region, element);
   }
+  document.querySelector(".dbody")?.scrollTo(0, read);
+  document.body.dataset["kind"] = tint(state);
+  takePanel();
   if (focused !== "" && document.activeElement?.id !== focused) {
     document.getElementById(focused)?.focus();
   }
@@ -56,7 +101,7 @@ function paint(): void {
 
 // The workspace the page serves stays in its address, so a reload finds it again.
 function address(): void {
-  const wanted = hashFor(state.workspace);
+  const wanted = hashFor(state.workspace, state.following);
   if (window.location.hash === wanted) return;
   window.history.replaceState(null, "", wanted === "" ? window.location.pathname : wanted);
 }
@@ -64,8 +109,9 @@ function address(): void {
 function dispatch(action: Action): void {
   if (action.type === "about") {
     left.at = window.scrollY;
-    left.on = document.activeElement?.id ?? "";
+    left.on = pressed;
   }
+  if (!behind.open) behind.on = pressed;
   const next = step(state, action);
   state = next.state;
   paint();
@@ -80,8 +126,13 @@ const post = (path: string, body: unknown): Promise<Response> =>
     body: JSON.stringify(body),
   });
 
-// Follows a run's events until its result or its error.
-function follow(asked: Extract<Effect, { kind: "run" }>["asked"], id: string): void {
+// Follows a run's events until its result or its error. `lost`: what a run the console does not
+// hold means.
+function follow(
+  asked: Extract<Effect, { kind: "run" }>["asked"],
+  id: string,
+  lost: Action = { type: "gone" },
+): void {
   const source = new EventSource(`/api/runs/${id}/events`);
   source.onmessage = (message) => {
     const event = runEvent(String(message.data));
@@ -89,10 +140,14 @@ function follow(asked: Extract<Effect, { kind: "run" }>["asked"], id: string): v
     if (event.type === "result" || event.type === "error") source.close();
     dispatch({ type: "event", asked, event });
   };
+  source.addEventListener("asked", (message) => {
+    const input = asked === "install" ? installAsked(String(message.data)) : null;
+    if (input !== null) dispatch({ type: "asked", input });
+  });
   source.onerror = () => {
     // The browser reconnects by itself and the console resumes after the last event it sent.
     // A stream it refuses is closed for good: the console stopped, or no longer holds the run.
-    if (source.readyState === EventSource.CLOSED) dispatch({ type: "gone" });
+    if (source.readyState === EventSource.CLOSED) dispatch(lost);
   };
 }
 
@@ -111,6 +166,7 @@ async function start(effect: Extract<Effect, { kind: "run" }>): Promise<void> {
   const id: unknown = response.ok ? Reflect.get(await response.json(), "id") : null;
   if (typeof id !== "string") return dispatch({ type: "gone" });
   runs.set(asked, id);
+  if (asked === "install") dispatch({ type: "following", run: id });
   follow(asked, id);
 }
 
@@ -120,6 +176,9 @@ async function perform(effect: Effect): Promise<void> {
       await ask(effect.workspace);
     } else if (effect.kind === "run") {
       await start(effect);
+    } else if (effect.kind === "follow") {
+      runs.set(effect.asked, effect.run);
+      follow(effect.asked, effect.run, { type: "not-followed" });
     } else {
       const id = runs.get(effect.asked) ?? "";
       const body = effect.kind === "secret" ? { secret: effect.secret } : {};
@@ -133,7 +192,10 @@ async function perform(effect: Effect): Promise<void> {
 // What is typed in a text field reaches the state when the person acts, not at each key: the
 // page never repaints a field while it is being typed in.
 function takeTyped(): void {
-  for (const field of document.querySelectorAll<HTMLInputElement>('input[type="text"][data-set]')) {
+  const typed = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+    'input[type="text"][data-set], textarea[data-set]',
+  );
+  for (const field of typed) {
     const action = changed({
       name: field.dataset["set"] ?? "",
       value: field.value,
@@ -157,21 +219,49 @@ document.addEventListener("change", (event) => {
 });
 
 document.addEventListener("click", (event) => {
+  if (event.target instanceof Element && event.target.matches(".scrim")) {
+    return dispatch({ type: "close-panel" });
+  }
   const button = event.target instanceof Element ? event.target.closest("button[data-do]") : null;
   if (!(button instanceof HTMLButtonElement) || button.disabled) return;
   takeTyped();
+  pressed = button.id;
   const action = clicked(button.dataset["do"] ?? "", button.dataset["value"] ?? "");
   if (action !== null) dispatch(action);
 });
+
+// What is searched for filters at each key; the field keeps its caret when the page repaints.
+document.addEventListener("input", (event) => {
+  const field = event.target;
+  if (!(field instanceof HTMLInputElement) || field.dataset["search"] === undefined) return;
+  const at = field.selectionStart;
+  dispatch({ type: "search", text: field.value });
+  const again = document.getElementById(field.id);
+  if (again instanceof HTMLInputElement) again.setSelectionRange(at, at);
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && state.panel !== null) dispatch({ type: "close-panel" });
+});
+
+// What pressing a form's own button does. The password's form is apart: it is never in the state.
+const SUBMITS: Readonly<Record<string, "plan" | "connect" | "save-settings" | "task-run">> = {
+  plan: "plan",
+  connect: "connect",
+  settings: "save-settings",
+  task: "task-run",
+};
 
 document.addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.target;
   if (!(form instanceof HTMLFormElement)) return;
   const asked = form.dataset["form"];
-  if (asked === "plan" || asked === "connect") {
+  const submitted =
+    asked === undefined || !Object.hasOwn(SUBMITS, asked) ? undefined : SUBMITS[asked];
+  if (submitted !== undefined) {
     takeTyped();
-    dispatch({ type: asked });
+    dispatch({ type: submitted });
   }
   const field = form.elements.namedItem("secret");
   if (form.dataset["form"] === "secret" && field instanceof HTMLInputElement) {
@@ -184,9 +274,19 @@ document.addEventListener("submit", (event) => {
 let redraw = 0;
 window.addEventListener("resize", () => {
   cancelAnimationFrame(redraw);
-  redraw = requestAnimationFrame(drawFlows);
+  redraw = requestAnimationFrame(() => {
+    measureHeader();
+    drawFlows();
+  });
 });
 lightOnPointing();
+jumpWithinPage();
 
-const named = workspaceIn(window.location.hash);
-dispatch(named === undefined ? { type: "start" } : { type: "start", workspace: named });
+const { hash } = window.location;
+const named = workspaceIn(hash);
+const followed = runIn(hash);
+dispatch({
+  type: "start",
+  ...(named === undefined ? {} : { workspace: named }),
+  ...(followed === undefined ? {} : { run: followed }),
+});

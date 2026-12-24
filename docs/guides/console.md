@@ -23,9 +23,8 @@ with the same checks. Design decision:
 
 The page connects the instance itself: see [connect an instance](#connect-an-instance).
 
-To install accelerator modules, the workspace must also name the folder that holds the
-accelerator packs, under `accelerators.paths` in `snagentic.yaml`. Someone does that once, in a
-text editor: the console does not yet fetch a pack (see
+To install accelerator modules, the page must know which folder on this computer holds the
+accelerators: say it once, in [Settings](#settings). The console does not yet fetch a pack (see
 [what it does not do yet](#what-it-does-not-do-yet)).
 
 ## Open it
@@ -36,8 +35,8 @@ From any folder:
 snagentic ui
 ```
 
-The page opens on **Your instances**. Started from a workspace's folder, it opens in that
-workspace instead; **All instances**, at the top, shows the others.
+The page opens on **Instances**. Started from a workspace's folder, it opens in that
+workspace instead; **Instances**, at the side, shows the others.
 
 `snagentic ui` is in snagentic 2.38.0 and later; `snagentic --version` says which one this
 computer has. It prints an address and opens it in your browser:
@@ -63,7 +62,7 @@ snagentic console: http://127.0.0.1:52814/?token=…
 
 Leave the terminal open: the console runs while it does.
 
-## Your instances
+## Instances
 
 Each instance has a workspace: a folder on this computer that holds a copy of its
 configuration. The list shows every instance of every workspace:
@@ -75,19 +74,19 @@ configuration. The list shows every instance of every workspace:
 | Where it is | **Connected**, with how long ago it was last read; or what is left of connecting it: not read yet, its first read stopped part way, or read and not in the workspace yet. |
 | Its folder on this computer | The workspace's folder. |
 
-- **Open** moves the page to that instance: its workspace is named at the top of the page, and
+- **Open** moves the page to that instance: its workspace is named at the foot of the side, and
   in the page's address after `#workspace=`, so reloading the page keeps it.
 - **Continue connecting** is on an instance that is not connected. It opens the form with the
   answers the instance's profile holds; **Connect** goes on from where it stopped.
-- **All instances**, at the top of the page, brings the list back from anywhere.
+- **Instances**, at the side, brings the list back from anywhere.
 - **Connect an instance** adds a new one.
 
 The list is read from this computer only: it does not call an instance. It is the command
 `snagentic workspaces`.
 
 Workspaces are looked for in one folder, `~/snagentic`, and a new instance's workspace goes
-there. To keep them somewhere else, set `SNAGENTIC_WORKSPACES_DIR` to that folder before
-starting the console, for example in your shell's profile:
+there. To keep them somewhere else, name the folder in [Settings](#settings), or set
+`SNAGENTIC_WORKSPACES_DIR`, which wins over it:
 
 ```sh
 export SNAGENTIC_WORKSPACES_DIR=~/work/servicenow
@@ -97,7 +96,7 @@ The workspace the console is started in is listed too, wherever it is.
 
 ## Connect an instance
 
-**Connect an instance**, at the top of the page, takes a new instance from nothing to a
+**Connect an instance**, on the Instances page, takes a new instance from nothing to a
 workspace that holds its configuration. It is the command `snagentic onboard`
 ([onboarding](onboarding.md)), with the same steps and the same checks. It reads the instance
 and changes nothing on it. It is in snagentic 2.39.0 and later.
@@ -109,13 +108,13 @@ and changes nothing on it. It is in snagentic 2.39.0 and later.
 2. **Who signs in.** Your own user on the instance. An OAuth client id only when the instance
    signs in with one.
 3. **Where it is kept.** Leave **Folder** empty: in a workspace, the instance is added to it;
-   outside one, snagentic makes the workspace in `~/snagentic/`, in a folder with the short
+   outside one, snagentic makes the workspace in your workspaces folder, in a folder with the short
    name. Name a folder to put the workspace somewhere else.
 4. **Connect.** The page asks for the password, then shows each step as it runs: the
    workspace, the profile, the sign-in, the checks, and the read of the instance's
    configuration. The first read of a large instance takes a while.
 
-When it is done, the page works in the instance's workspace and **Go to the board** opens it.
+When it is done, the page works in the instance's workspace and **Go to its modules** opens it.
 
 When it stops, the page says why in the instance's own words: asleep (wake it in the developer
 portal), the user refused (check the password and, on a recent release, the role
@@ -123,76 +122,181 @@ portal), the user refused (check the password and, on a recent release, the role
 from where it stopped; what is done is not done twice. **Change the answers** goes back to the
 form.
 
-## What you see
+## The Modules page
 
-1. **The board.** Choose the instance and the accelerator at the top. The board sums the
-   accelerator up (how many modules are installed, ready, or lack something), then lists its
-   modules in groups:
+At the side: **Instances**, the instance you work on in the colour of its kind (green for
+development, amber for test, red for production, always with the word), the **Accelerator**, and
+**Modules**. The page follows your computer's light or dark setting.
 
-   - **Group by Process** shows them under the processes the accelerator names: incident,
-     change, request. **Group by Licence** shows them under the ServiceNow licence a client
-     needs for each, with *No licence needed* first. Each module's tile names the other one.
-     An accelerator that does not say which process its modules belong to is shown by licence,
-     and **Process** is switched off: a newer version of the pack may name them, so ask
-     whoever keeps the workspace whether its copy of the pack is the latest.
-   - A group's title says how many of its modules are installed and how many are ready. Click
-     the title to fold the group; **Fold all** folds every group.
-   - **Not installed** hides what is already there.
-   - Each tile says **what the module provides**, in the words its authors opened its sheet
-     with. *No description yet* means the pack says nothing about it: ask whoever keeps the
-     pack before you enable it.
-   - **About** opens the module's sheet, the page its authors keep beside it: its purpose, what
-     it delivers on the instance, its switches, how to see it working and what to check when
-     it does not. **About this accelerator** opens the accelerator's own. **Back to the board**
-     returns with your ticks as you left them.
-   - A sheet's **flow is drawn**: each step, and on each line what it is taken on. The step it
-     starts at carries a dot, and a question is dashed. Point at a step to see what leads to it
-     and what follows. *The same flow as a list* under it says each line in words.
-   - **Details** on a module shows what it needs, what the instance lacks for it, and the
-     report that shows it installed.
+Choose the accelerator. The page says how many of its modules the instance has, then shows one
+line for each process the accelerator names: incident, change, request. Each line says how many
+of its modules are installed and how many can be. Click a line to open it; **Open all** opens
+every one.
 
-   Each module has a state:
+- **Search modules** looks at the name and at what each module provides, in every process.
+- **By licence** lists the modules under the ServiceNow licence a client needs for each, with
+  *No licence needed* first. An accelerator that names no process is always shown this way.
+- **Not installed** hides what is already there.
 
-   | State | Meaning |
-   |---|---|
-   | Installed | an install report committed in this workspace shows it |
-   | Ready | it can be installed now |
-   | Ready: the install activates what it needs | it needs a plugin or application the install turns on first; its details name each one |
-   | Needs a licensed product | the instance does not have it and the install cannot add it; its details name it |
-   | Blocked | its details say what it waits on |
-   | Not read yet | the instance has not been read: use **Read the instance again** |
+Each module says **what it provides**, in the words its authors opened its sheet with, and at the
+end of its line, one of:
 
-2. **Enable.** Tick modules, a group's **Tick the ready**, or a profile, then **Enable**. The page asks only what this
-   install lacks: a sign-in, the client's licences, where the data comes from, a domain. Modules
-   the ones you ticked depend on are added and named. Each module the install covers is listed
-   with what it provides.
+| You see | Meaning |
+|---|---|
+| **Install** | It can be installed now. The install turns on the plugins it needs. |
+| Installed | An install report committed in this workspace shows it. |
+| Needs *a licence* | The instance does not have a licensed product the module needs. |
+| Blocked | Something else is missing: the module's page says what. |
+| Not read yet | Use **Read the instance again**. |
+| Not installed | The instance is a test or a production one: the page only reads it. |
 
-   Demo is asked for, never chosen for you:
-   - A profile and **Tick the ready** leave demo modules unticked. A demo module's tile says
-     **Demo**: tick it yourself, or tick a profile under **With its demo modules**.
-   - **Data** lists the client's own data first, from a folder on this computer, and chooses
-     neither. The accelerator's demo data is fictional people, records and history: only for a
-     demo instance of your own, never for a client's instance. When you choose it, the page
-     names what it brings for this selection (its demo modules, and the ServiceNow applications
-     installed with their own demo data) and waits until you tick that the instance is not a
-     client's.
-   - Demo modules are installed only with the demo data. With the client's own data, go back
-     to the board and untick them first.
-3. **The plan.** **Make the plan** first reads the instance as it is now, then shows what the
-   install would do: what it activates, installs and upgrades, the modules, what it leaves out
-   and why, missing fields, the settings it sets, warnings, and the jobs to run once afterwards.
-   A plan that uses the demo data says so at its top. When something blocks the install, the
-   plan says what, and it cannot be approved.
-4. **Approve and install.** Runs exactly the plan on the page. Steps appear as they finish.
-   **Stop** cancels the run; what finished is kept.
-5. **The result.** Done, with the report's path and the jobs to run once on the instance. Or
-   stopped at a step, with the reason and **Continue the install**.
+### A module's page
 
-An install that stopped earlier, in the console or in a terminal, shows on the board with
-**Continue the install**. You do not retype what it was asked.
+Click a module's name. The page says where the module stands on the instance, what it needs and
+what needs it, with the same **Install** button. Then, from the sheet its authors keep beside it:
+**How it works**, **What it is made of**, **What it needs**, **Settings**, **See it work** and
+**Tests and troubleshooting**. The headings stay at the top while you read: click one to go
+there. Each section keeps the title and the number it has in the sheet. The long reading opens
+when you click its title.
 
-Under the plan and the result, "All of it, as the terminal prints it" holds the same text the
-command prints in a terminal.
+A module's **flow is drawn**: each step, and on each line what it is taken on. The step it starts
+at carries a dot, and a question is dashed. Point at a step to see what leads to it and what
+follows. *The same flow as a list* says each line in words.
+
+**About** the accelerator, under the page's title, opens the accelerator's own sheet.
+
+## Install a module
+
+Press **Install**. A panel opens over the page and everything happens in it:
+
+1. **What it installs.** The module, and the ones it needs, each with the reason it is there.
+   Modules the instance already has are brought up to this version with it. **How it works**
+   shows a module's flow beside the panel.
+2. **What the install lacks.** Only what this one needs: a sign-in, the client's licences, where
+   the data comes from, a domain. Tick every licence the client has, the smaller ones too: a
+   module whose licence is not ticked is left out. For a client without any, tick *The client has
+   none of these*.
+3. **Check the install.** The page reads the instance as it is now and shows what would change,
+   and what is in the way. A module you chose that would be left out is named first, with the
+   reason. When something blocks the install, or none of what you chose would be installed, it
+   cannot be confirmed.
+   For a large install the totals come first: modules, plugins turned on for good, rows of data
+   and about how long it takes. The modules are folded by process.
+4. **Install on …** runs exactly what the check showed. The steps appear as they finish.
+   **Stop** cancels the run; what finished is kept. You can close the panel: the install goes on.
+5. **The result.** Done, with the report's path and **See what is left to do**, which opens the
+   [checklist](#the-checklist). Or
+   stopped at a step: what that means, what to do, and **Continue the install**.
+
+An install that stopped earlier, in the console or in a terminal, shows on the Modules page with
+**Continue the install**. You do not retype what it was asked. "All of it, as the terminal prints
+it" holds the text the command prints in a terminal.
+
+**Several processes, or the whole accelerator.** **Choose what to install**, at the top of the
+page, opens the panel on the accelerator's processes (ADR-0080):
+
+1. Tick the client's licences. They decide what you can pick.
+2. Tick the processes you want, or **Pick all**. Each line says how many modules that is, what it
+   brings from another process, and which process needs it.
+3. **Choose modules** opens a process, to leave single modules out. What needs one of them is left
+   out too, and says why. **Only for the processes ticked** keeps a process, such as the reports,
+   from bringing others along.
+4. **Continue** asks what is left to ask, then checks the install. **Change what to install**
+   goes back to the processes.
+
+To add a process later, use the same button. A process cannot be removed: ServiceNow does not turn
+plugins off again. An accelerator that names no process has **Install the accelerator** instead,
+which installs every module the instance can take.
+
+It is one run you can leave alone (ADR-0079):
+
+- It rests between modules, and longer after a plugin, because a developer instance goes offline
+  under a long load. If the instance stops answering, the install waits up to 30 minutes and goes
+  on by itself. Untick **Rest between modules** where the instance needs none of this. On an
+  instance that is not a developer one it starts unticked.
+- It says how many modules are done and about how long is left.
+- It keeps the computer from going to sleep by itself. Leave the terminal running, the computer
+  plugged in and a laptop's lid open: an empty battery or a closed lid still puts it to sleep.
+  On Windows, set the computer not to sleep.
+- You can reload the page, or close it and open the same address: it finds the install again.
+
+**Several at once.** **Install all** on an open process installs every module of it that can be.
+**Select several** puts a tick on each module and offers the accelerator's profiles.
+
+**Demo data is asked for, never chosen for you:**
+
+- **Choose what to install**, **Install all** and a profile leave demo modules out. A demo module says *Demo data only*:
+  install it yourself, or choose a profile under **With its demo modules**.
+- **Data** lists the client's own data first, from a folder on this computer, and chooses
+  neither. The accelerator's demo data is fictional people, records and history: only for a demo
+  instance of your own, never for a client's instance. When you choose it, the page names what it
+  brings and waits until you tick that the instance is not a client's.
+- Demo modules are installed only with the demo data.
+
+## The checklist
+
+**Checklist**, at the side, says what is left to do on the instance for the modules it has. It is
+there once a module is installed, and a finished install leads to it. It is the command
+`snagentic accelerator checklist`, and it changes nothing
+([ADR-0081](../adr/0081-an-install-ends-in-a-checklist.md)).
+
+| Part | What it holds |
+|---|---|
+| **For you to do** | Settings that are not set and plugins that are not active, each with why it is needed; jobs to run once; and what each module's own notes leave to the client. **Open in ServiceNow** goes to the record. |
+| **Checked for you** | How many modules, plugins and settings are as they should be. **Check again** reads the settings on the instance again. |
+| **Try it** | The modules that say, step by step, how to see them work. |
+| **Next** | The update sets, to move to the test instance. |
+
+- snagentic checks the settings and the plugins by itself: they leave the list when they are right.
+  The plugins are as of the last read of the instance.
+- It cannot check a job or a module's notes. Tick **Done** yourself. The ticks are kept on this
+  computer, with your [settings](#settings): a colleague does not see them.
+- When the instance cannot be read, the page says why and still lists the rest.
+
+## Update sets, plugins, search and health check
+
+At the side, for the instance you work on. They read and change nothing:
+
+- **Update sets**: the open ones and those changed lately. **Open** lists what one holds;
+  **Export** writes it to a file on this computer, whose path the page shows. An update that
+  holds a secret is left out and named.
+- **Plugins**: the plugins and store applications, as of the last read of the instance.
+- **Search**: records by name, or, with **Code**, by what their scripts say. **Explain** says
+  what a record does and what acts with it.
+- **Health check**: whether this computer and the instance have what snagentic needs, and what to
+  do about each thing that is missing.
+
+## All tasks
+
+**All tasks** lists every everyday command of snagentic. Each opens as a form made from the
+command's own options, with the instance and the accelerator you work on filled in; **More
+options** holds the rest. The result is a table, or the text the terminal prints.
+
+A command marked *changes something* says what it does and runs only after **Yes, run it**. When
+it would bring demo data, you also tick that the instance is not a client's. Commands that change
+an instance are offered only for development instances.
+
+Installing modules, connecting an instance and the settings have pages of their own: the list
+leads to them.
+
+## Settings
+
+**Settings**, at the foot of the side, holds what this computer remembers for you:
+
+| Setting | What it does |
+|---|---|
+| Instances | The folder your workspaces are kept in. Empty is `~/snagentic`. Changing it moves nothing: a workspace left in the old folder is no longer listed. |
+| Accelerators | The folder that holds the accelerators, or the repository they come from. Every workspace offers them. A workspace whose `snagentic.yaml` names its own (`accelerators.paths`) uses those first. |
+| Clients' data | The folder an install starts from when you choose the client's own data. |
+| The client's licences | For the instance and the accelerator you work on. An install saves the ones you tick, and the next one starts from them. |
+
+**Save** checks each folder first: one that holds no accelerator, for example, is refused and the
+one you had is kept. An install still shows every answer before it is checked. Whether the data
+is the client's or the demo data is never remembered.
+
+The settings are in one file on this computer; the page names it. Passwords are never in it. In
+a terminal: `snagentic settings show` and `snagentic settings save`. Design decision:
+[ADR-0076](../adr/0076-a-persons-settings-are-saved.md).
 
 ## Signing in
 
@@ -215,7 +319,8 @@ and it is written to no file or log.
 - **The same checks.** The page holds no rules of its own. Each button runs a snagentic command
   through the same path the terminal uses: the plan id as approval, the gate, the workspace
   lock.
-- **Nothing lasts.** The token, the cookie and what the page shows end when the console stops.
+- **Little lasts.** The token, the cookie and what the page shows end when the console stops.
+  Only your [settings](#settings) are kept, and no password is among them.
 
 On a computer that other people sign in to at the same time, the address is briefly visible to
 them in the list of running programs while the browser opens. Use `--no-open` there and open
@@ -231,30 +336,31 @@ the address yourself.
 | "The browser did not open" | Open the printed address yourself. |
 | `unknown command 'ui'` in the terminal | The snagentic on this computer is 2.37.0 or older. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
 | The page has no **Connect an instance**, or `snagentic ui` says `no snagentic workspace contains …` | The snagentic on this computer is 2.38.0. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
-| The page has no **All instances** | The snagentic on this computer is 2.39.0 or older. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
-| An instance you have is not in the list | Its workspace is not in the folder the list names under it. Move the workspace's folder there, set `SNAGENTIC_WORKSPACES_DIR` to the folder that holds it, or start the console from the workspace's folder. |
+| The page has no list of instances | The snagentic on this computer is 2.39.0 or older. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
+| An instance you have is not in the list | Its workspace is not in the folder the list names under it. Move the workspace's folder there, name the folder that holds it in **Settings**, or start the console from the workspace's folder. |
 | "Cannot be used" on a row of the list | That workspace was made by an older snagentic. The row says why; connect the instance again from the page to make a new workspace. |
 | An instance says its first read stopped part way | Click **Continue connecting**, then **Connect**: it goes on from where it stopped. |
 | "This workspace has no instance yet" | Use **Connect an instance** on the page. |
 | `directory-not-empty` or `nested-repository` when you connect | The folder you named cannot hold a workspace: it has files in it, or it is inside a git repository. Leave **Folder** empty, or name a new one. |
-| "This workspace has no accelerator" | Name the packs' folder under `accelerators.paths` in the workspace's `snagentic.yaml`, then reload the page. |
+| "This workspace has no accelerator" | Use **Choose the folder**, and name the folder that holds the accelerators in [Settings](#settings). |
+| "the saved settings cannot be read" | The settings file was damaged or saved by a newer snagentic. Update snagentic, or move the file away and save the settings again. |
 | "The accelerator … cannot be shown" | That pack is not valid: the page lists what is wrong with it. Whoever keeps the pack fixes it in the pack's own files; then reload the page. The other accelerators work as usual. |
 | "The workspace could not be read" | The error above it says why. Fix that, or ask whoever set the workspace up, then reload the page. |
 | A sheet shows *Diagram, as its source text* | The page draws a Mermaid flowchart of steps and lines, all of it or none. This diagram is another kind, or uses something else of Mermaid (a subgraph, a style). Whoever keeps the pack draws it as a plain flowchart: see [ADR-0074](../adr/0074-a-sheets-flow-is-given-as-steps-and-lines.md). |
+| A section of a module is under *More from its sheet* | Its title is not one the packs' sheets share (*Purpose*, *Data flow*, *Switches* or *Settings*, *Components*, *Delivered*, *Data*, *Demo storyline*, *Client steps*, *Tests*, *Known limits*, *Troubleshooting*), so the page does not know what it is about. Nothing is lost: it is shown whole. See [ADR-0075](../adr/0075-a-modules-sheet-has-named-sections.md). |
 | *No description yet* on a module | Its pack has no sheet for it, or the sheet has no opening sentence. Whoever keeps the pack writes it in `modules/<module>/README.md`: see [ADR-0073](../adr/0073-a-module-says-what-it-provides-in-its-sheet.md). |
 | An error with a `snagentic …` command in its hint | The hint names the terminal command. In the page, use the matching button (**Sign in**, **Read the instance again**), or ask whoever set the workspace up. |
 
 ## What it does not do yet
 
 The console is built in phases (ADR-0071). Phase 1, the accelerator manager, is built; of
-phase 2, connecting an instance and the list of every instance are.
+phase 2, connecting an instance and the list of every instance are; so is phase 3, every
+everyday command as a form.
 
 - Fetching a pack, retiring an instance and starting the console from a shortcut are the rest
   of phase 2. A second `snagentic ui` starts a second console; it does not open the first.
-- A workspace made from the page has no accelerator until its `snagentic.yaml` names the
-  packs' folder.
-- It has screens for accelerators only. Other commands come in phase 3.
-- A module already installed cannot be ticked. To install a newer version of one, use
+- A form for a command shows its options in the words of the terminal's help.
+- A module already installed has no button. To install a newer version of one, use
   `snagentic accelerator install` in a terminal.
 - "Installed" is what this workspace's committed reports show. It is not checked against the
   instance.

@@ -1,19 +1,19 @@
 // How the person arranges the board: the grouping, what is shown, what is folded, whose details
 // are open. None of it asks the console anything.
 import { type GroupBy, groupsOf, type Show } from "./groups";
-import { only, type State, type Step, tickedWithOthers } from "./state";
+import { only, type State, type Step } from "./state";
 
 export type BoardAction =
   | { readonly type: "group"; readonly by: GroupBy }
   | { readonly type: "show"; readonly show: Show }
   | { readonly type: "fold"; readonly group: string }
-  // Folds every group of the grouping, or none.
-  | { readonly type: "fold-all"; readonly on: boolean }
-  | { readonly type: "detail"; readonly module: string }
-  // Ticks every module of a group that can be ticked, its demo modules left out.
-  | { readonly type: "tick-group"; readonly group: string };
+  // Opens every group of the grouping, or none.
+  | { readonly type: "unfold-all"; readonly on: boolean }
+  | { readonly type: "search"; readonly text: string }
+  // Starts or stops choosing several modules; stopping forgets the ones chosen.
+  | { readonly type: "select"; readonly on: boolean };
 
-const TYPES: readonly string[] = ["group", "show", "fold", "fold-all", "detail", "tick-group"];
+const TYPES: readonly string[] = ["group", "show", "fold", "unfold-all", "search", "select"];
 
 export const isBoardAction = <A extends { readonly type: string }>(
   action: A | BoardAction,
@@ -24,39 +24,29 @@ export const ARRANGING: readonly BoardAction["type"][] = [
   "group",
   "show",
   "fold",
-  "fold-all",
-  "detail",
+  "unfold-all",
+  "search",
 ];
-
-function tickGroup(state: State, key: string): Step {
-  const { board } = state;
-  const group =
-    board === null ? undefined : groupsOf(board, state.groupBy).find((g) => g.key === key);
-  const added = (group?.modules ?? [])
-    .filter((m) => tickedWithOthers(state, m) && !state.ticked.includes(m.id))
-    .map((m) => m.id);
-  return only({ ...state, ticked: [...state.ticked, ...added] });
-}
 
 export function boardStep(state: State, action: BoardAction): Step {
   switch (action.type) {
     case "group":
-      return only({ ...state, groupBy: action.by, folded: [] });
+      return only({ ...state, groupBy: action.by, unfolded: [] });
     case "show":
       return only({ ...state, show: action.show });
     case "fold": {
-      const folded = state.folded.includes(action.group)
-        ? state.folded.filter((g) => g !== action.group)
-        : [...state.folded, action.group];
-      return only({ ...state, folded });
+      const unfolded = state.unfolded.includes(action.group)
+        ? state.unfolded.filter((g) => g !== action.group)
+        : [...state.unfolded, action.group];
+      return only({ ...state, unfolded });
     }
-    case "fold-all": {
+    case "unfold-all": {
       const all = state.board === null ? [] : groupsOf(state.board, state.groupBy);
-      return only({ ...state, folded: action.on ? all.map((g) => g.key) : [] });
+      return only({ ...state, unfolded: action.on ? all.map((g) => g.key) : [] });
     }
-    case "detail":
-      return only({ ...state, opened: state.opened === action.module ? null : action.module });
-    case "tick-group":
-      return tickGroup(state, action.group);
+    case "search":
+      return only({ ...state, query: action.text });
+    case "select":
+      return only({ ...state, selecting: action.on, ticked: [] });
   }
 }

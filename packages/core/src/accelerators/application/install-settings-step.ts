@@ -1,7 +1,8 @@
 import type { InstallPlan, InstallRecord } from "../domain/install-plan";
+import { modulesBefore } from "../domain/install-requirements";
 import { decideSetting, type PlannedSetting, settingLine } from "../domain/install-settings";
 import type { InstanceSettings } from "../ports";
-import { type InstallRunDependencies, step, UPGRADE_STEP, upgradeLabel } from "./install-step";
+import { type InstallRunDependencies, step, upgradeLabel } from "./install-step";
 import { namedValues } from "./setting-lookup";
 
 // The ServiceNow settings the modules name, set after the data loads, since the records they
@@ -11,14 +12,9 @@ import { namedValues } from "./setting-lookup";
 const NAME = "set the ServiceNow settings";
 
 // The label of the update set the module went into in this run: the modules already installed
-// share the upgrade's.
+// before the install share the upgrade's.
 function labelOf(plan: InstallPlan, record: InstallRecord, module: string): string {
-  const upgraded = record.steps.some(
-    (s) =>
-      s.step.startsWith(UPGRADE_STEP) &&
-      s.step.slice(UPGRADE_STEP.length).split(", ").includes(module),
-  );
-  if (upgraded) return upgradeLabel(plan);
+  if (modulesBefore(record.steps)?.includes(module) === true) return upgradeLabel(plan);
   return plan.modules.find((m) => m.id === module)?.label ?? module;
 }
 

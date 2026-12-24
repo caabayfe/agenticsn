@@ -28,6 +28,7 @@ const PACK: PackFixture = {
       major: "Major",
       change: "Change",
       reports: { label: "Reports", follows: true },
+      demo: { label: "Demo", follows: true },
     },
   },
   modules: {
@@ -37,6 +38,7 @@ const PACK: PackFixture = {
     survey: module("incident", ["core"]),
     tour: module("shared", ["core"], { demo: true }),
     mim: module("major", ["quality"]),
+    walk: module("demo", ["core"], { demo: true }),
     risk: module("change", ["base"], licensed),
     "incident-report": module("reports", ["survey"]),
     "change-report": module("reports", ["risk"]),

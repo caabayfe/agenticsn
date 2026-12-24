@@ -124,5 +124,9 @@ export function choiceRows(
         : others.filter((p) => countIn(from(p.id), id) > 0).map((p) => p.id),
     };
   };
-  return { processes: processes.map(row), modules: chosen.map((c) => c.id), total: all.size };
+  // A process of demo modules only has nothing to pick here.
+  const real = processes.filter((p) =>
+    capabilities.some((c) => c.process === p.id && c.demo !== true),
+  );
+  return { processes: real.map(row), modules: chosen.map((c) => c.id), total: all.size };
 }

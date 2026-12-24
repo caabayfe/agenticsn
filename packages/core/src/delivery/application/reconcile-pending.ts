@@ -96,6 +96,7 @@ export async function recoveryDecision(
     ? { kind: "record" }
     : {
         kind: "unsafe",
+        cause: "unfinished-delivery",
         reason:
           "unfinished delivery recovery requires matching live content and its original capture at an unchanged version",
       };

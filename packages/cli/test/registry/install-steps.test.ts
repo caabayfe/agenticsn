@@ -21,7 +21,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
     planId: "p1",
     ready: false,
     units: [{}, { table: "sys_properties", name: "acc.old", changedOnInstance: true }],
-    problems: [{ updateName: "sys_x_1", project: "source/global", reason: "drift" }],
+    problems: [{ updateName: "sys_x_1", project: "source/global", kind: "drift", reason: "drift" }],
     gate: { blocking: [{ ruleId: "SN-MNT-010", path: "keys.ts", message: "new IDs" }] },
     collisions: [{ record: "sys_y_2", heldBy: [{ updateSetName: "someone's work" }] }],
     withheld: [
@@ -224,6 +224,7 @@ describe("an install's steps are the existing use cases (ADR-0038, item 2)", () 
         "SN-MNT-010 keys.ts: new IDs",
         "sys_y_2 is held in another update set",
       ],
+      stop: "changed-there",
       changedDeletions: ["sys_properties acc.old"],
       withheld: ["sys_properties sys_properties_2439fef67885caf4e0ed244eacd6a012"],
     });

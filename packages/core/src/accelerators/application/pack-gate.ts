@@ -1,12 +1,11 @@
 import { ruleById } from "../../advice/index";
 import type { Finding } from "../../governance/index";
 import type { InventoryReader } from "../../plugins/index";
+import { MISSING_COMPONENT_RULE } from "../domain/install-stop";
 import { moduleOf, workspacePathOf } from "../domain/pack-layout";
 import type { CapabilityReport } from "../domain/preflight";
 import type { PackSource } from "../ports";
 import { checkPack, listPacks } from "./check-pack";
-
-const RULE = "SN-MNT-012";
 
 // A planned unit's record, as the plan names it.
 export interface GatedUnit {
@@ -63,7 +62,7 @@ function owners(files: ReadonlyMap<string, string>): Map<string, Set<string>> {
 }
 
 function findingOf(pack: string, project: string, state: CapabilityReport): Finding | null {
-  const rule = ruleById(RULE);
+  const rule = ruleById(MISSING_COMPONENT_RULE);
   if (rule === undefined || state.state === "ready") return null;
   const components = state.components.filter((c) => c.state !== "active").map((c) => c.id);
   return {

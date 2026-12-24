@@ -51,6 +51,7 @@ const unsafe = (reason: string): UnitProblem => ({
   project: "source",
   updateName: "",
   kind: "unsafe",
+  cause: "unfinished-delivery",
   reason,
 });
 
@@ -136,6 +137,7 @@ export function orphanedPending(
             project: entry.project,
             updateName: entry.updateName,
             kind: "unsafe" as const,
+            cause: "unfinished-delivery" as const,
             reason: `unfinished delivery no longer has its source definition: restore the definition that was pushed (git) and plan again (${RECOVERY_GUIDE})`,
           },
         ];

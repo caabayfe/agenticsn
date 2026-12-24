@@ -16,6 +16,7 @@ import type {
 } from "../domain/install-plan";
 import { installRequestOf } from "../domain/install-request";
 import { modulesBefore, modulesFinished } from "../domain/install-requirements";
+import { InstallStopError } from "../domain/install-stop";
 import { componentsLeft } from "../domain/install-time";
 import type { RowProblem } from "../domain/row-problems";
 import { checkEnsured, ensuredDetail } from "./check-ensured";
@@ -159,7 +160,7 @@ async function load(
     );
     const count = (k: "inserted" | "updated" | "ignored") =>
       result.entities.reduce((n, e) => n + e.counts[k], 0);
-    if (result.stopped) throw new Error(rowsNotTaken(result.entities));
+    if (result.stopped) throw new InstallStopError("rows", rowsNotTaken(result.entities));
     return {
       outcome: "done",
       detail: `${count("inserted")} inserted, ${count("updated")} updated, ${count("ignored")} unchanged`,

@@ -37,6 +37,7 @@ const INSTANCE_CHANGED_NEXT = `snagentic plan-push --recover-pending finishes it
 
 const unsafe = (reason: string, next: string): UnitDecision => ({
   kind: "unsafe",
+  cause: "unfinished-delivery",
   reason: `unfinished delivery: ${reason}; ${next}`,
 });
 

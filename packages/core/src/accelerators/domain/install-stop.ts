@@ -1,8 +1,12 @@
+import { SnagenticError } from "../../kernel/errors";
 import type { InstallStepRecord } from "./install-plan";
 
 // What a stopped install means for the person who left it running, and what they do (ADR-0079).
-// Read from the error's code, or from the reasons snagentic itself writes in a step. What it
-// does not know it does not explain: the step's own detail is always shown with it. Pure.
+// Read from the error's code alone, never from its words. What it does not know it does not
+// explain: the step's own detail is always shown with it. Pure.
+
+// The rule of the accelerator gate: a module's components are missing on the instance.
+export const MISSING_COMPONENT_RULE = "SN-MNT-012";
 
 export const STOP_KINDS = [
   "no-answer",
@@ -119,27 +123,46 @@ const BY_CODE: Readonly<Record<string, StopKind>> = {
   "store-app-install-state-unknown": "still-working",
   "component-change-running": "still-working",
   "authentication-failed": "sign-in",
-  cancelled: "cancelled",
+  "pending-delivery-target": "half-delivered",
+  "record-changed-on-instance": "changed-there",
 };
 
-const BY_WORDS: readonly (readonly [RegExp, StopKind])[] = [
-  [/SN-MNT-012/, "component-missing"],
-  [/\bENOSPC\b/, "disk-full"],
-  [/unfinished delivery/, "half-delivered"],
-  [/changed on the instance since|customized on the instance:/, "changed-there"],
-  [/is held in another update set/, "other-update-set"],
-  [/Your local changes to the following files|commit the source first/, "local-changes"],
-  [/integrate \S+ first/, "not-merged"],
-  [/^merge conflicts: /, "merge-conflict"],
-  [/row\(s\) not taken/, "rows"],
-];
+const isKind = (code: string): code is StopKind => STOP_KINDS.some((kind) => kind === code);
 
 export function stopAdvice(stopped: InstallStepRecord): StopAdvice {
-  const coded = Object.hasOwn(BY_CODE, stopped.code ?? "")
-    ? BY_CODE[stopped.code ?? ""]
-    : undefined;
-  const kind = coded ?? BY_WORDS.find(([words]) => words.test(stopped.detail))?.[1] ?? "other";
+  const code = stopped.code ?? "";
+  const coded = Object.hasOwn(BY_CODE, code) ? BY_CODE[code] : undefined;
+  const kind = coded ?? (isKind(code) ? code : "other");
   return { kind, ...WORDS[kind] };
+}
+
+// A stop whose kind is known where it happens: its code is the kind.
+export class InstallStopError extends SnagenticError {
+  constructor(kind: StopKind, message: string) {
+    super(kind, "precondition", message, WORDS[kind].next);
+  }
+}
+
+// A problem of a delivery plan, as delivery names it.
+interface PlanProblem {
+  readonly kind: string;
+  readonly cause?: "unfinished-delivery" | "uncommitted-source" | undefined;
+}
+
+// What keeps a module's delivery plan from being ready: the reason a person must deal with first.
+export function planStop(plan: {
+  readonly problems: readonly PlanProblem[];
+  readonly gate: { readonly blocking: readonly { readonly ruleId: string }[] };
+  // A record is held in someone else's open update set.
+  readonly held: boolean;
+}): StopKind {
+  const caused = (cause: PlanProblem["cause"]) => plan.problems.some((p) => p.cause === cause);
+  if (plan.gate.blocking.some((f) => f.ruleId === MISSING_COMPONENT_RULE))
+    return "component-missing";
+  if (caused("unfinished-delivery")) return "half-delivered";
+  if (plan.problems.some((p) => p.kind === "drift")) return "changed-there";
+  if (plan.held) return "other-update-set";
+  return caused("uncommitted-source") ? "local-changes" : "other";
 }
 
 // The stops an install waits out by itself. A component whose outcome was lost only where its

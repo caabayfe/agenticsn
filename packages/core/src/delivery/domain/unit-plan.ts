@@ -53,6 +53,8 @@ export interface UnitProblem {
   readonly updateName: string;
   readonly kind: UnitProblemKind;
   readonly reason: string;
+  // What snagentic can tell a person to do about it, where the kind alone does not say.
+  readonly cause?: "unfinished-delivery" | "uncommitted-source" | undefined;
 }
 
 const NAME_FIELDS = ["sys_name", "name", "api_name", "element", "title"];
@@ -146,7 +148,10 @@ export function plannedOrProblem(
   if (decision.kind === "drift" || decision.kind === "not-adopted") {
     return problem(decision.kind, REASONS[decision.kind]);
   }
-  if (decision.kind === "unsafe") return problem("unsafe", decision.reason);
+  if (decision.kind === "unsafe") {
+    const { cause } = decision;
+    return { ...problem("unsafe", decision.reason), ...(cause === undefined ? {} : { cause }) };
+  }
   return {
     ...context,
     updateName: unit.updateName,

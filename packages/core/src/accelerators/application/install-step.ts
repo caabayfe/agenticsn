@@ -52,6 +52,13 @@ export interface InstallRunDependencies extends InstallPlanDependencies {
   readonly actions?: PlatformActions;
 }
 
+// The stable code of what stopped a step. A full disk is the system's own error, with its code.
+function codeOf(error: unknown): string | null {
+  if (error instanceof SnagenticError) return error.code;
+  const full = error instanceof Error && "code" in error && error.code === "ENOSPC";
+  return full ? "disk-full" : null;
+}
+
 // Runs one step, timed, recorded in the journal as it finishes.
 export async function step(
   deps: InstallRunDependencies,
@@ -76,8 +83,15 @@ export async function step(
     // A lost outcome keeps its progress, for the next run to read before it asks again.
     const lost = error instanceof UnknownOutcomeError ? error.progressId : null;
     const progressId = lost === null ? {} : { progressId: lost };
-    const code = error instanceof SnagenticError ? { code: error.code } : {};
-    finish({ step: name, outcome: "stopped", detail, seconds: seconds(), ...progressId, ...code });
+    const code = codeOf(error);
+    finish({
+      step: name,
+      outcome: "stopped",
+      detail,
+      seconds: seconds(),
+      ...progressId,
+      ...(code === null ? {} : { code }),
+    });
     // Stops the run where it is, with the reason the report gives.
     throw new InstallStepStoppedError(name, detail);
   } finally {

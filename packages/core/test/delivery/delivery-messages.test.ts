@@ -174,6 +174,7 @@ describe("an unfinished delivery that blocks a plan", () => {
     const unit = scriptInclude("Changed again.");
     expect(pendingDecision(unit, "other", null, receipt, undefined)).toEqual({
       kind: "unsafe",
+      cause: "unfinished-delivery",
       reason:
         "unfinished delivery: source changed before its previous delivery was completed; if the instance already holds this build, review snagentic plan-push --recover-pending; otherwise restore the source that was pushed and plan again (docs/guides/recover-interrupted-delivery.md)",
     });
@@ -186,6 +187,7 @@ describe("an unfinished delivery that blocks a plan", () => {
       pendingDecision(unit, "digest", copy, { ...receipt, observed: "2|now" }, undefined),
     ).toEqual({
       kind: "unsafe",
+      cause: "unfinished-delivery",
       reason: `unfinished delivery: the instance changed after the last known delivery version; snagentic plan-push --recover-pending finishes it only if the instance holds exactly this build with its original capture; if that refuses, ${EXIT}`,
     });
   });

@@ -63,6 +63,21 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(read(root, "instances/pdi/metadata/global/p--a1.yaml")).toBe("name: p\n");
   });
 
+  it("says that edited files keep the merge from starting, whatever git's words", async () => {
+    const { root, packs } = await workspace();
+    const mirror = (await packs.mirrorCommit()) ?? "";
+    await packs.commit("minimal", mirror, files("a"), "add", []);
+    await packs.merge("minimal");
+    await packs.commit("minimal", mirror, files("b"), "upgrade", []);
+    writeFileSync(join(root, APP), "edited\n");
+    await expect(packs.merge("minimal")).rejects.toMatchObject({ code: "local-changes" });
+    await git(root, "checkout", "-q", "--", APP);
+    // Any other refusal is not explained: here, a branch that is not there.
+    await expect(packs.merge("absent")).rejects.toMatchObject({
+      code: "git-command-failed",
+    });
+  });
+
   it("changes nothing when the same version is added again", async () => {
     const { root, packs } = await workspace();
     const mirror = (await packs.mirrorCommit()) ?? "";

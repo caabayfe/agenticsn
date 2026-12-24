@@ -143,7 +143,14 @@ export {
   settingState,
 } from "./domain/install-settings";
 export { settingRows } from "./domain/install-settings-section";
-export { STOP_KINDS, type StopAdvice, stopAdvice } from "./domain/install-stop";
+export {
+  InstallStopError,
+  planStop,
+  STOP_KINDS,
+  type StopAdvice,
+  type StopKind,
+  stopAdvice,
+} from "./domain/install-stop";
 export {
   estimateInstall,
   type HowFar,

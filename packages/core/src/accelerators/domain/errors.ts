@@ -50,6 +50,18 @@ export class PackNotAddableError extends SnagenticError {
   }
 }
 
+// What was last read from the instance is not in the workspace yet.
+export class MirrorNotMergedError extends SnagenticError {
+  constructor(pack: string, instance: string) {
+    super(
+      "not-merged",
+      "precondition",
+      `cannot add ${pack}: integrate ${instance} first: the latest pull is not merged`,
+      `run snagentic integrate ${instance}, then add again`,
+    );
+  }
+}
+
 export class TrackedDataError extends SnagenticError {
   constructor(directory: string) {
     super(

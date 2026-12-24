@@ -108,7 +108,7 @@ export const acceleratorAdd = defineUseCase({
     );
     const open = [
       ...output.conflicts.map((c) => `conflict: ${c}`),
-      ...output.repeated.map(repeatedLine),
+      ...output.repeated.map((r) => `conflict: ${repeatedLine(r)}`),
     ];
     const last =
       open.length === 0
@@ -125,5 +125,5 @@ export function repeatedLine(r: {
   readonly property: string;
   readonly lines: readonly number[];
 }): string {
-  return `conflict: ${r.path}: the merge sets ${r.property} twice (lines ${r.lines.join(", ")}); keep one`;
+  return `${r.path}: the merge sets ${r.property} twice (lines ${r.lines.join(", ")}); keep one`;
 }

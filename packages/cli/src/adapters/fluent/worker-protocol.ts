@@ -52,7 +52,12 @@ export const FromWorker = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("ask"), id: z.number().int(), request: ExchangeRequest }),
   z.object({ kind: z.literal("built"), outcome: BuildOutcome }),
   z.object({ kind: z.literal("transformed"), outcome: TransformOutcome }),
-  z.object({ kind: z.literal("failed"), message: z.string() }),
+  z.object({
+    kind: z.literal("failed"),
+    message: z.string(),
+    // The operating system's code for what failed, where it has one (ENOSPC).
+    code: z.string().optional(),
+  }),
 ]);
 
 export type ToWorker = z.infer<typeof ToWorker>;

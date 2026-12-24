@@ -3,6 +3,7 @@ import type { OpenSet } from "./domain/earlier-sets";
 import type { ListFact, ListState } from "./domain/ensure";
 import type { FormFieldFact, SectionState } from "./domain/ensure-form";
 import type { InstallRecord } from "./domain/install-plan";
+import type { StopKind } from "./domain/install-stop";
 import type { MaterializedFile } from "./domain/materialize";
 import type { PlannedDeletion } from "./domain/module-deletions";
 import type { RowProblem } from "./domain/row-problems";
@@ -196,6 +197,8 @@ export interface InstallSteps extends ComponentSteps {
     readonly ready: boolean;
     readonly units: number;
     readonly problems: readonly string[];
+    // What those problems mean for the person; "other" where there are none.
+    readonly stop: StopKind;
     // Records the plan deletes although someone changed them on the instance since they agreed
     // with source, as "<table> <name>" (ADR-0063): the report names them.
     readonly changedDeletions: readonly string[];

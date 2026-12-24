@@ -1,7 +1,7 @@
 import type { InventoryReader } from "../../plugins/index";
 import type { Selection } from "../domain/capability-graph";
 import { type DemoChoice, demoChoice } from "../domain/demo-modules";
-import { PackNotAddableError } from "../domain/errors";
+import { MirrorNotMergedError, PackNotAddableError } from "../domain/errors";
 import { type Adoption, materialize } from "../domain/materialize";
 import { carried } from "../domain/upgrade";
 import type { PackSource, PackWorkspace, RepeatedProperty } from "../ports";
@@ -75,10 +75,10 @@ export async function addPack(
   const problems = notAddable(check, choice);
   const mirror = await deps.workspace.mirrorCommit();
   if (check.report === null || mirror === null) problems.push(`pull ${query.instance.name} first`);
-  else if (!(await deps.workspace.includes(mirror))) {
-    problems.push(`integrate ${query.instance.name} first: the latest pull is not merged`);
-  }
   if (problems.length > 0 || mirror === null) throw new PackNotAddableError(query.pack, problems);
+  if (!(await deps.workspace.includes(mirror))) {
+    throw new MirrorNotMergedError(query.pack, query.instance.name);
+  }
   const files = await deps.packs.files(query.pack);
   const parse = (text: string) => deps.workspace.parse(text);
   const result = materialize({ selected: choice.kept, files, parse });

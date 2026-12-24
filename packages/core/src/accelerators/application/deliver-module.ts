@@ -1,5 +1,6 @@
 import { deliveredDetail } from "../domain/earlier-sets";
 import type { EnsureFact } from "../domain/ensure";
+import { InstallStopError } from "../domain/install-stop";
 import type { Adoption } from "../domain/materialize";
 import type { PlannedDeletion } from "../domain/module-deletions";
 import type { FormDelivery } from "./ensure-forms";
@@ -25,7 +26,9 @@ async function takeOver(
     ...result.absent.filter((r) => !created.has(r)).map((r) => `not on the instance: ${r}`),
   ];
   if (refused.length > 0) {
-    throw new Error(`${refused.join("; ")} (review it, then resume or drop it from the module)`);
+    const kind = result.customized.length > 0 ? "changed-there" : "other";
+    const review = "(review it, then resume or drop it from the module)";
+    throw new InstallStopError(kind, `${refused.join("; ")} ${review}`);
   }
 }
 
@@ -77,7 +80,9 @@ export async function deliverAs(
   const foreign = await foreignSource(deps, changes);
   if (foreign !== null) throw new Error(foreign);
   const added = await deps.steps.add(ids, signal);
-  if (added.conflicts.length > 0) throw new Error(`merge conflicts: ${added.conflicts.join(", ")}`);
+  if (added.conflicts.length > 0) {
+    throw new InstallStopError("merge-conflict", `merge conflicts: ${added.conflicts.join(", ")}`);
+  }
   // The generated layout files first, so their records get keys with the module's (SN-MNT-010).
   const layouts = await ensureLayouts(deps, changes.pack, changes.ensures, changes.forms, signal);
   await deps.steps.keys([...added.copied, ...layouts.written], signal);
@@ -92,7 +97,9 @@ export async function deliverAs(
       detail: `${notes(planned)}the instance already holds it as built`,
     };
   }
-  if (!planned.ready) throw new Error(`plan not ready: ${planned.problems.join("; ")}`);
+  if (!planned.ready) {
+    throw new InstallStopError(planned.stop, `plan not ready: ${planned.problems.join("; ")}`);
+  }
   const pushed = await deps.steps.push(planned.planId, label, signal);
   if (pushed.notApplied + pushed.notCaptured > 0) throw new Error(undelivered(pushed));
   return {

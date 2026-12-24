@@ -21,11 +21,17 @@ const signIn = (status: Status): Markup =>
 
 const licences = (need: Need, answers: Answers): Markup =>
   html`
-    <p>Tick the ones the client has. A module that needs a licence the client does not have is left out.</p>
+    <p>Tick every one the client has, the smaller ones too. A module that needs a licence you do not tick is left out.</p>
     ${(need.licences ?? []).map(
       (l) =>
         html`<label class="choice"><input type="checkbox" id="licence-${l.id}" data-set="licence" value="${l.id}"${flag("checked", answers.licences.includes(l.id))}> ${l.label}</label>`,
-    )}`;
+    )}
+    <label class="choice"><input type="checkbox" id="no-licences" data-set="no-licences"${flag("checked", answers.noLicences)}> The client has none of these</label>
+    ${
+      (need.licences ?? []).length < 2
+        ? NOTHING
+        : html`<button type="button" class="link" data-do="all-licences">Tick them all</button>`
+    }`;
 
 // `a`, `b`: ids, as code.
 const named = (ids: readonly string[]): Markup[] =>

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  differsOnlyInSdk,
   type InstalledModule,
   InstanceName,
   instancePaths,
@@ -202,7 +203,8 @@ export class GitPackWorkspace implements PackWorkspace {
           `git merge ${branch} failed: ${merged.stderr.trim() || merged.stdout.trim()}`,
         );
       }
-      return { branch, conflicts, repeated: [] };
+      const left = await this.withoutSdkConflicts(conflicts);
+      if (left.length > 0) return { branch, conflicts: left, repeated: [] };
     }
     // Nothing to merge: the same version again.
     const open = await runGit(["rev-parse", "-q", "--verify", "MERGE_HEAD"], this.root);
@@ -214,6 +216,29 @@ export class GitPackWorkspace implements PackWorkspace {
       await runGitOrThrow(["commit", "--no-edit", "--no-verify", "-q"], this.root);
     }
     return { branch, conflicts: [], repeated };
+  }
+
+  // The conflicts a person must resolve. A project snagentic made for a form section before a
+  // module shipped it conflicts on the SDK version alone: the pack's copy is taken.
+  private async withoutSdkConflicts(conflicts: readonly string[]): Promise<string[]> {
+    const left: string[] = [];
+    for (const path of conflicts) {
+      const [ours, theirs] = await Promise.all(
+        [2, 3].map((stage) => runGit(["show", `:${stage}:${path}`], this.root)),
+      );
+      const settled =
+        /^source\/[^/]+\/package\.json$/.test(path) &&
+        ours?.exitCode === 0 &&
+        theirs?.exitCode === 0 &&
+        differsOnlyInSdk(ours.stdout, theirs.stdout);
+      if (!settled) {
+        left.push(path);
+        continue;
+      }
+      await runGitOrThrow(["checkout", "--quiet", "--theirs", "--", path], this.root);
+      await runGitOrThrow(["add", "--", path], this.root);
+    }
+    return left;
   }
 
   // The properties the merge being made set twice, in the TypeScript files it changes.

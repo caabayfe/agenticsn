@@ -13,7 +13,7 @@ import {
 } from "./groups";
 import { counted, flag, html, type Markup, NOTHING } from "./html";
 import { icon } from "./icons";
-import { canInstall, type State, selectable } from "./state";
+import { canInstall, type State, selectable, whole } from "./state";
 import { bar, groupView } from "./view-modules";
 
 // An instant to the minute. The page has no time zone of its own to turn it into.
@@ -30,19 +30,28 @@ function unfinished(state: State, install: Unfinished | null): Markup {
     last === null
       ? "It has not finished."
       : last.outcome === "stopped"
-        ? `It stopped at ${last.step}: ${last.detail}`
+        ? `It stopped at ${last.step}. ${install.says ?? ""}`
         : `Its last step was ${last.step}.`;
   const can = install.continueWith !== null && canInstall(state);
   const demo = install.continueWith?.demo === true ? " It uses the demo data." : "";
   return html`<section class="notice unfinished">
     <h2>An install has not finished</h2>
     <p>${install.pack ?? "A pack"} (${install.modules.join(", ")}), started ${when(install.startedAt)}, plan <code>${install.planId}</code>. ${where}${demo}</p>
+    ${last?.outcome === "stopped" ? html`<details class="reason"><summary>Details</summary><p class="stop-detail">${last.detail}</p></details>` : NOTHING}
     ${
       can
         ? html`<button data-do="continue" class="primary"${flag("disabled", state.working !== null)}>Continue the install</button>`
         : html`<p class="hint">Continue it from a terminal: run the same accelerator install again.</p>`
     }
   </section>`;
+}
+
+// The whole accelerator, from one button (ADR-0079).
+function wholeButton(state: State, board: Status): Markup {
+  const count = whole(state).length;
+  if (count < 2 || state.selecting || board.unfinished !== null) return NOTHING;
+  return html`<p class="whole"><button id="install-all" class="primary big" data-do="install-all"${flag("disabled", state.working !== null)}>Install the accelerator</button>
+    <span class="hint">All ${count} modules this instance can take, in one run you can leave alone.</span></p>`;
 }
 
 // Where the instance stands with the whole pack.
@@ -60,6 +69,7 @@ function standing(state: State, board: Status): Markup {
       ${key("rest", counts.blocked, "blocked")}
       ${key("rest", counts.unread, "not read yet")}
     </ul>
+    ${wholeButton(state, board)}
   </section>`;
 }
 

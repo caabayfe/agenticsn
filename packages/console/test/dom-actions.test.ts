@@ -17,6 +17,11 @@ describe("what the page's controls mean", () => {
       licence: "itsm-pro",
       on: false,
     });
+    expect(touch("no-licences", "on", true)).toEqual({
+      type: "answer",
+      answers: { noLicences: true },
+    });
+    expect(clicked("all-licences", "")).toEqual({ type: "all-licences" });
     expect(touch("data", "demo")).toEqual({ type: "answer", answers: { data: "demo" } });
     expect(touch("not-client", "", true)).toEqual({
       type: "answer",

@@ -15,6 +15,8 @@ import type {
   PlannedModule,
 } from "../domain/install-plan";
 import { installRequestOf } from "../domain/install-request";
+import { modulesBefore, modulesFinished } from "../domain/install-requirements";
+import { componentsLeft } from "../domain/install-time";
 import type { RowProblem } from "../domain/row-problems";
 import { checkEnsured, ensuredDetail } from "./check-ensured";
 import { deliverAs } from "./deliver-module";
@@ -59,8 +61,15 @@ async function completeEarlier(
 }
 
 // The modules the working branch already holds: re-installing them is an upgrade. Any of its
-// files counts: a module that gained files since is still installed, with stale ones.
-async function installedBefore(deps: InstallRunDependencies, plan: InstallPlan) {
+// files counts: a module that gained files since is still installed, with stale ones. A resumed
+// run keeps to what its journal says was there: the workspace now holds this install's files too.
+async function installedBefore(
+  deps: InstallRunDependencies,
+  plan: InstallPlan,
+  record: InstallRecord,
+) {
+  const known = modulesBefore(record.steps);
+  if (known !== null) return plan.modules.filter((m) => known.includes(m.id));
   const present = new Set(await deps.workspace.present(plan.modules.flatMap((m) => m.files)));
   return plan.modules.filter((m) => m.files.some((f) => present.has(f)));
 }
@@ -94,12 +103,7 @@ async function deliver(
   const finished = new Set(
     record.current.steps.filter((s) => s.outcome !== "stopped").map((s) => s.step),
   );
-  // A module this install's journal records was added by this install, not before it: a resumed
-  // run keeps it in its own update set although the workspace now holds its files.
-  const journaled = new Set(record.current.steps.map((s) => s.step));
-  const before = (await installedBefore(deps, plan)).filter(
-    (m) => !journaled.has(`module ${m.id}`),
-  );
+  const before = await installedBefore(deps, plan, record.current);
   const done = before.map((m) => m.id);
   const upgradeSet = upgradeLabel(plan);
   // Every update set this install names, in this run or an earlier one.
@@ -116,9 +120,12 @@ async function deliver(
       place,
     );
   }
+  let worked = false;
   for (const module of plan.modules.filter((m) => !done.includes(m.id))) {
     done.push(module.id);
     if (finished.has(`module ${module.id}`)) continue;
+    if (worked) await deps.rest?.("module", signal);
+    worked = true;
     // Every module up to this one: a later add never drops an earlier module's files.
     const ids = [...done];
     const changes = stepChanges(plan, [module]);
@@ -231,12 +238,14 @@ async function run(
 ): Promise<InstallResult> {
   const record = { current: start };
   const finished = new Set(start.steps.filter((s) => s.outcome !== "stopped").map((s) => s.step));
+  const there = modulesFinished(finished);
   deps.progress?.({
     kind: "begin",
     planId: start.planId,
     title: `${plan.pack} ${plan.version} on ${plan.instance.name}`,
     modules: plan.modules.length,
-    finished: plan.modules.filter((m) => finished.has(`module ${m.id}`)).length,
+    finished: plan.modules.filter((m) => there.includes(m.id)).length,
+    components: componentsLeft(plan, finished),
   });
   let stopped: InstallStepRecord | null = null;
   // The approved plan, less the modules of components the instance refused while it ran.
@@ -268,10 +277,13 @@ async function run(
   const { folder, planPath } = where;
   const reportPath = `${folder}/report.md`;
   await deps.steps.writeFile(reportPath, installReportDocument(plan, record.current, stopped));
-  const commit = await deps.steps.commit(
-    [planPath, reportPath],
-    `snagentic accelerator install ${plan.pack} ${plan.version} on ${plan.instance.name}: ${stopped === null ? "done" : `stopped at ${stopped.step}`}`,
-  );
+  const message = `snagentic accelerator install ${plan.pack} ${plan.version} on ${plan.instance.name}: ${stopped === null ? "done" : `stopped at ${stopped.step}`}`;
+  const commit = await deps.steps.commit([planPath, reportPath], message).catch((error) => {
+    // A stop can leave git unable to commit (a merge a person must finish): the stop is what they
+    // must hear of. The report is in its folder, and is committed when the install goes on.
+    if (stopped === null) throw error;
+    return null;
+  });
   if (stopped === null) await deps.journal.clear();
   return { plan, planPath, reportPath, steps: record.current.steps, stopped, commit };
 }

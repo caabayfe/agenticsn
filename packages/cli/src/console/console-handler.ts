@@ -4,7 +4,7 @@ import { qualifiedName, type UseCase, type UseCaseContext } from "../registry/us
 import { isInternal } from "../registry/use-case-help";
 import { inWorkspace, workspaceIfAny } from "../registry/workspace-root";
 import { type ConsoleAccess, guard } from "./guard";
-import { createRuns, type RunEvent, type Runs } from "./runs";
+import { type AskedOfRun, createRuns, type RunEvent, type Runs } from "./runs";
 
 // The local console's server side (ADR-0071, decision 2): the registry and nothing else. It lists
 // the use cases, runs one and lets a page follow the run. It knows no use case by name, so every
@@ -81,11 +81,22 @@ function asset(assets: ConsoleOptions["assets"], path: string): Response {
 const frame = (index: number, event: RunEvent) =>
   `id: ${index}\ndata: ${JSON.stringify(event)}\n\n`;
 
+// What the run was asked, before its events: an event of another name and without a number, so a
+// page that reconnects still goes on from the last event it saw.
+const askedFrame = (asked: AskedOfRun) => `event: asked\ndata: ${JSON.stringify(asked)}\n\n`;
+
 // A run's events as a stream the page's EventSource reads, from the one after `seen`.
-function eventStream(events: AsyncGenerator<RunEvent>, first: number): Response {
+function eventStream(
+  events: AsyncGenerator<RunEvent>,
+  first: number,
+  asked: AskedOfRun | null,
+): Response {
   const encoder = new TextEncoder();
   let index = first;
   const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      if (first === 0 && asked !== null) controller.enqueue(encoder.encode(askedFrame(asked)));
+    },
     async pull(controller) {
       const next = await events.next();
       if (next.done === true) {
@@ -124,7 +135,7 @@ function follow(request: Request, runs: Runs, id: string): Response {
   const seen = Number(request.headers.get("last-event-id") ?? "-1");
   const first = Number.isInteger(seen) && seen >= 0 ? seen + 1 : 0;
   const events = runs.follow(id, first);
-  return events === null ? empty(404) : eventStream(events, first);
+  return events === null ? empty(404) : eventStream(events, first, runs.asked(id));
 }
 
 async function answer(request: Request, runs: Runs, id: string): Promise<Response> {

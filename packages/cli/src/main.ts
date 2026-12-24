@@ -6,7 +6,6 @@ import { INSTRUCTIONS, PROMPTS, RESULT_NOTE } from "@snagentic/agent-packs";
 import {
   documentationLookup,
   exitCodeFor,
-  InstanceName,
   instancePaths,
   LOCAL_STATE_DIR,
   noticeAllowed,
@@ -27,8 +26,8 @@ import { LayeredCredentialStore } from "./adapters/credentials/layered-credentia
 import { GhPullRequests } from "./adapters/delivery/gh-pull-requests";
 import { GitDeliveryWorkspace } from "./adapters/delivery/git-delivery-workspace";
 import { bunMarkdown } from "./adapters/documentation/bun-markdown";
+import { docsMirror } from "./adapters/documentation/docs-mirror";
 import { FsDocumentationSources } from "./adapters/documentation/fs-documentation-sources";
-import { FsMirrorRecords } from "./adapters/documentation/fs-mirror-records";
 import { FsSiteOutput } from "./adapters/documentation/fs-site-output";
 import { GitDocumentationHistory } from "./adapters/documentation/git-documentation-history";
 import { mediaTools } from "./adapters/documentation/media-tools";
@@ -54,6 +53,8 @@ import { gitSharedMirror } from "./adapters/git/git-shared-mirror";
 import { gitProbe } from "./adapters/git-probe";
 import { EslintScriptChecker } from "./adapters/governance/eslint-script-checker";
 import { GitMirrorState } from "./adapters/governance/git-mirror-state";
+import { awakeTime } from "./adapters/host/awake-time";
+import { keepAwake } from "./adapters/host/keep-awake";
 import { keychainProbe } from "./adapters/keychain-probe";
 import { GitMirrorFiles } from "./adapters/knowledge/git-mirror-files";
 import { SqliteKnowledgeStore } from "./adapters/knowledge/sqlite-knowledge-store";
@@ -94,12 +95,6 @@ if (refusal !== null) {
 // The Fluent SDK worker (ADR-0044): this binary started again by itself to run one build, before
 // anything else is set up. It never reads a credential.
 if (process.argv[2] === FLUENT_WORKER_COMMAND) await runFluentWorker(loadInProcessRuntime);
-
-// The mirror documentation pages are verified against, read only (ADR-0036).
-const docsMirror = (root: string) => (instance: string) => {
-  const metadata = instancePaths(InstanceName.parse(instance)).metadata;
-  return new FsMirrorRecords(join(root, metadata), () => new GitMirrorFiles(root, metadata).head());
-};
 
 // First Ctrl-C cancels the running operation cleanly; a second one exits immediately.
 const cancellation = new AbortController();
@@ -221,6 +216,8 @@ const context: UseCaseContext = {
     ),
   clock: () => new Date(),
   sleep: SYSTEM_CLOCK.sleep,
+  keepAwake,
+  awakeTime,
   upgrade: {
     releases,
     binary: new ExecutableBinary(installedPath(process.execPath)),

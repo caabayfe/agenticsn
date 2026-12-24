@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import type { Plan } from "../src/api";
 import type { State } from "../src/state";
 import { view } from "../src/view";
+import { notInstalled } from "../src/view-panel-plan";
 import {
   BOARD,
   DEMO_NEEDS,
@@ -71,6 +72,24 @@ describe("the install panel (ADR-0077): what it asks", () => {
     expect(submit(signIn)).toContain("disabled");
   });
 
+  it("asks for the licences until one is ticked, or the client has none", () => {
+    const status = { ...NEEDS, needs: NEEDS.needs.slice(0, 1) };
+    expect(submit(panel(onNeeds(status)))).toContain("disabled");
+    const none = play([{ type: "answer", answers: { noLicences: true } }], onNeeds(status)).state;
+    expect(panel(none)).toMatch(/id="no-licences" data-set="no-licences" checked/);
+    expect(submit(panel(none))).not.toContain("disabled");
+    expect(buttonOf(panel(none), "all-licences")).toBe("");
+    const [need] = status.needs;
+    const two = [...(need?.licences ?? []), { id: "itsm-prime", label: "ITSM Prime" }];
+    const more = panel(onNeeds({ ...status, needs: [{ kind: "licences", licences: two }] }));
+    expect(buttonOf(more, "all-licences")).not.toBe("");
+  });
+
+  it("asks before it lists what the install covers, which can be long (ADR-0078)", () => {
+    const form = panel(onNeeds());
+    expect(form.indexOf("<legend>Data</legend>")).toBeLessThan(form.indexOf("What it installs"));
+  });
+
   it("asks for the folder only for the client's own data, and requires it", () => {
     expect(panel(onNeeds())).not.toContain('data-set="folder"');
     const folder = play([{ type: "answer", answers: { data: "folder" } }], onNeeds()).state;
@@ -79,7 +98,12 @@ describe("the install panel (ADR-0077): what it asks", () => {
 
   it("checks the install only once every need is answered", () => {
     expect(submit(panel(onNeeds()))).toContain("disabled");
-    const answers = { data: "demo", notClient: true, domain: "TOP" } as const;
+    const answers = {
+      noLicences: true,
+      data: "demo",
+      notClient: true,
+      domain: "TOP",
+    } as const;
     const answered = play([{ type: "answer", answers }], onNeeds()).state;
     expect(submit(panel(answered))).not.toContain("disabled");
   });
@@ -145,6 +169,31 @@ describe("the install panel: the demo data is a decision, never a default (owner
     expect(demo).toContain("This plan puts demo data into pdi");
     expect(demo).toContain("never for a client's instance");
     expect(panel(onPlan())).not.toContain("puts demo data");
+  });
+});
+
+describe("the install panel: what was chosen and is left out (ADR-0078)", () => {
+  const skipped = [
+    { id: "incident", reason: "needs a licence" },
+    { id: "on-call", reason: "needs a licence" },
+  ];
+
+  it("says so first, with each reason once", () => {
+    const plan = { ...PLAN, modules: ["foundation"], skipped };
+    const markup = panel(onPlan(plan));
+    expect(markup).toContain("The module you chose will not be installed");
+    expect(markup.indexOf("will not be installed")).toBeLessThan(
+      markup.indexOf("What it installs"),
+    );
+    const several = notInstalled(plan, ["incident", "on-call"]).html;
+    expect(several).toContain("None of the 2 modules you chose will be installed");
+    expect(several).toContain("<code>incident</code>, <code>on-call</code>: needs a licence");
+    const some = notInstalled({ ...plan, modules: ["incident"] }, ["incident", "on-call"]);
+    expect(some.html).toContain("1 of the 2 modules you chose will not be installed");
+  });
+
+  it("says nothing when all of it is installed", () => {
+    expect(panel(onPlan())).not.toContain("you chose will not");
   });
 });
 

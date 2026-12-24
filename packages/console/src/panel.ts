@@ -26,6 +26,8 @@ export type Panel =
       readonly input: InstallInput;
       readonly plan: Plan;
       readonly text: string;
+      // Whether it rests between modules: the plan's own, until the person changes it (ADR-0079).
+      readonly pace: Plan["pace"];
     } & Asked)
   // Installing, or an install whose run was lost: it continues by running it again (ADR-0038).
   | ({ readonly kind: "running"; readonly input: InstallInput } & Chosen)

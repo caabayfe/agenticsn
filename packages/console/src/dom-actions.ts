@@ -77,6 +77,10 @@ export function changed(touched: Touched): Action | null {
       return { type: "answer", answers: { folder: value } };
     case "not-client":
       return { type: "answer", answers: { notClient: checked } };
+    case "no-licences":
+      return { type: "answer", answers: { noLicences: checked } };
+    case "gentle":
+      return { type: "pace", gentle: checked };
     case "domain":
       return { type: "answer", answers: { domain: value } };
     default:
@@ -94,8 +98,11 @@ const isText = (value: unknown): value is string => typeof value === "string";
 
 const BUTTONS = [
   "clear",
+  "install-all",
   "install-ticked",
+  "read-again",
   "edit-install",
+  "all-licences",
   "close-panel",
   "show-run",
   "sign-in",
@@ -234,16 +241,24 @@ export function catalog(list: unknown): Action | null {
 // The workspace a page's address names after its #, and the address for a workspace. The
 // address is what a reload finds it by: which one is open is a tab's, not the person's settings.
 const WORKSPACE_MARK = "#workspace=";
+const RUN_MARK = "&run=";
 
-export function workspaceIn(hash: string): string | undefined {
-  if (!hash.startsWith(WORKSPACE_MARK)) return undefined;
+function named(hash: string): readonly [workspace: string, run: string] | null {
+  if (!hash.startsWith(WORKSPACE_MARK)) return null;
+  const [workspace = "", run = ""] = hash.slice(WORKSPACE_MARK.length).split(RUN_MARK);
   try {
-    const named = decodeURIComponent(hash.slice(WORKSPACE_MARK.length));
-    return named === "" ? undefined : named;
+    return [decodeURIComponent(workspace), decodeURIComponent(run)];
   } catch {
-    return undefined;
+    return null;
   }
 }
 
-export const hashFor = (workspace: string | null): string =>
-  workspace === null ? "" : `${WORKSPACE_MARK}${encodeURIComponent(workspace)}`;
+export const workspaceIn = (hash: string): string | undefined => named(hash)?.[0] || undefined;
+
+// The install the page was following, to find it again (ADR-0079).
+export const runIn = (hash: string): string | undefined => named(hash)?.[1] || undefined;
+
+export const hashFor = (workspace: string | null, run: string | null = null): string =>
+  workspace === null
+    ? ""
+    : `${WORKSPACE_MARK}${encodeURIComponent(workspace)}${run === null ? "" : `${RUN_MARK}${encodeURIComponent(run)}`}`;

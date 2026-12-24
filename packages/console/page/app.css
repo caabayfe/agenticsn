@@ -515,6 +515,55 @@ body[data-kind="none"] #head {
 .fill .no {
   fill: var(--line-2);
 }
+.whole {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 16px 0 0;
+}
+.whole .hint {
+  margin: 0;
+}
+/* The size of an install, before any detail. */
+.totals {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+}
+.totals li {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.totals .warn {
+  border-color: transparent;
+  background: var(--warn-soft);
+}
+.totals b {
+  display: block;
+  color: var(--ink);
+  font-size: 16px;
+}
+.proc {
+  margin: 0 0 6px;
+}
+.pcount {
+  margin-left: 6px;
+  color: var(--faint);
+}
+.far {
+  margin: 0 0 6px;
+}
+.run .fill {
+  height: 8px;
+  margin: 0 0 14px;
+}
 .legend {
   list-style: none;
   display: flex;
@@ -1516,4 +1565,10 @@ tr.stopped .outcome {
     translate: 24px 0;
     opacity: 0;
   }
+}
+/* What stopped an install, as snagentic said it: it can be pages long. */
+.stop-detail {
+  max-height: 240px;
+  overflow: auto;
+  overflow-wrap: anywhere;
 }

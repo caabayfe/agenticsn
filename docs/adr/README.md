@@ -87,6 +87,8 @@ when the table is stale.
 | [0075](0075-a-modules-sheet-has-named-sections.md) | A module's sheet has named sections; the console arranges them as the module's page | Accepted (amended by 0077) |
 | [0076](0076-a-persons-settings-are-saved.md) | A person's folders and answers are saved on their computer | Accepted |
 | [0077](0077-one-install-button-and-one-panel.md) | One Install button for each module, one panel, one confirm; the console has a frame | Accepted |
+| [0078](0078-an-install-that-leaves-out-all-that-was-asked-for-is-refused.md) | An install that leaves out everything that was asked for is refused | Proposed |
+| [0079](0079-an-install-can-be-left-alone.md) | An install can be left alone | Proposed |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

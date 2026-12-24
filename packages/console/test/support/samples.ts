@@ -117,6 +117,10 @@ export const PLAN: Plan = {
   upgrades: [{ id: "sn_ex_sp", from: "44.2.3", to: "44.4.4", modules: ["incident"] }],
   demoOnly: ["incident-demo"],
   dataSource: "directory",
+  rows: 120,
+  pace: "gentle",
+  time: { gentle: { low: 7200, high: 16200 }, steady: { low: 3600, high: 12600 } },
+  stop: null,
   skipped: [{ id: "predictive", reason: "needs the licence ITSM Professional" }],
   missingFields: [
     {
@@ -153,6 +157,12 @@ export const STOPPED: Plan = {
   ...RAN,
   steps: [{ step: "module incident", outcome: "stopped", detail: "the gate blocks 1", seconds: 3 }],
   stopped: { step: "module incident", outcome: "stopped", detail: "the gate blocks 1", seconds: 3 },
+  stop: {
+    kind: "other",
+    says: "This step did not finish.",
+    next: "The reason is below. When it is solved, continue.",
+    action: null,
+  },
 };
 
 export const result = (output: Record<string, unknown>, text = "as text"): RunEvent => ({
@@ -273,7 +283,10 @@ export function onNeeds(needs: Status = NEEDS): State {
 export function onPlan(plan: Plan = PLAN, text = "Install plan <6c3f>"): State {
   return play(
     [
-      { type: "answer", answers: { data: "demo", notClient: true, domain: "TOP" } },
+      {
+        type: "answer",
+        answers: { noLicences: true, data: "demo", notClient: true, domain: "TOP" },
+      },
       { type: "plan" },
       { type: "event", asked: "plan", event: result(plan, text) },
     ],

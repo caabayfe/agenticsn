@@ -38,6 +38,17 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   (for every workspace, so no `snagentic.yaml` is edited), the folder with the clients' data, and
   the licences you answered for each instance. An install starts from them and still shows them.
   Never a password. `snagentic settings show` prints them.
+- An install that would leave out every module you asked for by name is refused, instead of
+  installing only the modules those need (ADR-0078). In the console, the licences are a question
+  to answer: tick them, **Tick them all**, or *The client has none of these*. The check and the
+  result open with the modules you chose that are left out, and why.
+- An install can be left alone (ADR-0079). `accelerator install --pace gentle` rests between
+  modules and waits, up to 30 minutes, for an instance that stops answering, then goes on by
+  itself; `--pace steady` goes straight on. Every install keeps the computer awake (macOS and
+  Linux). The plan says about how long it takes, and a stop says what it means and what to do.
+- **Install the accelerator** in the console: every module the instance can take, from one button,
+  with the totals before the detail, how far the run is and how long is left. A reload finds the
+  running install again, and the end lists what is there by process.
 - Every everyday command from the console (ADR-0071, phase 3). **Update sets** (with export),
   **Plugins**, **Search** and **Health check** are at the side and show tables; **All tasks** lists
   the rest, each a form made from the command's own options. What changes something says what it
@@ -47,6 +58,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Changed
 
+- `accelerator install --confirm` on a developer instance (`devNNNNN.service-now.com`) now rests
+  between modules unless `--pace steady` is given (ADR-0079).
 - The console has a new look and a frame (ADR-0077): the instances, the instance being worked on
   in the colour of its kind, the accelerator and the pages at the side; light or dark as the
   computer is set. The **Modules** page is one line for each process until one is opened, with a
@@ -54,6 +67,21 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Fixed
 
+- The console tells the person to keep the computer plugged in during an install, and the time an
+  install took leaves out the hours the computer slept.
+- An install that stops says so in one plain sentence, with snagentic's own words folded under
+  *Details*. A merge conflict is named as one, and no longer hidden by git refusing to commit the
+  report while the merge is open.
+- An install that resumes counts the modules that were there before it in how far it is.
+- An install no longer stops at a module because another one, which the instance cannot take, ships
+  the same record: `change-analytics` stopped for `problem-analytics` (SN-MNT-012).
+- An install that resumes no longer takes a module for already installed because the module that
+  stopped left a file both ship. It keeps to the modules its first run found.
+- An install no longer stops at a merge conflict in a project's `package.json` when only the SDK
+  version differs (`incident-sla` after `incident-quality`): the accelerator's copy is taken. A
+  `package.json` with any other change is still left for you to resolve.
+- A keychain that was not allowed to give the password no longer reads as a missing one only: the
+  hint says to run again and choose *Always Allow* before it says to log in.
 - A jump to a section of a sheet no longer replaces the workspace in the page's address, so a
   reload still finds the workspace; and the section stops under the page's header, not behind
   it, where the header is taller than one line.

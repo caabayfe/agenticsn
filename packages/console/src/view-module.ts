@@ -74,6 +74,12 @@ export function flowView(sheet: Sheet): Markup {
     : html`${works.map((section) => sectionView(sheet, section, false))}`;
 }
 
+// What its sheet says to try, read beside an install that ended (ADR-0079).
+export function storyView(sheet: Sheet): Markup {
+  const story = sheet.sections.filter((section) => section.part === "story");
+  return html`${story.map((section) => sectionView(sheet, section, false))}`;
+}
+
 // `standing` is what the instance has of the module, put where the person decides.
 export function moduleView(sheet: Sheet, standing: Markup = NOTHING): Markup {
   const topics = TOPICS.map((topic) => ({

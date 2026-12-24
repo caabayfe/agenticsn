@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   type InstallRecord,
+  installApproval,
   installPack,
   installPlanDocument,
   installReportDocument,
@@ -281,6 +282,28 @@ describe("setting them on the instance (ADR-0064)", () => {
     const result = await installPack(d.deps, { ...query, confirm: plan.planId });
     expect(settingStep(result.steps)).toBeUndefined();
     expect(d.fake.calls.filter((c) => c.startsWith("setting "))).toEqual([]);
+  });
+
+  // pdi18, 2026-12-23: a stopped upgrade step named a module that was not installed before.
+  it("keeps a module's settings in its own update set, whatever a later stopped step named", async () => {
+    const plan = await planInstall(deps().deps, QUERY);
+    const stopped = (step: string) =>
+      ({ step, outcome: "stopped", detail: "plan not ready", seconds: 1 }) as const;
+    const start: InstallRecord = {
+      planId: plan.planId,
+      startedAt: "t",
+      approved: installApproval(plan),
+      steps: [
+        stopped("module knowledge"),
+        stopped("modules already installed: knowledge, major-incident"),
+      ],
+    };
+    const d = deps({ start });
+    await installPack(d.deps, { ...QUERY, confirm: plan.planId });
+    expect(d.fake.calls.filter((c) => c.startsWith("setting "))).toEqual([
+      "setting prop1 in ITSM: knowledge 0.20.0",
+      "setting prop0 in ITSM: major incident 0.20.0",
+    ]);
   });
 
   it("does not set them again when a resumed install already did", async () => {

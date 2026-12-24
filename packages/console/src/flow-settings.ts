@@ -4,7 +4,7 @@
 import { type Answers, NO_ANSWERS } from "./answers";
 import { outputOf, type RunName, type Settings, type SettingsInput } from "./api";
 import type { SettingsForm } from "./settings-form";
-import { asking, type Effect, only, reading, run, type State, type Step } from "./state";
+import { asking, type Effect, only, readBoard, reading, run, type State, type Step } from "./state";
 
 export type SettingsAction =
   | { readonly type: "open-settings" }
@@ -28,6 +28,21 @@ export function savedLicences(state: State): readonly string[] | null {
   const url = state.instances?.find((i) => i.name === state.instance)?.url;
   const saved = state.settings?.licences.find((l) => l.url === url && l.pack === state.pack);
   return saved?.licences ?? null;
+}
+
+// The one accelerator the person answered for on the instance in use, if there is just one: the
+// page opens on it (ADR-0079).
+export function usedBefore(state: State): string | null {
+  const url = state.instances?.find((i) => i.name === state.instance)?.url;
+  const [only, ...others] = (state.settings?.licences ?? []).filter((l) => l.url === url);
+  return only === undefined || others.length > 0 ? null : only.pack;
+}
+
+// Opens the page on it once the settings are read, where none is chosen yet.
+function opened(state: State): Step {
+  const pack = state.packs?.find((p) => p.id === usedBefore(state))?.id;
+  const free = state.pack === null && state.working === null && state.screen.kind === "board";
+  return pack === undefined || !free ? only(state) : readBoard({ ...state, pack });
 }
 
 // What an install's questions start from. They are still asked: the person sees each answer.
@@ -123,7 +138,7 @@ export const settingsRead =
     const { screen, settings } = next;
     return screen.kind === "settings" && screen.form === null && settings !== null
       ? only({ ...next, screen: { ...screen, form: formOf(next, settings) } })
-      : only(next);
+      : opened(next);
   };
 
 // Saved: the workspace is read again, as its accelerators may now be others.

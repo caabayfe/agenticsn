@@ -128,7 +128,7 @@ async function eventsOf(response: Response) {
   const text = await response.text();
   return text
     .split("\n\n")
-    .filter((block) => block.trim() !== "")
+    .filter((block) => block.trim() !== "" && !block.startsWith("event: asked"))
     .map((block) => {
       const id = /^id: (\d+)$/m.exec(block)?.[1];
       const data = /^data: (.*)$/m.exec(block)?.[1] ?? "null";
@@ -224,6 +224,17 @@ describe("the console's handler (ADR-0071)", () => {
     ]);
   });
 
+  it("says first what the run was asked, once, to a page that finds it again (ADR-0079)", async () => {
+    const { call } = consoleOf(progressUseCase());
+    const asked = { useCase: "progress-steps", input: { message: "x" } };
+    await call("POST", "/api/runs", asked);
+    const whole = await (await call("GET", "/api/runs/run-1/events")).text();
+    expect(whole.split("\n\n")[0]).toBe(`event: asked\ndata: ${JSON.stringify(asked)}`);
+    const seen = { "last-event-id": "1" };
+    const rest = await (await call("GET", "/api/runs/run-1/events", undefined, seen)).text();
+    expect(rest).not.toContain("event: asked");
+  });
+
   it("gives a page that reconnects only the events after the last it saw", async () => {
     const { call } = consoleOf(progressUseCase());
     await call("POST", "/api/runs", { useCase: "progress-steps", input: { message: "x" } });
@@ -279,6 +290,7 @@ describe("the console's handler (ADR-0071)", () => {
     await call("POST", "/api/runs", { useCase: "auth login", input: { instance: "dev" } });
     const stream = await call("GET", "/api/runs/run-1/events");
     const reader = stream.body?.getReader();
+    expect(new TextDecoder().decode((await reader?.read())?.value)).toContain("event: asked");
     expect(new TextDecoder().decode((await reader?.read())?.value)).toContain('"type":"secret"');
     await reader?.cancel();
     expect((await call("POST", "/api/runs/run-1/secret", { secret: "pw" })).status).toBe(204);

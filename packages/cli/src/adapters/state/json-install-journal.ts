@@ -15,6 +15,7 @@ const InstallFile: z.ZodType<InstallRecord> = z.looseObject({
       detail: z.string(),
       seconds: z.number(),
       progressId: z.string().exactOptional(),
+      code: z.string().exactOptional(),
     }),
   ),
   // Absent from journals written by 2.19 and earlier: the install then refuses to resume them

@@ -5,20 +5,24 @@ import {
   DEVELOPMENT_SETTINGS_SET,
   type FormFieldFact,
   InstanceName,
-  installPack,
+  installPatiently,
   installSettings,
   installSettingWriter,
   type ListFact,
   mirrorSchema,
   openUpdateSets,
+  PACES,
+  paceFor,
   readLayouts,
   readSections,
+  stopAdvice,
   storeOffers,
   VERSION,
 } from "@snagentic/core";
 import { z } from "zod";
 import { installProgress } from "./accelerator-install-progress";
 import { renderPlan, renderRun } from "./accelerator-install-render";
+import { answering, heldAwake, installTime } from "./accelerator-install-unattended";
 import { InstallViewOutput, installView } from "./accelerator-install-view";
 import {
   DataSourceInput,
@@ -30,7 +34,7 @@ import { connectForWrite } from "./connect";
 import { callerFor, installSteps } from "./install-steps";
 import { knowledgeSession } from "./knowledge-session";
 import { affectedCounter, platformActions } from "./platform-actions";
-import { defineUseCase } from "./use-case";
+import { defineUseCase, type UseCaseContext } from "./use-case";
 import { HELP_GROUPS } from "./use-case-help";
 
 const Step = z.object({
@@ -40,6 +44,7 @@ const Step = z.object({
   seconds: z.number(),
   // The instance's progress for a component change whose outcome the run lost.
   progressId: z.string().optional(),
+  code: z.string().optional().describe("the code of the error that stopped it"),
 });
 
 // The install steps that read or write the instance directly, through the open connection.
@@ -93,6 +98,50 @@ function liveFacts(connection: Connection, now: () => Date) {
   };
 }
 
+const Input = z.object({
+  pack: z.string(),
+  instance: z.string(),
+  ...SelectionInput,
+  ...DataSourceInput,
+  licences: z
+    .array(z.string())
+    .optional()
+    .describe("the client's licences: install only the modules they cover (ADR-0059)"),
+  sync: z
+    .boolean()
+    .default(false)
+    .describe("pull and integrate before planning, so the plan reads the instance as it is now"),
+  confirm: z.string().optional().describe("the plan id the admin approved"),
+  pace: z
+    .enum(PACES)
+    .optional()
+    .describe(
+      "gentle rests between modules and waits for an instance that stops answering; steady " +
+        "goes straight on (default: gentle on a developer instance, ADR-0079)",
+    ),
+});
+
+// What the install is asked, on the workspace's instance.
+function queryOf(
+  input: z.output<typeof Input>,
+  { root, profile }: Connection,
+  context: UseCaseContext,
+  signal: AbortSignal,
+) {
+  return {
+    ...selectionOf(input),
+    pack: input.pack,
+    instance: { root, name: String(profile.name), kind: profile.kind },
+    source: installSourceOf(input, context.host.cwd),
+    snagentic: VERSION,
+    signal,
+    ...(input.domain === undefined ? {} : { domain: input.domain }),
+    ...(input.licences === undefined ? {} : { licences: input.licences }),
+    ...(input.sync ? { sync: true } : {}),
+    ...(input.confirm === undefined ? {} : { confirm: input.confirm }),
+  };
+}
+
 export const acceleratorInstall = defineUseCase({
   help: {
     summary: "Plan and install a pack on development",
@@ -118,21 +167,7 @@ export const acceleratorInstall = defineUseCase({
     "and changes nothing. With --confirm <plan id> it runs exactly that plan: components, then " +
     "each module through validate, plan_push and push into its own update set, then the data, " +
     "then commits the plan and a report. A run that stops resumes with the same command.",
-  input: z.object({
-    pack: z.string(),
-    instance: z.string(),
-    ...SelectionInput,
-    ...DataSourceInput,
-    licences: z
-      .array(z.string())
-      .optional()
-      .describe("the client's licences: install only the modules they cover (ADR-0059)"),
-    sync: z
-      .boolean()
-      .default(false)
-      .describe("pull and integrate before planning, so the plan reads the instance as it is now"),
-    confirm: z.string().optional().describe("the plan id the admin approved"),
-  }),
+  input: Input,
   output: z.object({
     planId: z.string(),
     planPath: z.string(),
@@ -155,8 +190,11 @@ export const acceleratorInstall = defineUseCase({
     const name = InstanceName.parse(input.instance);
     // The field check opens the knowledge index; it is closed whatever the install does.
     const schema = mirrorSchema(() => knowledgeSession(context, String(name), run.progress));
+    const awake = input.confirm === undefined ? null : heldAwake(context, run);
+    const time = context.awakeTime();
     try {
-      const result = await installPack(
+      const pace = input.pace ?? paceFor(profile.url);
+      const result = await installPatiently(
         {
           packs: context.packs,
           inventory: context.inventory,
@@ -175,20 +213,11 @@ export const acceleratorInstall = defineUseCase({
           journal: context.installJournal(root, name),
           actions: platformActions(connection, { clock: context.clock, sleep: context.sleep }),
           now: context.clock,
-          progress: (event) => run.progress(installProgress(event)),
+          elapsed: time.elapsed,
+          progress: (event, far) => run.progress(installProgress(event, far)),
         },
-        {
-          ...selectionOf(input),
-          pack: input.pack,
-          instance: { root, name: String(name), kind: profile.kind },
-          source: installSourceOf(input, context.host.cwd),
-          snagentic: VERSION,
-          signal: run.signal,
-          ...(input.domain === undefined ? {} : { domain: input.domain }),
-          ...(input.licences === undefined ? {} : { licences: input.licences }),
-          ...(input.sync ? { sync: true } : {}),
-          ...(input.confirm === undefined ? {} : { confirm: input.confirm }),
-        },
+        queryOf(input, connection, context, run.signal),
+        { pace, sleep: context.sleep, answers: answering(connection) },
       );
       return {
         planId: result.plan.planId,
@@ -201,8 +230,13 @@ export const acceleratorInstall = defineUseCase({
         stopped: result.stopped,
         commit: result.commit,
         ...installView(result.plan),
+        pace,
+        time: await installTime(context.packWorkspace(root, name), result.plan),
+        stop: result.stopped === null ? null : stopAdvice(result.stopped),
       };
     } finally {
+      awake?.release();
+      time.stop();
       await schema.close();
     }
   },

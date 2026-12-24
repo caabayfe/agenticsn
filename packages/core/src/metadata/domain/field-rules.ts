@@ -60,7 +60,7 @@ export const SECRET_TYPES: ReadonlySet<string> = new Set([
   "password2",
   "encrypted_text",
 ]);
-export const SECRET_FIELD_NAMES: readonly string[] = [
+const SECRET_FIELD_NAMES: readonly string[] = [
   "api_key",
   "client_secret",
   "credential",

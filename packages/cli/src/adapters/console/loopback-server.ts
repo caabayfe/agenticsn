@@ -13,7 +13,7 @@ class ConsolePortInUseError extends SnagenticError {
 
 type Handler = (request: Request) => Promise<Response>;
 
-export interface LoopbackServer {
+interface LoopbackServer {
   // Its address as a page names it: 127.0.0.1:<port>.
   readonly host: string;
   // What answers from now on; until then every request gets 503.

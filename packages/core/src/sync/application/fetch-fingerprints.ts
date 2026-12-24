@@ -1,9 +1,9 @@
-import type { TableStatistics } from "../../connection/ports";
+import type { TableStatistics } from "../../connection/index";
 import { AccessDeniedError } from "../../index-errors";
+import { forEachConcurrently } from "../../kernel/concurrently";
 import { TableName } from "../../kernel/table-name";
 import { FINGERPRINT_SOURCES, type TableFingerprint } from "../domain/fingerprint";
 import type { Fingerprints } from "../ports";
-import { forEachConcurrently } from "./concurrently";
 
 export interface FingerprintOutcome {
   readonly fingerprints: Fingerprints;

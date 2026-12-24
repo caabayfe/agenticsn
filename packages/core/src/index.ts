@@ -32,6 +32,8 @@ export * from "./instance/index";
 export * from "./investigation/index";
 export { canonicalJson, type JsonValue } from "./kernel/canonical-json";
 export { canonicalText } from "./kernel/canonical-text";
+export { chunks } from "./kernel/chunks";
+export { forEachConcurrently } from "./kernel/concurrently";
 export {
   ERROR_CATEGORIES,
   type ErrorCategory,
@@ -44,14 +46,18 @@ export {
   SnagenticError,
   UNEXPECTED_ERROR_EXIT_CODE,
 } from "./kernel/errors";
+export { INSTANCE_KINDS, type InstanceKind } from "./kernel/instance-kind";
 export { InstanceName } from "./kernel/instance-name";
+export { minutesSince, rawTimestamp } from "./kernel/raw-timestamp";
 export { HASH_EXCLUDED_FIELDS, recordHash } from "./kernel/record-hash";
 export { redactSecrets } from "./kernel/redact";
 export { ScopeName } from "./kernel/scope-name";
 export { SESSION_USER } from "./kernel/session-user";
+export type { Severity } from "./kernel/severity";
 export { slug } from "./kernel/slug";
 export { SysId } from "./kernel/sys-id";
 export { TableName } from "./kernel/table-name";
+export { fieldOf, fieldsOf, trimmedText } from "./kernel/untyped";
 export * from "./knowledge/index";
 export {
   type Artifact,
@@ -71,6 +77,7 @@ export {
   secretFields,
   TEXT_TYPE_EXTENSIONS,
 } from "./metadata/domain/field-rules";
+export type { PulledRecord } from "./metadata/domain/pulled-record";
 export {
   InvalidRecordError,
   identityFolder,
@@ -99,10 +106,19 @@ export {
   scanSecrets,
   sortSecretRedactions,
 } from "./metadata/domain/secret-scan";
+export {
+  type BuiltUnit,
+  type Difference,
+  type Fields,
+  type InstanceCopy,
+  isDeletion,
+  type LossId,
+  type UnitAction,
+  type UnitRecord,
+} from "./metadata/domain/unit";
 export type { RecordStore, StoredRecord } from "./metadata/ports";
 export * from "./plugins/index";
 export * from "./settings/index";
-export { forEachConcurrently } from "./sync/application/concurrently";
 export { type CatalogProgress, fetchCatalog } from "./sync/application/fetch-catalog";
 export { type FingerprintOutcome, fetchFingerprints } from "./sync/application/fetch-fingerprints";
 export type { IncrementalDependencies } from "./sync/application/incremental-dependencies";
@@ -118,10 +134,9 @@ export {
   KeysetPager,
   type PagerSettings,
 } from "./sync/application/keyset-pager";
-export {
-  type PullDependencies,
-  type PullProgress,
-  rawTimestamp,
+export type {
+  PullDependencies,
+  PullProgress,
 } from "./sync/application/pull-dependencies";
 export { type PullSummary, pullFull } from "./sync/application/pull-full";
 export {
@@ -176,7 +191,6 @@ export {
   variableModelOf,
 } from "./sync/domain/pull-scope";
 export {
-  chunks,
   isChildRowFile,
   needsNewCatalog,
   type RecordChanges,
@@ -189,7 +203,6 @@ export {
 } from "./sync/domain/redaction-upgrades";
 export * from "./sync/domain/spilled-children";
 export {
-  minutesSince,
   nextCommand,
   type SyncFacts,
   type SyncPhase,

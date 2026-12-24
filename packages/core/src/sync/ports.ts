@@ -1,5 +1,5 @@
-import type { PulledRecord } from "../authoring/domain/drift";
 import type { CatalogData } from "../metadata/domain/catalog";
+import type { PulledRecord } from "../metadata/domain/pulled-record";
 import type { RenderedRecord } from "../metadata/domain/record-layout";
 import type { SecretRedaction } from "../metadata/domain/secret-scan";
 import type { TableFingerprint } from "./domain/fingerprint";

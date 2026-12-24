@@ -7,7 +7,7 @@ import type { Action } from "./flow";
 import { read } from "./read";
 import { offersIn, type Values } from "./tasks";
 
-export interface Touched {
+interface Touched {
   // The control's data-set name.
   readonly name: string;
   readonly value: string;

@@ -1,5 +1,6 @@
 import type { CatalogData } from "../../metadata/domain/catalog";
-import { PULL_CATALOG_FILE, PULL_STATE_FILE, type Puller, signedState } from "../domain/pull-state";
+import { PULL_CATALOG_FILE, PULL_STATE_FILE } from "../../workspace/index";
+import { type Puller, signedState } from "../domain/pull-state";
 import type { MirrorWriter, PullStateStore, SyncState, SyncStateStore } from "../ports";
 
 // The store a pull writes through (ADR-0052 item 1): its catalog and state go into the pull's own

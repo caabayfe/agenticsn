@@ -1,12 +1,7 @@
+import type { Severity } from "../../kernel/severity";
 import type { CatalogData } from "../../metadata/domain/catalog";
 import { UnknownBaseError } from "../domain/errors";
-import {
-  type Finding,
-  type FindingSeverity,
-  inherited,
-  introduced,
-  ordered,
-} from "../domain/findings";
+import { type Finding, inherited, introduced, ordered } from "../domain/findings";
 import { type FluentBuild, type FluentProject, fluentFindings } from "../domain/fluent-findings";
 import type {
   DocumentedRecords,
@@ -60,7 +55,7 @@ export interface Validation {
   // Fluent projects built.
   readonly fluentProjects: number;
   readonly passed: boolean;
-  readonly counts: Readonly<Record<FindingSeverity, number>>;
+  readonly counts: Readonly<Record<Severity, number>>;
   readonly findings: readonly Finding[];
   // Findings the changed units already held at their base: shown, never blocking (decision D).
   readonly inherited: readonly Finding[];
@@ -94,7 +89,7 @@ function edited(item: ChangedUnit): { readonly changed?: readonly string[] } {
   return { changed: names.filter((name) => before[name] !== now[name]).sort() };
 }
 
-export interface ProjectCheck {
+interface ProjectCheck {
   readonly units: number;
   readonly findings: Finding[];
   readonly inherited: Finding[];

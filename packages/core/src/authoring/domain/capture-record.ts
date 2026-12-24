@@ -1,4 +1,5 @@
 import { canonicalJson } from "../../kernel/canonical-json";
+import type { UnitRecord } from "../../metadata/domain/unit";
 import { compareUnit, isComparedField } from "./compare";
 import {
   compiledFields,
@@ -6,7 +7,6 @@ import {
   exportedDefaults,
   orderedAttributes,
 } from "./compiled-values";
-import type { UnitRecord } from "./unit";
 import { keyedReference, namedField } from "./values";
 
 // Publish changes lifecycle fields, not the authored trigger, actions or inputs.

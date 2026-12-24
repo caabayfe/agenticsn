@@ -22,7 +22,7 @@ import { whatsNewOf } from "./site-releases";
 
 // Which menu a page shows: the site map has none; with an employee guide, its pages (Use pages,
 // the employees' view of Understand pages) show the employee guide; everything else the IT guide.
-export type Guide = "map" | "employee" | "it";
+type Guide = "map" | "employee" | "it";
 
 export function guideOf(b: Built, file: string): Guide {
   if (file === "index.html") {
@@ -76,7 +76,8 @@ function capabilityLinks(b: Built, process: Process, view: "user" | "operator"):
   });
 }
 
-const guideLinks = (b: Built, targets: readonly string[]): readonly Link[] =>
+// The pages of an employee guide's entries, in its order.
+export const guideLinks = (b: Built, targets: readonly string[]): readonly Link[] =>
   targets.flatMap((target) => {
     const page = employeePage(target, b.input.pages);
     return page === undefined ? [] : [{ href: pageFile(page, "user"), text: page.title }];

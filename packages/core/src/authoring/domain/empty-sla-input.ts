@@ -1,5 +1,5 @@
+import type { BuiltUnit, Fields, UnitRecord } from "../../metadata/domain/unit";
 import type { NativeTriggerContract } from "./native-trigger-capture";
-import type { BuiltUnit, Fields, UnitRecord } from "./unit";
 
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

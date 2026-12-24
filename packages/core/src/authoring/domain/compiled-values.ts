@@ -1,6 +1,6 @@
+import type { Fields, UnitRecord } from "../../metadata/domain/unit";
 import { withoutUnassignedFields } from "./compiled-input-defaults";
 import { normalizeScalarInput } from "./compiled-scalar-defaults";
-import type { Fields, UnitRecord } from "./unit";
 import { sameValue } from "./values";
 
 const ATTRIBUTES = new Set(["timeFromCreateToActivate", "element_mapping_provider", "uiType"]);

@@ -73,7 +73,7 @@ export function abandonedLine(unit: AbandonedUnit): string {
   return `${unit.operation} ${unit.updateName}: ${OUTCOMES[unit.outcome]}; ${where}`;
 }
 
-export const abandonSubject = (planId: string, instance: string) =>
+const abandonSubject = (planId: string, instance: string) =>
   `chore(snagentic): abandon pending delivery of push ${planId} to ${instance}`;
 
 // The commit that records the decision: no file changes, the list is its message.

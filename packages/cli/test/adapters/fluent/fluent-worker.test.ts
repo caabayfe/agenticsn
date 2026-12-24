@@ -80,6 +80,13 @@ describe("the worker serving one job", () => {
     await served;
     expect(failing.sent.at(-1)).toEqual({ kind: "failed", message: "the SDK broke" });
 
+    const full = channel();
+    const noSpace = Object.assign(new Error("no space"), { code: "ENOSPC" });
+    const filled = serveFluentWorker(runtime({ build: () => Promise.reject(noSpace) }), full.port);
+    full.deliver({ kind: "build", projectDir: "/p" });
+    await filled;
+    expect(full.sent.at(-1)).toEqual({ kind: "failed", message: "no space", code: "ENOSPC" });
+
     const garbled = channel();
     const ended = serveFluentWorker(runtime(), garbled.port);
     garbled.deliver({ kind: "run", script: "anything" });

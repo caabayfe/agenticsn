@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { MANIFEST_FILE, type PackSource } from "@snagentic/core";
+import { fieldOf, MANIFEST_FILE, type PackSource } from "@snagentic/core";
 import { parse } from "yaml";
 import { DirectoryPackSource } from "./directory-pack-source";
 import { EmbeddedPackSource, type EmbeddedPacks } from "./embedded-pack-source";
@@ -40,14 +40,9 @@ const fromSource = async (): Promise<PackSource> =>
 const shipped = (): Promise<PackSource> =>
   typeof SNAGENTIC_EMBEDDED_PACKS === "undefined" ? fromSource() : loadEmbeddedPacks();
 
-const field = (value: unknown, key: string): unknown =>
-  typeof value === "object" && value !== null && key in value
-    ? Object.fromEntries(Object.entries(value))[key]
-    : undefined;
-
 // A workspace manifest's pack paths (`accelerators.paths`), resolved from its directory.
 function pathsIn(text: string, dir: string): string[] {
-  const paths = field(field(parse(text), "accelerators"), "paths");
+  const paths = fieldOf(fieldOf(parse(text), "accelerators"), "paths");
   return Array.isArray(paths)
     ? paths.filter((p): p is string => typeof p === "string").map((p) => resolve(dir, p))
     : [];

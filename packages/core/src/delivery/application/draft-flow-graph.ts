@@ -1,7 +1,7 @@
-import type { BuiltUnit, Fields, InstanceCopy, UnitRecord } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
 import { readLiveSchema } from "../../investigation/index";
 import { TableName } from "../../kernel/table-name";
+import type { BuiltUnit, Fields, InstanceCopy, UnitRecord } from "../../metadata/domain/unit";
 import { KeysetPager } from "../../sync/index";
 
 export type DraftSchemaCache = Map<string, Promise<ReadonlySet<string>>>;

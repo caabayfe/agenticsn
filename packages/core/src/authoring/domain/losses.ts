@@ -1,12 +1,10 @@
-import type { Difference } from "./compare";
+import type { Difference, LossId } from "../../metadata/domain/unit";
 
 // What the SDK is known to lose or change when it converts and rebuilds a record (S16, S17):
 // differences `adopt` accepts and records, and plan lists as "the load also sets". Tied to the
 // SDK version snagentic embeds; an upgrade re-runs the fixtures that prove each entry.
 
 export const LOSSES_SDK_VERSION = "4.13.6";
-
-export type LossId = "api-default" | "reference-display-value" | "script-format" | "form-columns";
 
 export const LOSS_DESCRIPTIONS: Readonly<Record<LossId, string>> = {
   "api-default": "the SDK writes its API's default instead of the instance's value",

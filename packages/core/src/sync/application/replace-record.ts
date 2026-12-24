@@ -6,7 +6,7 @@ import type { SecretPatternId } from "../../metadata/domain/secret-scan";
 import { isChildRowFile } from "../domain/record-changes";
 import type { IncrementalDependencies } from "./incremental-dependencies";
 
-export interface ReplacedRecord {
+interface ReplacedRecord {
   readonly kind: "written" | "renamed";
   readonly base: string;
   readonly created: boolean;

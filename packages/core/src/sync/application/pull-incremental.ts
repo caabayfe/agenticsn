@@ -1,4 +1,5 @@
 import { SnagenticError } from "../../kernel/errors";
+import { rawTimestamp } from "../../kernel/raw-timestamp";
 import { Catalog, type CatalogData } from "../../metadata/domain/catalog";
 import { type SecretRedaction, sortSecretRedactions } from "../../metadata/domain/secret-scan";
 import { changesSince, type FingerprintChange } from "../domain/fingerprint";
@@ -12,7 +13,7 @@ import { applyChildChanges, type ChildOutcome } from "./incremental-children";
 import type { IncrementalDependencies } from "./incremental-dependencies";
 import { type RecordStep, recordPhase } from "./incremental-record-phase";
 import { pullApplications } from "./pull-applications";
-import { type PullProgress, rawTimestamp } from "./pull-dependencies";
+import type { PullProgress } from "./pull-dependencies";
 import { pullOperational } from "./pull-operational";
 import type { RedactionReread } from "./redaction-reread";
 import { migrateExistingSecrets, SECRET_SCAN_VERSION } from "./secret-migration";

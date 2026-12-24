@@ -1,9 +1,9 @@
-import type { TableStatistics } from "../../connection/ports";
+import type { TableStatistics } from "../../connection/index";
+import { chunks } from "../../kernel/chunks";
 import type { Row } from "../../kernel/row";
 import { SysId } from "../../kernel/sys-id";
 import { TableName } from "../../kernel/table-name";
-import type { KeysetPager } from "../../sync/application/keyset-pager";
-import { chunks } from "../../sync/domain/record-changes";
+import type { KeysetPager } from "../../sync/index";
 import type { Application } from "../domain/export-mapping";
 
 export interface UpdateSetDependencies {

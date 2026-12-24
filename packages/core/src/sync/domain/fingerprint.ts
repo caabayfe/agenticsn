@@ -30,7 +30,7 @@ export function compareFingerprint(
 // Encoded-query timestamps are raw UTC, but a transaction may commit a row with a
 // sys_updated_on earlier than the moment it becomes visible: re-reading a window before the
 // watermark catches rows that were still in flight (ADR-0016).
-export const OVERLAP_MINUTES = 10;
+const OVERLAP_MINUTES = 10;
 
 export function changesSince(watermark: string): string {
   return formatRawTimestamp(parseRawTimestamp(watermark) - OVERLAP_MINUTES * 60_000);

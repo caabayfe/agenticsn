@@ -1,8 +1,8 @@
+import { type BuiltUnit, type InstanceCopy, isDeletion } from "../../metadata/domain/unit";
 import { compareUnit } from "./compare";
 import type { PendingDelivery } from "./delivery-receipt";
 import type { LedgerEntry } from "./ledger";
 import { planUnit, type UnitDecision } from "./plan-unit";
-import { type BuiltUnit, type InstanceCopy, isDeletion } from "./unit";
 import { unitSpec } from "./unit-specs";
 
 export const RECOVERY_GUIDE = "docs/guides/recover-interrupted-delivery.md";
@@ -37,6 +37,7 @@ const INSTANCE_CHANGED_NEXT = `snagentic plan-push --recover-pending finishes it
 
 const unsafe = (reason: string, next: string): UnitDecision => ({
   kind: "unsafe",
+  cause: "unfinished-delivery",
   reason: `unfinished delivery: ${reason}; ${next}`,
 });
 

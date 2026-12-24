@@ -125,6 +125,7 @@ export function fakeSteps(
         ready: !nothing,
         units: nothing ? 0 : 5,
         problems: [],
+        stop: "other",
         changedDeletions,
         withheld,
       };

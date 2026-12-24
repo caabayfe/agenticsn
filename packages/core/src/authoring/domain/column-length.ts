@@ -1,4 +1,4 @@
-import type { BuiltUnit, InstanceCopy } from "./unit";
+import type { BuiltUnit, InstanceCopy } from "../../metadata/domain/unit";
 
 // The platform's DictionaryUpdateLoader refuses to update a column whose max_length is empty
 // ("Length change not allowed. Invalid new length (-1)") while fluent/load answers success

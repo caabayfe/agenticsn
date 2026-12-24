@@ -2,8 +2,10 @@ import { describe, expect, it } from "bun:test";
 import {
   estimateInstall,
   type InstallStepRecord,
+  InstallStopError,
   installMeter,
   paceFor,
+  planStop,
   stopAdvice,
 } from "@snagentic/core";
 
@@ -107,30 +109,39 @@ describe("what a stop means for the person (ADR-0079)", () => {
     });
   });
 
-  it("reads the reasons snagentic itself writes", () => {
-    const kinds = {
-      "plan not ready: sys_script_1: changed on the instance since it last agreed with source: run x":
-        "changed-there",
-      "plan not ready: SN-MNT-012 source/global: module a of itsm is blocked": "component-missing",
-      "plan not ready: sys_script_1 is held in another update set": "other-update-set",
-      "git merge accelerator/itsm/pdi failed: error: Your local changes to the following files":
-        "local-changes",
-      "plan not ready: source: commit the source first: source/global/a.ts": "local-changes",
-      "cannot add itsm: integrate pdi first: the latest pull is not merged": "not-merged",
-      "ENOSPC: no space left on device, copyfile": "disk-full",
-      "user: 1 row(s) not taken (claire): the transform failed it": "rows",
-      "customized on the instance: sys_ui_form 1 (review it, then resume)": "changed-there",
-      "sys_script_1: unfinished delivery: source changed": "half-delivered",
-      "merge conflicts: source/sn_sow_inc/package.json": "merge-conflict",
-    };
-    for (const [detail, kind] of Object.entries(kinds)) {
-      expect(`${stopAdvice(stopped(detail)).kind}`).toBe(kind);
+  it("reads the code alone, whatever the words", () => {
+    for (const kind of ["changed-there", "disk-full", "rows", "merge-conflict"]) {
+      expect(`${stopAdvice(stopped("reworded", kind)).kind}`).toBe(kind);
     }
+    expect(stopAdvice(stopped("merge conflicts: a", "git-command-failed")).kind).toBe("other");
+    expect(stopAdvice(stopped("x", "pending-delivery-target")).kind).toBe("half-delivered");
+    expect(stopAdvice(stopped("x", "record-changed-on-instance")).kind).toBe("changed-there");
+  });
+
+  it("gives a stop's own error what to do next", () => {
+    const error = new InstallStopError("disk-full", "no space");
+    expect(error).toMatchObject({ code: "disk-full", message: "no space" });
+    expect(error.hint).toBe(stopAdvice(stopped("x", "disk-full")).next);
+  });
+
+  it("names what a person must deal with first when a plan is not ready", () => {
+    const none = { problems: [], gate: { blocking: [] }, held: false };
+    const drift = { kind: "drift" as const };
+    const unfinished = { kind: "unsafe" as const, cause: "unfinished-delivery" as const };
+    const uncommitted = { kind: "build" as const, cause: "uncommitted-source" as const };
+    expect(planStop(none)).toBe("other");
+    expect(planStop({ ...none, problems: [{ kind: "unsafe" }] })).toBe("other");
+    expect(planStop({ ...none, problems: [uncommitted] })).toBe("local-changes");
+    expect(planStop({ ...none, problems: [uncommitted], held: true })).toBe("other-update-set");
+    expect(planStop({ ...none, problems: [drift], held: true })).toBe("changed-there");
+    expect(planStop({ ...none, problems: [drift, unfinished] })).toBe("half-delivered");
+    const gate = { blocking: [{ ruleId: "SN-MNT-012" }] };
+    expect(planStop({ ...none, problems: [unfinished], gate })).toBe("component-missing");
   });
 
   it("names only an action the page can take, and invents nothing for what it does not know", () => {
-    expect(stopAdvice(stopped("integrate pdi first: x")).action).toBe("read-again");
-    expect(stopAdvice(stopped("sys_script_1 is held in another update set")).action).toBeNull();
+    expect(stopAdvice(stopped("x", "not-merged")).action).toBe("read-again");
+    expect(stopAdvice(stopped("x", "other-update-set")).action).toBeNull();
     expect(stopAdvice(stopped("HTTP 500: null"))).toMatchObject({ kind: "other", action: null });
   });
 });

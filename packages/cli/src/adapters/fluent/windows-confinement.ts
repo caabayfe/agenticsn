@@ -18,7 +18,7 @@ export interface Win32Confinement {
   readonly lowerToLowIntegrity: () => void;
 }
 
-export class WorkerConfinementError extends SnagenticError {
+class WorkerConfinementError extends SnagenticError {
   constructor(detail: string) {
     super(
       "worker-confinement-failed",

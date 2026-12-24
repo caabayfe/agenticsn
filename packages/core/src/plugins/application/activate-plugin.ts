@@ -1,5 +1,5 @@
 import { TableName } from "../../kernel/table-name";
-import type { KeysetPager } from "../../sync/application/keyset-pager";
+import type { KeysetPager } from "../../sync/index";
 import {
   ActivationStateUnknownError,
   PluginActivationFailedError,

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import {
   differsOnlyInSdk,
   type InstalledModule,
+  InstallStopError,
   InstanceName,
   instancePaths,
   type MaterializedFile,
@@ -14,7 +15,7 @@ import {
   type RepeatedProperty,
 } from "@snagentic/core";
 import { repeatedProperties } from "../fluent/repeated-properties";
-import { runGit, runGitOrThrow } from "../git/run-git";
+import { GitCommandFailedError, runGit, runGitOrThrow } from "../git/run-git";
 import { fromYamlStrings } from "../yaml/own-style";
 import { type Plumbing, packTree, plumbing } from "./pack-tree";
 
@@ -199,9 +200,11 @@ export class GitPackWorkspace implements PackWorkspace {
       const unmerged = await runGitOrThrow(["diff", "--name-only", "--diff-filter=U"], this.root);
       const conflicts = unmerged.split("\n").filter(Boolean);
       if (conflicts.length === 0) {
-        throw new Error(
-          `git merge ${branch} failed: ${merged.stderr.trim() || merged.stdout.trim()}`,
-        );
+        const said = merged.stderr.trim() || merged.stdout.trim();
+        // git's words are in the user's language: whether files are edited says it in any.
+        const edited = await runGitOrThrow(["diff", "--name-only", "HEAD"], this.root);
+        if (edited.trim() === "") throw new GitCommandFailedError(["merge", branch], said);
+        throw new InstallStopError("local-changes", `git merge ${branch} failed: ${said}`);
       }
       const left = await this.withoutSdkConflicts(conflicts);
       if (left.length > 0) return { branch, conflicts: left, repeated: [] };

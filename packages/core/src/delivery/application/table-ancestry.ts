@@ -1,6 +1,6 @@
 import type { Row } from "../../kernel/row";
 import { TableName } from "../../kernel/table-name";
-import type { KeysetPager } from "../../sync";
+import type { KeysetPager } from "../../sync/index";
 
 // Reads what the instance says about the tables a plan writes: their ancestry, one level per
 // request (ADR-0016), for the checks that depend on what a table inherits.
@@ -18,7 +18,7 @@ export async function listRows(
   return rows;
 }
 
-export interface TableAncestry {
+interface TableAncestry {
   // Each table's parent, for the tables that have one.
   readonly parents: ReadonlyMap<string, string>;
   // The tables the instance describes, the asked ones and their ancestors, whose parent (if any)

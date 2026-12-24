@@ -1,4 +1,5 @@
-import { type InstanceKind, type InstanceProfile, instanceVariable } from "./profile";
+import type { InstanceKind } from "../../kernel/instance-kind";
+import { type InstanceProfile, instanceVariable } from "./profile";
 
 // ADR-0020: what a person confirmed when storing the secret. instance.yaml can be edited by
 // anyone; the secret is released only while the profile still matches.

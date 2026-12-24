@@ -1,8 +1,8 @@
-import type { BuiltUnit, UnitRecord } from "../../authoring/domain/unit";
+import type { BuiltUnit, UnitRecord } from "../../metadata/domain/unit";
 
 // What a change to roles does to who holds the platform's most powerful roles. Pure.
 
-export interface RoleHit {
+interface RoleHit {
   readonly ruleId: string;
   readonly field: string;
   readonly message: string;

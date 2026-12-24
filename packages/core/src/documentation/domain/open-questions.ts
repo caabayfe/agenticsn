@@ -2,7 +2,7 @@ import type { DocPage } from "./page";
 
 // A section headed {label=OPEN-QUESTION}: what the authors couldn't establish, for the platform
 // team. Employees don't get it; the IT guide lists them all on one page.
-export interface OpenQuestion {
+interface OpenQuestion {
   readonly page: DocPage;
   readonly heading: string;
   // The section's Markdown under its heading.

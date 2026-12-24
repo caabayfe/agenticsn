@@ -1,7 +1,7 @@
+import type { Fields } from "../../metadata/domain/unit";
 import { normalizeScalarInput } from "./compiled-scalar-defaults";
 import { emptyParameterMetadata, PARAMETER_DESCRIPTOR_KEYS } from "./compiled-variable-defaults";
 import { durationCaptionAgrees } from "./duration-caption";
-import type { Fields } from "./unit";
 
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

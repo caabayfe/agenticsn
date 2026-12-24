@@ -1,6 +1,6 @@
-import type { BuiltUnit } from "../../authoring";
-import type { InstanceReader } from "../../connection";
-import { KeysetPager } from "../../sync";
+import type { InstanceReader } from "../../connection/index";
+import type { BuiltUnit } from "../../metadata/domain/unit";
+import { KeysetPager } from "../../sync/index";
 import type { PlannedUnit, UnitProblem } from "../domain/unit-plan";
 import { unscopedReason, unscopedTables } from "../domain/unscoped-tables";
 import { listRows, tableAncestry } from "./table-ancestry";

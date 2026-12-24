@@ -1,4 +1,4 @@
-import type { BuiltUnit, Fields, UnitRecord } from "./unit";
+import type { BuiltUnit, Fields, UnitRecord } from "../../metadata/domain/unit";
 
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

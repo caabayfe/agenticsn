@@ -1,12 +1,16 @@
-import type { InstanceReader, Row } from "../../connection/ports";
-import { ReadOnlyCredentialRequiredError, verifyReadOnlyCredential } from "../../instance";
-import { actingAs, identityMismatch } from "../../instance/domain/identity";
+import type { InstanceReader, Row } from "../../connection/index";
 import {
+  actingAs,
   credentialAccount,
   credentialVariables,
   type InstanceProfile,
-} from "../../instance/domain/profile";
-import { type StoredCredential, trustProblems, untrustedHint } from "../../instance/domain/trust";
+  identityMismatch,
+  ReadOnlyCredentialRequiredError,
+  type StoredCredential,
+  trustProblems,
+  untrustedHint,
+  verifyReadOnlyCredential,
+} from "../../instance/index";
 import { SnagenticError } from "../../kernel/errors";
 import { SESSION_USER } from "../../kernel/session-user";
 import { TableName } from "../../kernel/table-name";

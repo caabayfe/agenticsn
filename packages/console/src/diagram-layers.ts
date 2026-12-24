@@ -38,7 +38,7 @@ export interface Link {
   readonly chain: readonly Item[];
 }
 
-export interface Layers {
+interface Layers {
   readonly layers: readonly (readonly Item[])[];
   readonly links: readonly Link[];
   readonly steps: ReadonlyMap<string, Item>;

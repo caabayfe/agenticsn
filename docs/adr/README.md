@@ -84,6 +84,7 @@ when the table is stale.
 | [0072](0072-a-pack-names-the-process-of-each-module.md) | A pack names the process of each module; the board reads by process and by licence | Accepted |
 | [0073](0073-a-module-says-what-it-provides-in-its-sheet.md) | A module says what it provides in its sheet; the status and the console show it | Accepted (amended by 0074) |
 | [0074](0074-a-sheets-flow-is-given-as-steps-and-lines.md) | A sheet's flow is given as steps and lines; the console draws it | Accepted |
+| [0084](0084-a-choice-is-made-by-process-everywhere.md) | What to install is chosen by process everywhere, and profiles go | Proposed |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

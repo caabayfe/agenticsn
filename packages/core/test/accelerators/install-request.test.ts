@@ -25,6 +25,11 @@ const PACK: PackFixture = {
   },
   modules: {
     change: { label: "ITSM: change", process: "change" },
+    calls: {
+      label: "ITSM: calls",
+      process: "analytics",
+      requires: [{ pack: "ai", module: "usage", why: "counts its calls" }],
+    },
     "change-trends": {
       label: "ITSM: change trends",
       process: "analytics",
@@ -40,6 +45,11 @@ const PACK: PackFixture = {
   files: { "modules/incident/source/global/src/fluent/incident.now.ts": "// incident" },
 };
 
+const AI: PackFixture = {
+  pack: { id: "ai", version: "0.1.0", requires: { snagentic: ">=2.1.0" } },
+  modules: { usage: { label: "AI: usage" } },
+};
+
 const QUERY = {
   pack: "itsm",
   instance: { root: "/w", name: "pdi2", kind: "development" },
@@ -48,10 +58,14 @@ const QUERY = {
   signal: new AbortController().signal,
 };
 
-function world(steps = fakeSteps(), journal = memoryJournal()) {
+function world(
+  steps = fakeSteps(),
+  journal = memoryJournal(),
+  installed: Readonly<Record<string, readonly string[]>> = {},
+) {
   const clock = { ms: 0 };
   const deps = {
-    packs: memoryPacks({ itsm: packFiles(PACK) }),
+    packs: memoryPacks({ itsm: packFiles(PACK), ai: packFiles(AI) }),
     inventory: {
       read: async (_root: string, _instance: string, file: string) =>
         file === "plugins"
@@ -62,7 +76,8 @@ function world(steps = fakeSteps(), journal = memoryJournal()) {
       pendingSource: async () => [],
       mirrorCommit: async () => "m1",
       installReports: async () => [],
-      installedModules: async () => [],
+      installedModules: async (pack: string) =>
+        (installed[pack] ?? []).map((module) => ({ module, report: "r.md" })),
       includes: async () => true,
       present: async () => [],
       parse: (text: string) => JSON.parse(text),
@@ -144,11 +159,20 @@ describe("what an install was asked (ADR-0071)", () => {
     expect(plan.problems).toEqual([]);
     expect(plan.modules.map((m) => m.id)).toEqual(["incident", "trends"]);
     expect(plan.skipped).toEqual([
+      { id: "calls", reason: "waits for ai/usage: neither picked nor installed" },
       { id: "change-trends", reason: "waits for change (Change): neither picked nor installed" },
     ]);
     const text = installPlanDocument(plan);
     expect(text).toContain("processes `incident`, `analytics`");
     expect(text).toContain("--processes incident analytics ");
+  });
+
+  it("follows what the install reports show on the instance, another pack's modules too", async () => {
+    const installed = { itsm: ["change"], ai: ["usage"] };
+    const { deps } = world(fakeSteps(), memoryJournal(), installed);
+    const plan = await planInstall(deps, { ...QUERY, processes: ["analytics"] });
+    expect(plan.modules.map((m) => m.id)).toEqual(["calls", "change", "change-trends"]);
+    expect(plan.skipped.map((m) => m.id)).toEqual(["trends"]);
   });
 
   it("refuses a plan whose every module waits for another", async () => {

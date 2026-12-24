@@ -4,14 +4,11 @@ import {
   StoreAppNotOfferedError,
 } from "../../../plugins/index";
 import type { InstallPlan, InstallRecord, PlannedComponent } from "../../plan/domain/install-plan";
-import {
-  type RefusedComponent,
-  skipStep,
-  withoutRefused,
-} from "../../plan/domain/refused-components";
+import { skipStep } from "../../plan/domain/left-out";
+import { type RefusedComponent, withoutRefused } from "../../plan/domain/refused-components";
 import { InstallStopError } from "../domain/install-stop";
 import type { InstallSteps } from "../ports";
-import { type InstallRunDependencies, step } from "./install-step";
+import { type InstallRunDependencies, recordLeftOut, step } from "./install-step";
 import { recheckFields } from "./recheck-fields";
 import { resumeLost } from "./resume-components";
 
@@ -112,22 +109,9 @@ export async function components(
     });
   }
   const kept = withoutRefused(plan, refused);
-  await recordSkipped(deps, record, kept.skipped);
+  await recordLeftOut(deps, record, kept.skipped, skipStep);
   await checkFields(deps, kept.plan, record);
   return kept.plan;
-}
-
-// Each module left out, once in the journal, so the report names it with the reason.
-async function recordSkipped(
-  deps: InstallRunDependencies,
-  record: { current: InstallRecord },
-  skipped: readonly { readonly id: string; readonly reason: string }[],
-) {
-  for (const module of skipped) {
-    const name = skipStep(module.id);
-    if (record.current.steps.some((s) => s.step === name)) continue;
-    await step(deps, record, name, async () => ({ outcome: "skipped", detail: module.reason }));
-  }
 }
 
 // Fields that waited for an activation, checked once the mirror holds it and before anything is

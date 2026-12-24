@@ -7,6 +7,7 @@ export {
   type AdoptResult,
   adopt,
 } from "./application/adopt";
+export { changedRecords } from "./application/changed-records";
 export { readUnits } from "./application/read-units";
 export {
   type TakenRecord,

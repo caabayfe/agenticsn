@@ -105,6 +105,7 @@ export const PLAN: Plan = {
   reportPath: null,
   problems: [],
   outside: [],
+  setAside: [],
   warnings: [],
   modules: ["incident"],
   steps: [],

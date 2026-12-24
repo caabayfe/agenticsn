@@ -1,10 +1,9 @@
 import type { InstanceReader } from "../../connection/index";
-import { TableName } from "../../kernel/table-name";
 import type { BuiltUnit, InstanceCopy } from "../../metadata/domain/unit";
-import { KeysetPager } from "../../sync/index";
 import { TakeOverBuildFailedError } from "../domain/adopt-errors";
 import { type LedgerEntry, withEntries } from "../domain/ledger";
 import type { AuthoringWorkspace, FluentToolchain, SourceProject, TransformTarget } from "../ports";
+import { customized } from "./changed-records";
 import { readUnits } from "./read-units";
 
 // Takes over out-of-box records a module declares whole in its source, such as a form layout
@@ -47,26 +46,6 @@ export interface TakeOverResult {
 }
 
 const key = (target: TransformTarget) => `${target.table}:${target.sysId}`;
-
-// Update names that have at least one customer update recorded on the instance.
-async function customized(
-  reader: InstanceReader,
-  names: readonly string[],
-  signal: AbortSignal,
-): Promise<ReadonlySet<string>> {
-  const found = new Set<string>();
-  if (names.length === 0) return found;
-  const listing = {
-    kind: "snapshot" as const,
-    table: TableName.parse("sys_update_xml"),
-    base: `nameIN${names.join(",")}`,
-    fields: ["sys_id", "name"],
-  };
-  for await (const row of new KeysetPager(reader).rows(listing, signal)) {
-    found.add(row["name"] ?? "");
-  }
-  return found;
-}
 
 interface Match {
   readonly project: SourceProject;

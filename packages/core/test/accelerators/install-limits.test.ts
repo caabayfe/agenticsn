@@ -330,4 +330,62 @@ describe("an install told what it may do (ADR-0082)", () => {
     expect(result.reportPath).toBeNull();
     expect(calls).toEqual([]);
   });
+
+  describe("and a record someone changed on the instance", () => {
+    const CHANGED = "c".repeat(32);
+    const adopting = (): PackFixture => {
+      const base = pack();
+      return {
+        ...base,
+        modules: { ...base.modules, alone: { label: "ITSM: alone" } },
+        files: {
+          ...FILES,
+          "modules/alone/source/global/src/fluent/alone.now.ts": "// alone",
+          "modules/base/adopt.yaml": JSON.stringify([
+            { table: "sys_script", sys_id: CHANGED, note: "turns the rule off" },
+          ]),
+        },
+      };
+    };
+
+    it("sets its module aside with those that need it, and installs the rest", async () => {
+      const fake = fakeSteps({ customized: [CHANGED] });
+      const { deps, files } = world({ pack: adopting(), steps: fake.steps });
+      const result = await installPack(deps, asked(["plugins"]));
+      expect(result.stopped).toBeNull();
+      expect(result.setAside).toEqual([
+        {
+          id: "base",
+          reason: `someone changed on the instance sys_script ${CHANGED} (turns the rule off)`,
+        },
+        { id: "next", reason: "depends on base, which is set aside" },
+      ]);
+      // Never copied into the workspace: a later install finds them still to do.
+      expect(fake.calls.filter((c) => c.startsWith("add "))).toEqual(["add alone"]);
+      expect(pushed(fake.calls)).toHaveLength(1);
+      expect(fake.files.get(result.reportPath ?? "")).toContain(
+        "installed without base, next, set aside because someone changed a record",
+      );
+      expect(files.size).toBe(0);
+    });
+
+    it("asks once for all the modules, and leaves none aside when nobody changed anything", async () => {
+      const fake = fakeSteps();
+      const { deps } = world({ pack: adopting(), steps: fake.steps });
+      const result = await installPack(deps, asked(["plugins"]));
+      expect(result.setAside).toEqual([]);
+      expect(fake.calls.filter((c) => c.startsWith("changed "))).toEqual(["changed 1"]);
+      expect(pushed(fake.calls)).toHaveLength(3);
+    });
+
+    it("stops at the module as before when a person approved the plan", async () => {
+      const fake = fakeSteps({ customized: [CHANGED] });
+      const { deps } = world({ pack: adopting(), steps: fake.steps });
+      const { limits: _, ...plain } = asked([]);
+      const { plan } = await installPack(deps, plain);
+      const result = await installPack(deps, { ...plain, confirm: plan.planId });
+      expect(result.setAside).toEqual([]);
+      expect(result.stopped).toMatchObject({ step: "module base", code: "changed-there" });
+    });
+  });
 });

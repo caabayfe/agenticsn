@@ -111,6 +111,10 @@ export function fakeSteps(
         absent,
       };
     },
+    changedThere: async (records) => {
+      calls.push(`changed ${records.length}`);
+      return records.filter((r) => (options.customized ?? []).includes(r.sysId));
+    },
     planPush: async (label, _signal, own, scope) => {
       calls.push(`plan ${label}`);
       owned.push(...own);

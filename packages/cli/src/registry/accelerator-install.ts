@@ -1,5 +1,7 @@
 import {
+  type AuthoringWorkspace,
   applyDevelopmentSettings,
+  changedRecords,
   completeUpdateSets,
   DEMO_SETTINGS_SET,
   DEVELOPMENT_SETTINGS_SET,
@@ -18,6 +20,7 @@ import {
   readSections,
   stopAdvice,
   storeOffers,
+  type TransformTarget,
   VERSION,
 } from "@snagentic/core";
 import { z } from "zod";
@@ -51,7 +54,7 @@ const Step = z.object({
 // The install steps that read or write the instance directly, through the open connection.
 type Connection = Awaited<ReturnType<typeof connectForWrite>>;
 
-function connectedSteps(connection: Connection) {
+function connectedSteps(connection: Connection, workspace: AuthoringWorkspace) {
   const { reader, profile } = connection;
   return {
     completeUpdateSets: (sets: readonly { readonly sysId: string }[], signal: AbortSignal) =>
@@ -72,6 +75,8 @@ function connectedSteps(connection: Connection) {
         purpose === "demo" ? DEMO_SETTINGS_SET : DEVELOPMENT_SETTINGS_SET,
       ),
     writeSetting: installSettingWriter({ reader, writer: reader.writer }, profile.auth.username),
+    changedThere: (records: readonly TransformTarget[], signal: AbortSignal) =>
+      changedRecords({ reader, workspace, signal }, String(profile.name), records),
     // Plugin activations and store installs share the CI/CD progress resource.
     progress: (progressId: string, signal: AbortSignal) =>
       reader.plugins.progress(progressId, signal),
@@ -196,6 +201,12 @@ export const acceleratorInstall = defineUseCase({
       .array(z.string())
       .readonly()
       .describe("what the plan does that --allow did not: it waits for its id to be confirmed"),
+    setAside: z
+      .array(z.object({ id: z.string(), reason: z.string() }))
+      .readonly()
+      .describe(
+        "modules an install run with --allow left for the person, as someone changed a record they change",
+      ),
     ...InstallViewOutput,
   }),
   flags: { readOnly: false, destructive: true, requiresDevelopmentInstance: true },
@@ -227,7 +238,7 @@ export const acceleratorInstall = defineUseCase({
               { root, instance: name, pack: input.pack },
               callerFor(context, run),
             ),
-            ...connectedSteps(connection),
+            ...connectedSteps(connection, context.authoring(root).workspace),
           },
           journal: context.installJournal(root, name),
           actions: platformActions(connection, { clock: context.clock, sleep: context.sleep }),
@@ -249,6 +260,7 @@ export const acceleratorInstall = defineUseCase({
         stopped: result.stopped,
         commit: result.commit,
         outside: result.outside,
+        setAside: result.setAside,
         ...installView(result.plan),
         pace,
         time: await installTime(context.packWorkspace(root, name), result.plan),

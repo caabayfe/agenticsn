@@ -81,6 +81,19 @@ describe("architecture boundaries", () => {
     expect(await rulesBrokenBy("core/src/sync/application/uses-own-domain.ts")).toEqual([]);
   });
 
+  it("forbids the domain code of an accelerators part from importing Bun built-ins", async () => {
+    expect(await rulesBrokenBy("core/src/accelerators/pack/domain/uses-bun.ts")).toContain(
+      "kernel-and-domain-are-pure",
+    );
+  });
+
+  it("lets a part of accelerators use only itself and the parts before it (ADR-0083)", async () => {
+    expect(await rulesBrokenBy("core/src/accelerators/pack/domain/reaches-up.ts")).toEqual([
+      "accelerators-pack-uses-no-later-part",
+    ]);
+    expect(await rulesBrokenBy("core/src/accelerators/run/application/uses-pack.ts")).toEqual([]);
+  });
+
   it("accepts kernel code that only depends on itself", async () => {
     expect(await rulesBrokenBy("core/src/kernel/clean.ts")).toEqual([]);
   });

@@ -34,9 +34,10 @@ export interface AreaSize {
 }
 
 // Folders of many areas: each folder in them is an area, so a new one needs a budget.
-const AREAS = /^(packages\/(?:core|cli)\/src\/[^/]+|packages\/[^/]+\/src)\//;
-// A package's own entry files (index.ts, main.ts) are in no area.
-const ENTRY = /^packages\/(?:core|cli)\/src\/[^/]+\.ts$/;
+const AREAS =
+  /^(packages\/core\/src\/accelerators\/[^/]+|packages\/(?:core|cli)\/src\/[^/]+|packages\/[^/]+\/src)\//;
+// The entry files beside those folders (index.ts, main.ts) are in no area.
+const ENTRY = /^packages\/(?:core\/src\/accelerators|(?:core|cli)\/src)\/[^/]+\.ts$/;
 
 export function areasOverBudget(
   files: readonly FileSize[],

@@ -2,6 +2,9 @@
 // Paths are unanchored so the same rules apply to the fixtures in tests/fixtures/arch,
 // which prove that every rule fires.
 
+// The parts of accelerators, each using only itself and the parts before it (ADR-0083).
+const ACCELERATOR_PARTS = ["pack", "data", "layouts", "add", "plan", "run", "guide"];
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -13,9 +16,14 @@ module.exports = {
         "@noble/hashes: pure, audited, dependency-free SHA-256 for the hash contract " +
         "(node:crypto would break purity).",
       severity: "error",
-      from: { path: "(^|/)packages/core/src/(kernel|metadata|[^/]+/domain)/" },
+      from: {
+        path: "(^|/)packages/core/src/(kernel|metadata|[^/]+/domain|accelerators/[^/]+/domain)/",
+      },
       to: {
-        pathNot: ["(^|/)packages/core/src/(kernel|metadata|[^/]+/domain)/", "/@noble/hashes/"],
+        pathNot: [
+          "(^|/)packages/core/src/(kernel|metadata|[^/]+/domain|accelerators/[^/]+/domain)/",
+          "/@noble/hashes/",
+        ],
       },
     },
     {
@@ -78,6 +86,15 @@ module.exports = {
         pathNot: ["(^|/)packages/core/src/$2/", "(^|/)packages/core/src/(kernel|metadata)/"],
       },
     },
+    ...ACCELERATOR_PARTS.slice(0, -1).map((part, position) => ({
+      name: `accelerators-${part}-uses-no-later-part`,
+      comment: `The parts of accelerators go one way: ${ACCELERATOR_PARTS.join(", ")} (ADR-0083).`,
+      severity: "error",
+      from: { path: `(^|/)packages/core/src/accelerators/${part}/` },
+      to: {
+        path: `(^|/)packages/core/src/accelerators/(${ACCELERATOR_PARTS.slice(position + 1).join("|")})/`,
+      },
+    })),
     {
       name: "no-circular",
       severity: "error",

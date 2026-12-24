@@ -146,6 +146,16 @@ describe("the size of each area (ADR-0083)", () => {
     expect(areasOverBudget(sizes, { [sync]: 110, "packages/console/src": 10 })).toEqual([]);
   });
 
+  it("counts each part of accelerators as an area, and its entry file as none", () => {
+    const parts = [
+      { path: "packages/core/src/accelerators/pack/domain/a.ts", lineCount: 7 },
+      { path: "packages/core/src/accelerators/index.ts", lineCount: 200 },
+    ];
+    expect(areasOverBudget(parts, {})).toEqual([
+      { area: "packages/core/src/accelerators/pack", lineCount: 7, budget: null },
+    ]);
+  });
+
   it("finds every area of this repository within its budget", async () => {
     expect(areasOverBudget(await productFileSizes(REPOSITORY), budgets)).toEqual([]);
   });

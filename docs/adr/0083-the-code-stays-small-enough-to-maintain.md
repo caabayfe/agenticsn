@@ -38,5 +38,7 @@ The budgets start at each area's size on this day, with 100 to 200 lines to spar
   not reported yet.
 - What the domains of two areas share (a built unit, a severity, an instance's kind) lives in
   `kernel` or `metadata`, because pure code cannot import another area's `index.ts`.
-- The work that follows, with no change in behaviour: splitting `accelerators`. Whether
-  documentation sites become a program of their own is a later decision.
+- `accelerators` was the largest area. It is now seven parts, in one direction: `pack`, `data`,
+  `layouts`, `add`, `plan`, `run`, `guide`. Each uses only itself and the parts before it
+  (`bun run arch`) and has a budget of its own. Together they have no more than the area had.
+- Documentation sites, animations included, stay part of the product (product owner, 2026-12-24).

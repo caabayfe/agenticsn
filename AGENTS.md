@@ -92,7 +92,10 @@ packages/
     authoring/         adopt, Fluent projects, ledgers
     delivery/          plan-push, the gate and waivers, push, update-set batches
     investigation/     bounded live reads (`query`): query policy, redaction
-    accelerators/      packs, install plans, data loads, the pack gate
+    accelerators/      seven parts, each using only itself and those before it (ADR-0083): pack/
+                       (manifest, checks, the gate), data/ (templates, loads), layouts/ (what modules
+                       add to lists and forms), add/ (a pack in the workspace), plan/, run/, guide/
+                       (sheets, checklist, status)
     documentation/     verified documentation sites
     updatesets/        list, show, collisions, export
     plugins/           plugin and store app inventory, activation
@@ -191,7 +194,8 @@ Choosing the test:
   - The implementation. Script rules use the ESLint rule API in
     `packages/rules-basic/src/rules/<category>.ts`. Rules on records (ACLs, roles, flows,
     Fluent, documentation) are checks in `packages/core/src/governance/` (pure ones in
-    `domain/`); accelerator pack rules are in `packages/core/src/accelerators/`.
+    `domain/`); accelerator pack rules are in
+    `packages/core/src/accelerators/pack/`.
   - Spec tests with at least one triggering and one passing sample: a row in the `CASES`
     table of `packages/rules-basic/test/rules.test.ts` for a script rule (a test fails when
     a catalog script rule has no implementation or no samples), or a test next to the

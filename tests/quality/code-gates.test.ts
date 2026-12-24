@@ -2,7 +2,14 @@ import { describe, expect, it } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { countLines, oversizedFiles, productFileSizes } from "../../scripts/check-size";
+import budgets from "../../scripts/area-budgets.json";
+import {
+  areasOverBudget,
+  countLines,
+  oversizedFiles,
+  productFileSizes,
+} from "../../scripts/check-size";
+import { unusedExports, unusedExportsIn } from "../../scripts/unused-exports";
 
 const REPOSITORY = join(import.meta.dir, "../..");
 
@@ -119,5 +126,48 @@ describe("file size gate", () => {
     const sizes = await productFileSizes(REPOSITORY);
     expect(sizes.length).toBeGreaterThan(0);
     expect(oversizedFiles(sizes, 300)).toEqual([]);
+  });
+});
+
+describe("the size of each area (ADR-0083)", () => {
+  const sizes = [
+    { path: "packages/core/src/sync/a.ts", lineCount: 60 },
+    { path: "packages/core/src/sync/domain/b.ts", lineCount: 50 },
+    { path: "packages/core/src/index.ts", lineCount: 900 },
+    { path: "packages/console/src/c.ts", lineCount: 10 },
+  ];
+
+  it("reports an area over its budget, and one with none", () => {
+    const sync = "packages/core/src/sync";
+    expect(areasOverBudget(sizes, { [sync]: 100 })).toEqual([
+      { area: sync, lineCount: 110, budget: 100 },
+      { area: "packages/console/src", lineCount: 10, budget: null },
+    ]);
+    expect(areasOverBudget(sizes, { [sync]: 110, "packages/console/src": 10 })).toEqual([]);
+  });
+
+  it("finds every area of this repository within its budget", async () => {
+    expect(areasOverBudget(await productFileSizes(REPOSITORY), budgets)).toEqual([]);
+  });
+});
+
+describe("unused exports (ADR-0083)", () => {
+  it("reports a name only its own file uses, whatever its kind", () => {
+    const product = new Map([
+      [
+        "a.ts",
+        "export const one = 1;\nexport function two() { return one; }\nexport type Three = 3;",
+      ],
+    ]);
+    const every = new Map([...product, ["b.ts", "// one\ntwo();"]]);
+    expect(unusedExports(product, every)).toEqual(["a.ts: one", "a.ts: Three"]);
+  });
+
+  it("finds none in this repository", async () => {
+    expect(await unusedExportsIn(REPOSITORY)).toEqual([]);
+  });
+
+  it("refuses to judge when it sees no files", async () => {
+    await expect(unusedExportsIn(join(REPOSITORY, "docs"))).rejects.toThrow("no file matches");
   });
 });

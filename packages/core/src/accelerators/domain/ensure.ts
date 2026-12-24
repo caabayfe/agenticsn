@@ -1,4 +1,5 @@
 import { sha256Hex } from "../../kernel/sha256";
+import { trimmedText } from "../../kernel/untyped";
 import { type FormFieldFact, formFieldFactOf } from "./ensure-form";
 
 // Ensure rules (ADR-0042): a module states facts about layouts it does not own, found by table
@@ -47,11 +48,6 @@ export type FactStatus = "missing" | "present" | "ours" | "absent";
 
 const SYS_ID = /^[0-9a-f]{32}$/;
 
-const text = (entry: Readonly<Record<string, unknown>>, key: string) => {
-  const value = entry[key];
-  return typeof value === "string" ? value.trim() : "";
-};
-
 // A related_list entry, or null with its problem named.
 function listFactOf(
   capability: string,
@@ -62,16 +58,16 @@ function listFactOf(
   const fact = {
     capability,
     kind: "related_list" as const,
-    table: text(entry, "table"),
-    view: text(entry, "view"),
-    list: text(entry, "list"),
-    note: text(entry, "note"),
+    table: trimmedText(entry["table"]),
+    view: trimmedText(entry["view"]),
+    list: trimmedText(entry["list"]),
+    note: trimmedText(entry["note"]),
   };
   if (!fact.table || !fact.view || !fact.list || !fact.note) {
     problems.push(`${where} needs table, view, list and note`);
     return null;
   }
-  const id = text(entry, "id");
+  const id = trimmedText(entry["id"]);
   if (id === "") return fact;
   if (!SYS_ID.test(id)) {
     problems.push(`${where} id must be a sys_id (32 hexadecimal characters)`);
@@ -108,10 +104,10 @@ export function ensureFactsOf(
     const entry =
       item !== null && typeof item === "object" ? Object.fromEntries(Object.entries(item)) : {};
     const where = `${path}: entry ${index + 1}`;
-    const parse = PARSERS.get(text(entry, "kind"));
+    const parse = PARSERS.get(trimmedText(entry["kind"]));
     if (parse === undefined) {
       problems.push(
-        text(entry, "kind") === ""
+        trimmedText(entry["kind"]) === ""
           ? `${where} needs table, view, list and note`
           : `${where} kind can only be related_list or form_field`,
       );

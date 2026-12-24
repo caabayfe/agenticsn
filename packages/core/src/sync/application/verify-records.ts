@@ -40,7 +40,7 @@ export interface RecordVerification {
   readonly unlisted: readonly UnlistedPart[];
 }
 
-export interface UnlistedPart {
+interface UnlistedPart {
   readonly scope: string;
   readonly prefix: string;
   readonly records: number;

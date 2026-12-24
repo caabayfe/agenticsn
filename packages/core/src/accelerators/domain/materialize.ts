@@ -1,3 +1,4 @@
+import { trimmedText } from "../../kernel/untyped";
 import { type EnsureFact, ensureFactsOf } from "./ensure";
 import { isAdoptFile, isEnsureFile, isPackOnly, moduleOf, workspacePathOf } from "./pack-layout";
 
@@ -54,11 +55,6 @@ function layoutProblems(files: ReadonlyMap<string, string>): string[] {
     .map((path) => `${path}: not under modules/<module>/ (ADR-0038)`);
 }
 
-const text = (entry: Readonly<Record<string, unknown>>, key: string) => {
-  const value = entry[key];
-  return typeof value === "string" ? value.trim() : "";
-};
-
 function adoptionsOf(capability: string, path: string, document: unknown, problems: string[]) {
   if (!Array.isArray(document)) {
     problems.push(`${path}: a list of { table, sys_id, note, when_absent? }`);
@@ -67,12 +63,12 @@ function adoptionsOf(capability: string, path: string, document: unknown, proble
   return document.flatMap((item: unknown, index): Adoption[] => {
     const entry =
       item !== null && typeof item === "object" ? Object.fromEntries(Object.entries(item)) : {};
-    const whenAbsent = text(entry, "when_absent");
+    const whenAbsent = trimmedText(entry["when_absent"]);
     const adoption: Adoption = {
       capability,
-      table: text(entry, "table"),
-      sysId: text(entry, "sys_id"),
-      note: text(entry, "note"),
+      table: trimmedText(entry["table"]),
+      sysId: trimmedText(entry["sys_id"]),
+      note: trimmedText(entry["note"]),
       whenAbsent: whenAbsent === "create" ? "create" : "stop",
     };
     if (whenAbsent !== "" && whenAbsent !== "create") {

@@ -14,7 +14,7 @@ export type ComponentAction =
   // Nothing snagentic may do: the plan cannot run until it is resolved on the instance.
   | "blocked";
 
-export interface ComponentDecision {
+interface ComponentDecision {
   readonly action: ComponentAction;
   readonly reason: string;
 }

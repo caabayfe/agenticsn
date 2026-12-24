@@ -21,13 +21,13 @@ import type { CaptureDecoder } from "../ports";
 // The version sources the platform records when it installs a record, not when someone saves one.
 export const SHIPPED_SOURCES = ["sys_store_app", "sys_plugins", "sys_upgrade_history"];
 
-export interface ReleasedShipped {
+interface ReleasedShipped {
   readonly unit: PlannedUnit;
   // The shipped version as a unit, and the payload push loads: only for a restore.
   readonly built?: { readonly unit: BuiltUnit; readonly xml: string };
 }
 
-export interface RestoreContext {
+interface RestoreContext {
   readonly reader: InstanceReader;
   readonly signal: AbortSignal;
   readonly decode: CaptureDecoder | undefined;

@@ -6,12 +6,7 @@ import {
   type MirrorView,
 } from "@snagentic/core";
 import { isFileBrowserFile } from "../fs/file-browser-files";
-import { runGit, runGitOrThrow } from "./run-git";
-
-async function revParse(root: string, ref: string): Promise<string | null> {
-  const result = await runGit(["rev-parse", "--verify", "--quiet", ref], root);
-  return result.exitCode === 0 ? result.stdout.trim() : null;
-}
+import { revParse, runGit, runGitOrThrow } from "./run-git";
 
 const lines = (text: string) => text.split("\n").filter(Boolean);
 

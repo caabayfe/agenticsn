@@ -1,6 +1,6 @@
 import { type Transport, TransportTimeoutError } from "./http-types";
 
-export interface FetchTransportSettings {
+interface FetchTransportSettings {
   // A single request never takes longer than this (ServiceNow's own transaction quota
   // for REST is typically about a minute).
   readonly timeoutMs?: number;

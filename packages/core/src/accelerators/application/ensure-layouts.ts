@@ -14,21 +14,10 @@ import {
 import type { Adoption } from "../domain/materialize";
 import type { InstallSteps } from "../ports";
 import { ensureForms, type FormDelivery } from "./ensure-forms";
+import { viewId } from "./view-id";
 
 // Ensure rules at install time (ADR-0042): the layouts a module adds to are read live, after any
 // plugin activation, and its lists to add are generated as Fluent in the module's build.
-
-// The default view's value on a container; any other view by its name.
-const DEFAULT_VIEW = "Default view";
-
-async function viewId(reader: InstanceReader, view: string, signal: AbortSignal) {
-  if (view === DEFAULT_VIEW) return DEFAULT_VIEW;
-  const rows = await reader.query(
-    { table: TableName.parse("sys_ui_view"), query: `name=${view}`, fields: ["sys_id"], limit: 1 },
-    signal,
-  );
-  return rows[0]?.["sys_id"] ?? null;
-}
 
 // One fact's layout: the table's related-list container for the view, in the global domain, and
 // its entries (read through the keyset pager, ADR-0016).

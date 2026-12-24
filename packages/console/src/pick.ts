@@ -13,7 +13,7 @@ export interface PickedModule {
   readonly waitsOn: readonly string[];
 }
 
-export interface Brought {
+interface Brought {
   readonly key: string;
   readonly title: string;
   readonly count: number;

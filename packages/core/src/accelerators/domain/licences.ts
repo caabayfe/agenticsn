@@ -3,7 +3,7 @@ import type { Capability, Manifest } from "./manifest-types";
 // The client's licences, stated with --licences: the install keeps the modules they cover (ADR-0059). A licensed component names its
 // licence, or is named by its own id; a free one never filters. Pure.
 
-export interface LicenceChoice {
+interface LicenceChoice {
   // The selected modules the plan keeps, dependencies first.
   readonly kept: readonly string[];
   readonly leftOut: readonly { readonly id: string; readonly reason: string }[];

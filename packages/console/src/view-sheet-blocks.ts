@@ -9,7 +9,7 @@ type Table = Extract<SheetBlock, { kind: "table" }>;
 
 // How a heading inside a section is set: under the section's title, whose level is the
 // layout's to choose.
-export type Under = (title: Markup) => Markup;
+type Under = (title: Markup) => Markup;
 
 // The console gives a link only to the web; the page still opens no other kind.
 const web = (href: string | null): href is string => href !== null && /^https?:\/\//i.test(href);

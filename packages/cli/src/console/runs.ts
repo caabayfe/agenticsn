@@ -60,7 +60,7 @@ export interface Runs {
   stop(): Promise<void>;
 }
 
-export interface RunsOptions {
+interface RunsOptions {
   readonly newId: () => string;
   // Finished runs kept for a page that reconnects; the oldest are forgotten first.
   readonly keep?: number;

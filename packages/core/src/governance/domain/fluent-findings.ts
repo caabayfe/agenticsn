@@ -37,7 +37,7 @@ export type FluentBuild =
 export const KEYS_FILE = "src/fluent/generated/keys.ts";
 
 // A Fluent rule's hit; the application adds the rule's title, why and remediation.
-export interface FluentHit {
+interface FluentHit {
   readonly ruleId: string;
   // Relative to the workspace.
   readonly path: string;

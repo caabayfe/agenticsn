@@ -12,7 +12,7 @@ import { type AskedOfRun, createRuns, type RunEvent, type Runs } from "./runs";
 // --workspace does on the command line; otherwise it is the one the console was started in, if
 // any. Built on Request and Response only: the adapter that listens is the composition root's.
 
-export interface ConsoleOptions {
+interface ConsoleOptions {
   readonly access: ConsoleAccess;
   // The page's files, by name: index.html and what it loads.
   readonly assets: Readonly<Record<string, string>>;

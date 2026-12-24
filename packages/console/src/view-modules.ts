@@ -8,7 +8,7 @@ import { whileWorking } from "./in-use";
 import { canInstall, type State, selectable, tickedWithOthers } from "./state";
 
 // What a line needs besides its module.
-export interface Lines {
+interface Lines {
   readonly state: State;
   readonly board: Status;
   readonly name: (module: Module) => string;

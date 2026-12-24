@@ -15,7 +15,7 @@ import type { InstallSteps } from "../ports";
 // reported, and the next install adds it again; a fact whose layout or section the instance
 // lacks was skipped, and is named as such.
 
-export interface EnsuredCheck {
+interface EnsuredCheck {
   readonly held: number;
   readonly lost: readonly string[];
   readonly skipped: readonly string[];

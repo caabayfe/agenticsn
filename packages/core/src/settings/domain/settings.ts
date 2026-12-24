@@ -2,7 +2,7 @@
 // licences they answered for each instance. Never a password: those stay in the keychain.
 import { SettingsUnreadableError } from "./errors";
 
-export const SETTINGS_VERSION = 1;
+const SETTINGS_VERSION = 1;
 
 export interface SettingsFolders {
   // Where the person's workspaces are kept, and a new one is put.
@@ -14,10 +14,10 @@ export interface SettingsFolders {
 }
 
 // Licences by pack, by the instance's address: two workspaces may name one instance differently.
-export type SavedLicences = Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+type SavedLicences = Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
 
 // The steps of a set-up a person said are done, by pack, by the instance's address (ADR-0081).
-export type DoneSteps = SavedLicences;
+type DoneSteps = SavedLicences;
 
 export interface Settings {
   readonly folders: SettingsFolders;

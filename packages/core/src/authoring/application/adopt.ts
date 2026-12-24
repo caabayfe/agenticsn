@@ -238,7 +238,7 @@ function unexpressed(targets: readonly TransformTarget[], units: readonly BuiltU
   return targets.filter((t) => !tables.has(t.table)).map((t) => `${t.table}:${t.sysId}`);
 }
 
-export interface AdoptInput {
+interface AdoptInput {
   readonly instance: string;
   readonly records: readonly TransformTarget[];
   // Re-read records already adopted, after someone changed them on the instance.

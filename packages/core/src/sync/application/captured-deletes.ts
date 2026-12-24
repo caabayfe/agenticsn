@@ -8,7 +8,7 @@ const SYS_UPDATE_XML = TableName.parse("sys_update_xml");
 // sys_ids per existence check: keeps the URL short.
 const CHECK_BATCH = 100;
 
-export interface CapturedDeletes {
+interface CapturedDeletes {
   // sys_ids of records a captured deletion names that the instance no longer holds.
   readonly gone: readonly string[];
   // Of those, the ones whose deletion was captured between the two pulls' fingerprints.

@@ -52,6 +52,7 @@ export { SESSION_USER } from "./kernel/session-user";
 export { slug } from "./kernel/slug";
 export { SysId } from "./kernel/sys-id";
 export { TableName } from "./kernel/table-name";
+export { fieldOf, fieldsOf, trimmedText } from "./kernel/untyped";
 export * from "./knowledge/index";
 export {
   type Artifact,

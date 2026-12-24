@@ -7,7 +7,7 @@ import { type SecretRedaction, sortSecretRedactions } from "../../metadata/domai
 import type { IncrementalMirror } from "../ports";
 import type { PullDependencies } from "./pull-dependencies";
 
-export interface ApplicationsOutcome {
+interface ApplicationsOutcome {
   readonly applications: number;
   readonly unreadable: readonly string[];
   readonly secretRedactions: readonly SecretRedaction[];

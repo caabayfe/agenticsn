@@ -19,7 +19,7 @@ function names(approved: ApprovedDeletion, unit: BuiltUnit): boolean {
 }
 
 // A unit an install's step may send: anything but a deletion, or a deletion its plan lists.
-export function approvedUnit(unit: BuiltUnit, approved: readonly ApprovedDeletion[]): boolean {
+function approvedUnit(unit: BuiltUnit, approved: readonly ApprovedDeletion[]): boolean {
   return !isDeletion(unit) || approved.some((a) => names(a, unit));
 }
 

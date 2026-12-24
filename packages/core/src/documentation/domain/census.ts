@@ -4,7 +4,7 @@
 // Which parent tables a signal follows: none, all (actions on task appear on incident), or only
 // from applications other than the platform's own (a table referring to task from an
 // application usually extends every task; the platform's own references are the platform).
-export type Inherit = "none" | "all" | "apps";
+type Inherit = "none" | "all" | "apps";
 
 export interface CensusSignal {
   readonly table: string;
@@ -75,7 +75,7 @@ export const CENSUS_SIGNALS: readonly CensusSignal[] = [
   },
 ];
 
-export const PLATFORM_SCOPE = "global";
+const PLATFORM_SCOPE = "global";
 
 export interface CensusRecord {
   readonly sysId: string;
@@ -83,7 +83,7 @@ export interface CensusRecord {
   readonly fields: Readonly<Record<string, string>>;
 }
 
-export interface CensusItem {
+interface CensusItem {
   readonly kind: string;
   readonly count: number;
   // Distinct names, sorted.

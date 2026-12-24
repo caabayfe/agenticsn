@@ -104,7 +104,7 @@ export async function runUseCase<I extends z.ZodObject, O extends z.ZodObject>(
   return output.data;
 }
 
-export interface Execution {
+interface Execution {
   readonly output: Record<string, unknown>;
   readonly exitCode: number;
 }
@@ -120,7 +120,7 @@ export async function executeUseCase(
   return { output, exitCode: useCase.exitCode(output) };
 }
 
-export interface DescribedError {
+interface DescribedError {
   readonly code: string;
   readonly message: string;
   readonly hint: string;

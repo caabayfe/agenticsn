@@ -1,7 +1,7 @@
 import {
   type BuiltUnit,
-  NATIVE_TRIGGER_TYPES,
   type NativeTriggerContract,
+  nativeTriggers,
   TRIGGER_OUTPUT_FIELDS,
 } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
@@ -67,17 +67,10 @@ function references(built: BuiltUnit, table: string, field: string): string[] {
 function triggerDefinitions(built: BuiltUnit): string[] {
   return [
     ...new Set(
-      built.children
-        .filter(
-          (row) =>
-            row.table === "sys_hub_trigger_instance_v2" &&
-            row.sysId !== "" &&
-            NATIVE_TRIGGER_TYPES.includes(row.fields["trigger_type"] ?? ""),
-        )
-        .flatMap((row) => {
-          const id = row.fields["trigger_definition"];
-          return id !== undefined && ID.test(id) ? [id] : [];
-        }),
+      nativeTriggers(built).flatMap((row) => {
+        const id = row.fields["trigger_definition"];
+        return id !== undefined && ID.test(id) ? [id] : [];
+      }),
     ),
   ];
 }

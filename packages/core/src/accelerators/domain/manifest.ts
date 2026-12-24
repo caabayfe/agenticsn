@@ -1,3 +1,4 @@
+import { type Fields, fieldsOf, trimmedText } from "../../kernel/untyped";
 import { graphProblems } from "./capability-graph";
 import { actionsOf, repeatedJobs } from "./manifest-actions";
 import { processesOf, processOf } from "./manifest-processes";
@@ -24,15 +25,8 @@ export type ManifestOutcome =
 const ID = /^[a-z0-9][a-z0-9_-]*$/;
 const VERSION = /^\d+\.\d+\.\d+$/;
 
-type Fields = Readonly<Record<string, unknown>>;
-
-const fieldsOf = (value: unknown): Fields | null =>
-  value !== null && typeof value === "object" && !Array.isArray(value)
-    ? Object.fromEntries(Object.entries(value))
-    : null;
-const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const list = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
-const texts = (value: unknown) => list(value).map(text).filter(Boolean);
+const texts = (value: unknown) => list(value).map(trimmedText).filter(Boolean);
 
 function component(
   value: unknown,
@@ -40,14 +34,14 @@ function component(
   licences: Readonly<Record<string, string>>,
 ): Component | null {
   const fields = fieldsOf(value);
-  const id = text(fields?.["id"]);
+  const id = trimmedText(fields?.["id"]);
   if (fields === null || id === "") return null;
-  const minVersion = text(fields["minVersion"]);
+  const minVersion = trimmedText(fields["minVersion"]);
   const kind = fields["kind"] === "app" ? "app" : "plugin";
   const demoData = fields["demoData"] === true;
   if (demoData && kind === "plugin") say("demoData is for store applications only");
   const entitlement = fields["entitlement"] === "licensed" ? "licensed" : "free";
-  const licence = text(fields["licence"]);
+  const licence = trimmedText(fields["licence"]);
   if (licence !== "" && entitlement === "free") say("licence is for licensed components only");
   else if (licence !== "" && licences[licence] === undefined) {
     say(`licence ${licence} is not one of the pack's licences`);
@@ -80,8 +74,8 @@ function demoDependencyProblems(capabilities: readonly Capability[]): string[] {
 function columnsOf(value: unknown): DataColumn[] {
   return Object.entries(fieldsOf(value) ?? {}).map(([name, rules]) => {
     const r = fieldsOf(rules);
-    const references = text(r?.["references"]);
-    const field = text(r?.["field"]);
+    const references = trimmedText(r?.["references"]);
+    const field = trimmedText(r?.["field"]);
     return {
       name,
       required: r?.["required"] === true,
@@ -94,21 +88,21 @@ function columnsOf(value: unknown): DataColumn[] {
 
 function entity(value: unknown): DataEntity | null {
   const fields = fieldsOf(value);
-  const name = text(fields?.["entity"]);
-  const table = text(fields?.["table"]);
+  const name = trimmedText(fields?.["entity"]);
+  const table = trimmedText(fields?.["table"]);
   const key = texts(fields?.["key"]);
   if (name === "" || table === "" || key.length === 0) return null;
-  const file = text(fields?.["file"]) || `${name}.csv`;
+  const file = trimmedText(fields?.["file"]) || `${name}.csv`;
   return {
     entity: name,
     file,
     table,
-    target: text(fields?.["target"]) || null,
+    target: trimmedText(fields?.["target"]) || null,
     key,
     after: texts(fields?.["after"]),
     columns: columnsOf(fields?.["columns"]),
     anchors: fields?.["anchors"] === true,
-    from: text(fields?.["from"]) || null,
+    from: trimmedText(fields?.["from"]) || null,
   };
 }
 
@@ -117,8 +111,8 @@ const FIELD = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 // One entry of a module's `fields`: { field: table.field, from?, when_missing?, note? }.
 function requiredField(value: unknown, say: (problem: string) => void): RequiredField | null {
   const fields = fieldsOf(value);
-  const name = text(fields?.["field"]);
-  const when = text(fields?.["when_missing"]) || "stop";
+  const name = trimmedText(fields?.["field"]);
+  const when = trimmedText(fields?.["when_missing"]) || "stop";
   if (!FIELD.test(name)) {
     say("must be table.field");
     return null;
@@ -131,9 +125,9 @@ function requiredField(value: unknown, say: (problem: string) => void): Required
   return {
     table,
     field,
-    from: text(fields?.["from"]) || null,
+    from: trimmedText(fields?.["from"]) || null,
     whenMissing: when,
-    note: text(fields?.["note"]) || null,
+    note: trimmedText(fields?.["note"]) || null,
   };
 }
 
@@ -161,8 +155,8 @@ function setupOf(fields: Fields, say: (problem: string) => void) {
   const jobs: SetupJob[] = [];
   declared.forEach((value, i) => {
     const entry = fieldsOf(value);
-    const job = text(entry?.["job"]);
-    const note = text(entry?.["note"]);
+    const job = trimmedText(entry?.["job"]);
+    const note = trimmedText(entry?.["note"]);
     if (job === "") say(`setup ${i + 1} needs job, the name of the on-demand scheduled job`);
     else if (note === "") say(`setup ${i + 1} needs note, what running the job sets up`);
     else if (jobs.some((j) => j.job === job)) say(`setup ${i + 1} names ${job} again`);
@@ -194,7 +188,7 @@ function capability(pack: PackHead, id: string, value: unknown, problems: string
   );
   return {
     id,
-    label: text(fields["label"]) || `${pack.id}/${id}`,
+    label: trimmedText(fields["label"]) || `${pack.id}/${id}`,
     dependsOn: texts(fields["dependsOn"]),
     ...processOf(fields["process"], pack.processes, say),
     ...requiresOf(fields, pack.id, say),
@@ -210,8 +204,8 @@ function capability(pack: PackHead, id: string, value: unknown, problems: string
 }
 
 function identity(fields: Fields, problems: string[]) {
-  const id = text(fields["id"]);
-  const version = text(fields["version"]);
+  const id = trimmedText(fields["id"]);
+  const version = trimmedText(fields["version"]);
   if (!ID.test(id)) problems.push("id must be lowercase letters, digits, - or _");
   if (!VERSION.test(version)) problems.push("version must be major.minor.patch");
   const requires = fieldsOf(fields["requires"]);
@@ -219,12 +213,12 @@ function identity(fields: Fields, problems: string[]) {
   return {
     id,
     version,
-    requires: { snagentic: text(requires?.["snagentic"]) },
+    requires: { snagentic: trimmedText(requires?.["snagentic"]) },
     tested: texts(platform?.["tested"]).map((t) => t.toLowerCase()),
     licences: Object.fromEntries(
       Object.entries(fieldsOf(fields["licences"]) ?? {}).map(([licence, label]) => [
         licence,
-        text(label),
+        trimmedText(label),
       ]),
     ),
     processes: processesOf(fields["processes"], (problem) => problems.push(problem)),

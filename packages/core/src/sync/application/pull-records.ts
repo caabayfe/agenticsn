@@ -9,7 +9,7 @@ import type { PullCheckpoint } from "../ports";
 import { forEachConcurrently } from "./concurrently";
 import type { PullDependencies, PullProgress } from "./pull-dependencies";
 
-export interface RecordsOutcome {
+interface RecordsOutcome {
   readonly records: number;
   readonly skippedRows: number;
   // Property values redacted because they don't have their type's shape (ADR-0034).

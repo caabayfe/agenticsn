@@ -35,21 +35,21 @@ export interface ChecklistDependencies {
   readonly settings: () => Promise<Pick<InstanceSettings, "property">>;
 }
 
-export interface CheckedSetting {
+interface CheckedSetting {
   readonly property: string;
   readonly module: string;
   readonly note: string;
   readonly fact: SettingFact;
 }
 
-export interface CheckedComponent {
+interface CheckedComponent {
   readonly kind: "plugin" | "app";
   readonly id: string;
   readonly active: boolean;
   readonly modules: readonly string[];
 }
 
-export interface PersonStep {
+interface PersonStep {
   readonly id: string;
   readonly done: boolean;
 }

@@ -13,7 +13,7 @@ export interface SharedPullSetting {
   readonly maxAgeMinutes: number;
 }
 
-export interface SharedPullDependencies {
+interface SharedPullDependencies {
   readonly shared: SharedMirror;
   readonly state: SyncStateStore;
   readonly now: () => Date;

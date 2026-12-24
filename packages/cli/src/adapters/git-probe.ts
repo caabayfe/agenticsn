@@ -2,12 +2,12 @@ import type { EnvironmentProbe } from "@snagentic/core";
 import { failedCheck, okCheck } from "./check-results";
 import { childEnvironment } from "./child-environment";
 
-export interface GitVersionResult {
+interface GitVersionResult {
   readonly exitCode: number;
   readonly stdout: string;
 }
 
-export type RunGitVersion = () => Promise<GitVersionResult>;
+type RunGitVersion = () => Promise<GitVersionResult>;
 
 const NAME = "git";
 const MINIMUM = { major: 2, minor: 30 } as const;

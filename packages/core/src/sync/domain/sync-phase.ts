@@ -21,7 +21,7 @@ export function syncPhase(facts: SyncFacts): SyncPhase {
 
 // With a shared mirror (ADR-0052 item 6): whether it holds pulls this clone lacks, and whether a
 // pull would ask the instance anything (the same `current` the pull itself decides on).
-export interface SharedFacts {
+interface SharedFacts {
   readonly ahead: boolean;
   readonly current: boolean;
   // ADR-0052 A2: older than its max age and published by another user, so this clone's pull
@@ -32,7 +32,7 @@ export interface SharedFacts {
   readonly maxAgeMinutes?: number;
 }
 
-export const NOTHING_TO_DO = "nothing: the mirror is current";
+const NOTHING_TO_DO = "nothing: the mirror is current";
 
 // The way to fresher data than a stale shared mirror: its publisher's next pull, or --now.
 function staleNext(instance: string, shared: SharedFacts): string {

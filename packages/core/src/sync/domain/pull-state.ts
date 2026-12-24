@@ -40,7 +40,7 @@ export function isLater(watermark: string, than: string): boolean {
 }
 
 // Clocks differ by a little; a watermark further ahead than this would hide changes.
-export const CLOCK_TOLERANCE_MINUTES = 5;
+const CLOCK_TOLERANCE_MINUTES = 5;
 
 export function aheadOfClock(watermark: string, clock: number): boolean {
   return parseRawTimestamp(watermark) > clock + CLOCK_TOLERANCE_MINUTES * 60_000;

@@ -12,7 +12,7 @@ export interface NativeTriggerContract {
 
 // The triggers whose compiler generates inputs absent from the SDK build. Each kind is here
 // because a published capture of it was recorded; Record Created alone has none.
-export const NATIVE_TRIGGER_TYPES: readonly string[] = [
+const NATIVE_TRIGGER_TYPES: readonly string[] = [
   "sla_task",
   "service_catalog",
   "record_update",
@@ -227,6 +227,15 @@ function withChangedFields(
   };
 }
 
+// The rows of a built flow that are triggers of the platform's own types.
+export const nativeTriggers = (built: BuiltUnit): BuiltUnit["children"] =>
+  built.children.filter(
+    (row) =>
+      row.table === "sys_hub_trigger_instance_v2" &&
+      row.sysId !== "" &&
+      NATIVE_TRIGGER_TYPES.includes(row.fields["trigger_type"] ?? ""),
+  );
+
 // Enrich only the expected graph, from independently read native metadata. No captured
 // execution values become expectations. Unsupported trigger shapes still fail closed.
 export function withNativeTriggerInputs(
@@ -235,12 +244,7 @@ export function withNativeTriggerInputs(
   contracts: readonly NativeTriggerContract[],
 ): BuiltUnit | null {
   if (built.head.table !== "sys_hub_flow") return built;
-  const triggers = built.children.filter(
-    (row) =>
-      row.table === "sys_hub_trigger_instance_v2" &&
-      row.sysId !== "" &&
-      NATIVE_TRIGGER_TYPES.includes(row.fields["trigger_type"] ?? ""),
-  );
+  const triggers = nativeTriggers(built);
   if (triggers.length === 0) return built;
   const trigger = triggers[0];
   if (triggers.length !== 1 || trigger === undefined) return null;

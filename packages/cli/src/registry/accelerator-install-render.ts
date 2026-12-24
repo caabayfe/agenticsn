@@ -3,7 +3,7 @@
 
 import { stopLines, timeLine, type UnattendedView } from "./accelerator-install-unattended-text";
 
-export interface MissingFieldView {
+interface MissingFieldView {
   readonly field: string;
   // The plugin that ships it, when the pack names one.
   readonly from: string | null;
@@ -12,13 +12,13 @@ export interface MissingFieldView {
   readonly modules: readonly { readonly module: string; readonly effect: string | null }[];
 }
 
-export interface SetupJobView {
+interface SetupJobView {
   readonly job: string;
   readonly note: string;
   readonly modules: readonly string[];
 }
 
-export interface SettingView {
+interface SettingView {
   readonly property: string;
   readonly module: string;
   readonly names: string;
@@ -26,7 +26,7 @@ export interface SettingView {
   readonly onInstance: string;
 }
 
-export interface InstallView extends UnattendedView {
+interface InstallView extends UnattendedView {
   readonly pack: string;
   readonly version: string;
   readonly instance: string;

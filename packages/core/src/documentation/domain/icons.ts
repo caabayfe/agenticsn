@@ -24,9 +24,7 @@ const PATHS: Readonly<Record<string, string>> = {
   menu: "M4 6h16M4 12h16M4 18h16",
 };
 
-export const ICON_NAMES = Object.keys(PATHS);
-
-export function iconName(name: string | undefined, fallback = "doc"): string {
+function iconName(name: string | undefined, fallback = "doc"): string {
   return name !== undefined && name in PATHS ? name : fallback;
 }
 

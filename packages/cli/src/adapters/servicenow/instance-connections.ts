@@ -51,7 +51,7 @@ export function environmentLoadSettings(
   return settings;
 }
 
-export interface InstanceConnectionsSettings {
+interface InstanceConnectionsSettings {
   readonly transport: Transport;
   readonly environment: Readonly<Record<string, string | undefined>>;
   readonly version: string;

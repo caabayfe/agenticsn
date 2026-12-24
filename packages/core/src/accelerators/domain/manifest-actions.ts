@@ -1,9 +1,9 @@
+import { type Fields, fieldsOf, trimmedText } from "../../kernel/untyped";
 import type { Capability, InstanceKind, PlatformAction } from "./manifest-types";
 
 // A module's `actions` (ADR-0066): what the install performs on every instance that an update set
 // cannot carry, from a closed catalogue of three types. Pure: the manifest comes parsed.
 
-type Fields = Readonly<Record<string, unknown>>;
 type ActionType = PlatformAction["type"];
 
 const TYPES: readonly ActionType[] = ["skills", "assistant", "run-job"];
@@ -18,12 +18,8 @@ const KEYS: Readonly<Record<ActionType, readonly string[]>> = {
 const TABLE = /^[a-z0-9_]+$/;
 const CLOSED = "must be one of skills, assistant or run-job: the catalogue is closed (ADR-0066)";
 
-const fieldsOf = (value: unknown): Fields | null =>
-  value !== null && typeof value === "object" && !Array.isArray(value)
-    ? Object.fromEntries(Object.entries(value))
-    : null;
-const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-const texts = (value: unknown) => (Array.isArray(value) ? value.map(text).filter(Boolean) : []);
+const texts = (value: unknown) =>
+  Array.isArray(value) ? value.map(trimmedText).filter(Boolean) : [];
 const isType = (key: string | undefined): key is ActionType => TYPES.some((type) => type === key);
 const isKind = (value: string): value is InstanceKind => KINDS.some((kind) => kind === value);
 
@@ -45,16 +41,16 @@ function affectsProblem(kind: string, affects: Fields | null): string | null {
   if (affects === null) {
     return "is a data job: it needs affects, the table and the encoded query of the records it changes";
   }
-  return TABLE.test(text(affects["table"])) && text(affects["query"]) !== ""
+  return TABLE.test(trimmedText(affects["table"])) && trimmedText(affects["query"]) !== ""
     ? null
     : "affects needs table, a table name, and query, an encoded query";
 }
 
 function jobProblem(entry: Fields): string | null {
-  const job = text(entry["job"]);
-  const kind = text(entry["kind"]);
+  const job = trimmedText(entry["job"]);
+  const kind = trimmedText(entry["kind"]);
   if (job === "") return "needs job, the name of the scheduled job it runs once";
-  if (text(entry["note"]) === "") return "needs note, what running the job does";
+  if (trimmedText(entry["note"]) === "") return "needs note, what running the job does";
   if (kind !== "settings" && kind !== "data") {
     return "needs kind: settings (it only configures) or data (it changes records)";
   }
@@ -66,7 +62,7 @@ function jobProblem(entry: Fields): string | null {
 const BODY: Readonly<Record<ActionType, (entry: Fields) => string | null>> = {
   skills: skillsProblem,
   assistant: (entry) => {
-    const deployment = text(entry["deployment"]);
+    const deployment = trimmedText(entry["deployment"]);
     if (deployment === "") return "needs deployment, the Now Assist deployment to switch on";
     return deployment.includes("^") ? "deployment cannot hold ^" : null;
   },
@@ -76,7 +72,7 @@ const BODY: Readonly<Record<ActionType, (entry: Fields) => string | null>> = {
 function whereProblem(entry: Fields): string | null {
   const on = entry["on"];
   if (on !== undefined) {
-    const kinds = Array.isArray(on) ? on.map(text) : [];
+    const kinds = Array.isArray(on) ? on.map(trimmedText) : [];
     if (kinds.length === 0 || !kinds.every(isKind))
       return "on lists development, test or production";
     if (!kinds.includes("development")) {
@@ -99,17 +95,19 @@ function actionOf(type: ActionType, entry: Fields): PlatformAction {
   const on = declared.length > 0 ? declared : type === "run-job" ? JOB_DEFAULT : KINDS;
   const base = { on, ...(entry["after"] === "promotion" ? { after: "promotion" as const } : {}) };
   if (type === "skills") return { ...base, type, names: texts(entry["names"]) };
-  if (type === "assistant") return { ...base, type, deployment: text(entry["deployment"]) };
+  if (type === "assistant") return { ...base, type, deployment: trimmedText(entry["deployment"]) };
   const affects = fieldsOf(entry["affects"]);
   return {
     ...base,
     type,
-    job: text(entry["job"]),
+    job: trimmedText(entry["job"]),
     kind: entry["kind"] === "data" ? "data" : "settings",
     ...(affects === null
       ? {}
-      : { affects: { table: text(affects["table"]), query: text(affects["query"]) } }),
-    note: text(entry["note"]),
+      : {
+          affects: { table: trimmedText(affects["table"]), query: trimmedText(affects["query"]) },
+        }),
+    note: trimmedText(entry["note"]),
   };
 }
 

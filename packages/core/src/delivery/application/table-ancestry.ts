@@ -18,7 +18,7 @@ export async function listRows(
   return rows;
 }
 
-export interface TableAncestry {
+interface TableAncestry {
   // Each table's parent, for the tables that have one.
   readonly parents: ReadonlyMap<string, string>;
   // The tables the instance describes, the asked ones and their ancestors, whose parent (if any)

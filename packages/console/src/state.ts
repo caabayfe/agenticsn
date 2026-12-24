@@ -23,7 +23,7 @@ import type { Panel } from "./panel";
 import type { SettingsForm } from "./settings-form";
 import type { Offer, Values } from "./tasks";
 
-export type Screen =
+type Screen =
   | { readonly kind: "board" }
   // Every instance of the person, in whatever workspace it is.
   | { readonly kind: "home" }

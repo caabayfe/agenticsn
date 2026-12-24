@@ -67,8 +67,8 @@ export {
   type LossId,
 } from "./domain/losses";
 export {
-  NATIVE_TRIGGER_TYPES,
   type NativeTriggerContract,
+  nativeTriggers,
   TRIGGER_OUTPUT_FIELDS,
 } from "./domain/native-trigger-capture";
 export {

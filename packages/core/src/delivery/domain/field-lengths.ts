@@ -22,7 +22,7 @@ export const CUT_TYPES = [
 // The longest declared length the platform cuts to. Every cut seen was a short name (40, 100
 // characters); a longer string field is a text column that keeps more than it declares (pdi2:
 // par_dashboard_canvas.layout declares 8,000 and shipped dashboards hold 71,666).
-export const LONGEST_CUT = 4000;
+const LONGEST_CUT = 4000;
 
 export interface CutValue {
   readonly table: string;

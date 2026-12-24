@@ -5,7 +5,7 @@ import { defineUseCase, type UseCaseContext } from "./use-case";
 import { HELP_GROUPS } from "./use-case-help";
 import { workspaceRoot } from "./workspace-root";
 
-export const DocsBuildOutput = z.object({
+const DocsBuildOutput = z.object({
   root: z.string(),
   files: z.number(),
   ok: z.boolean(),
@@ -34,11 +34,7 @@ export const AudioInput = {
     .describe("also render every animation as an MP4 on its page (needs ffmpeg and Chrome)"),
 };
 
-export async function buildDocs(
-  context: UseCaseContext,
-  signal: AbortSignal,
-  input: MediaRequest = {},
-) {
+async function buildDocs(context: UseCaseContext, signal: AbortSignal, input: MediaRequest = {}) {
   const root = await workspaceRoot(context);
   const docs = context.documentation(root);
   const instanceUrl = async (instance: string) =>

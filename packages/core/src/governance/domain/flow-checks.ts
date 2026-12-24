@@ -3,7 +3,7 @@ import type { BuiltUnit } from "../../authoring/domain/unit";
 // What a flow's build says about whether it can run. Pure: the build's trigger inputs arrive
 // opened (JSON), as built units read them.
 
-export interface FlowHit {
+interface FlowHit {
   readonly ruleId: string;
   readonly field: string;
   readonly message: string;

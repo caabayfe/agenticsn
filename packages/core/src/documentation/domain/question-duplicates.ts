@@ -12,7 +12,7 @@ export interface DuplicatePair {
 }
 
 // Wording at or above this share of common words counts as nearly the same.
-export const SIMILAR_WORDING = 0.6;
+const SIMILAR_WORDING = 0.6;
 
 const STOP = new Set(
   "the a an of to and or is are be in on for it its by with as that this should which what does do can when who from at not any there their than they how".split(
@@ -26,7 +26,7 @@ export function wordsOf(text: string): ReadonlySet<string> {
   );
 }
 
-export function similarity(left: ReadonlySet<string>, right: ReadonlySet<string>): number {
+function similarity(left: ReadonlySet<string>, right: ReadonlySet<string>): number {
   const common = [...left].filter((word) => right.has(word)).length;
   const all = new Set([...left, ...right]).size;
   return all === 0 ? 0 : common / all;

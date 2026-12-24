@@ -28,7 +28,7 @@ export const BuildOutcome = z.discriminatedUnion("success", [
   z.object({ success: z.literal(false), errors: z.array(BuildError).readonly() }),
 ]);
 
-export const TransformOutcome = z.discriminatedUnion("success", [
+const TransformOutcome = z.discriminatedUnion("success", [
   z.object({ success: z.literal(true), files: z.array(z.string()).readonly() }),
   z.object({ success: z.literal(false), message: z.string() }),
 ]);

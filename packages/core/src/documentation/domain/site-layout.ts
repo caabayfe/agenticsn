@@ -130,3 +130,13 @@ export function staleNotice(ids: readonly string[], kind: "guide" | "technical")
   const links = ids.map((id) => `<a href="#${id}">${id}</a>`).join(", ");
   return `<div class="stale">The instance changed since this page was reviewed: ${links}. Parts of this page may be out of date.</div>`;
 }
+
+// The link to the page before or after, or its empty place.
+export const pagerSide = (
+  prefix: string,
+  item: { readonly href: string; readonly text: string } | undefined,
+  rel: "prev" | "next",
+): string =>
+  item === undefined
+    ? "<span></span>"
+    : `<a rel="${rel}" href="${prefix}${item.href}">${rel === "prev" ? "← " : ""}${escapeHtml(item.text)}${rel === "next" ? " →" : ""}</a>`;

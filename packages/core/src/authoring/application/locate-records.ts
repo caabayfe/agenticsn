@@ -8,7 +8,7 @@ import type { TransformTarget } from "../ports";
 
 // Where records live on the instance before adopt converts them: their class and application.
 
-export interface Located {
+interface Located {
   readonly target: TransformTarget;
   readonly scope: { readonly name: string; readonly sysId: string };
 }

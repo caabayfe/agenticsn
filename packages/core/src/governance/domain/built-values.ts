@@ -2,7 +2,7 @@ import type { BuiltUnit } from "../../authoring/domain/unit";
 
 // Values the build wrote that can't be what the source meant. Pure.
 
-export interface BuiltValueHit {
+interface BuiltValueHit {
   readonly ruleId: string;
   readonly field: string;
   readonly message: string;

@@ -1,7 +1,7 @@
 import { childEnvironment } from "../child-environment";
 
 // Runs an external media program (ffmpeg, piper, say) with an argument list, never a shell.
-export interface ToolResult {
+interface ToolResult {
   readonly exitCode: number;
   readonly stdout: Uint8Array;
   readonly stderr: string;

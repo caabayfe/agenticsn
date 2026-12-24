@@ -26,7 +26,7 @@ export const isSettingsAction = <A extends { readonly type: string }>(
 ): action is SettingsAction => TYPES.includes(action.type);
 
 // The licences saved for the instance and accelerator in use; null when none ever were.
-export function savedLicences(state: State): readonly string[] | null {
+function savedLicences(state: State): readonly string[] | null {
   const url = instanceInUse(state)?.url;
   const saved = state.settings?.licences.find((l) => l.url === url && l.pack === state.pack);
   return saved?.licences ?? null;

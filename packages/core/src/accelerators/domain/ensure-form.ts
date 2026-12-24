@@ -1,4 +1,5 @@
 import { sha256Hex } from "../../kernel/sha256";
+import { trimmedText } from "../../kernel/untyped";
 
 // Ensure rules, second kind (ADR-0042 form_field): a field a module puts on a form it does not
 // own, found by table, view and section caption. A section and its elements are one update, so
@@ -49,11 +50,6 @@ export interface SectionState {
 // module's element is there; absent: no such view or section on the instance.
 export type FormFieldStatus = "missing" | "present" | "ours" | "absent";
 
-const text = (entry: Readonly<Record<string, unknown>>, key: string) => {
-  const value = entry[key];
-  return typeof value === "string" ? value.trim() : "";
-};
-
 // A form_field entry of a module's ensure.yaml, or null with its problem named.
 export function formFieldFactOf(
   capability: string,
@@ -64,12 +60,12 @@ export function formFieldFactOf(
   const fact: FormFieldFact = {
     capability,
     kind: "form_field",
-    table: text(entry, "table"),
-    view: text(entry, "view") || "Default view",
-    section: text(entry, "section"),
-    field: text(entry, "field"),
-    after: text(entry, "after"),
-    note: text(entry, "note"),
+    table: trimmedText(entry["table"]),
+    view: trimmedText(entry["view"]) || "Default view",
+    section: trimmedText(entry["section"]),
+    field: trimmedText(entry["field"]),
+    after: trimmedText(entry["after"]),
+    note: trimmedText(entry["note"]),
   };
   if (!fact.table || !fact.field || !fact.note) {
     problems.push(`${where} needs table, field and note (view, section and after are optional)`);

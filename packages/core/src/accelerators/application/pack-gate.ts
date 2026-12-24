@@ -8,7 +8,7 @@ import type { PackSource } from "../ports";
 import { checkPack, listPacks } from "./check-pack";
 
 // A planned unit's record, as the plan names it.
-export interface GatedUnit {
+interface GatedUnit {
   readonly project: string;
   readonly sysId: string;
 }

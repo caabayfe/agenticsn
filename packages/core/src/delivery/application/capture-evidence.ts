@@ -1,27 +1,13 @@
 import type { BuiltUnit, InstanceCopy } from "../../authoring/index";
 import { capturedContentDifferences } from "../../authoring/index";
-import { TableName } from "../../kernel/table-name";
 import type { CaptureContent, CaptureDecoder } from "../ports";
 import { captureReferences } from "./capture-references";
 import { captureLogicInputs, captureTriggerContracts } from "./capture-trigger-contracts";
-import type { InstanceSession } from "./push-steps";
-
-async function first(
-  session: InstanceSession,
-  table: string,
-  query: string,
-  fields: readonly string[],
-) {
-  const rows = await session.reader.query(
-    { table: TableName.parse(table), query, fields, limit: 1 },
-    session.signal,
-  );
-  return rows[0] ?? null;
-}
+import { first, type InstanceSession } from "./push-steps";
 
 // Why no capture counts as evidence: none was found, the one found cannot be decoded or is
 // not a published definition, or its content differs from the build (with the places that differ).
-export type CaptureGap =
+type CaptureGap =
   | { readonly kind: "absent" }
   | { readonly kind: "unreadable" }
   | { readonly kind: "unpublished" }

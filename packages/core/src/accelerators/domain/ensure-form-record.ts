@@ -1,3 +1,4 @@
+import { fieldOf, fieldsOf } from "../../kernel/untyped";
 import { type FormFieldFact, formFieldId, type SectionState } from "./ensure-form";
 
 // Removal for form_field facts (form-field-plan.md, section 4 item 6): a fact dropped from a
@@ -31,11 +32,8 @@ export const sectionOfFile = (path: string): string | null => SECTION_FILE.exec(
 
 const STRING_KEYS = ["module", "sysId", "table", "view", "caption"] as const;
 
-const fieldsOf = (value: unknown): Readonly<Record<string, unknown>> =>
-  value !== null && typeof value === "object" ? Object.fromEntries(Object.entries(value)) : {};
-
 const isRecord = (value: unknown): value is FormSectionRecord => {
-  const entry = fieldsOf(value);
+  const entry = fieldsOf(value) ?? {};
   return STRING_KEYS.every((key) => typeof entry[key] === "string");
 };
 
@@ -44,7 +42,7 @@ const isRecord = (value: unknown): value is FormSectionRecord => {
 export function formRecordOf(text: string | null): FormSectionRecord[] {
   if (text === null) return [];
   try {
-    const sections = fieldsOf(JSON.parse(text))["sections"];
+    const sections = fieldOf(JSON.parse(text), "sections");
     return Array.isArray(sections) ? sections.filter(isRecord) : [];
   } catch {
     return [];

@@ -2,23 +2,13 @@ import type { InstanceReader } from "../../connection/ports";
 import { TableName } from "../../kernel/table-name";
 import { KeysetPager } from "../../sync/application/keyset-pager";
 import type { FormFieldFact, SectionElement, SectionState } from "../domain/ensure-form";
+import { viewId } from "./view-id";
 
 // The form sections form_field facts name, read live after the components (a plugin activation
 // may replace a form): global domain only (D4), no personal sections, listings through the
 // keyset pager (ADR-0016). The form is the sections the view's sys_ui_form places, as the platform
 // draws it: a section of the view it does not place (problem's shipped "Closure Information") is
 // on no screen, so its fields are not on the form and no field is added to it.
-
-const DEFAULT_VIEW = "Default view";
-
-async function viewId(reader: InstanceReader, view: string, signal: AbortSignal) {
-  if (view === DEFAULT_VIEW) return DEFAULT_VIEW;
-  const rows = await reader.query(
-    { table: TableName.parse("sys_ui_view"), query: `name=${view}`, fields: ["sys_id"], limit: 1 },
-    signal,
-  );
-  return rows[0]?.["sys_id"] ?? null;
-}
 
 async function sectionsOf(
   reader: InstanceReader,

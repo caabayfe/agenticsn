@@ -11,7 +11,7 @@ import {
 import { INVENTORY, type InventorySource, inventorySignature } from "../domain/inventory";
 import type { PullDependencies } from "./pull-dependencies";
 
-export interface OperationalOutcome {
+interface OperationalOutcome {
   readonly operationalRows: number;
   readonly unreadable: readonly string[];
   readonly secretRedactions: readonly SecretRedaction[];

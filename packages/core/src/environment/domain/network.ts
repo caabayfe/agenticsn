@@ -21,7 +21,7 @@ export const RUNTIME_VARIABLES = [
 type Environment = Readonly<Record<string, string | undefined>>;
 
 // A proxy address can carry user:password@; doctor output is pasted into tickets.
-export function redactProxy(value: string): string {
+function redactProxy(value: string): string {
   return value.replace(/^([a-z][a-z0-9+.-]*:\/\/)?[^@/]*@/i, "$1***@");
 }
 

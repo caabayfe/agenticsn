@@ -94,7 +94,7 @@ function edited(item: ChangedUnit): { readonly changed?: readonly string[] } {
   return { changed: names.filter((name) => before[name] !== now[name]).sort() };
 }
 
-export interface ProjectCheck {
+interface ProjectCheck {
   readonly units: number;
   readonly findings: Finding[];
   readonly inherited: Finding[];

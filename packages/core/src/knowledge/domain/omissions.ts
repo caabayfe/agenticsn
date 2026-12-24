@@ -8,7 +8,7 @@ export const EMAIL_RECEIVING_SWITCH = "glide.email.read.active";
 const INBOUND_EMAIL_CLASSES = new Set(["sysevent_in_email_action"]);
 // Flows and actions, and the inputs through which they take a connection alias.
 export const ALIAS_MODEL_CLASSES = new Set(["sys_hub_flow", "sys_hub_action_type_definition"]);
-export const ALIAS_INPUT_CLASSES = new Set(["sys_hub_flow_input", "sys_hub_action_input"]);
+const ALIAS_INPUT_CLASSES = new Set(["sys_hub_flow_input", "sys_hub_action_input"]);
 const ALIAS_TABLE = "sys_alias";
 
 const PROTECTED =
@@ -18,7 +18,7 @@ const MAIL_ACCOUNTS =
 const ALIASES =
   "connection aliases and connections (sys_alias, sys_connection) are not mirrored: they hold endpoints and credentials, so where this connects can't be told from the mirror";
 
-export interface RecordOmissionFacts {
+interface RecordOmissionFacts {
   readonly className: string;
   readonly fields: Readonly<Record<string, string>>;
   // A flow or action with an input that takes a connection alias.

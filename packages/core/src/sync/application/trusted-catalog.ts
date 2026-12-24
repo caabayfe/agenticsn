@@ -12,7 +12,7 @@ interface CatalogDependencies {
   readonly state: PullStateStore;
 }
 
-export interface ReadCatalog {
+interface ReadCatalog {
   readonly catalog: CatalogData;
   readonly patterns: readonly SecretPatternId[];
 }

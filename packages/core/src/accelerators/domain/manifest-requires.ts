@@ -1,17 +1,10 @@
+import { type Fields, fieldsOf, trimmedText } from "../../kernel/untyped";
 import { cycleIn } from "./capability-graph";
 import type { Capability, Manifest, ModuleRequirement } from "./manifest-types";
 
 // A module's `requires` (ADR-0068): modules of other packs it needs installed first. Pure: the
 // manifests come parsed. The module's own entries are read with the manifest; the links to other
 // packs are checked against the packs the workspace knows.
-
-type Fields = Readonly<Record<string, unknown>>;
-
-const fieldsOf = (value: unknown): Fields | null =>
-  value !== null && typeof value === "object" && !Array.isArray(value)
-    ? Object.fromEntries(Object.entries(value))
-    : null;
-const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
 function entryProblem(entry: ModuleRequirement, pack: string, place: string): string | null {
   if (entry.pack === "") return `${place} needs pack, the pack whose install brings the module`;
@@ -38,9 +31,9 @@ export function requiresOf(
   declared.forEach((value, i) => {
     const entry = fieldsOf(value);
     const read = {
-      pack: text(entry?.["pack"]),
-      module: text(entry?.["module"]),
-      why: text(entry?.["why"]),
+      pack: trimmedText(entry?.["pack"]),
+      module: trimmedText(entry?.["module"]),
+      why: trimmedText(entry?.["why"]),
     };
     const problem = entryProblem(read, pack, `requires ${i + 1}`);
     if (problem !== null) say(problem);
@@ -52,7 +45,7 @@ export function requiresOf(
 }
 
 // The packs the workspace knows, by id: null for one whose manifest is not valid.
-export type KnownPacks = ReadonlyMap<string, Manifest | null>;
+type KnownPacks = ReadonlyMap<string, Manifest | null>;
 
 function linkProblems(module: Capability, known: KnownPacks): string[] {
   return (module.requires ?? []).flatMap((r) => {

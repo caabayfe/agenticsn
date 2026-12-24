@@ -1,8 +1,10 @@
 // What the console remembers for the person (ADR-0076): the folders and the licences they
 // answered. `settings show` gives them and `settings save` checks and keeps them; the page holds
 // only what is being typed.
+
 import { type Answers, NO_ANSWERS } from "./answers";
 import { outputOf, type RunName, type Settings, type SettingsInput } from "./api";
+import { instanceInUse } from "./in-use";
 import type { SettingsForm } from "./settings-form";
 import { asking, type Effect, only, readBoard, reading, run, type State, type Step } from "./state";
 
@@ -25,7 +27,7 @@ export const isSettingsAction = <A extends { readonly type: string }>(
 
 // The licences saved for the instance and accelerator in use; null when none ever were.
 export function savedLicences(state: State): readonly string[] | null {
-  const url = state.instances?.find((i) => i.name === state.instance)?.url;
+  const url = instanceInUse(state)?.url;
   const saved = state.settings?.licences.find((l) => l.url === url && l.pack === state.pack);
   return saved?.licences ?? null;
 }
@@ -33,7 +35,7 @@ export function savedLicences(state: State): readonly string[] | null {
 // The one accelerator the person answered for on the instance in use, if there is just one: the
 // page opens on it (ADR-0079).
 export function usedBefore(state: State): string | null {
-  const url = state.instances?.find((i) => i.name === state.instance)?.url;
+  const url = instanceInUse(state)?.url;
   const [only, ...others] = (state.settings?.licences ?? []).filter((l) => l.url === url);
   return only === undefined || others.length > 0 ? null : only.pack;
 }

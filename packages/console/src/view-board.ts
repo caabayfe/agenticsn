@@ -1,5 +1,6 @@
 // The Modules page: a pack's modules on an instance, as `accelerator status` gives them, read by
 // process or by licence (ADR-0072), each with one Install button (ADR-0077).
+
 import type { Status, Unfinished } from "./api";
 import {
   type GroupBy,
@@ -13,6 +14,7 @@ import {
 } from "./groups";
 import { counted, flag, html, type Markup, NOTHING } from "./html";
 import { icon } from "./icons";
+import { whileWorking } from "./in-use";
 import { canInstall, type State, selectable, whole } from "./state";
 import { bar, groupView } from "./view-modules";
 
@@ -40,17 +42,22 @@ function unfinished(state: State, install: Unfinished | null): Markup {
     ${last?.outcome === "stopped" ? html`<details class="reason"><summary>Details</summary><p class="stop-detail">${last.detail}</p></details>` : NOTHING}
     ${
       can
-        ? html`<button data-do="continue" class="primary"${flag("disabled", state.working !== null)}>Continue the install</button>`
+        ? html`<button data-do="continue" class="primary"${whileWorking(state)}>Continue the install</button>`
         : html`<p class="hint">Continue it from a terminal: run the same accelerator install again.</p>`
     }
   </section>`;
 }
 
-// The whole accelerator, from one button (ADR-0079).
+// The whole accelerator, or some of its processes, from one button (ADR-0079, ADR-0080).
 function wholeButton(state: State, board: Status): Markup {
   const count = whole(state).length;
   if (count < 2 || state.selecting || board.unfinished !== null) return NOTHING;
-  return html`<p class="whole"><button id="install-all" class="primary big" data-do="install-all"${flag("disabled", state.working !== null)}>Install the accelerator</button>
+  const busy = whileWorking(state);
+  if (namesProcesses(board)) {
+    return html`<p class="whole"><button id="choose-install" class="primary big" data-do="choose-install"${busy}>Choose what to install</button>
+    <span class="hint">By process, all ${count} modules this instance can take or only some, in one run you can leave alone.</span></p>`;
+  }
+  return html`<p class="whole"><button id="install-all" class="primary big" data-do="install-all"${busy}>Install the accelerator</button>
     <span class="hint">All ${count} modules this instance can take, in one run you can leave alone.</span></p>`;
 }
 

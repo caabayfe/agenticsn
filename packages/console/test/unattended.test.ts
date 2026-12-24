@@ -49,7 +49,10 @@ const IDS = MANY.slice(0, 12).map((m) => m.id);
 describe("one button for the whole accelerator (ADR-0079)", () => {
   it("installs all the instance can take, and never a demo module", () => {
     const board = onBoard(DEMO_BOARD);
-    expect(view(board).main).toContain("Install the accelerator</button>");
+    expect(view(board).main).toContain("Choose what to install</button>");
+    // Without processes there is nothing to choose by.
+    const plain = view(onBoard({ ...DEMO_BOARD, processes: [] })).main;
+    expect(plain).toContain("Install the accelerator</button>");
     const { state } = play([{ type: "install-all" }], board);
     expect(state.panel).toMatchObject({ chosen: ["incident", "on-call"] });
   });
@@ -110,6 +113,7 @@ describe("one button for the whole accelerator (ADR-0079)", () => {
       accelerators: { saved: null, packs: [] },
       data: null,
       licences: [{ url, pack: "itsm", licences: [] }],
+      done: [],
     };
     const none: State = { ...onBoard(), pack: null, packs: null, board: null };
     const read = event("settings", result({ ...settings }));

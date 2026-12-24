@@ -11,6 +11,7 @@ const SETTINGS: Settings = {
   accelerators: { saved: null, packs: [] },
   data: null,
   licences: [],
+  done: [],
 };
 const KEPT: Settings = {
   ...SETTINGS,

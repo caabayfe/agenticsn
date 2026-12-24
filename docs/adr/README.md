@@ -89,6 +89,9 @@ when the table is stale.
 | [0077](0077-one-install-button-and-one-panel.md) | One Install button for each module, one panel, one confirm; the console has a frame | Accepted |
 | [0078](0078-an-install-that-leaves-out-all-that-was-asked-for-is-refused.md) | An install that leaves out everything that was asked for is refused | Proposed |
 | [0079](0079-an-install-can-be-left-alone.md) | An install can be left alone | Proposed |
+| [0080](0080-what-to-install-is-chosen-by-process.md) | What to install is chosen by process | Proposed |
+| [0081](0081-an-install-ends-in-a-checklist.md) | An install ends in a checklist | Proposed |
+| [0082](0082-a-set-up-is-asked-and-approved-once.md) | A set-up is asked and approved once | Proposed |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

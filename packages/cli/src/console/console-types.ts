@@ -1,6 +1,7 @@
 // What the console's page reads, as types (ADR-0071, decision 3). The page imports these and
 // nothing else of the product, so a use case whose schema changes fails the page's type check.
 import type { z } from "zod";
+import type { acceleratorChecklist } from "../registry/accelerator-checklist";
 import type { acceleratorDescribe } from "../registry/accelerator-describe";
 import type { acceleratorInstall } from "../registry/accelerator-install";
 import type { acceleratorList } from "../registry/accelerator-list";
@@ -19,6 +20,7 @@ import type { workspaces } from "../registry/workspaces";
 
 export type { RunEvent } from "./runs";
 
+export type ChecklistOutput = z.output<typeof acceleratorChecklist.output>;
 export type InstallInput = z.input<typeof acceleratorInstall.input>;
 export type InstallOutput = z.output<typeof acceleratorInstall.output>;
 export type PackListOutput = z.output<typeof acceleratorList.output>;

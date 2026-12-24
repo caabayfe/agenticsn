@@ -24,13 +24,17 @@ export const SettingsView = z.object({
     )
     .readonly()
     .describe("the licences answered for each instance and accelerator"),
+  done: z
+    .array(z.object({ url: z.string(), pack: z.string(), steps: z.array(z.string()).readonly() }))
+    .readonly()
+    .describe("the steps of a set-up said to be done (accelerator checklist)"),
 });
 
 export async function settingsView(
   context: UseCaseContext,
 ): Promise<z.output<typeof SettingsView>> {
   const { store, probe } = context.settings;
-  const { folders, licences } = await readSettings(store);
+  const { folders, licences, done } = await readSettings(store);
   const { accelerators } = folders;
   return {
     file: store.file,
@@ -42,6 +46,9 @@ export async function settingsView(
     data: folders.data,
     licences: Object.entries(licences).flatMap(([url, packs]) =>
       Object.entries(packs).map(([pack, ids]) => ({ url, pack, licences: ids })),
+    ),
+    done: Object.entries(done).flatMap(([url, packs]) =>
+      Object.entries(packs).map(([pack, steps]) => ({ url, pack, steps })),
     ),
   };
 }
@@ -62,6 +69,9 @@ export function renderSettings(output: z.output<typeof SettingsView>): string {
     `  data          ${data ?? "not saved"}`,
     ...output.licences.map(
       (l) => `  licences      ${l.url} ${l.pack}: ${l.licences.join(", ") || "none"}`,
+    ),
+    ...output.done.map(
+      (d) => `  done          ${d.url} ${d.pack}: ${d.steps.join(", ") || "nothing"}`,
     ),
   ].join("\n");
 }

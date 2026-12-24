@@ -1,10 +1,12 @@
 import { SettingsFolderError } from "../domain/errors";
 import {
+  type DoneAnswer,
   documentOf,
   type LicenceAnswer,
   type Settings,
   type SettingsFolders,
   settingsFrom,
+  withDone,
   withLicences,
 } from "../domain/settings";
 import type { FolderProbe, SettingsStore } from "../ports";
@@ -16,6 +18,7 @@ export interface SettingsChange {
   // Absolute paths. A folder not named stays as it is; an empty one is forgotten.
   readonly folders?: { readonly [K in keyof SettingsFolders]?: string | undefined };
   readonly licences?: LicenceAnswer;
+  readonly done?: DoneAnswer;
 }
 
 // Joined with the separator the path itself uses.
@@ -83,7 +86,8 @@ export async function saveSettings(
     data: await after("data"),
   };
   const next = { ...saved, folders };
-  const settings = change.licences === undefined ? next : withLicences(next, change.licences);
+  const licensed = change.licences === undefined ? next : withLicences(next, change.licences);
+  const settings = change.done === undefined ? licensed : withDone(licensed, change.done);
   await ports.store.write(documentOf(settings));
   return settings;
 }

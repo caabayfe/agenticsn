@@ -43,8 +43,8 @@ export function html(strings: TemplateStringsArray, ...values: readonly Value[])
 export const NOTHING: Markup = markup("");
 
 // A word and its count: "1 module", "3 modules".
-export const counted = (count: number, word: string): string =>
-  `${count} ${word}${count === 1 ? "" : "s"}`;
+export const counted = (count: number, word: string, many = `${word}s`): string =>
+  `${count} ${count === 1 ? word : many}`;
 
 // A boolean attribute, with its leading space: ` disabled`, or nothing.
 export const flag = (name: "disabled" | "checked" | "selected" | "open", on: boolean): string =>

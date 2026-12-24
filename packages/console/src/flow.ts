@@ -5,9 +5,11 @@
 
 import type { RunEvent, RunName } from "./api";
 import { ARRANGING, type BoardAction, boardStep, isBoardAction } from "./flow-board";
+import { type ChecklistAction, checklistStep, isChecklistAction } from "./flow-checklist";
 import { type ConnectAction, connectStep, isConnectAction } from "./flow-connect";
 import { type HomeAction, homeStep, isHomeAction, listing } from "./flow-home";
 import { type InstallAction, installStep, isInstallAction, lost } from "./flow-install";
+import { isPickAction, type PickAction, pickStep } from "./flow-pick";
 import { RESULTS } from "./flow-results";
 import { isSettingsAction, type SettingsAction, settingsStep } from "./flow-settings";
 import { isTaskAction, type TaskAction, taskStep } from "./flow-tasks";
@@ -54,9 +56,11 @@ type FlowAction =
 export type Action =
   | FlowAction
   | BoardAction
+  | ChecklistAction
   | ConnectAction
   | HomeAction
   | InstallAction
+  | PickAction
   | SettingsAction
   | TaskAction;
 
@@ -123,7 +127,8 @@ function tickProfile(state: State, profile: string, demo: boolean): Step {
 // Opens the sheet of one of the pack's modules, or the pack's own (ADR-0073).
 function about(state: State, module: string | null): Step {
   const { pack } = state;
-  if (pack === null || !["board", "sheet"].includes(state.screen.kind)) return only(state);
+  if (pack === null || !["board", "sheet", "checklist"].includes(state.screen.kind))
+    return only(state);
   return run(
     { ...state, panel: null, how: null },
     "sheet",
@@ -232,5 +237,7 @@ export function step(state: State, action: Action): Step {
   if (isTaskAction(action)) return taskStep(state, action);
   if (isSettingsAction(action)) return settingsStep(state, action);
   if (isInstallAction(action)) return installStep(state, action);
+  if (isChecklistAction(action)) return checklistStep(state, action);
+  if (isPickAction(action)) return pickStep(state, action);
   return isBoardAction(action) ? boardStep(state, action) : taken(state, action);
 }

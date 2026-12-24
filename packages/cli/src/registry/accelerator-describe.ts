@@ -53,6 +53,8 @@ const Block = z.discriminatedUnion("kind", [
   }),
 ]);
 
+export const SheetBlocks = z.array(Block).readonly();
+
 // A sheet's sections (ADR-0075). The part is named for a module's sheet, by the titles the
 // packs' sheets share; any other section, and every one of a pack's own sheet, is `other`.
 const Section = z.object({
@@ -111,7 +113,7 @@ export const acceleratorDescribe = defineUseCase({
     label: z.string().describe("the module's label, or the pack's id"),
     summary: z.string().nullable().describe("the sheet's opening, as plain text"),
     markdown: z.string().describe("the sheet as written; empty where there is none"),
-    blocks: z.array(Block).readonly(),
+    blocks: SheetBlocks,
     sections: z.array(Section).readonly(),
   }),
   flags: { readOnly: true, destructive: false, requiresDevelopmentInstance: false },

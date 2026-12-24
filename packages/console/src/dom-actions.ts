@@ -1,8 +1,10 @@
 // What the page's controls mean, and what the console's answers are, read without trusting
 // their shape. Kept apart from the browser so it is tested without one.
+
 import type { RunEvent } from "./api";
 import type { ConnectForm } from "./connect";
 import type { Action } from "./flow";
+import { read } from "./read";
 import { offersIn, type Values } from "./tasks";
 
 export interface Touched {
@@ -69,6 +71,13 @@ export function changed(touched: Touched): Action | null {
       return { type: "tick", module: value, on: checked };
     case "licence":
       return { type: "licence", licence: value, on: checked };
+    case "pick":
+    case "pick-only":
+      return { type: name, process: value, on: checked };
+    case "step-done":
+      return { type: name, step: value, on: checked };
+    case "pick-module":
+      return { type: name, module: value, on: checked };
     case "data":
       return value === "demo" || value === "folder"
         ? { type: "answer", answers: { data: value } }
@@ -87,9 +96,6 @@ export function changed(touched: Touched): Action | null {
       return null;
   }
 }
-
-const read = (value: unknown, key: string): unknown =>
-  typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -181,6 +187,16 @@ function installing(name: string, value: string): Action | null {
   return name === "install-group" ? { type: "install-group", group: value } : null;
 }
 
+// A button of the choice by process (ADR-0080), or the checklist's (ADR-0081).
+function picking(name: string, value: string): Action | null {
+  if (name === "checklist") return { type: name };
+  if (name === "choose-install" || name === "pick-done" || name === "pick-again") {
+    return { type: name };
+  }
+  if (name === "pick-all") return { type: name, on: value === "on" };
+  return name === "pick-open" ? { type: name, process: value } : null;
+}
+
 // A button, by its data-do name.
 export function clicked(name: string, value: string): Action | null {
   if (name === "profile") return value === "" ? null : { type: "profile", profile: value };
@@ -192,6 +208,7 @@ export function clicked(name: string, value: string): Action | null {
   const arranged =
     arranging(name, value) ??
     installing(name, value) ??
+    picking(name, value) ??
     placed(name, value) ??
     opening(name, value);
   if (arranged !== null) return arranged;

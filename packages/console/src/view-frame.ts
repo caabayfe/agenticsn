@@ -1,7 +1,9 @@
 // What stands around every screen: the navigator with the instance in use, and the bar over the
 // page that says where the person is, on what kind of instance and as whom (ADR-0077).
+
 import { flag, html, type Markup, NOTHING } from "./html";
 import { type Icon, icon } from "./icons";
+import { instanceInUse } from "./in-use";
 import type { State } from "./state";
 import type { Values } from "./tasks";
 import { EVERYDAY } from "./view-tasks";
@@ -13,9 +15,7 @@ const KINDS = {
 } as const;
 
 export const kindOf = (state: State): keyof typeof KINDS | null =>
-  (state.screen.kind === "home"
-    ? undefined
-    : state.instances?.find((i) => i.name === state.instance)?.kind) ?? null;
+  (state.screen.kind === "home" ? undefined : instanceInUse(state)?.kind) ?? null;
 
 function options(
   all: readonly { readonly value: string; readonly label: string }[],
@@ -29,7 +29,7 @@ function options(
 
 // The instance in use wears the colour of its kind, as teams tint their own instances.
 function instanceCard(state: State): Markup {
-  const instance = state.instances?.find((i) => i.name === state.instance);
+  const instance = instanceInUse(state);
   const kind = kindOf(state);
   if (instance === undefined || kind === null) return NOTHING;
   return html`<div class="icard ${kind}">
@@ -90,6 +90,20 @@ function everyday(state: State, locked: boolean): Markup {
   )}`;
 }
 
+// The checklist, once the instance has a module of the accelerator.
+const checklist = (state: State, locked: boolean): Markup =>
+  state.board?.modules.some((m) => m.installed) === true
+    ? item(
+        {
+          action: "checklist",
+          icon: "list",
+          title: "Checklist",
+          here: state.screen.kind === "checklist",
+        },
+        locked,
+      )
+    : NOTHING;
+
 // A command the navigator names by itself is not also shown as one of all the tasks.
 const inTasks = ({ screen }: State): boolean =>
   screen.kind === "tasks" ||
@@ -105,7 +119,7 @@ export function navigator(state: State): Markup {
       state.workspace === null
         ? NOTHING
         : html`${instanceCard(state)}<div class="choices">${choices(state, locked)}</div>
-          <div class="places">${item({ action: "board", icon: "modules", title: "Modules", here: modules }, locked)}${everyday(state, locked)}</div>
+          <div class="places">${item({ action: "board", icon: "modules", title: "Modules", here: modules }, locked)}${checklist(state, locked)}${everyday(state, locked)}</div>
 `
     }
     <div class="foot">${state.offers.length === 0 ? NOTHING : item({ action: "tasks", icon: "tasks", title: "All tasks", here: inTasks(state) }, locked)}${item({ action: "open-settings", icon: "settings", title: "Settings", here: kind === "settings" }, locked)}
@@ -116,6 +130,7 @@ const TITLES: Readonly<Record<State["screen"]["kind"], string>> = {
   home: "Instances",
   board: "Modules",
   sheet: "Modules",
+  checklist: "Checklist",
   settings: "Settings",
   tasks: "All tasks",
   task: "All tasks",
@@ -129,7 +144,7 @@ const title = (screen: State["screen"]): string =>
 
 export function topbar(state: State): Markup {
   const kind = kindOf(state);
-  const instance = state.instances?.find((i) => i.name === state.instance);
+  const instance = instanceInUse(state);
   const here =
     kind === null || instance === undefined
       ? NOTHING

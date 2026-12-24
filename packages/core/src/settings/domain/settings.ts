@@ -16,14 +16,19 @@ export interface SettingsFolders {
 // Licences by pack, by the instance's address: two workspaces may name one instance differently.
 export type SavedLicences = Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
 
+// The steps of a set-up a person said are done, by pack, by the instance's address (ADR-0081).
+export type DoneSteps = SavedLicences;
+
 export interface Settings {
   readonly folders: SettingsFolders;
   readonly licences: SavedLicences;
+  readonly done: DoneSteps;
 }
 
 export const NO_SETTINGS: Settings = {
   folders: { workspaces: null, accelerators: null, data: null },
   licences: {},
+  done: {},
 };
 
 const entries = (value: unknown): [string, unknown][] =>
@@ -41,6 +46,9 @@ const texts = (value: unknown): readonly string[] =>
 const byPack = (value: unknown): Record<string, readonly string[]> =>
   Object.fromEntries(entries(value).map(([pack, ids]) => [pack, texts(ids)]));
 
+const byInstance = (value: unknown): SavedLicences =>
+  Object.fromEntries(entries(value).map(([url, packs]) => [url, byPack(packs)]));
+
 // Reads the saved document; null is a computer that saved nothing yet.
 export function settingsFrom(document: unknown): Settings {
   if (document === null) return NO_SETTINGS;
@@ -56,9 +64,8 @@ export function settingsFrom(document: unknown): Settings {
       accelerators: text(field(folders, "accelerators")),
       data: text(field(folders, "data")),
     },
-    licences: Object.fromEntries(
-      entries(field(document, "licences")).map(([url, packs]) => [url, byPack(packs)]),
-    ),
+    licences: byInstance(field(document, "licences")),
+    done: byInstance(field(document, "done")),
   };
 }
 
@@ -70,13 +77,28 @@ export interface LicenceAnswer {
   readonly licences: readonly string[];
 }
 
+export interface DoneAnswer {
+  readonly url: string;
+  readonly pack: string;
+  // Every step that is done: one that is not named is not.
+  readonly done: readonly string[];
+}
+
+const answered = (
+  saved: SavedLicences,
+  { url, pack }: { readonly url: string; readonly pack: string },
+  ids: readonly string[],
+): SavedLicences => ({
+  ...saved,
+  [url]: { ...saved[url], [pack]: [...new Set(ids)].sort() },
+});
+
 export const withLicences = (settings: Settings, answer: LicenceAnswer): Settings => ({
   ...settings,
-  licences: {
-    ...settings.licences,
-    [answer.url]: {
-      ...settings.licences[answer.url],
-      [answer.pack]: [...new Set(answer.licences)].sort(),
-    },
-  },
+  licences: answered(settings.licences, answer, answer.licences),
+});
+
+export const withDone = (settings: Settings, answer: DoneAnswer): Settings => ({
+  ...settings,
+  done: answered(settings.done, answer, answer.done),
 });

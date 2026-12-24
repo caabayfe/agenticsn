@@ -1,4 +1,5 @@
 import {
+  type DoneAnswer,
   getInstance,
   InstanceName,
   InvalidInputError,
@@ -25,27 +26,37 @@ const Input = z.object({
     .string()
     .optional()
     .describe("the folder with the clients' own data templates; empty forgets it"),
-  instance: z.string().optional().describe("the instance the licences are for"),
-  pack: z.string().optional().describe("the accelerator the licences are for"),
+  instance: z.string().optional().describe("the instance the licences or the steps are for"),
+  pack: z.string().optional().describe("the accelerator the licences or the steps are for"),
   licences: z
     .array(z.string())
     .optional()
     .describe("the client's licences on that instance, of those the accelerator names"),
+  done: z
+    .array(z.string())
+    .optional()
+    .describe("every step of its accelerator checklist that is done, by id; the others are not"),
 });
 
-// The licences belong to an instance, whatever a workspace calls it: they are kept by its address.
-async function licencesOf(
+// What is answered for an instance, whatever a workspace calls it: it is kept by its address.
+async function answersOf(
   input: z.output<typeof Input>,
   context: UseCaseContext,
-): Promise<{ readonly licences?: LicenceAnswer }> {
-  const { instance, pack, licences } = input;
-  if (instance === undefined && pack === undefined && licences === undefined) return {};
-  if (instance === undefined || pack === undefined || licences === undefined) {
-    throw new InvalidInputError("licences are saved with their --instance and their --pack");
+): Promise<{ readonly licences?: LicenceAnswer; readonly done?: DoneAnswer }> {
+  const { instance, pack, licences, done } = input;
+  const given = licences !== undefined || done !== undefined;
+  if (instance === undefined && pack === undefined && !given) return {};
+  if (instance === undefined || pack === undefined || !given) {
+    throw new InvalidInputError(
+      "licences and done steps are saved with their --instance and their --pack",
+    );
   }
   const root = await workspaceRoot(context);
   const { url } = await getInstance(root, InstanceName.parse(instance), context.profiles);
-  return { licences: { url, pack, licences } };
+  return {
+    ...(licences === undefined ? {} : { licences: { url, pack, licences } }),
+    ...(done === undefined ? {} : { done: { url, pack, done } }),
+  };
 }
 
 export const settingsSave = defineUseCase({
@@ -56,7 +67,8 @@ export const settingsSave = defineUseCase({
     details:
       "Save where you keep things and what you answered, on this computer: the folder your " +
       "workspaces are kept in, the folder that holds accelerators, the folder with the clients' " +
-      "own data, and a client's licences on an instance. What is not named stays as it is.",
+      "own data, a client's licences on an instance, and the steps of its set-up that are done. " +
+      "What is not named stays as it is.",
     effects: "Writes your settings file; does not call an instance and moves no file.",
     examples: [
       ["settings", "save", "--accelerators", "~/accelerators/packs"],
@@ -67,7 +79,8 @@ export const settingsSave = defineUseCase({
   name: "save",
   description:
     "Save the person's settings on this computer (ADR-0076): the workspaces, accelerators and " +
-    "data folders, and the licences of an instance. Never a password.",
+    "data folders, the licences of an instance and the steps of its set-up that are done " +
+    "(ADR-0081). Never a password.",
   input: Input,
   output: SettingsView,
   flags: {
@@ -89,7 +102,7 @@ export const settingsSave = defineUseCase({
         accelerators: folder(input.accelerators),
         data: folder(input.data),
       },
-      ...(await licencesOf(input, context)),
+      ...(await answersOf(input, context)),
     });
     return settingsView(context);
   },

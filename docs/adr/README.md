@@ -91,6 +91,7 @@ when the table is stale.
 | [0079](0079-an-install-can-be-left-alone.md) | An install can be left alone | Proposed |
 | [0080](0080-what-to-install-is-chosen-by-process.md) | What to install is chosen by process | Proposed |
 | [0081](0081-an-install-ends-in-a-checklist.md) | An install ends in a checklist | Proposed |
+| [0082](0082-a-set-up-is-asked-and-approved-once.md) | A set-up is asked and approved once | Proposed |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

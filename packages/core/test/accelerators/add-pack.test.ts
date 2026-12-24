@@ -100,6 +100,7 @@ describe("accelerator add (ADR-0026, ADR-0031)", () => {
       version: "1.0.0",
       selected: ["base", "extra"],
       demoOnly: [],
+      waiting: [],
       branch: "accelerator/minimal/pdi2",
       commit: "c1",
       copied: [

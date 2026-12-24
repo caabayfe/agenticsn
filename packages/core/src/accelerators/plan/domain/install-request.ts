@@ -3,6 +3,7 @@
 
 export interface InstallRequest {
   readonly profile?: string;
+  readonly processes?: readonly string[];
   readonly modules?: readonly string[];
   // Where the data comes from: the pack's demo set, a folder outside the workspace, or none.
   readonly source:
@@ -14,6 +15,7 @@ export interface InstallRequest {
 
 export function installRequestOf(asked: {
   readonly profile?: string | undefined;
+  readonly processes?: readonly string[] | undefined;
   readonly modules?: readonly string[] | undefined;
   readonly source: InstallRequest["source"];
   readonly domain?: string | undefined;
@@ -21,6 +23,7 @@ export function installRequestOf(asked: {
 }): InstallRequest {
   return {
     ...(asked.profile === undefined ? {} : { profile: asked.profile }),
+    ...(asked.processes === undefined ? {} : { processes: [...asked.processes] }),
     ...(asked.modules === undefined ? {} : { modules: [...asked.modules] }),
     source:
       asked.source.kind === "directory"

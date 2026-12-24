@@ -1,12 +1,14 @@
 import type { InventoryReader } from "../../../plugins/index";
-import { dataOrder, type Selection, selectCapabilities } from "../domain/capability-graph";
+import { dataOrder } from "../domain/capability-graph";
+import { type LeftOut, type Selection, waitingReasons } from "../domain/choice";
 import { InvalidPackError, PackNotFoundError } from "../domain/errors";
 import { type ManifestOutcome, parseManifest } from "../domain/manifest";
 import { crossPackProblems, linksOtherPacks } from "../domain/manifest-requires";
 import type { Manifest } from "../domain/manifest-types";
 import { packDocument } from "../domain/pack-layout";
 import { type AvailableApp, type PreflightReport, preflight } from "../domain/preflight";
-import type { PackSource } from "../ports";
+import type { InstalledModules, PackSource } from "../ports";
+import { chooseModules } from "./choose";
 
 export interface PackSummary {
   readonly id: string;
@@ -94,6 +96,8 @@ export interface PackQuery extends Selection {
   readonly instance?: { readonly root: string; readonly name: string };
   // This snagentic's version.
   readonly snagentic: string;
+  // Whether the demo modules of the processes picked are wanted (ADR-0048).
+  readonly demo?: boolean;
 }
 
 export interface PackCheck {
@@ -101,6 +105,8 @@ export interface PackCheck {
   // Module ids to install, dependencies first.
   readonly selected: readonly string[];
   readonly unknown: readonly string[];
+  // Modules of a process that follows, left out until what they need is there (ADR-0084).
+  readonly waiting: readonly LeftOut[];
   // Data entities to load, in order.
   readonly data: readonly string[];
   // Null without an instance, or before its first pull.
@@ -118,20 +124,36 @@ export interface StoreFacts {
 
 export const selectionOf = (query: Selection): Selection => ({
   ...(query.profile === undefined ? {} : { profile: query.profile }),
+  ...(query.processes === undefined ? {} : { processes: query.processes }),
   ...(query.modules === undefined ? {} : { modules: query.modules }),
 });
 
 // What installing a pack's modules needs on an instance (ADR-0026: no call to it).
 export async function checkPack(
-  deps: { readonly packs: PackSource; readonly inventory: InventoryReader },
+  deps: {
+    readonly packs: PackSource;
+    readonly inventory: InventoryReader;
+    // What tells a process that follows which modules are installed already.
+    readonly workspace?: InstalledModules;
+  },
   query: PackQuery,
   store: StoreFacts = { available: [], upgrades: false },
 ): Promise<PackCheck> {
   const manifest = await manifestOf(deps.packs, query.pack);
   await checkLinks(deps.packs, manifest);
-  const { capabilities: selected, unknown } = selectCapabilities(manifest, selectionOf(query));
+  const {
+    capabilities: selected,
+    unknown,
+    waiting,
+  } = await chooseModules(deps.workspace, manifest, { ...query, instance: query.instance?.name });
   const data = dataOrder(manifest, selected).map((e) => e.entity);
-  const base = { pack: summary(manifest), selected, unknown, data };
+  const base = {
+    pack: summary(manifest),
+    selected,
+    unknown,
+    waiting: waitingReasons(manifest, waiting),
+    data,
+  };
   if (query.instance === undefined) return { ...base, report: null };
   const { root, name } = query.instance;
   const plugins = await deps.inventory.read(root, name, "plugins");

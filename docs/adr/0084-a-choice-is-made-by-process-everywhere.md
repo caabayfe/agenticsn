@@ -38,7 +38,8 @@
 
 4. **A process that `follows` never brings another process along.** Picked, it adds a module only
    when everything the module needs is in a process picked too, is installed on the instance
-   already, or is in the shared foundations. The plan names the modules it left out and what each
+   already, or is in the shared foundations. What the same choice brings along counts as installed,
+   so a stopped install continues with the modules it started with. The plan names the modules it left out and what each
    waits for. When another process is installed later, picking it again adds the rest.
 5. **A process that does not follow brings what it needs**, as today, and the plan says so.
 6. **A module that names no process, in a pack that lists some, is installed only by name.** That

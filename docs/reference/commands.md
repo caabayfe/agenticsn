@@ -945,6 +945,7 @@ Options:
 
 - `--instance <instance>`: check against this instance's mirrored components
 - `--profile <profile>`: install this profile's modules
+- `--processes <processes...>`: the modules of these processes (accelerator status names them)
 - `--modules <modules...>`: install these modules (with what they need)
 
 Examples:
@@ -981,7 +982,7 @@ snagentic accelerator status <pack> <instance> [options]
 
 Show a pack's modules on an instance
 
-Show each module of a pack on an instance: installed, ready, or what it lacks. With a profile or modules, also say what their install needs from you first: a sign-in, the client's licences, a data source, a domain. Names an install that has not finished.
+Show each module of a pack on an instance: installed, ready, or what it lacks. With a processes or modules, also say what their install needs from you first: a sign-in, the client's licences, a data source, a domain. Names an install that has not finished.
 
 **Effects:** Reads pack definitions, the mirrored inventory, the committed install reports and the keychain (to say whether a sign-in is stored); does not call the instance.
 
@@ -990,6 +991,7 @@ MCP tool: none.
 Options:
 
 - `--profile <profile>`: say what installing this profile's modules needs
+- `--processes <processes...>`: say what installing these processes needs
 - `--modules <modules...>`: say what installing these modules (with what they need) needs
 - `--licences <licences...>`: the client's licences, once known: they are then not asked for
 
@@ -1037,6 +1039,7 @@ MCP tool: none.
 Options:
 
 - `--profile <profile>`: install this profile's modules
+- `--processes <processes...>`: the modules of these processes (accelerator status names them)
 - `--modules <modules...>`: install these modules (with what they need)
 - `--demo`: add the pack's demo modules too; without it they are left out and named
 
@@ -1066,6 +1069,7 @@ Options:
 - `--demo`: use the pack's fictional demo data
 - `--domain <domain>`: the domain the data goes into, on an instance that separates data by domain
 - `--profile <profile>`: install this profile's modules
+- `--processes <processes...>`: the modules of these processes (accelerator status names them)
 - `--modules <modules...>`: install these modules (with what they need)
 
 Examples:
@@ -1091,6 +1095,7 @@ MCP tool: none.
 Options:
 
 - `--profile <profile>`: install this profile's modules
+- `--processes <processes...>`: the modules of these processes (accelerator status names them)
 - `--modules <modules...>`: install these modules (with what they need)
 - `--data <data>`: the directory with the templates, outside the workspace
 - `--demo`: use the pack's fictional demo data
@@ -1126,6 +1131,7 @@ Options:
 - `--demo`: use the pack's fictional demo data
 - `--domain <domain>`: the domain the data goes into, on an instance that separates data by domain
 - `--profile <profile>`: install this profile's modules
+- `--processes <processes...>`: the modules of these processes (accelerator status names them)
 - `--modules <modules...>`: install these modules (with what they need)
 - `--confirm`: confirm that this writes records
 
@@ -1453,8 +1459,9 @@ when the workspace has a development instance, and can only name those (ADR-0012
   - `instance` (string, required)
   - `id` (string, required): the plugin id, such as com.snc.incident_ai
   - `confirm` (boolean, optional): confirm that this changes the instance
-- `accelerator`: Accelerator packs (ADR-0026, ADR-0038): without a pack, list them; with one, the modules a profile or a list installs and, with an instance, whether they can be installed there: each module's state (ready, needs-components, not-entitled, blocked) and the exact commands that fix it. Reads the mirror only, never the instance.
+- `accelerator`: Accelerator packs (ADR-0026, ADR-0038): without a pack, list them; with one, the modules a choice of processes or modules installs and, with an instance, whether they can be installed there: each module's state (ready, needs-components, not-entitled, blocked) and the exact commands that fix it. Reads the mirror only, never the instance.
   - `pack` (string, optional): the pack id; omit to list the packs
   - `instance` (string, optional): check against this instance's mirrored components
   - `profile` (string, optional): install this profile's modules
+  - `processes` (array, optional): the modules of these processes (accelerator status names them)
   - `modules` (array, optional): install these modules (with what they need)

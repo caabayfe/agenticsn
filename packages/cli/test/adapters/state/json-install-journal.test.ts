@@ -52,6 +52,7 @@ describe("the install journal (ADR-0038, item 2.5)", () => {
     const journal = fresh();
     const request = {
       profile: "core",
+      processes: ["incident"],
       modules: ["incident"],
       source: { kind: "directory" as const, directory: "/clients/acme/data" },
       domain: "TOP/Acme",

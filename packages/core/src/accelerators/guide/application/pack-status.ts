@@ -3,7 +3,9 @@ import type { PackWorkspace } from "../../add/ports";
 import { needsDataSource } from "../../data/domain/data-choice";
 import { activeDomainNames } from "../../data/domain/data-domain";
 import { checkPack, manifestOf, selectionOf } from "../../pack/application/check-pack";
-import { dataOrder, type Selection, selectCapabilities } from "../../pack/domain/capability-graph";
+import { chooseModules } from "../../pack/application/choose";
+import { dataOrder } from "../../pack/domain/capability-graph";
+import { type LeftOut, type Selection, waitingReasons } from "../../pack/domain/choice";
 import { type DemoContent, demoContent } from "../../pack/domain/demo-modules";
 import { licencesNeeded, licencesOf, packLicences } from "../../pack/domain/licences";
 import type { Manifest, PackProcess } from "../../pack/domain/manifest-types";
@@ -111,6 +113,8 @@ export interface PackStatus {
   // The selection's modules with what they depend on, dependencies first; none without one.
   readonly selected: readonly string[];
   readonly unknown: readonly string[];
+  // Modules the selection leaves out until what they need is there, each with why (ADR-0084).
+  readonly waiting: readonly LeftOut[];
   readonly needs: readonly StatusNeed[];
   readonly unfinished: UnfinishedInstall | null;
 }
@@ -217,10 +221,11 @@ export async function packStatus(
       m.report,
     ]),
   );
-  const chosen = query.profile !== undefined || query.modules !== undefined;
-  const selection = chosen
-    ? selectCapabilities(manifest, selectionOf(query))
-    : { capabilities: [], unknown: [] };
+  const asked = selectionOf(query);
+  const selection =
+    Object.keys(asked).length > 0
+      ? await chooseModules(deps.workspace, manifest, { ...asked, instance: query.instance.name })
+      : { capabilities: [], unknown: [], waiting: [] };
   const files = await deps.packs.files(query.pack);
   return {
     pack: { id: manifest.id, version: manifest.version },
@@ -235,6 +240,7 @@ export async function packStatus(
     })),
     selected: selection.capabilities,
     unknown: selection.unknown,
+    waiting: waitingReasons(manifest, selection.waiting),
     needs: await needsOf(deps, query, {
       manifest,
       selected: selection.capabilities,

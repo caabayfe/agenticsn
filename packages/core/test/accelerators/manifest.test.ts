@@ -259,6 +259,7 @@ describe("selecting modules", () => {
     expect(selectCapabilities(manifest, { profile: "core" })).toEqual({
       capabilities: ["foundation", "incident"],
       unknown: [],
+      waiting: [],
     });
     expect(selectCapabilities(manifest, { profile: "everything" }).capabilities).toEqual([
       "foundation",
@@ -271,6 +272,7 @@ describe("selecting modules", () => {
     expect(selectCapabilities(manifest, { profile: "full" })).toEqual({
       capabilities: [],
       unknown: ["profile full"],
+      waiting: [],
     });
   });
 
@@ -284,6 +286,7 @@ describe("selecting modules", () => {
     expect(selectCapabilities(manifest, { modules: ["incident", "problem"] })).toEqual({
       capabilities: ["foundation", "incident"],
       unknown: ["problem"],
+      waiting: [],
     });
   });
 

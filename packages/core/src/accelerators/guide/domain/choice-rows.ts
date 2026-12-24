@@ -6,7 +6,7 @@ import type { Capability, Manifest, PackProcess } from "../../pack/domain/manife
 // A choice by process as a person reads it while they make it (ADR-0080, ADR-0084): each process
 // of the pack with what it comes to, brings along and leaves out. Pure.
 
-export interface ChosenModule {
+interface ChosenModule {
   readonly id: string;
   // It would be installed, picked or needed.
   readonly on: boolean;
@@ -16,7 +16,7 @@ export interface ChosenModule {
   readonly waits: string | null;
 }
 
-export interface ChosenProcess {
+interface ChosenProcess {
   readonly id: string;
   readonly installed: number;
   // Its modules the instance can take under the client's licences, and how many need another.
@@ -38,7 +38,7 @@ export interface ChoiceRows {
   readonly total: number;
 }
 
-export interface Picked {
+interface Picked {
   readonly processes: readonly string[];
   // Modules left out by name; what needs one of them stays out with it.
   readonly without: readonly string[];
@@ -47,7 +47,7 @@ export interface Picked {
 }
 
 // What the instance has and can take. `installed` names modules as pack/module.
-export interface InstanceModules {
+interface InstanceModules {
   readonly installed: ReadonlySet<string>;
   readonly installable: ReadonlySet<string>;
 }

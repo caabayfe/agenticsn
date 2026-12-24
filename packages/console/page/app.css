@@ -778,13 +778,6 @@ body[data-kind="none"] #head {
   white-space: nowrap;
   cursor: pointer;
 }
-.profiles {
-  color: var(--muted);
-  font-size: 13px;
-}
-.profiles.demo {
-  color: var(--warn);
-}
 /* What is selected stays in reach under a long list. */
 .dock {
   position: sticky;

@@ -69,6 +69,7 @@ export const BOARD: Status = {
   selected: [],
   unknown: [],
   waiting: [],
+  choice: null,
   needs: [],
   unfinished: null,
 };

@@ -53,6 +53,7 @@ export {
   type SetupChecklist,
   setupChecklist,
 } from "./guide/application/setup-checklist";
+export type { ChoiceRows } from "./guide/domain/choice-rows";
 export {
   type SheetBlock,
   type SheetSpan,

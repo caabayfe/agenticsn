@@ -1,9 +1,10 @@
 // Choosing what to install by process (ADR-0080): the install panel's first stage. The licences
-// are asked here, because they decide what can be picked, and are not asked again.
-import { ask, toggled } from "./flow-ask";
+// are asked here, because they decide what can be picked, and are not asked again. What the picks
+// come to is asked of the console each time they change (ADR-0084).
+import { outputOf } from "./api";
+import { ask, askChoice, choiceKnown, toggled } from "./flow-ask";
 import { remembered } from "./flow-settings";
-import { groupsOf } from "./groups";
-import { choiceOf, withModule } from "./pick";
+import type { Panel } from "./panel";
 import { NO_PICKS, type Picks } from "./picks";
 import { canInstall, only, type State, type Step } from "./state";
 
@@ -14,8 +15,6 @@ export type PickAction =
   | { readonly type: "pick-all"; readonly on: boolean }
   // Lists a process's modules, or folds them.
   | { readonly type: "pick-open"; readonly process: string }
-  // Keeps a process to the ones ticked: no other comes along for it.
-  | { readonly type: "pick-only"; readonly process: string; readonly on: boolean }
   // Goes on with what is picked, and back to it from the questions or the plan.
   | { readonly type: "pick-done" }
   | { readonly type: "pick-again" };
@@ -26,7 +25,6 @@ const TYPES: readonly string[] = [
   "pick-module",
   "pick-all",
   "pick-open",
-  "pick-only",
   "pick-done",
   "pick-again",
 ];
@@ -35,17 +33,61 @@ export const isPickAction = <A extends { readonly type: string }>(
   action: A | PickAction,
 ): action is PickAction => TYPES.includes(action.type);
 
-function choose(state: State): Step {
-  if (state.board === null || !canInstall(state)) return only(state);
-  const answers = { ...remembered(state), picks: NO_PICKS };
-  return only({ ...state, failure: null, how: null, panel: { kind: "pick", chosen: [], answers } });
-}
+// What a person goes on picking and answering while the console works out the last pick.
+const WHILE_ASKED: readonly string[] = [
+  "pick",
+  "pick-module",
+  "pick-all",
+  "pick-open",
+  "answer",
+  "licence",
+  "all-licences",
+];
+export const stillPicking = (state: State, type: string): boolean =>
+  state.panel?.kind === "pick" && state.working?.asked === "choice" && WHILE_ASKED.includes(type);
 
-function picked(state: State, change: (picks: Picks) => Picks): Step {
+type Picking = Extract<Panel, { readonly kind: "pick" }>;
+
+const opened = (state: State, answers: Picking["answers"]): Step =>
+  askChoice(
+    {
+      ...state,
+      failure: null,
+      how: null,
+      panel: { kind: "pick", chosen: [], answers, choice: null, again: false },
+    },
+    answers,
+  );
+
+const choose = (state: State): Step =>
+  state.board === null || !canInstall(state)
+    ? only(state)
+    : opened(state, { ...remembered(state), picks: NO_PICKS });
+
+function picked(state: State, change: (picks: Picks, panel: Picking) => Picks): Step {
   const { panel } = state;
   if (panel?.kind !== "pick") return only(state);
-  const picks = change(panel.answers.picks ?? NO_PICKS);
-  return only({ ...state, panel: { ...panel, answers: { ...panel.answers, picks } } });
+  const picks = change(panel.answers.picks ?? NO_PICKS, panel);
+  return askChoice(state, { ...panel.answers, picks });
+}
+
+function unfold(state: State, process: string): Step {
+  const { panel } = state;
+  if (panel?.kind !== "pick") return only(state);
+  const picks = panel.answers.picks ?? NO_PICKS;
+  const open = picks.open === process ? null : process;
+  return only({
+    ...state,
+    panel: { ...panel, answers: { ...panel.answers, picks: { ...picks, open } } },
+  });
+}
+
+// A module ticked again comes back with whatever was left out that it needs.
+function withModule(picks: Picks, panel: Picking, id: string, on: boolean): Picks {
+  const rows = (panel.choice?.processes ?? []).flatMap((p) => p.modules);
+  const back = on ? [id, ...(rows.find((m) => m.id === id)?.waitsOn ?? [])] : [id];
+  const without = picks.without.filter((w) => !back.includes(w));
+  return { ...picks, without: on ? without : [...without, id] };
 }
 
 // Whether the licences are answered, where the accelerator has any (ADR-0078).
@@ -58,17 +100,26 @@ export const licencesAnswered = (state: State): boolean => {
 
 function goOn(state: State): Step {
   const { panel } = state;
-  if (panel?.kind !== "pick" || !licencesAnswered(state)) return only(state);
-  const { answers } = panel;
-  return ask(state, choiceOf(state, answers.picks ?? NO_PICKS, answers.licences).chosen, answers);
+  if (panel?.kind !== "pick" || !choiceKnown(state) || !licencesAnswered(state)) {
+    return only(state);
+  }
+  return ask(state, panel.choice?.modules ?? [], panel.answers);
 }
 
 function again(state: State): Step {
   const { panel } = state;
   const asked = panel?.kind === "needs" || panel?.kind === "planning" || panel?.kind === "plan";
-  if (!asked || panel.answers.picks === null) return only(state);
-  const { answers } = panel;
-  return only({ ...state, failure: null, how: null, panel: { kind: "pick", chosen: [], answers } });
+  return !asked || panel.answers.picks === null ? only(state) : opened(state, panel.answers);
+}
+
+// What the picks come to. Picked further meanwhile, or closed, it is asked again or forgotten.
+export function chosen(state: State, output: Record<string, unknown>): Step {
+  const { panel } = state;
+  const next: State = { ...state, working: null };
+  if (panel?.kind !== "pick") return only(next);
+  const { choice } = outputOf("choice", output);
+  const known: State = { ...next, panel: { ...panel, choice, again: false } };
+  return panel.again ? askChoice(known, panel.answers) : only(known);
 }
 
 export function pickStep(state: State, action: PickAction): Step {
@@ -81,21 +132,13 @@ export function pickStep(state: State, action: PickAction): Step {
         processes: toggled(picks.processes, action.process, action.on),
       }));
     case "pick-module":
-      return picked(state, (picks) => withModule(state, picks, action.module, action.on));
+      return picked(state, (picks, panel) => withModule(picks, panel, action.module, action.on));
     case "pick-all": {
-      const all = state.board === null ? [] : groupsOf(state.board, "process").map((g) => g.key);
+      const all = (state.board?.processes ?? []).map((p) => p.id);
       return picked(state, () => ({ ...NO_PICKS, processes: action.on ? all : [] }));
     }
     case "pick-open":
-      return picked(state, (picks) => ({
-        ...picks,
-        open: picks.open === action.process ? null : action.process,
-      }));
-    case "pick-only":
-      return picked(state, (picks) => ({
-        ...picks,
-        only: toggled(picks.only, action.process, action.on),
-      }));
+      return unfold(state, action.process);
     case "pick-done":
       return goOn(state);
     case "pick-again":

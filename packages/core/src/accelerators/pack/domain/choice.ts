@@ -71,7 +71,7 @@ function unknownIn(manifest: Manifest, ask: Selection): string[] {
 // The processes that need no other and that several others need: the pack's shared foundations,
 // which come with whatever is picked. A demo module kept in one needs what it shows, and counts
 // for nothing here.
-function sharedProcesses(manifest: Manifest): ReadonlySet<string> {
+export function sharedProcesses(manifest: Manifest): ReadonlySet<string> {
   const real = manifest.capabilities.filter((c) => c.demo !== true);
   const home = new Map(real.map((c) => [c.id, c.process]));
   const needs = (process: PackProcess) =>

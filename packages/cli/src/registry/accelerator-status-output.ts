@@ -97,6 +97,33 @@ const Unfinished = z.object({
     ),
 });
 
+const ChoiceOutput = z.object({
+  processes: z
+    .array(
+      z.object({
+        id: z.string(),
+        installed: z.number(),
+        modules: z
+          .array(
+            z.object({
+              id: z.string(),
+              on: z.boolean().describe("it would be installed, picked or needed"),
+              waitsOn: z.array(z.string()).readonly().describe("modules left out that it needs"),
+              waits: z.string().nullable().describe("why a process that follows leaves it out"),
+            }),
+          )
+          .readonly(),
+        unlicensed: z.number().describe("its modules that need a licence not stated"),
+        count: z.number().describe("its modules that would be installed"),
+        brings: z.array(z.object({ id: z.string(), count: z.number() })).readonly(),
+        neededBy: z.array(z.string()).readonly(),
+      }),
+    )
+    .readonly(),
+  modules: z.array(z.string()).readonly().describe("the modules to ask accelerator install for"),
+  total: z.number().describe("modules to install, with what they need"),
+});
+
 export const StatusOutput = z.object({
   pack: z.string(),
   version: z.string(),
@@ -114,6 +141,9 @@ export const StatusOutput = z.object({
   waiting: Waiting,
   needs: z.array(Need).readonly(),
   unfinished: Unfinished.nullable(),
+  choice: ChoiceOutput.nullable().describe(
+    "with processes: what the choice comes to, process by process (ADR-0084)",
+  ),
 });
 
 export type Status = z.output<typeof StatusOutput>;

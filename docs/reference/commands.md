@@ -994,6 +994,7 @@ Options:
 - `--processes <processes...>`: say what installing these processes needs
 - `--modules <modules...>`: say what installing these modules (with what they need) needs
 - `--licences <licences...>`: the client's licences, once known: they are then not asked for
+- `--without <without...>`: modules to leave out of the processes, with what needs them
 
 Examples:
 

@@ -128,6 +128,10 @@ export const acceleratorStatus = defineUseCase({
       .array(z.string())
       .optional()
       .describe("the client's licences, once known: they are then not asked for"),
+    without: z
+      .array(z.string())
+      .optional()
+      .describe("modules to leave out of the processes, with what needs them"),
   }),
   output: StatusOutput,
   flags: { readOnly: true, destructive: false, requiresDevelopmentInstance: false },
@@ -151,6 +155,7 @@ export const acceleratorStatus = defineUseCase({
         snagentic: VERSION,
         signedIn: await hasAccess(profile, context.credentials),
         ...(input.licences === undefined ? {} : { licences: input.licences }),
+        ...(input.without === undefined ? {} : { without: input.without }),
       },
     );
     const { unfinished } = status;

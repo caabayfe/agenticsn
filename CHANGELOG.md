@@ -12,6 +12,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   are picked or installed, and the plan names those it leaves out and what each waits for.
   `accelerator status` lists the processes. A module that names no process, in a pack that has
   some, is now installed only by name.
+- The console asks the same place what a choice comes to (ADR-0084), so the page and the terminal
+  install the same modules. Each process says when to pick it. A process that follows the others
+  says which modules it leaves out and why, in place of *Only for the processes ticked*. The
+  buttons that selected a profile are gone.
 - An install ends in a checklist (ADR-0081). `snagentic accelerator checklist` and the console's
   **Checklist** say what is left to do for the modules an instance has: the settings that are not
   set, read on the instance; the plugins that are not active; the jobs to run once; and the client

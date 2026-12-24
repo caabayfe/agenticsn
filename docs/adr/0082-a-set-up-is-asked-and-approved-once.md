@@ -31,8 +31,16 @@ plan does not exist until the instance has been read.
 
 3. **The plan is still made, and is checked against the limits.** Inside them, the set-up confirms
    the plan's id itself, and the report says who set the limits, when, and which plan they
-   covered. One thing outside them, a warning about a field that is missing, or a module chosen
-   and left out: it stops, and a person approves the plan as today.
+   covered. One thing outside them, or a module chosen and left out: it stops, and a person
+   approves the plan as today.
+   - **A warning that changes the result stops it too**: a field that is missing, or an accelerator
+     not tested on the instance's release. The others only go in the report: demo data that an
+     application already installed cannot load, and notes for the accelerator's author. A new kind
+     of warning stops it until it is said to be harmless.
+   - **A record someone changed on the instance sets its module aside**, with the modules that
+     depend on it. The rest is installed, and the person is asked once, at the end, for each
+     module set aside: keep the instance's version, use the accelerator's after seeing the
+     difference, or leave the module out.
 4. **Never inside any limit:** replacing what someone changed on the instance, going on after the
    gate blocks a change, demo data on an instance not said to be the person's own, and writing to
    anything but a development instance.
@@ -47,14 +55,19 @@ plan does not exist until the instance has been read.
 The approval moves from *this exact plan* to *any plan inside these limits*. A person who wants to
 see the plan first leaves the limits unticked, and everything is as it is today.
 
-## Questions for the product owner
+## Answered by the product owner (2026-12-24)
 
-1. Are these three limits the right ones?
-2. May a set-up go on by itself where the plan has warnings, or should any warning stop it?
-3. When someone changed a record on the instance: are *keep the instance's*, *use the
-   accelerator's* and *leave this module out* the right answers to offer?
-4. Should this be possible on a client's development instance, or first only on a developer
-   instance?
+1. The three limits are the right ones.
+2. Only a warning that changes the result stops the set-up.
+3. A module whose record someone changed is set aside, and asked about once at the end.
+4. It works on a client's development instance and on a developer instance (PDI).
+
+## What is new work
+
+- *Use the accelerator's* does not exist: snagentic refuses to load over a record someone changed.
+  It needs the difference shown, and an approval that names the record and the version seen.
+- Deleting a retired record that someone changed is planned today (ADR-0063). Inside limits it
+  sets the module aside instead, because nobody has seen the plan.
 
 ## Order
 

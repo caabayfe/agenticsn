@@ -19,6 +19,14 @@ const PACK: PackFixture = {
   },
 };
 
+const span = (text: string) => ({
+  text,
+  strong: false,
+  emphasis: false,
+  code: false,
+  href: null,
+});
+
 // A reader that says what it was given: the blocks are the adapter's to get right.
 const read: WrittenBlock[] = [{ kind: "code", language: "", text: "as read" }];
 const deps = (pack: PackFixture = PACK) => {
@@ -46,8 +54,27 @@ describe("accelerator describe (ADR-0073)", () => {
       summary: "A new incident reaches the right team.",
       markdown: SHEET,
       blocks: read,
+      sections: [],
     });
     expect(world.given).toEqual([SHEET]);
+  });
+
+  it("gives a module's sections, each with the part of the module it is about (ADR-0075)", async () => {
+    const written: WrittenBlock[] = [
+      { kind: "heading", level: 2, spans: [span("1. Purpose")] },
+      { kind: "paragraph", quoted: false, spans: [span("Routing.")] },
+      { kind: "heading", level: 2, spans: [span("2. Data flow")] },
+    ];
+    const world = { ...deps(), sheets: { blocks: () => written } };
+    expect((await describePack(world, { pack: "itsm", module: "incident" })).sections).toEqual([
+      { title: "1. Purpose", part: "purpose", from: 0, to: 2 },
+      { title: "2. Data flow", part: "flow", from: 2, to: 3 },
+    ]);
+    // A pack's own sheet is written freely: its sections are given, and none is named.
+    expect((await describePack(world, { pack: "itsm" })).sections.map((s) => s.part)).toEqual([
+      "other",
+      "other",
+    ]);
   });
 
   it("gives the flow a sheet draws as its steps and lines (ADR-0074)", async () => {

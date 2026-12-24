@@ -86,11 +86,18 @@ export class LayeredPackSource implements PackSource {
   }
 }
 
-// The packs snagentic ships, under the workspace's pack paths (ADR-0038, item 7).
-export async function loadPackSource(start: string): Promise<PackSource> {
-  const roots = await workspacePackRoots(start);
-  const own = await shipped();
-  return roots.length === 0 ? own : new LayeredPackSource([new DirectoryPackSource(roots), own]);
+// The packs snagentic ships, under the folder the person saved (ADR-0076), under the workspace's
+// pack paths (ADR-0038, item 7): what a team commits wins over what one computer remembers.
+export async function loadPackSource(
+  start: string,
+  saved: () => Promise<string | null> = async () => null,
+): Promise<PackSource> {
+  const own = await saved();
+  const roots = [...(await workspacePackRoots(start)), ...(own === null ? [] : [own])];
+  const packs = await shipped();
+  return roots.length === 0
+    ? packs
+    : new LayeredPackSource([new DirectoryPackSource(roots), packs]);
 }
 
 // A pack source loaded once, on first use.

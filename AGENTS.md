@@ -87,6 +87,7 @@ packages/
     connection/        reader ports, load limits, retry policy
     environment/       `doctor` checks
     upgrade/           self-upgrade of the binary
+    settings/          what a person's computer remembers: folders, licences answered
     workspace/         workspace layout, protected paths, agent install
   rules-basic/src/     the script rules (ESLint rule API), one file per category in rules/
   agent-packs/src/     skills/ (one file per skill), instructions, hooks, rendered per host

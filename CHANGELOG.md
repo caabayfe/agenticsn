@@ -7,10 +7,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 ### Added
 
 - The console lists every instance (ADR-0071, phase 2). `snagentic ui`, started from any
-  folder, opens on **Your instances**: each instance of each workspace, with its address, the
+  folder, opens on **Instances**: each instance of each workspace, with its address, the
   user it signs in as, the folder it is kept in and whether it is connected. **Open** moves the
   page to that instance; **Continue connecting** goes on with one whose connection stopped,
-  with the answers its profile holds; **All instances** brings the list back from anywhere.
+  with the answers its profile holds; **Instances**, at the side, brings the list back from anywhere.
 - `snagentic workspaces` lists the same in a terminal. It reads this computer only: no
   instance and no git remote is called, and no file of a mirror is read.
 - `SNAGENTIC_WORKSPACES_DIR` names the folder that holds your workspaces when it is not
@@ -22,6 +22,41 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   flow as a list* says it in words. `accelerator describe --format json` gives the flow as a
   `diagram` block: its steps and lines. A diagram that is not a plain Mermaid flowchart is
   shown as its source, as before.
+- A module's page (ADR-0075). **About** on a module now opens with **How it works**, its flow
+  first, then **What it is made of**, **What it needs**, **Settings**, **See it work** and
+  **Tests and troubleshooting**: the sections of the module's sheet, each whole and under the
+  title it has there, in the order a person asks. The headings stay at the top of the page and
+  each is a jump. `accelerator describe --format json` gives the sheet's `sections`, each with
+  the part of the module it is about. The accelerator's own sheet is shown as written.
+- One **Install** button for each module (ADR-0077), on its line and on its page, and one panel
+  for the whole install: what comes with it and why, only the questions it raises, **Check the
+  install**, one confirm, the steps and the result. The page behind it stays where it was.
+  **Install all** does it for a process; **Select several** brings back the ticks and the
+  profiles. Demo data is still asked for and never chosen.
+- Settings are saved (ADR-0076). `snagentic settings save` and the console's **Settings** page
+  keep, on your computer: the folder your workspaces are in, the folder that holds accelerators
+  (for every workspace, so no `snagentic.yaml` is edited), the folder with the clients' data, and
+  the licences you answered for each instance. An install starts from them and still shows them.
+  Never a password. `snagentic settings show` prints them.
+- Every everyday command from the console (ADR-0071, phase 3). **Update sets** (with export),
+  **Plugins**, **Search** and **Health check** are at the side and show tables; **All tasks** lists
+  the rest, each a form made from the command's own options. What changes something says what it
+  does and asks first; what would bring demo data also asks whose instance it is.
+- A module's page says where the module stands on the instance, what it lacks, what it needs and
+  what needs it.
+
+### Changed
+
+- The console has a new look and a frame (ADR-0077): the instances, the instance being worked on
+  in the colour of its kind, the accelerator and the pages at the side; light or dark as the
+  computer is set. The **Modules** page is one line for each process until one is opened, with a
+  search over every process.
+
+### Fixed
+
+- A jump to a section of a sheet no longer replaces the workspace in the page's address, so a
+  reload still finds the workspace; and the section stops under the page's header, not behind
+  it, where the header is taller than one line.
 
 ## [2.39.0] - 2026-12-20
 

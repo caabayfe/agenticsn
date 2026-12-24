@@ -2,4 +2,4 @@
 // bundled for the browser by the build.
 export { type Action, step } from "./flow";
 export { type Effect, INITIAL, type State, type Step } from "./state";
-export { type Painted, view } from "./view";
+export { type Painted, tint, view } from "./view";

@@ -150,6 +150,14 @@ export const FAKE_CONTEXT: UseCaseContext = {
   environmentProbes: [fakeProbe("git", "ok"), fakeProbe("keychain", "unavailable")],
   workspaces: NO_WORKSPACES,
   profiles: NO_PROFILES,
+  settings: {
+    store: { file: "/settings.json", read: async () => null, write: async () => {} },
+    probe: {
+      isFolder: async () => false,
+      packsIn: async () => [],
+      isInsideGitRepository: async () => false,
+    },
+  },
   credentials: NO_CREDENTIALS,
   identities: NO_IDENTITIES,
   secrets: { read: async () => "" },

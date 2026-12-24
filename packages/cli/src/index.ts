@@ -8,9 +8,12 @@ export type {
   OnboardOutput,
   PackListOutput,
   RunEvent,
+  SettingsInput,
+  SettingsOutput,
   SheetOutput,
   StatusInput,
   StatusOutput,
+  TaskOutputs,
   WorkspacesOutput,
 } from "./console/console-types";
 export { createMcpServer } from "./mcp/create-mcp-server";

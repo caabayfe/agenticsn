@@ -11,6 +11,7 @@ import type {
   EnvironmentProbe,
   FluentProjects,
   FluentToolchain,
+  FolderProbe,
   IdentityStore,
   IncrementalMirror,
   InstalledBinary,
@@ -34,6 +35,7 @@ import type {
   PullRequests,
   PushJournalStore,
   ReleaseSource,
+  SettingsStore,
   SharedMirror,
   SheetReader,
   SiteOutput,
@@ -58,8 +60,8 @@ export interface HostEnvironment {
   readonly version: string;
   // --workspace or SNAGENTIC_WORKSPACE; otherwise the workspace is found from cwd.
   readonly workspaceOverride?: string;
-  // SNAGENTIC_WORKSPACES_DIR: the folder that holds this person's workspaces, when it is not
-  // ~/snagentic (ADR-0071, item 7).
+  // SNAGENTIC_WORKSPACES_DIR: the folder that holds this person's workspaces. It wins over the
+  // saved one (ADR-0076) and over ~/snagentic.
   readonly workspacesDir?: string;
 }
 
@@ -82,6 +84,8 @@ export interface UseCaseContext {
   readonly environmentProbes: readonly EnvironmentProbe[];
   readonly workspaces: WorkspaceStore;
   readonly profiles: ProfileStore;
+  // What this computer remembers for the person, outside every workspace (ADR-0076).
+  readonly settings: { readonly store: SettingsStore; readonly probe: FolderProbe };
   readonly credentials: CredentialStore;
   // This clone's identity per instance (ADR-0054); profiles already carry the resolved username.
   readonly identities: IdentityStore;

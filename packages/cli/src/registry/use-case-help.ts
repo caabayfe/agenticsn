@@ -30,6 +30,7 @@ export const isInternal = (help: UseCaseHelp | undefined): boolean =>
 
 export const HELP_GROUPS = {
   instance: "Manage instance profiles",
+  settings: "Show and save what this computer remembers for you",
   auth: "Sign in or remove stored credentials",
   agent: "Install coding-agent instructions, skills and hooks",
   updateSets: "Inspect collisions and export update sets",

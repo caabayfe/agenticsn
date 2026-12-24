@@ -258,14 +258,25 @@ export function onBoard(board: Status = BOARD, installOn: readonly string[] = ["
   ]).state;
 }
 
-// The page asking what the install of `incident` needs, with status' answer.
-export function onEnable(needs: Status = NEEDS): State {
+// The panel asking what the install of `incident` needs, with status' answer.
+export function onNeeds(needs: Status = NEEDS): State {
   return play(
     [
-      { type: "tick", module: "incident", on: true },
-      { type: "enable" },
+      { type: "install", module: "incident" },
       { type: "event", asked: "needs", event: result(needs) },
     ],
     onBoard(),
+  ).state;
+}
+
+// The panel showing the plan of that install, with the demo data.
+export function onPlan(plan: Plan = PLAN, text = "Install plan <6c3f>"): State {
+  return play(
+    [
+      { type: "answer", answers: { data: "demo", notClient: true, domain: "TOP" } },
+      { type: "plan" },
+      { type: "event", asked: "plan", event: result(plan, text) },
+    ],
+    onNeeds(),
   ).state;
 }

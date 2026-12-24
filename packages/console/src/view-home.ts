@@ -86,7 +86,7 @@ export function homeView(state: State): Markup {
   const busy = state.working !== null;
   const { places } = state;
   return html`<section class="home">
-    <h2>Your instances</h2>
+    <div class="title"><h1>Instances</h1><button class="primary" data-do="add-instance"${flag("disabled", busy)}>Connect an instance</button></div>
     ${
       places === null
         ? state.failure === null
@@ -94,6 +94,5 @@ export function homeView(state: State): Markup {
           : html`<p>Your instances could not be listed. Reload this page to try again.</p>`
         : list(places, busy)
     }
-    <p><button data-do="add-instance"${flag("disabled", busy)}>Connect an instance</button></p>
   </section>`;
 }

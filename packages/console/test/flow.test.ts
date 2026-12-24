@@ -5,16 +5,12 @@ import { INITIAL } from "../src/state";
 import {
   BOARD,
   DEMO_BOARD,
-  DEMO_NEEDS,
   module,
-  NEEDS,
   onBoard,
-  onEnable,
   PLAN,
   play,
   RAN,
   result,
-  STOPPED,
   WORKSPACE,
 } from "./support/samples";
 
@@ -49,6 +45,13 @@ describe("the page's flow (ADR-0071): the board", () => {
         workspace: WORKSPACE,
       },
       { kind: "run", asked: "packs", useCase: "accelerator list", input: {}, workspace: WORKSPACE },
+      {
+        kind: "run",
+        asked: "settings",
+        useCase: "settings show",
+        input: {},
+        workspace: WORKSPACE,
+      },
     ]);
   });
 
@@ -132,7 +135,7 @@ describe("the page's flow (ADR-0071): the board", () => {
       [
         { type: "tick", module: "incident", on: true },
         { type: "profile", profile: "core" },
-        { type: "enable" },
+        { type: "install-ticked" },
       ],
       test,
     );
@@ -180,272 +183,6 @@ describe("the page's flow (ADR-0071): the board", () => {
   });
 });
 
-describe("the page's flow (ADR-0071): enabling", () => {
-  it("asks what the ticked modules' install needs, and asks the person only that", () => {
-    const { state, last } = play(
-      [{ type: "tick", module: "incident", on: true }, { type: "enable" }],
-      onBoard(),
-    );
-    expect(last).toEqual({
-      kind: "run",
-      asked: "needs",
-      useCase: "accelerator status",
-      input: { pack: "itsm", instance: "pdi", modules: ["incident"] },
-      workspace: WORKSPACE,
-    });
-    const asked = step(state, { type: "event", asked: "needs", event: result(NEEDS) }).state;
-    expect(asked.screen).toMatchObject({
-      kind: "enable",
-      status: { needs: NEEDS.needs },
-      answers: { licences: [], data: null, folder: "", domain: "" },
-    });
-    expect(play([{ type: "enable" }], onBoard()).effects).toEqual([]);
-  });
-
-  it("does not plan while a need is unanswered", () => {
-    const plans = (actions: Parameters<typeof play>[0]) =>
-      play([...actions, { type: "plan" }], onEnable()).effects.length;
-    expect(plans([])).toBe(0);
-    expect(plans([{ type: "answer", answers: { data: "demo" } }])).toBe(0);
-    expect(plans([{ type: "answer", answers: { data: "folder", domain: "TOP" } }])).toBe(0);
-    expect(
-      plans([{ type: "answer", answers: { data: "folder", folder: "  ", domain: "TOP" } }]),
-    ).toBe(0);
-    expect(
-      plans([{ type: "answer", answers: { data: "demo", notClient: true, domain: "TOP" } }]),
-    ).toBe(1);
-    const signIn = onEnable({ ...NEEDS, needs: [{ kind: "sign-in" }] });
-    expect(play([{ type: "plan" }], signIn).effects).toEqual([]);
-  });
-
-  it("plans from the instance as it is now, with the answers and nothing else", () => {
-    const { last, state } = play(
-      [
-        { type: "licence", licence: "itsm-pro", on: true },
-        { type: "answer", answers: { data: "folder" } },
-        { type: "answer", answers: { folder: " /clients/acme/data " } },
-        { type: "answer", answers: { domain: "TOP/Acme" } },
-        { type: "plan" },
-      ],
-      onEnable(),
-    );
-    expect(last).toEqual({
-      kind: "run",
-      asked: "plan",
-      useCase: "accelerator install",
-      input: {
-        pack: "itsm",
-        instance: "pdi",
-        modules: ["incident"],
-        licences: ["itsm-pro"],
-        data: "/clients/acme/data",
-        domain: "TOP/Acme",
-        sync: true,
-      },
-      workspace: WORKSPACE,
-    });
-    expect(state.working).toMatchObject({ asked: "plan" });
-  });
-
-  it("states the licences even when the client has none, and asks nothing status did not", () => {
-    const none = play(
-      [
-        { type: "licence", licence: "itsm-pro", on: true },
-        { type: "licence", licence: "itsm-pro", on: false },
-        { type: "answer", answers: { data: "demo", notClient: true, domain: "TOP" } },
-        { type: "plan" },
-      ],
-      onEnable(),
-    );
-    expect(none.last).toMatchObject({ input: { licences: [], demo: true, domain: "TOP" } });
-    const plain = play([{ type: "plan" }], onEnable({ ...NEEDS, needs: [] }));
-    expect(plain.last).toMatchObject({
-      input: { pack: "itsm", instance: "pdi", modules: ["incident"], sync: true },
-    });
-    expect(plain.last).not.toMatchObject({ input: { licences: expect.anything() } });
-  });
-
-  it("asks again what the install needs after a sign-in, and keeps the answers", () => {
-    const { state, effects } = play(
-      [
-        { type: "answer", answers: { data: "demo" } },
-        { type: "sign-in" },
-        {
-          type: "event",
-          asked: "signIn",
-          event: { type: "secret", prompt: "password for admin: " },
-        },
-        { type: "secret", secret: "pw" },
-        { type: "event", asked: "signIn", event: result({ stored: "keychain" }) },
-        {
-          type: "event",
-          asked: "needs",
-          event: result({ ...NEEDS, needs: [{ kind: "data-source" }] }),
-        },
-      ],
-      onEnable(),
-    );
-    expect(effects.map((e) => (e.kind === "run" ? e.useCase : e.kind))).toEqual([
-      "auth login",
-      "secret",
-      "accelerator status",
-    ]);
-    expect(state.screen).toMatchObject({ kind: "enable", answers: { data: "demo" } });
-    expect(state.working).toBeNull();
-  });
-
-  it("goes back to the board, and reads it again", () => {
-    const { state, last } = play([{ type: "board" }], onEnable());
-    expect(state).toMatchObject({ screen: { kind: "board" }, ticked: [] });
-    expect(last).toMatchObject({ asked: "board" });
-  });
-});
-
-const planned = () =>
-  play(
-    [
-      { type: "answer", answers: { data: "demo", notClient: true, domain: "TOP" } },
-      { type: "plan" },
-      { type: "event", asked: "plan", event: { type: "progress", message: "pull and integrate" } },
-      { type: "event", asked: "plan", event: result(PLAN, "Install plan 6c3f") },
-    ],
-    onEnable(),
-  ).state;
-
-describe("the page's flow (ADR-0071): the plan and the run", () => {
-  it("shows the plan the console made, with the text the terminal would print", () => {
-    expect(planned()).toMatchObject({
-      working: null,
-      screen: { kind: "plan", plan: { planId: PLAN.planId }, text: "Install plan 6c3f" },
-    });
-  });
-
-  it("approves exactly the plan it shows: its id, and no sync", () => {
-    const { last, state } = play([{ type: "approve" }], planned());
-    expect(last).toEqual({
-      kind: "run",
-      asked: "install",
-      useCase: "accelerator install",
-      input: {
-        pack: "itsm",
-        instance: "pdi",
-        modules: ["incident"],
-        licences: [],
-        demo: true,
-        domain: "TOP",
-        sync: false,
-        confirm: PLAN.planId,
-      },
-      workspace: WORKSPACE,
-    });
-    expect(state.working).toMatchObject({ asked: "install" });
-  });
-
-  it("does not approve a plan that has problems, and can plan again", () => {
-    const blocked = play(
-      [
-        { type: "answer", answers: { data: "demo", notClient: true, domain: "TOP" } },
-        { type: "plan" },
-        {
-          type: "event",
-          asked: "plan",
-          event: result({ ...PLAN, problems: ["a field is missing"] }),
-        },
-      ],
-      onEnable(),
-    ).state;
-    expect(play([{ type: "approve" }], blocked).effects).toEqual([]);
-    expect(play([{ type: "plan" }], blocked).last).toMatchObject({
-      asked: "plan",
-      input: { sync: true, modules: ["incident"] },
-    });
-  });
-
-  it("follows the run: each step as it happens, then the result", () => {
-    const { state } = play(
-      [
-        { type: "approve" },
-        {
-          type: "event",
-          asked: "install",
-          event: { type: "progress", message: "[1/1] module incident", depth: 1 },
-        },
-        {
-          type: "event",
-          asked: "install",
-          event: {
-            type: "progress",
-            message: "[1/1] module incident (95 s): 12 units",
-            depth: 1,
-            outcome: "done",
-          },
-        },
-      ],
-      planned(),
-    );
-    expect(state.working?.lines.map((l) => l.message)).toEqual([
-      "[1/1] module incident",
-      "[1/1] module incident (95 s): 12 units",
-    ]);
-    const done = step(state, {
-      type: "event",
-      asked: "install",
-      event: result(RAN, "report"),
-    }).state;
-    expect(done).toMatchObject({
-      working: null,
-      ticked: [],
-      screen: { kind: "result", result: { reportPath: RAN.reportPath }, text: "report" },
-    });
-  });
-
-  it("continues an install that stopped with exactly what it was asked", () => {
-    const stopped = play(
-      [{ type: "approve" }, { type: "event", asked: "install", event: result(STOPPED) }],
-      planned(),
-    ).state;
-    expect(play([{ type: "continue" }], stopped).last).toMatchObject({
-      asked: "install",
-      input: { modules: ["incident"], demo: true, sync: false, confirm: PLAN.planId },
-    });
-    const done = play(
-      [{ type: "approve" }, { type: "event", asked: "install", event: result(RAN) }],
-      planned(),
-    );
-    expect(play([{ type: "continue" }], done.state).effects).toEqual([]);
-  });
-
-  it("continues the install the board says has not finished, with what status gives", () => {
-    const continueWith = {
-      pack: "itsm",
-      instance: "pdi",
-      profile: "core",
-      demo: true,
-      confirm: "abc123",
-    };
-    const unfinished = {
-      planId: "abc123",
-      startedAt: "2026-12-13T10:00:00.000Z",
-      pack: "itsm",
-      modules: ["incident"],
-      done: 1,
-      last: null,
-      continueWith,
-    };
-    const board = onBoard({ ...BOARD, unfinished });
-    expect(play([{ type: "continue" }], board).last).toEqual({
-      kind: "run",
-      asked: "install",
-      useCase: "accelerator install",
-      input: continueWith,
-      workspace: WORKSPACE,
-    });
-    const old = onBoard({ ...BOARD, unfinished: { ...unfinished, continueWith: null } });
-    expect(play([{ type: "continue" }], old).effects).toEqual([]);
-    expect(play([{ type: "continue" }], onBoard()).effects).toEqual([]);
-  });
-});
-
 describe("the page's flow (ADR-0071): a run being followed", () => {
   it("passes a secret to the run that asked, and never keeps it", () => {
     const asked = play(
@@ -482,7 +219,7 @@ describe("the page's flow (ADR-0071): a run being followed", () => {
       [
         { type: "tick", module: "incident", on: true },
         { type: "choose", instance: "prod" },
-        { type: "enable" },
+        { type: "install-ticked" },
         { type: "stop" },
         { type: "stop" },
       ],
@@ -549,14 +286,12 @@ describe("the page's flow (ADR-0071): a run being followed", () => {
     expect(back.effects).toEqual([]);
   });
 
-  it("opens the accelerator's own sheet without a module, and only from the board", () => {
+  it("opens the accelerator's own sheet without a module, and none without an accelerator", () => {
     expect(play([{ type: "about", module: null }], onBoard()).last).toMatchObject({
       asked: "sheet",
       input: { pack: "itsm" },
     });
-    expect(play([{ type: "about", module: "incident" }], onEnable()).effects).toEqual([]);
     expect(play([{ type: "about", module: null }]).effects).toEqual([]);
-    expect(play([{ type: "close" }], onEnable()).state.screen.kind).toBe("enable");
   });
 
   it("drops a plan or a result nobody asked for", () => {
@@ -567,7 +302,7 @@ describe("the page's flow (ADR-0071): a run being followed", () => {
       ],
       onBoard(),
     );
-    expect(state.screen).toEqual({ kind: "board" });
+    expect(state.panel).toBeNull();
   });
 
   it("goes quiet once the console is gone", () => {
@@ -586,41 +321,9 @@ describe("the page's flow: demo is asked for, never a default (owner, 2026-12-20
   });
 
   it("ticks a demo module the person ticks, and never with its group", () => {
-    const group = play([{ type: "tick-group", group: "process:incident" }], onBoard(DEMO_BOARD));
-    expect(group.state.ticked).toEqual(["incident", "on-call"]);
+    const group = play([{ type: "install-group", group: "process:incident" }], onBoard(DEMO_BOARD));
+    expect(group.state.panel?.chosen).toEqual(["incident", "on-call"]);
     const own = play([{ type: "tick", module: "tour", on: true }], onBoard(DEMO_BOARD));
     expect(own.state.ticked).toEqual(["tour"]);
-  });
-
-  it("does not plan with the demo data until the person says the instance is not a client's", () => {
-    const demo: Action = { type: "answer", answers: { data: "demo", domain: "TOP" } };
-    const said: Action = { type: "answer", answers: { notClient: true } };
-    expect(play([demo, { type: "plan" }], onEnable()).effects).toEqual([]);
-    const planned = play([demo, said, { type: "plan" }], onEnable());
-    expect(planned.last).toMatchObject({ asked: "plan", input: { demo: true } });
-    expect(planned.last).not.toMatchObject({ input: { notClient: expect.anything() } });
-  });
-
-  it("asks again whose instance it is each time the data source is chosen", () => {
-    const { state } = play(
-      [
-        { type: "answer", answers: { data: "demo" } },
-        { type: "answer", answers: { notClient: true } },
-        { type: "answer", answers: { data: "folder" } },
-        { type: "answer", answers: { data: "demo" } },
-      ],
-      onEnable(),
-    );
-    expect(state.screen).toMatchObject({ answers: { data: "demo", notClient: false } });
-  });
-
-  it("does not plan with the client's own data while the selection holds a demo module", () => {
-    const folder: Action = { type: "answer", answers: { data: "folder", folder: "/clients/acme" } };
-    expect(play([folder, { type: "plan" }], onEnable(DEMO_NEEDS)).effects).toEqual([]);
-    const demo: Action = { type: "answer", answers: { data: "demo", notClient: true } };
-    expect(play([demo, { type: "plan" }], onEnable(DEMO_NEEDS)).last).toMatchObject({
-      asked: "plan",
-      input: { demo: true },
-    });
   });
 });

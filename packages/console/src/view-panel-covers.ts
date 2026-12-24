@@ -80,8 +80,8 @@ const REASONS: Readonly<Record<Module["state"], string>> = {
   "not-entitled": "Need a licensed product the instance does not have",
   blocked: "Need something the install cannot bring",
   unknown: "Not read yet: read the instance again",
-  ready: "In no profile of the accelerator: installed only by name",
-  "needs-components": "In no profile of the accelerator: installed only by name",
+  ready: "In no process of the accelerator: installed only by name",
+  "needs-components": "In no process of the accelerator: installed only by name",
 };
 
 // Installing the whole accelerator says what it does not install, and why.

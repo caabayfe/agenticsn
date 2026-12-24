@@ -9,7 +9,7 @@ import { type ChecklistAction, checklistStep, isChecklistAction } from "./flow-c
 import { type ConnectAction, connectStep, isConnectAction } from "./flow-connect";
 import { type HomeAction, homeStep, isHomeAction, listing } from "./flow-home";
 import { type InstallAction, installStep, isInstallAction, lost } from "./flow-install";
-import { isPickAction, type PickAction, pickStep } from "./flow-pick";
+import { isPickAction, type PickAction, pickStep, stillPicking } from "./flow-pick";
 import { RESULTS } from "./flow-results";
 import { isSettingsAction, type SettingsAction, settingsStep } from "./flow-settings";
 import { isTaskAction, type TaskAction, taskStep } from "./flow-tasks";
@@ -23,7 +23,6 @@ import {
   type State,
   type Step,
   selectable,
-  tickedWithOthers,
 } from "./state";
 import type { Offer } from "./tasks";
 
@@ -40,8 +39,6 @@ type FlowAction =
     }
   | { readonly type: "choose"; readonly instance?: string; readonly pack?: string }
   | { readonly type: "tick"; readonly module: string; readonly on: boolean }
-  // `demo`: with the profile's demo modules, as `--profile` with `--demo` (ADR-0048).
-  | { readonly type: "profile"; readonly profile: string; readonly demo?: boolean }
   | { readonly type: "clear" }
   | { readonly type: "sign-in" }
   | { readonly type: "secret"; readonly secret: string }
@@ -113,15 +110,6 @@ function tick(state: State, id: string, on: boolean): Step {
   if (module === undefined || !selectable(state, module)) return only(state);
   const others = state.ticked.filter((t) => t !== id);
   return only({ ...state, ticked: on ? [...others, id] : others });
-}
-
-function tickProfile(state: State, profile: string, demo: boolean): Step {
-  const ids = state.board?.profiles[profile] ?? [];
-  const wanted = demo ? selectable : tickedWithOthers;
-  const added = (state.board?.modules ?? [])
-    .filter((m) => ids.includes(m.id) && wanted(state, m) && !state.ticked.includes(m.id))
-    .map((m) => m.id);
-  return only({ ...state, ticked: [...state.ticked, ...added] });
 }
 
 // Opens the sheet of one of the pack's modules, or the pack's own (ADR-0073).
@@ -204,8 +192,6 @@ function taken(state: State, action: FlowAction): Step {
       return choose(state, action);
     case "tick":
       return tick(state, action.module, action.on);
-    case "profile":
-      return tickProfile(state, action.profile, action.demo === true);
     case "clear":
       return only({ ...state, ticked: [] });
     case "sign-in":
@@ -230,7 +216,8 @@ function taken(state: State, action: FlowAction): Step {
 }
 
 export function step(state: State, action: Action): Step {
-  const busy = state.working !== null && !DURING_A_RUN.includes(action.type);
+  const waits = !DURING_A_RUN.includes(action.type) && !stillPicking(state, action.type);
+  const busy = state.working !== null && waits;
   if (state.gone || busy) return only(state);
   if (isConnectAction(action)) return connectStep(state, action);
   if (isHomeAction(action)) return homeStep(state, action);

@@ -11,6 +11,10 @@ export function installApproval(plan: InstallPlan): InstallApproval {
     selection: {
       profile: plan.selection.profile ?? null,
       modules: [...(plan.selection.modules ?? [])],
+      // Absent when no process was picked, so those plans keep the ids they had.
+      ...(plan.selection.processes === undefined
+        ? {}
+        : { processes: [...plan.selection.processes] }),
     },
     modules: plan.modules.map((m) => ({
       id: m.id,

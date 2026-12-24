@@ -97,6 +97,23 @@ describe("accelerator status (ADR-0071)", () => {
     expect(text).toContain("installed: as the install reports committed in this workspace show");
   });
 
+  // ADR-0084: the processes are what a person installs by, so the terminal names them.
+  it("lists the processes with when to pick each, and what a choice leaves out", async () => {
+    const { output } = await run({ pack: "minimal", instance: "pdi" });
+    const shown = {
+      ...(output as object),
+      processes: [
+        { id: "incident", label: "Incident", when: "Every client" },
+        { id: "on-call", label: "On-call" },
+      ],
+      waiting: [{ id: "trends", reason: "waits for change: neither picked nor installed" }],
+    };
+    const text = acceleratorStatus.render(shown as never, "text");
+    expect(text).toContain("processes, to install by with --processes:");
+    expect(text).toContain("  incident  Incident. Every client\n  on-call   On-call");
+    expect(text).toContain("left out: trends waits for change");
+  });
+
   it("says what a selection still needs before its install is planned", async () => {
     const { output, text } = await run(
       { pack: "minimal", instance: "pdi", profile: "all" },

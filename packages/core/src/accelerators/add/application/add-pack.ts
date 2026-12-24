@@ -1,6 +1,6 @@
 import type { InventoryReader } from "../../../plugins/index";
 import { checkPack, manifestOf, type PackCheck } from "../../pack/application/check-pack";
-import type { Selection } from "../../pack/domain/capability-graph";
+import { type LeftOut, type Selection, unknownProblems } from "../../pack/domain/choice";
 import { type DemoChoice, demoChoice } from "../../pack/domain/demo-modules";
 import type { PackSource } from "../../pack/ports";
 import { MirrorNotMergedError, PackNotAddableError } from "../domain/errors";
@@ -23,6 +23,8 @@ export interface AddResult {
   readonly selected: readonly string[];
   // Demo modules the selection holds, left out without --demo (ADR-0048).
   readonly demoOnly: readonly string[];
+  // Modules of a process that follows, left out until what they need is there (ADR-0084).
+  readonly waiting: readonly LeftOut[];
   readonly branch: string;
   readonly commit: string;
   // Workspace paths of the Fluent source files written.
@@ -42,7 +44,7 @@ export interface AddResult {
 function notAddable(check: PackCheck, choice: DemoChoice): string[] {
   const kept = new Set(choice.kept);
   return [
-    ...check.unknown.map((u) => `the pack has no ${u.startsWith("profile ") ? u : `module ${u}`}`),
+    ...unknownProblems(check.unknown),
     ...choice.problems,
     ...(check.report?.problems ?? []),
     ...(check.report?.capabilities ?? [])
@@ -97,6 +99,7 @@ export async function addPack(
     version: check.pack.version,
     selected: choice.kept,
     demoOnly: choice.leftOut,
+    waiting: check.waiting,
     branch,
     commit,
     copied: result.files.map((f) => f.path),

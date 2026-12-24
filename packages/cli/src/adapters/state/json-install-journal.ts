@@ -32,6 +32,7 @@ const InstallFile: z.ZodType<InstallRecord> = z.looseObject({
   request: z
     .object({
       profile: z.string().exactOptional(),
+      processes: z.array(z.string()).exactOptional(),
       modules: z.array(z.string()).exactOptional(),
       source: z.union([
         z.object({ kind: z.enum(["demo", "none"]) }),

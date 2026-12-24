@@ -20,3 +20,8 @@ export interface SchemaReader {
   // Forgets what it read, so the next question reads the mirror again (after a pull).
   refresh(): void;
 }
+
+// The modules an instance has, as the install reports committed in the workspace show.
+export interface InstalledModules {
+  installedModules(pack: string, instance: string): Promise<readonly { readonly module: string }[]>;
+}

@@ -115,6 +115,7 @@ describe("accelerator use cases", () => {
       packs: [{ id: "minimal", version: "1.0.0", modules: [], profiles: {} }],
       selected: ["base", "extra"],
       unknown: ["nope"],
+      waiting: [{ id: "trends", reason: "waits for change: neither picked nor installed" }],
       data: [],
       problems: ["the pack needs snagentic >=9.0.0"],
       warnings: ["the pack was tested on zurich; this instance runs yokohama"],
@@ -128,6 +129,7 @@ describe("accelerator use cases", () => {
     // The install activates it: no command by hand.
     expect(text).not.toContain("next:");
     expect(text).toContain("unknown: nope");
+    expect(text).toContain("left out: trends waits for change: neither picked nor installed");
     expect(text).toContain("warning: the pack was tested on zurich");
     expect(acceleratorCheck.exitCode(output)).toBe(1);
     const clean = { ...output, unknown: [], problems: [] };

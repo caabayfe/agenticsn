@@ -11,6 +11,16 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   at once, and the report says who allowed what. Anything else changes nothing and says what needs
   approval: a job that changes records, a module left out, an untested release. A new module that
   changes a shipped record someone changed on the instance is set aside, and the rest is installed.
+- What to install is chosen by process in the terminal too (ADR-0084): `accelerator install
+  --processes incident-basic request`, several at once, alone or with `--modules`. A pack's process
+  can say when to pick it, and can follow the others: picked, it adds only the modules whose needs
+  are picked or installed, and the plan names those it leaves out and what each waits for.
+  `accelerator status` lists the processes. A module that names no process, in a pack that has
+  some, is now installed only by name.
+- The console asks the same place what a choice comes to (ADR-0084), so the page and the terminal
+  install the same modules. Each process says when to pick it. A process that follows the others
+  says which modules it leaves out and why, in place of *Only for the processes ticked*. The
+  buttons that selected a profile are gone.
 - An install ends in a checklist (ADR-0081). `snagentic accelerator checklist` and the console's
   **Checklist** say what is left to do for the modules an instance has: the settings that are not
   set, read on the instance; the plugins that are not active; the jobs to run once; and the client

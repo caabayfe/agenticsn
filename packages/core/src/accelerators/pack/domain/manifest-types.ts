@@ -135,6 +135,10 @@ export interface PackProcess {
   readonly id: string;
   // The name a person reads.
   readonly label: string;
+  // When a client picks it, in one line (ADR-0084).
+  readonly when?: string;
+  // Picked, it adds only the modules whose needs are met: it never brings another process.
+  readonly follows?: true;
 }
 
 export interface Capability {

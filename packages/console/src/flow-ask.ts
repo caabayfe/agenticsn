@@ -4,6 +4,7 @@ import type { Answers } from "./answers";
 import { remembered } from "./flow-settings";
 import { groupsOf } from "./groups";
 import type { Panel } from "./panel";
+import { NO_PICKS } from "./picks";
 import {
   canInstall,
   only,
@@ -65,9 +66,30 @@ export const toggled = (list: readonly string[], value: string, on: boolean): st
   ...(on ? [value] : []),
 ];
 
+// Asks what the picks come to, with the answers as they are now. While it is being asked, the next
+// answer is only noted: the console is asked again once it has replied.
+export function askChoice(state: State, answers: Answers): Step {
+  const { panel, pack, instance } = state;
+  if (panel?.kind !== "pick") return only(state);
+  const again = state.working?.asked === "choice";
+  const next: State = { ...state, panel: { ...panel, answers, again } };
+  if (again) return only(next);
+  const { processes, without } = answers.picks ?? NO_PICKS;
+  const picked = { processes: [...processes], without: [...without] };
+  return run(next, "choice", { pack, instance, ...picked, licences: [...answers.licences] });
+}
+
+// Whether the panel shows what the picks come to as they are now.
+export const choiceKnown = (state: State): boolean =>
+  state.panel?.kind === "pick" &&
+  state.panel.choice !== null &&
+  state.working === null &&
+  state.failure === null;
+
 export function answer(state: State, change: (answers: Answers) => Answers): Step {
   const { panel } = state;
-  return panel?.kind === "needs" || panel?.kind === "pick"
+  if (panel?.kind === "pick") return askChoice(state, change(panel.answers));
+  return panel?.kind === "needs"
     ? only({ ...state, panel: { ...panel, answers: change(panel.answers) } })
     : only(state);
 }

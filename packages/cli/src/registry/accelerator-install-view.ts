@@ -1,11 +1,4 @@
-import {
-  fieldIssues,
-  type InstallPlan,
-  PACES,
-  STOP_KINDS,
-  settingRows,
-  setupJobs,
-} from "@snagentic/core";
+import { type InstallPlan, PACES, STOP_KINDS, settingRows, setupJobs } from "@snagentic/core";
 import { z } from "zod";
 
 // The plan's facts the text output shows in sections: the plugins it activates, and the missing
@@ -161,10 +154,8 @@ export const upgrades = (components: InstallPlan["components"]) =>
     }));
 
 // The warnings other than missing fields, which the output shows in their own section.
-export function notesOf(plan: Pick<InstallPlan, "fields" | "warnings">): string[] {
-  const fieldWarnings = new Set(fieldIssues(plan.fields).warnings);
-  return plan.warnings.filter((w) => !fieldWarnings.has(w));
-}
+export const notesOf = (plan: Pick<InstallPlan, "warnings">): string[] =>
+  plan.warnings.filter((w) => w.kind !== "missing-field").map((w) => w.text);
 
 export function installView(plan: InstallPlan) {
   return {

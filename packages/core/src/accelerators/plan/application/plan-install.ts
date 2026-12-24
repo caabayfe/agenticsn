@@ -32,6 +32,7 @@ import {
   skippedModules,
 } from "../domain/install-plan";
 import { deletionsOf } from "../domain/module-deletions";
+import { warningsOf } from "../domain/plan-warning";
 import type { InstallPlanDependencies, InstallQuery } from "./install-query";
 import { plannedAffected } from "./plan-affected";
 import { plannedData } from "./plan-data";
@@ -218,12 +219,23 @@ async function plannedSelection(
   return { selection, choice, licensed, chosen, report, problems };
 }
 
+// Each part's warnings under the kind it stands for.
+const planWarnings = (
+  parts: Record<
+    "licensed" | "report" | "required" | "demo",
+    { readonly warnings: readonly string[] }
+  >,
+  modules: InstallPlan["modules"],
+) => [
+  ...warningsOf("licences", parts.licensed.warnings),
+  ...warningsOf("untested-release", parts.report.warnings),
+  ...warningsOf("missing-field", parts.required.warnings),
+  ...warningsOf("demo-data", parts.demo.warnings),
+  ...warningsOf("author-note", actionWarnings(modules)),
+];
+
 // The install plan (ADR-0038, item 2.1): reads the pack, the mirror and the store's offer for
 // the applications it needs; writes nothing.
-// The warnings of the plan's parts, which do not stop it.
-const warningsOf = (...parts: readonly { readonly warnings: readonly string[] }[]) =>
-  parts.flatMap((p) => p.warnings);
-
 export async function planInstall(
   deps: InstallPlanDependencies,
   query: InstallQuery,
@@ -274,7 +286,7 @@ export async function planInstall(
     data: planned.data,
     leftovers,
     problems,
-    warnings: [...warningsOf(licensed, report, required, demo), ...actionWarnings(built.modules)],
+    warnings: planWarnings({ licensed, report, required, demo }, built.modules),
     basis: {
       mirrorCommit: (await deps.workspace.mirrorCommit()) ?? "",
       content: contentOf(files, selected),

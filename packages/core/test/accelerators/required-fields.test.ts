@@ -178,9 +178,10 @@ describe("checking the fields in the install plan (G13)", () => {
   it("warns about a missing field that may be missing, naming what it costs and its plugin", async () => {
     const result = await plan(schema(PDI2));
     expect(result.problems).toEqual([]);
-    expect(result.warnings).toContain(
-      "field incident.caused_by (relations) is not on the instance: Related Changes leaves out the change that caused the incident. It ships with com.snc.change_management: repair or activate it on the instance, then pull",
-    );
+    expect(result.warnings).toContainEqual({
+      kind: "missing-field",
+      text: "field incident.caused_by (relations) is not on the instance: Related Changes leaves out the change that caused the incident. It ships with com.snc.change_management: repair or activate it on the instance, then pull",
+    });
   });
 
   it("blocks on a missing field the module needs", async () => {

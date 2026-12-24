@@ -224,7 +224,7 @@ export const acceleratorInstall = defineUseCase({
         planPath: result.planPath,
         reportPath: result.reportPath,
         problems: result.plan.problems,
-        warnings: result.plan.warnings,
+        warnings: result.plan.warnings.map((w) => w.text),
         modules: result.plan.modules.map((m) => m.id),
         steps: result.steps,
         stopped: result.stopped,

@@ -13,6 +13,7 @@ import type { InstallRequest } from "./install-request";
 import type { MetRequirement } from "./install-requirements";
 import type { PlannedSetting } from "./install-settings";
 import type { PlannedDeletion } from "./module-deletions";
+import type { PlanWarning } from "./plan-warning";
 
 // The install plan a platform admin approves by its id before anything changes (ADR-0038,
 // items 2 and 3). Pure: built from the pack, the selection and the instance's mirrored facts.
@@ -125,7 +126,7 @@ export interface InstallPlan {
   readonly leftovers: readonly string[];
   // Any problem stops the install before it changes anything.
   readonly problems: readonly string[];
-  readonly warnings: readonly string[];
+  readonly warnings: readonly PlanWarning[];
   // The facts the plan was built from: the instance's mirror commit when it was planned.
   readonly basis: { readonly mirrorCommit: string; readonly content: string };
 }

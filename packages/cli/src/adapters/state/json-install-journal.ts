@@ -1,6 +1,6 @@
 import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { InstallJournal, InstallRecord } from "@snagentic/core";
+import { INSTALL_LIMITS, type InstallJournal, type InstallRecord } from "@snagentic/core";
 import { z } from "zod";
 import { parseStateFile, readStateText } from "./state-file";
 
@@ -40,6 +40,10 @@ const InstallFile: z.ZodType<InstallRecord> = z.looseObject({
       domain: z.string().exactOptional(),
       licences: z.array(z.string()).exactOptional(),
     })
+    .exactOptional(),
+  // Only for a plan its limits approved (ADR-0082).
+  limits: z
+    .object({ allow: z.array(z.enum(INSTALL_LIMITS)), by: z.string(), at: z.string() })
     .exactOptional(),
 });
 

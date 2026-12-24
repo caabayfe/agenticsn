@@ -63,6 +63,8 @@ export async function deliverAs(
   ids: readonly string[],
   changes: {
     readonly pack: string;
+    // Limits approved the plan: nobody read what it deletes (ADR-0082).
+    readonly unread: boolean;
     // The instance installed on: where the packs' records of form sections are.
     readonly instance: string;
     readonly adoptions: readonly Adoption[];
@@ -99,6 +101,10 @@ export async function deliverAs(
   }
   if (!planned.ready) {
     throw new InstallStopError(planned.stop, `plan not ready: ${planned.problems.join("; ")}`);
+  }
+  if (changes.unread && planned.changedDeletions.length > 0) {
+    const records = planned.changedDeletions.join(", ");
+    throw new InstallStopError("changed-there", `would delete what someone changed: ${records}`);
   }
   const pushed = await deps.steps.push(planned.planId, label, signal);
   if (pushed.notApplied + pushed.notCaptured > 0) throw new Error(undelivered(pushed));

@@ -9,7 +9,7 @@ import type { ComponentCheck, PreflightReport } from "../../pack/domain/prefligh
 import type { FieldCheck } from "../../pack/domain/required-fields";
 import { actionOf, type ComponentAction } from "./component-actions";
 import type { OpenSet } from "./earlier-sets";
-import type { InstallRequest } from "./install-request";
+import type { AgreedLimits, InstallRequest } from "./install-request";
 import type { MetRequirement } from "./install-requirements";
 import type { PlannedSetting } from "./install-settings";
 import type { PlannedDeletion } from "./module-deletions";
@@ -270,6 +270,8 @@ export interface InstallRecord {
   readonly approved?: InstallApproval;
   // What the first run was asked; absent from journals written by 2.36 and earlier (ADR-0071).
   readonly request?: InstallRequest;
+  // What approved the plan when no person read it (ADR-0082); absent: a person confirmed its id.
+  readonly limits?: AgreedLimits;
 }
 
 // The approved plan's pack, version and modules, and a hash of its instance-independent content.

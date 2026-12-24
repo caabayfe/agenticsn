@@ -48,6 +48,17 @@ describe("the install journal (ADR-0038, item 2.5)", () => {
     expect((await journal.read())?.approved).toEqual(approved);
   });
 
+  it("keeps the limits that approved the plan (ADR-0082)", async () => {
+    const journal = fresh();
+    const limits = {
+      allow: ["plugins" as const, "settings" as const],
+      by: "admin",
+      at: "2026-12-24T10:00:00.000Z",
+    };
+    await journal.write({ planId: "p", startedAt: "s", steps: [], limits });
+    expect((await journal.read())?.limits).toEqual(limits);
+  });
+
   it("keeps what the install was asked, to continue it with (ADR-0071)", async () => {
     const journal = fresh();
     const request = {

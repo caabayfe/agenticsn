@@ -34,6 +34,8 @@ interface InstallView extends UnattendedView {
   readonly planPath: string;
   readonly reportPath: string | null;
   readonly problems: readonly string[];
+  // What the plan does past --allow (ADR-0082).
+  readonly outside: readonly string[];
   readonly modules: readonly string[];
   readonly activates: readonly { readonly id: string; readonly modules: readonly string[] }[];
   readonly installs: readonly {
@@ -182,6 +184,10 @@ export function renderPlan(view: InstallView): string {
       lacking.length === 0 ? [] : [...fieldLines(lacking), FIELD_FIX],
     ),
     ...section(`Warnings (${view.notes.length})`, bullets(view.notes)),
+    ...section(
+      `Not covered by --allow (${view.outside.length}): nothing was changed`,
+      bullets(view.outside),
+    ),
     "",
     "Next",
     ...(ready

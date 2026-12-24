@@ -30,3 +30,15 @@ export function installRequestOf(asked: {
     ...(asked.licences === undefined ? {} : { licences: [...asked.licences] }),
   };
 }
+
+// What a person lets the set-up do without asking again (ADR-0082).
+export const INSTALL_LIMITS = ["plugins", "store-apps", "settings"] as const;
+export type InstallLimit = (typeof INSTALL_LIMITS)[number];
+
+// The limits of one set-up on one instance: kept with its journal and its report, never reused.
+export interface AgreedLimits {
+  readonly allow: readonly InstallLimit[];
+  // Who set them, and when.
+  readonly by: string;
+  readonly at: string;
+}

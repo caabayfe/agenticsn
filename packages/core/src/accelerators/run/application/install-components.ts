@@ -9,6 +9,7 @@ import {
   skipStep,
   withoutRefused,
 } from "../../plan/domain/refused-components";
+import { InstallStopError } from "../domain/install-stop";
 import type { InstallSteps } from "../ports";
 import { type InstallRunDependencies, step } from "./install-step";
 import { recheckFields } from "./recheck-fields";
@@ -143,6 +144,10 @@ async function checkFields(
   await step(deps, record, name, async () => {
     const { checked, problems, warnings } = await recheckFields(plan.fields, deps.schema);
     if (problems.length > 0) throw new Error(problems.join("; "));
+    // Known only now that the plugins are on, so no plan showed it (ADR-0082).
+    if (record.current.limits !== undefined && warnings.length > 0) {
+      throw new InstallStopError("needs-approval", warnings.join("; "));
+    }
     const lost = warnings.length === 0 ? "" : `; installed without: ${warnings.join("; ")}`;
     return { outcome: "done", detail: `${checked} field(s) checked after the activation${lost}` };
   });

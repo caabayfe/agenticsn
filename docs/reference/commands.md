@@ -1082,7 +1082,7 @@ snagentic accelerator install <pack> <instance> [options]
 
 Plan and install a pack on development
 
-Without --confirm, create a local installation plan for review; with --sync, pull and integrate first, so it is planned from the instance as it is now. With --confirm PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data loads. Rerun the same command to resume a stopped installation. --data or --demo names the data; a selection whose modules load no data needs neither.
+Without --confirm, create a local installation plan for review; with --sync, pull and integrate first, so it is planned from the instance as it is now. With --confirm PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data loads. With --allow, plan and run in one go when the plan does no more than what is named; otherwise change nothing and say what needs approval. Rerun the same command to resume a stopped installation. --data or --demo names the data; a selection whose modules load no data needs neither.
 
 **Effects:** Writes a local plan; confirmed execution changes the development instance and commits an installation report.
 
@@ -1097,6 +1097,7 @@ Options:
 - `--domain <domain>`: the domain the data goes into, on an instance that separates data by domain
 - `--licences <licences...>`: the client's licences: install only the modules they cover (ADR-0059)
 - `--sync`: pull and integrate before planning, so the plan reads the instance as it is now
+- `--allow <allow...>`: run the plan without a second approval when it does no more than this: plugins turns on those the modules need (they cannot be turned off again), store-apps installs or upgrades applications, settings sets those nobody changed (ADR-0082) (one of: plugins, store-apps, settings)
 - `--confirm <confirm>`: the plan id the admin approved
 - `--pace <pace>`: gentle rests between modules and waits for an instance that stops answering; steady goes straight on (default: gentle on a developer instance, ADR-0079) (one of: gentle, steady)
 

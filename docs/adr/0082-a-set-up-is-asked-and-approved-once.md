@@ -1,10 +1,9 @@
 # 0082. A set-up is asked and approved once
 
-- Status: Proposed (2026-12-24; written for the product owner to accept or change. **Nothing of it
-  is built**, and nothing is until it is accepted)
+- Status: Accepted (product owner, 2026-12-24)
 - Date: 2026-12-24
 - Requirements: G1, ASR-03, ASR-08
-- Would amend: 0038 (a plan is approved by its id), 0076, 0079
+- Amends: 0038 (a plan is approved by its id), 0076, 0079
 - Relates to: 0012 (only development is written), 0048 (demo data), 0056 (onboarding), 0070 (store
   upgrades), 0080 (processes), 0081 (checklist)
 - Evidence: setting up pdi18 took answers at five moments, with waits of minutes to hours between
@@ -17,7 +16,7 @@ Today a person approves a plan by its id, after the instance was read. That is a
 exactly this, and nothing else. It also means nobody can answer everything and leave, because the
 plan does not exist until the instance has been read.
 
-## Proposal
+## Decision
 
 1. **One form asks everything**: the instance and who signs in, the licences, the processes, the
    data, and what the set-up may do without asking again.
@@ -61,6 +60,31 @@ see the plan first leaves the limits unticked, and everything is as it is today.
 2. Only a warning that changes the result stops the set-up.
 3. A module whose record someone changed is set aside, and asked about once at the end.
 4. It works on a client's development instance and on a developer instance (PDI).
+
+## What the limits do not say, as built
+
+Each of these stops the set-up and asks, because no limit names it:
+
+- **A job that changes records** (ADR-0066, kind `data`). Eleven modules of the accelerators have
+  one, so a set-up that holds one of them asks, whatever is ticked. A limit of its own for these
+  jobs is the product owner's to add.
+- Completing the update sets an earlier version of the accelerator left open.
+- A field still missing after the plugins were turned on: the plan could not show it.
+- A retired record that someone changed, which the install would delete.
+
+Turning on ServiceNow's test execution is not asked about: every install on a development instance
+does it, in an update set that is never promoted (ADR-0047). Skills, assistants and jobs that only
+configure count as settings.
+
+In the terminal the limits are `--allow plugins store-apps settings`. `--allow` and `--confirm`
+exclude each other: a plan is approved by one or the other.
+
+## Built so far
+
+- 2026-12-24: the limits, the check of the plan against them, and the report's line on who set
+  them, in the terminal (`--allow`).
+- Not yet: the single form on the page, setting a module aside (today it stops the set-up), and the
+  question about it at the end. Point 6 needs its own decision.
 
 ## What is new work
 

@@ -80,6 +80,10 @@ function typedOption(
       (value: string, previous: number[] | undefined) => [...(previous ?? []), Number(value)],
     );
   }
+  if (field instanceof z.ZodArray && field.element instanceof z.ZodEnum) {
+    const choices = field.element.options.map(String);
+    return new Option(`--${flag} <${flag}...>`, description).choices(choices);
+  }
   if (field instanceof z.ZodEnum) {
     return new Option(`--${flag} <${flag}>`, description).choices(field.options.map(String));
   }

@@ -6,6 +6,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Added
 
+- An install can be approved before there is a plan (ADR-0082). `accelerator install --allow
+  plugins store-apps settings` names what it may do; when the plan does no more than that, it runs
+  at once, and the report says who allowed what. Anything else changes nothing and says what needs
+  approval: a job that changes records, a module left out, an untested release.
 - An install ends in a checklist (ADR-0081). `snagentic accelerator checklist` and the console's
   **Checklist** say what is left to do for the modules an instance has: the settings that are not
   set, read on the instance; the plugins that are not active; the jobs to run once; and the client

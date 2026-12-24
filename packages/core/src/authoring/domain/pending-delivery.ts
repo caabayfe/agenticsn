@@ -1,8 +1,8 @@
+import { type BuiltUnit, type InstanceCopy, isDeletion } from "../../metadata/domain/unit";
 import { compareUnit } from "./compare";
 import type { PendingDelivery } from "./delivery-receipt";
 import type { LedgerEntry } from "./ledger";
 import { planUnit, type UnitDecision } from "./plan-unit";
-import { type BuiltUnit, type InstanceCopy, isDeletion } from "./unit";
 import { unitSpec } from "./unit-specs";
 
 export const RECOVERY_GUIDE = "docs/guides/recover-interrupted-delivery.md";

@@ -1,9 +1,6 @@
-import type { Difference } from "../../authoring/domain/compare";
-import { knownLoss, type LossId, lossSets } from "../../authoring/domain/losses";
-import type { UnitDecision } from "../../authoring/domain/plan-unit";
-import type { BuiltUnit } from "../../authoring/domain/unit";
 import { canonicalJson } from "../../kernel/canonical-json";
 import { sha256Hex } from "../../kernel/sha256";
+import type { BuiltUnit, Difference, LossId } from "../../metadata/domain/unit";
 import type { GateResult } from "./gate";
 
 // What a plan does with each unit of the workspace's Fluent source (ADR-0033 item 4).
@@ -86,12 +83,6 @@ export function deletionFor(updateName: string): string | null {
   return match === null ? null : `Now.del('${match[1]}', '${match[2]}')`;
 }
 
-const scopeOf = (unit: BuiltUnit) => unit.head.fields["sys_scope"];
-
-// The differences the source makes, and what the SDK sets beyond it (its known losses).
-const authored = (differences: readonly Difference[], scope: string | undefined) =>
-  differences.filter((difference) => knownLoss(difference, scope) === null);
-
 export const changesOf = (differences: readonly Difference[]): string[] => [
   ...new Set(
     differences.map((d) => (d.kind === "field" ? `${d.table}.${d.field}` : `${d.table} rows`)),
@@ -111,67 +102,6 @@ export const mismatchesOf = (differences: readonly Difference[]): string[] =>
       ? `${d.table}${d.row === "" ? "" : ` [${d.row}]`}.${d.field}: built ${shown(d.built)}, instance ${shown(d.instance)}`
       : `${d.table} rows: built [${d.built.join(", ")}], instance [${d.instance.join(", ")}]`,
   );
-
-const REASONS: Readonly<Record<"drift" | "not-adopted", string>> = {
-  drift:
-    "changed on the instance since it last agreed with source: run snagentic adopt --refresh, then plan again",
-  "not-adopted":
-    "the instance holds it and this branch never adopted it: run snagentic adopt first, so source starts from the instance's copy",
-};
-
-// A decision as a plan entry, or as the problem that keeps the plan from being ready.
-export function plannedOrProblem(
-  decision: UnitDecision,
-  unit: BuiltUnit,
-  context: Omit<
-    PlannedUnit,
-    | "updateName"
-    | "file"
-    | "table"
-    | "sysId"
-    | "name"
-    | "operation"
-    | "changes"
-    | "losses"
-    | "alsoSets"
-    | "replacesUnfinished"
-    | "changedOnInstance"
-  >,
-): PlannedUnit | UnitProblem | null {
-  const problem = (kind: UnitProblemKind, reason: string): UnitProblem => ({
-    project: context.project,
-    updateName: unit.updateName,
-    kind,
-    reason,
-  });
-  if (decision.kind === "none") return null;
-  if (decision.kind === "drift" || decision.kind === "not-adopted") {
-    return problem(decision.kind, REASONS[decision.kind]);
-  }
-  if (decision.kind === "unsafe") {
-    const { cause } = decision;
-    return { ...problem("unsafe", decision.reason), ...(cause === undefined ? {} : { cause }) };
-  }
-  return {
-    ...context,
-    updateName: unit.updateName,
-    file: unit.file,
-    table: unit.head.table,
-    sysId: unit.head.sysId,
-    name: unitName(unit),
-    operation: decision.kind,
-    changes:
-      decision.kind === "load" ? changesOf(authored(decision.differences, scopeOf(unit))) : [],
-    losses: decision.kind === "load" ? decision.losses : [],
-    alsoSets: decision.kind === "load" ? lossSets(decision.differences, scopeOf(unit)) : [],
-    ...(decision.kind === "load" && decision.replacesUnfinished
-      ? { replacesUnfinished: true }
-      : {}),
-    ...(decision.kind === "delete" && decision.changedOnInstance
-      ? { changedOnInstance: true }
-      : {}),
-  };
-}
 
 // Binds a plan to exactly what it would load, against which instance versions, under which
 // gate: any edit, any save on the instance, any finding or waiver gives another id.

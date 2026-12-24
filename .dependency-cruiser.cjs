@@ -70,8 +70,7 @@ module.exports = {
       comment:
         "A core context uses another context only through that context's index.ts (AGENTS.md: " +
         "contexts talk through application services, never each other's internals). kernel " +
-        "and metadata are shared by every context and exempt. Existing reach-ins are recorded " +
-        "in .dependency-cruiser-known-violations.json, which may only shrink.",
+        "and metadata are shared by every context and exempt. It has no exceptions (ADR-0083).",
       severity: "error",
       from: { path: "(^|/)packages/core/src/([^/]+)/" },
       to: {

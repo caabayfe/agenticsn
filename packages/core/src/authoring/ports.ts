@@ -1,6 +1,6 @@
+import type { BuiltUnit } from "../metadata/domain/unit";
 import type { KeptValue } from "./domain/kept-values";
 import type { Ledger } from "./domain/ledger";
-import type { BuiltUnit } from "./domain/unit";
 
 // The workspace's Fluent projects (ADR-0031): source/<scope>/, one per scope.
 export interface SourceProject {

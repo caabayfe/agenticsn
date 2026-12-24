@@ -1,3 +1,4 @@
+import type { InstanceKind } from "../../kernel/instance-kind";
 // An accelerator pack's manifest (ADR-0026, format 2 by ADR-0038): accelerator.yaml for the pack,
 // and one modules/<module>/module.yaml per module. A module is called a capability in the code.
 
@@ -90,7 +91,6 @@ export interface ModuleSetting {
 
 // The instances an action runs on (ADR-0066): development always, since test and production only
 // repeat what a development install recorded.
-export type InstanceKind = "development" | "test" | "production";
 
 interface ActionBase {
   readonly on: readonly InstanceKind[];

@@ -1,8 +1,8 @@
-import type { InstanceReader } from "../../connection/ports";
+import type { InstanceReader } from "../../connection/index";
 import type { Row } from "../../kernel/row";
 import { TableName } from "../../kernel/table-name";
-import { KeysetPager } from "../../sync/application/keyset-pager";
-import type { BuiltUnit, Fields, InstanceCopy } from "../domain/unit";
+import type { BuiltUnit, Fields, InstanceCopy } from "../../metadata/domain/unit";
+import { KeysetPager } from "../../sync/index";
 import { type ChildSpec, childLink, coalesceValues, unitSpec } from "../domain/unit-specs";
 import { VERSION_FIELDS, versionOf } from "../domain/unit-version";
 import { isNamedReference, keyedReference, namedField } from "../domain/values";

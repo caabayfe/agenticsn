@@ -1,6 +1,11 @@
 import type { InstanceName } from "../../kernel/instance-name";
-import { PULL_CATALOG_FILE, PULL_STATE_FILE } from "../../sync/domain/pull-state";
 import { OtherInstancePathError } from "./errors";
+
+// Relative to instances/<name>/: every pull commit carries the state and catalog it was pulled
+// with, so any clone continues from git (ADR-0052 item 1).
+export const PULL_FOLDER = "pull";
+export const PULL_STATE_FILE = `${PULL_FOLDER}/state.yaml`;
+export const PULL_CATALOG_FILE = `${PULL_FOLDER}/catalog.yaml`;
 
 // Paths are relative to the workspace root and always use "/" (ADR-0014).
 export interface InstancePaths {

@@ -1,4 +1,4 @@
-import type { TableStatistics } from "../../connection/ports";
+import type { TableStatistics } from "../../connection/index";
 import { AccessDeniedError, InstanceError } from "../../index-errors";
 import type { Row } from "../../kernel/row";
 import { TableName } from "../../kernel/table-name";

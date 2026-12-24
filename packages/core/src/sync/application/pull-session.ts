@@ -13,6 +13,7 @@ import {
   verifyReadOnlyCredential,
 } from "../../instance/index";
 import type { InstanceName } from "../../kernel/instance-name";
+import { rawTimestamp } from "../../kernel/raw-timestamp";
 import { DEFAULT_REDACTION } from "../../metadata/domain/redaction";
 import { instancePaths } from "../../workspace/index";
 import { VerifyNeedsPullError } from "../domain/pull-errors";
@@ -28,7 +29,7 @@ import type {
 } from "../ports";
 import type { IncrementalDependencies } from "./incremental-dependencies";
 import { KeysetPager } from "./keyset-pager";
-import { type PullProgress, rawTimestamp } from "./pull-dependencies";
+import type { PullProgress } from "./pull-dependencies";
 import { type PullSummary, pullFull } from "./pull-full";
 import { type IncrementalSummary, pullIncremental } from "./pull-incremental";
 import { completePull, recordPull, stateInMirror } from "./pull-state";

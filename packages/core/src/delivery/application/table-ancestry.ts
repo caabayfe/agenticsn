@@ -1,6 +1,6 @@
 import type { Row } from "../../kernel/row";
 import { TableName } from "../../kernel/table-name";
-import type { KeysetPager } from "../../sync";
+import type { KeysetPager } from "../../sync/index";
 
 // Reads what the instance says about the tables a plan writes: their ancestry, one level per
 // request (ADR-0016), for the checks that depend on what a table inherits.

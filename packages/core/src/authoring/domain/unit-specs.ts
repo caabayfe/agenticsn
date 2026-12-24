@@ -1,4 +1,4 @@
-import type { BuiltUnit, Fields } from "./unit";
+import type { BuiltUnit, Fields } from "../../metadata/domain/unit";
 import { comparedValue } from "./values";
 
 // How the instance's copy of a unit is found and read (ADR-0033 item 1).

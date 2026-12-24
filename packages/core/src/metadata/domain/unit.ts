@@ -1,3 +1,6 @@
+// The words the areas share about built units: authoring compares them, governance checks them
+// and delivery loads them.
+
 // The unit of a load (ADR-0033): one built update file, named by its update name. The platform
 // replaces a unit whole: a record, or a composite such as a list with its columns.
 
@@ -42,3 +45,25 @@ export interface InstanceCopy {
 export function isDeletion(unit: BuiltUnit): boolean {
   return unit.head.action === "DELETE";
 }
+
+// One way the instance's copy differs from a built unit.
+export type Difference =
+  | {
+      readonly kind: "field";
+      readonly table: string;
+      // "" for the head; a row's key within the unit otherwise.
+      readonly row: string;
+      readonly field: string;
+      readonly built: string;
+      readonly instance: string;
+    }
+  | {
+      // Rows added, removed or reordered: each side as its row keys, in order when ordered.
+      readonly kind: "rows";
+      readonly table: string;
+      readonly built: readonly string[];
+      readonly instance: readonly string[];
+    };
+
+// What the SDK is known to lose or change when it converts and rebuilds a record (S16, S17).
+export type LossId = "api-default" | "reference-display-value" | "script-format" | "form-columns";

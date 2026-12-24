@@ -1,4 +1,4 @@
-import type { BuiltUnit } from "../../authoring/domain/unit";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 
 // Values the build wrote that can't be what the source meant. Pure.
 

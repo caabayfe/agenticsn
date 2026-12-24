@@ -1,4 +1,4 @@
-import type { BuiltUnit, UnitRecord } from "./unit";
+import type { BuiltUnit, UnitRecord } from "../../metadata/domain/unit";
 
 const SNAPSHOTS = new Set(["sys_hub_flow_snapshot", "sys_hub_action_type_snapshot"]);
 const OWNER: Readonly<Record<string, string>> = {

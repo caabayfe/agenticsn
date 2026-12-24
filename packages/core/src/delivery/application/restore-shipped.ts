@@ -1,16 +1,13 @@
 import {
-  type BuiltUnit,
   compareUnit,
   contentAgrees,
-  type Fields,
-  type InstanceCopy,
   type LedgerEntry,
   readUnits,
-  type UnitRecord,
   unitDigest,
 } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
 import { TableName } from "../../kernel/table-name";
+import type { BuiltUnit, Fields, InstanceCopy, UnitRecord } from "../../metadata/domain/unit";
 import { changesOf, type PlannedUnit, unitName } from "../domain/unit-plan";
 import type { CaptureDecoder } from "../ports";
 

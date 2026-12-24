@@ -1,5 +1,5 @@
-import { RequestTimedOutError } from "../../connection/domain/errors";
-import type { InstanceReader } from "../../connection/ports";
+import type { InstanceReader } from "../../connection/index";
+import { RequestTimedOutError } from "../../connection/index";
 import { OperationCancelledError, SnagenticError } from "../../kernel/errors";
 import type { Row } from "../../kernel/row";
 import type { TableName } from "../../kernel/table-name";

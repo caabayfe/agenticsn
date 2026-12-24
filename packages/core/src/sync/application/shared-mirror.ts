@@ -1,10 +1,10 @@
+import { minutesSince } from "../../kernel/raw-timestamp";
 import { isCurrent, isLater, waitsFor } from "../domain/pull-state";
 import {
   PublishRefusedError,
   SharedMirrorDivergedError,
   SharedMirrorUnreachableError,
 } from "../domain/shared-mirror-errors";
-import { minutesSince } from "../domain/sync-phase";
 import type { SharedMirror, SharedTip, SyncState, SyncStateStore } from "../ports";
 
 // The instance profile's shared mirror setting.

@@ -1,10 +1,9 @@
 import { redactSecrets } from "../../kernel/redact";
-
-export type FindingSeverity = "block" | "warn" | "info";
+import type { Severity } from "../../kernel/severity";
 
 export interface Finding {
   readonly ruleId: string;
-  readonly severity: FindingSeverity;
+  readonly severity: Severity;
   readonly title: string;
   // The file to fix, relative to instances/<name>/metadata, or to the workspace when `root`
   // says so (Fluent projects under source/, ADR-0028).
@@ -59,7 +58,7 @@ export function inherited(now: readonly Finding[], before: readonly Finding[]): 
   return now.filter((finding) => !fresh.has(finding));
 }
 
-const RANK: Readonly<Record<FindingSeverity, number>> = { block: 0, warn: 1, info: 2 };
+const RANK: Readonly<Record<Severity, number>> = { block: 0, warn: 1, info: 2 };
 
 // Most severe first, then by file and line, so results read the same on every run.
 export function ordered(findings: readonly Finding[]): Finding[] {

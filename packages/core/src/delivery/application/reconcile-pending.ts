@@ -1,15 +1,13 @@
 import {
-  type BuiltUnit,
   capturedContentAgrees,
   compareUnit,
   compiledCopyAgrees,
-  type InstanceCopy,
-  isDeletion,
   type UnitDecision,
   unitSpec,
 } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
 import { TableName } from "../../kernel/table-name";
+import { type BuiltUnit, type InstanceCopy, isDeletion } from "../../metadata/domain/unit";
 import type { CaptureContent, CaptureDecoder, PendingDelivery } from "../ports";
 import { captureReferences } from "./capture-references";
 import { captureLogicInputs, captureTriggerContracts } from "./capture-trigger-contracts";

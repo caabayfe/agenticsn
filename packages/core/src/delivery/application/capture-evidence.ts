@@ -1,5 +1,5 @@
-import type { BuiltUnit, InstanceCopy } from "../../authoring/index";
 import { capturedContentDifferences } from "../../authoring/index";
+import type { BuiltUnit, InstanceCopy } from "../../metadata/domain/unit";
 import type { CaptureContent, CaptureDecoder } from "../ports";
 import { captureReferences } from "./capture-references";
 import { captureLogicInputs, captureTriggerContracts } from "./capture-trigger-contracts";

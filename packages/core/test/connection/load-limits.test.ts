@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import fc from "fast-check";
 import { defaultLoadLimits, effectiveLoadLimits } from "../../src/connection/domain/load-limits";
-import { INSTANCE_KINDS } from "../../src/instance/domain/profile";
+import { INSTANCE_KINDS } from "../../src/kernel/instance-kind";
 
 describe("load limits (ADR-0053)", () => {
   it("allows less concurrency and a slower rate on test and production than on development", () => {

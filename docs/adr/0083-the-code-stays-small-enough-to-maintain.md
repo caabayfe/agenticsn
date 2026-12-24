@@ -23,7 +23,7 @@ A check holds what a check can:
 | Principle | Held by |
 |---|---|
 | 2 | `bun run size`: every folder of product code has a budget in `scripts/area-budgets.json`. A new folder without one fails |
-| 3 | `bun run arch` and the list of recorded exceptions, which may only shrink |
+| 3 | `bun run arch`. The 85 exceptions recorded on this day were removed, and with them the means to record one |
 | 5 | A test that no exported name is used only by its own file |
 | 1, 4, 6 | Review: no check can tell |
 
@@ -36,6 +36,7 @@ The budgets start at each area's size on this day, with 100 to 200 lines to spar
 - The unused-export test compares names, so two different things with one name hide each other. It
   misses some, and never accuses one that is used. Names only an area's `index.ts` passes on are
   not reported yet.
-- Order of the work that follows, with no change in behaviour: the recorded exceptions, then
-  splitting `accelerators`. Whether documentation sites become a program of their own is a later
-  decision.
+- What the domains of two areas share (a built unit, a severity, an instance's kind) lives in
+  `kernel` or `metadata`, because pure code cannot import another area's `index.ts`.
+- The work that follows, with no change in behaviour: splitting `accelerators`. Whether
+  documentation sites become a program of their own is a later decision.

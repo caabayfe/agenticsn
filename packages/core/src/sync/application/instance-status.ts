@@ -1,4 +1,5 @@
-import { minutesSince, nextCommand, type SyncPhase, syncPhase } from "../domain/sync-phase";
+import { minutesSince } from "../../kernel/raw-timestamp";
+import { nextCommand, type SyncPhase, syncPhase } from "../domain/sync-phase";
 import type { MirrorInspector, SyncStateStore } from "../ports";
 import type { SharedMirrorStatus } from "./shared-mirror";
 

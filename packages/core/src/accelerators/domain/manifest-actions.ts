@@ -1,5 +1,6 @@
+import type { InstanceKind } from "../../kernel/instance-kind";
 import { type Fields, fieldsOf, trimmedText } from "../../kernel/untyped";
-import type { Capability, InstanceKind, PlatformAction } from "./manifest-types";
+import type { Capability, PlatformAction } from "./manifest-types";
 
 // A module's `actions` (ADR-0066): what the install performs on every instance that an update set
 // cannot carry, from a closed catalogue of three types. Pure: the manifest comes parsed.

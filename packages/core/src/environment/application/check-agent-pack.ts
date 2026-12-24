@@ -1,5 +1,5 @@
-import { installedPackVersion } from "../../workspace/domain/agent-pack";
-import type { WorkspaceFiles } from "../../workspace/ports";
+import type { WorkspaceFiles } from "../../workspace/index";
+import { installedPackVersion } from "../../workspace/index";
 import type { Check } from "../domain/check";
 
 const HINT = "run snagentic agent install, then commit the files";

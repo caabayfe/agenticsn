@@ -1,4 +1,4 @@
-import type { InstanceReader } from "../../connection/ports";
+import type { InstanceReader } from "../../connection/index";
 import { SESSION_USER } from "../../kernel/session-user";
 import { TableName } from "../../kernel/table-name";
 import { batchDescription, batchName, GLOBAL, updateSetName } from "../domain/batch";

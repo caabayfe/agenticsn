@@ -1,6 +1,6 @@
-import type { InstanceReader } from "../../connection/ports";
+import type { InstanceReader } from "../../connection/index";
 import { TableName } from "../../kernel/table-name";
-import { KeysetPager } from "../../sync/application/keyset-pager";
+import { KeysetPager } from "../../sync/index";
 import {
   type EnsureFact,
   ensureEntryId,

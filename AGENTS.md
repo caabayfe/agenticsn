@@ -46,7 +46,7 @@ differ between Bun patch releases. To move Bun, change that file only.
    nothing can go.
 2. **Each area has a size budget** (`scripts/area-budgets.json`, checked by `bun run size`). Only the
    product owner raises one.
-3. **One area, one job**, used only through its `index.ts`. The recorded exceptions go down to zero.
+3. **One area, one job**, used only through its `index.ts`. There are no exceptions.
 4. **Decide on codes and types, never on the words of a message** snagentic wrote. Text from
    another program (git, the SDK, ServiceNow) is read in its adapter, and only when it gives no code.
 5. **One place for each fact and helper.** Look for it before writing it. Nothing is exported that
@@ -131,9 +131,8 @@ tests/fixtures/        hash vectors, Fluent projects, SDK and layout samples, ca
   request guard (`cli/src/console/guard.ts`) is a safety invariant.
 - Contexts use `kernel` and `metadata` directly. Otherwise they talk through application
   services, never each other's internals: a context imports another only through its
-  `index.ts`. Reach-ins that predate the rule are listed in
-  `.dependency-cruiser-known-violations.json`; that list may only shrink (a test enforces
-  it). Remove an entry when you fix it; never add one.
+  `index.ts`, with no exceptions (`bun run arch`). Pure `domain/` code cannot import an `index.ts`:
+  what the domains of two contexts share belongs in `kernel` or `metadata`.
 
 ## How to work (TDD, always)
 

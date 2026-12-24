@@ -1,6 +1,7 @@
-import type { InstanceReader } from "../../connection/ports";
+import type { InstanceReader } from "../../connection/index";
 import type { Catalog, CatalogData } from "../../metadata/domain/catalog";
 import { DEFAULT_REDACTION, fieldsToRedact } from "../../metadata/domain/redaction";
+import type { BuiltUnit, Difference, InstanceCopy, LossId } from "../../metadata/domain/unit";
 import {
   AdoptRefusedError,
   AdoptSecretError,
@@ -9,12 +10,11 @@ import {
   NothingAdoptedError,
 } from "../domain/adopt-errors";
 import { agreedEntry } from "../domain/agreed-entry";
-import { compareUnit, type Difference } from "../domain/compare";
+import { compareUnit } from "../domain/compare";
 import { unitDigest } from "../domain/digest";
 import { type LedgerEntry, withEntries } from "../domain/ledger";
-import { knownLoss, type LossId, lossSets } from "../domain/losses";
+import { knownLoss, lossSets } from "../domain/losses";
 import { conversionRefusal, knownRefusal } from "../domain/refusals";
-import type { BuiltUnit, InstanceCopy } from "../domain/unit";
 import { draftFileSecrets, unitSecrets } from "../domain/unit-secrets";
 import { unitSpec } from "../domain/unit-specs";
 import type {

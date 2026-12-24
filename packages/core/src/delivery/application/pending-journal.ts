@@ -1,5 +1,5 @@
-import type { InstanceCopy } from "../../authoring/index";
 import { ABANDON_PENDING_EXIT, pendingFor } from "../../authoring/index";
+import type { InstanceCopy } from "../../metadata/domain/unit";
 import { PendingDeliveryTargetError } from "../domain/errors";
 import type { PlannedUnit } from "../domain/unit-plan";
 import type { PendingDelivery, PushJournal, PushJournalStore } from "../ports";

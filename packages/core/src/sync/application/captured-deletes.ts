@@ -1,6 +1,7 @@
 import { AccessDeniedError } from "../../index-errors";
+import { chunks } from "../../kernel/chunks";
 import { TableName } from "../../kernel/table-name";
-import { capturedDeleteId, chunks } from "../domain/record-changes";
+import { capturedDeleteId } from "../domain/record-changes";
 import type { IncrementalDependencies } from "./incremental-dependencies";
 
 const SYS_METADATA = TableName.parse("sys_metadata");

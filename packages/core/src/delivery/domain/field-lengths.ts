@@ -1,4 +1,4 @@
-import type { BuiltUnit } from "../../authoring/domain/unit";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 
 // The platform cuts a value longer than its field when it loads a record, without an error:
 // the push then reports it as not applied as built, and the next plan refuses it (spec 011 F2,

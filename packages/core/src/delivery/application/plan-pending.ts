@@ -1,4 +1,3 @@
-import type { BuiltUnit } from "../../authoring/index";
 import {
   ABANDON_PENDING_EXIT,
   isKeyedDeletion,
@@ -8,6 +7,7 @@ import {
 import type { InstanceReader } from "../../connection/index";
 import { InvalidInputError } from "../../kernel/errors";
 import { TableName } from "../../kernel/table-name";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 import { inBatch } from "../domain/batch";
 import type { UnitProblem } from "../domain/unit-plan";
 import type { PushJournal, PushJournalStore } from "../ports";

@@ -5,8 +5,8 @@ import {
   type ScriptKind,
   scriptFieldsOf,
 } from "../../advice/index";
-import type { BuiltUnit } from "../../authoring/domain/unit";
 import { BEHAVIOR_CLASSES } from "../../knowledge/index";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 import { type AclState, aclHits } from "../domain/acl-checks";
 import { serializedObjectHits } from "../domain/built-values";
 import { evidenceOf, type Finding } from "../domain/findings";

@@ -1,4 +1,4 @@
-import type { BuiltUnit } from "../../authoring/domain/unit";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 
 // A Fluent project in the workspace (ADR-0028 as amended): a folder under source/ with a
 // now.config.json.

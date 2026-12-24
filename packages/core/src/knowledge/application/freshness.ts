@@ -1,4 +1,4 @@
-import { minutesSince } from "../../sync/domain/sync-phase";
+import { minutesSince } from "../../kernel/raw-timestamp";
 import type { Freshness, KnowledgeDependencies } from "./knowledge-dependencies";
 
 // Older than this, results say the mirror is stale and suggest a pull.

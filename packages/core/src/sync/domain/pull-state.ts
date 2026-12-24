@@ -1,11 +1,5 @@
 import { parseRawTimestamp } from "../../kernel/raw-timestamp";
 
-// Relative to instances/<name>/: every pull commit carries the state and catalog it was pulled
-// with, so any clone continues from git (ADR-0052 item 1).
-export const PULL_FOLDER = "pull";
-export const PULL_STATE_FILE = `${PULL_FOLDER}/state.yaml`;
-export const PULL_CATALOG_FILE = `${PULL_FOLDER}/catalog.yaml`;
-
 export interface Puller {
   // The instance user the pull signs in as.
   readonly user: string;

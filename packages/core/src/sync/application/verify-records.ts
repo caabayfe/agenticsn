@@ -1,4 +1,5 @@
 import { InstanceError } from "../../index-errors";
+import { forEachConcurrently } from "../../kernel/concurrently";
 import { TableName } from "../../kernel/table-name";
 import type { Catalog } from "../../metadata/domain/catalog";
 import type { RecordChanges } from "../domain/record-changes";
@@ -17,7 +18,6 @@ import {
   verifyStep,
 } from "../domain/verify-buckets";
 import { type AppliedChanges, applyWithCatalog } from "./apply-with-catalog";
-import { forEachConcurrently } from "./concurrently";
 import type { IncrementalDependencies } from "./incremental-dependencies";
 import type { PullProgress } from "./pull-dependencies";
 import { exclusion, instanceByScope, mirroredByScope } from "./verify-inventory";

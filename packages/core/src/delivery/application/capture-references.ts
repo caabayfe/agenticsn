@@ -1,6 +1,6 @@
-import type { BuiltUnit } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
 import { TableName } from "../../kernel/table-name";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 import { KeysetPager } from "../../sync/index";
 
 const REFERENCES: Readonly<

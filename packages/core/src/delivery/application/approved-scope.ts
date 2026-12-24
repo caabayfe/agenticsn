@@ -1,4 +1,5 @@
-import { type BuiltUnit, isDeletion, unitSpec } from "../../authoring/index";
+import { unitSpec } from "../../authoring/index";
+import { type BuiltUnit, isDeletion } from "../../metadata/domain/unit";
 import type { ApprovedDeletion } from "../domain/approved-deletions";
 import type { PlannedUnit } from "../domain/unit-plan";
 import type { ProjectLoad } from "./plan-project";

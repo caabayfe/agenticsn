@@ -1,5 +1,3 @@
-import { parseRawTimestamp } from "../../kernel/raw-timestamp";
-
 // Where an instance stands in the pull -> integrate cycle, and the command that moves it on.
 export type SyncPhase = "never-pulled" | "interrupted" | "not-integrated" | "integrated";
 
@@ -49,9 +47,4 @@ export function nextCommand(phase: SyncPhase, instance: string, shared?: SharedF
   if (shared?.ahead === true || phase === "not-integrated") return integrate;
   if (stale) return staleNext(instance, shared);
   return shared?.current === true ? NOTHING_TO_DO : pull;
-}
-
-// Whole minutes between a raw UTC timestamp ("YYYY-MM-DD HH:MM:SS") and now.
-export function minutesSince(timestamp: string, now: Date): number {
-  return Math.max(0, Math.floor((now.getTime() - parseRawTimestamp(timestamp)) / 60_000));
 }

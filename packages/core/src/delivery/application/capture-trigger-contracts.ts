@@ -1,11 +1,11 @@
 import {
-  type BuiltUnit,
   type NativeTriggerContract,
   nativeTriggers,
   TRIGGER_OUTPUT_FIELDS,
 } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
 import { TableName } from "../../kernel/table-name";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 import { KeysetPager } from "../../sync/index";
 
 const ID = /^[a-f0-9]{32}$/;

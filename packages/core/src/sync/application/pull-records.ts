@@ -1,4 +1,5 @@
 import { AccessDeniedError, InvalidIdentifierError } from "../../index-errors";
+import { forEachConcurrently } from "../../kernel/concurrently";
 import { TableName } from "../../kernel/table-name";
 import { artifactFromRow } from "../../metadata/domain/artifact";
 import type { Catalog } from "../../metadata/domain/catalog";
@@ -6,7 +7,6 @@ import { renderRecord } from "../../metadata/domain/record-layout";
 import { propertyValueVerdict } from "../../metadata/domain/redaction";
 import { type SecretRedaction, sortSecretRedactions } from "../../metadata/domain/secret-scan";
 import type { PullCheckpoint } from "../ports";
-import { forEachConcurrently } from "./concurrently";
 import type { PullDependencies, PullProgress } from "./pull-dependencies";
 
 interface RecordsOutcome {

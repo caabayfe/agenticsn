@@ -1,5 +1,5 @@
+import type { BuiltUnit, Fields, UnitRecord } from "../../metadata/domain/unit";
 import { nativeRuntimeTrigger } from "./native-runtime-trigger";
-import type { BuiltUnit, Fields, UnitRecord } from "./unit";
 
 export interface NativeTriggerContract {
   readonly definitionId: string;

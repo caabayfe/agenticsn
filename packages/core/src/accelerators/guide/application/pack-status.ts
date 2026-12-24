@@ -109,7 +109,6 @@ export interface PackStatus {
   readonly processes: readonly PackProcess[];
   // Every licence its modules need: the pack's own in its order, then components that name none.
   readonly licences: readonly PackLicence[];
-  readonly profiles: Readonly<Record<string, readonly string[]>>;
   // Whether the mirror holds the instance's component inventory.
   readonly pulled: boolean;
   readonly modules: readonly ModuleStatus[];
@@ -251,7 +250,6 @@ export async function packStatus(
     summary: summaryOf(files.get(sheetPath())),
     processes: manifest.processes,
     licences: packLicences(manifest).map((id) => licence(manifest, id)),
-    profiles: manifest.profiles,
     pulled: check.report !== null,
     modules: manifest.capabilities.map((m) => ({
       ...moduleStatus(manifest, m, checked.get(m.id), installed.get(m.id)),

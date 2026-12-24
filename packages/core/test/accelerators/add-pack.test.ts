@@ -176,14 +176,14 @@ describe("accelerator add (ADR-0026, ADR-0031)", () => {
     expect(calls.committed).toBeUndefined();
   });
 
-  it("refuses a profile the pack does not have", async () => {
+  it("refuses a process the pack does not have", async () => {
     const { workspace, calls } = fakeWorkspace();
     await expect(
       addPack(
         { packs: packs(), inventory: inventory("active"), workspace },
-        { ...QUERY, profile: "full" },
+        { ...QUERY, processes: ["full"] },
       ),
-    ).rejects.toThrow("the pack has no profile full");
+    ).rejects.toThrow("the pack has no process full");
     expect(calls.committed).toBeUndefined();
   });
 
@@ -208,14 +208,15 @@ describe("accelerator add (ADR-0026, ADR-0031)", () => {
   });
 });
 
-// A profile that ends with a demo module, as the itsm pack's do (ADR-0048). The demo module needs
+// A process with a demo module in it (ADR-0048). The demo module needs
 // a plugin the instance may lack.
 const STORY: PackFixture = {
-  pack: { ...FIXTURE.pack, profiles: { all: ["base", "story"] } },
+  pack: { ...FIXTURE.pack, processes: { all: "All" } },
   modules: {
-    base: { label: "base" },
+    base: { label: "base", process: "all" },
     story: {
       label: "story",
+      process: "all",
       demo: true,
       dependsOn: ["base"],
       components: [{ kind: "plugin", id: "com.snc.on_call_rotation", entitlement: "free" }],
@@ -231,11 +232,11 @@ const BASE_FILE = "source/x_snagentic_min/src/fluent/app.now.ts";
 const STORY_FILE = "source/global/src/fluent/story.now.ts";
 
 describe("accelerator add and demo modules (ADR-0048)", () => {
-  it("leaves a profile's demo modules out without --demo, and names them", async () => {
+  it("leaves a process's demo modules out without --demo, and names them", async () => {
     const { workspace, calls } = fakeWorkspace();
     const result = await addPack(
       { packs: story(), inventory: inventory("active"), workspace },
-      { ...QUERY, profile: "all" },
+      { ...QUERY, processes: ["all"] },
     );
     expect(result.selected).toEqual(["base"]);
     expect(result.demoOnly).toEqual(["story"]);
@@ -257,7 +258,7 @@ describe("accelerator add and demo modules (ADR-0048)", () => {
     const { workspace } = fakeWorkspace();
     const result = await addPack(
       { packs: story(), inventory: inventory("active"), workspace },
-      { ...QUERY, profile: "all", demo: true },
+      { ...QUERY, processes: ["all"], demo: true },
     );
     expect(result.selected).toEqual(["base", "story"]);
     expect(result.demoOnly).toEqual([]);
@@ -281,7 +282,7 @@ describe("accelerator add and demo modules (ADR-0048)", () => {
     const { workspace } = fakeWorkspace();
     const result = await addPack(
       { packs: story(), inventory: inventory("inactive"), workspace },
-      { ...QUERY, profile: "all" },
+      { ...QUERY, processes: ["all"] },
     );
     expect(result.selected).toEqual(["base"]);
   });
@@ -290,7 +291,7 @@ describe("accelerator add and demo modules (ADR-0048)", () => {
     const { workspace, calls } = fakeWorkspace();
     const add = addPack(
       { packs: story(), inventory: inventory("inactive"), workspace },
-      { ...QUERY, profile: "all", demo: true },
+      { ...QUERY, processes: ["all"], demo: true },
     );
     await expect(add).rejects.toThrow("story is needs-components");
     expect(calls.committed).toBeUndefined();

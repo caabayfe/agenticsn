@@ -913,9 +913,9 @@ All commands also take `--format agent|json|text` and `--workspace <path>`.
 snagentic accelerator list [options]
 ```
 
-List packs, modules and profiles
+List packs, processes and modules
 
-Discover bundled accelerator packs and packs configured in the workspace. Lists their modules and installation profiles. A pack that is not valid is named with what is wrong with it, after the others, and the command exits 1.
+Discover bundled accelerator packs and packs configured in the workspace. Lists their processes and modules. A pack that is not valid is named with what is wrong with it, after the others, and the command exits 1.
 
 **Effects:** Reads local pack definitions; does not call the instance.
 
@@ -944,7 +944,6 @@ MCP tool: `accelerator`.
 Options:
 
 - `--instance <instance>`: check against this instance's mirrored components
-- `--profile <profile>`: install this profile's modules
 - `--processes <processes...>`: the modules of these processes (accelerator status names them)
 - `--modules <modules...>`: install these modules (with what they need)
 
@@ -982,7 +981,7 @@ snagentic accelerator status <pack> <instance> [options]
 
 Show a pack's modules on an instance
 
-Show each module of a pack on an instance: installed, ready, or what it lacks. With a processes or modules, also say what their install needs from you first: a sign-in, the client's licences, a data source, a domain. Names an install that has not finished.
+Show each module of a pack on an instance: installed, ready, or what it lacks. With processes or modules, also say what their install needs from you first: a sign-in, the client's licences, a data source, a domain. Names an install that has not finished.
 
 **Effects:** Reads pack definitions, the mirrored inventory, the committed install reports and the keychain (to say whether a sign-in is stored); does not call the instance.
 
@@ -990,7 +989,6 @@ MCP tool: none.
 
 Options:
 
-- `--profile <profile>`: say what installing this profile's modules needs
 - `--processes <processes...>`: say what installing these processes needs
 - `--modules <modules...>`: say what installing these modules (with what they need) needs
 - `--licences <licences...>`: the client's licences, once known: they are then not asked for
@@ -1039,7 +1037,6 @@ MCP tool: none.
 
 Options:
 
-- `--profile <profile>`: install this profile's modules
 - `--processes <processes...>`: the modules of these processes (accelerator status names them)
 - `--modules <modules...>`: install these modules (with what they need)
 - `--demo`: add the pack's demo modules too; without it they are left out and named
@@ -1069,7 +1066,6 @@ Options:
 - `--data <data>`: the directory with the templates, outside the workspace
 - `--demo`: use the pack's fictional demo data
 - `--domain <domain>`: the domain the data goes into, on an instance that separates data by domain
-- `--profile <profile>`: install this profile's modules
 - `--processes <processes...>`: the modules of these processes (accelerator status names them)
 - `--modules <modules...>`: install these modules (with what they need)
 
@@ -1095,7 +1091,6 @@ MCP tool: none.
 
 Options:
 
-- `--profile <profile>`: install this profile's modules
 - `--processes <processes...>`: the modules of these processes (accelerator status names them)
 - `--modules <modules...>`: install these modules (with what they need)
 - `--data <data>`: the directory with the templates, outside the workspace
@@ -1131,7 +1126,6 @@ Options:
 - `--data <data>`: the directory with the templates, outside the workspace
 - `--demo`: use the pack's fictional demo data
 - `--domain <domain>`: the domain the data goes into, on an instance that separates data by domain
-- `--profile <profile>`: install this profile's modules
 - `--processes <processes...>`: the modules of these processes (accelerator status names them)
 - `--modules <modules...>`: install these modules (with what they need)
 - `--confirm`: confirm that this writes records
@@ -1463,6 +1457,5 @@ when the workspace has a development instance, and can only name those (ADR-0012
 - `accelerator`: Accelerator packs (ADR-0026, ADR-0038): without a pack, list them; with one, the modules a choice of processes or modules installs and, with an instance, whether they can be installed there: each module's state (ready, needs-components, not-entitled, blocked) and the exact commands that fix it. Reads the mirror only, never the instance.
   - `pack` (string, optional): the pack id; omit to list the packs
   - `instance` (string, optional): check against this instance's mirrored components
-  - `profile` (string, optional): install this profile's modules
   - `processes` (array, optional): the modules of these processes (accelerator status names them)
   - `modules` (array, optional): install these modules (with what they need)

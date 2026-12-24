@@ -107,6 +107,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   reload still finds the workspace; and the section stops under the page's header, not behind
   it, where the header is taller than one line.
 
+### Removed
+
+- Profiles are gone (ADR-0084): `--profile`, a pack's `profiles` key and the `profiles` in the output of
+  `accelerator list` and `status`. Pick processes instead (`--processes`); `accelerator list` names
+  each with its modules. A pack released with profiles still loads, without them. An install asked by
+  profile that stopped before this version is not continued: ask for it again.
+
 ## [2.39.0] - 2026-12-20
 
 ### Added

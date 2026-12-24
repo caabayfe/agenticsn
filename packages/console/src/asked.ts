@@ -3,7 +3,7 @@
 import { type InstallInput, USE_CASE } from "./api";
 import { read } from "./read";
 
-const TEXTS = ["profile", "data", "domain", "confirm"] as const;
+const TEXTS = ["data", "domain", "confirm"] as const;
 const LISTS = ["processes", "modules", "licences"] as const;
 
 const isTexts = (value: unknown): value is string[] =>

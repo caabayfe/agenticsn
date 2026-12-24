@@ -56,7 +56,7 @@ function notAddable(check: PackCheck, choice: DemoChoice): string[] {
 // Writes a pack's selected modules into the workspace: their Fluent source into the
 // projects under source/, committed to the pack branch and merged (ADR-0026, item 2, as amended
 // by ADR-0031), and lists the out-of-box records to adopt. Nothing on the instance changes;
-// plan_push and push deliver it. Demo modules follow the install's rule (ADR-0048): a profile's
+// plan_push and push deliver it. Demo modules follow the install's rule (ADR-0048): a process's
 // are left out and named without --demo, and one named without it stops the add.
 export async function addPack(
   deps: {

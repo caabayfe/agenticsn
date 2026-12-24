@@ -176,7 +176,8 @@ export function installPlanId(plan: Omit<InstallPlan, "planId">): string {
     version: plan.version,
     instance: plan.instance.name,
     selection: {
-      profile: plan.selection.profile ?? null,
+      // Always null since profiles went (ADR-0084): kept, so other plans keep the ids they had.
+      profile: null,
       modules: [...(plan.selection.modules ?? [])],
       // Absent when no process was picked, so those plans keep the ids they had.
       ...(plan.selection.processes === undefined
@@ -237,7 +238,7 @@ export function blockingProblems(
   selection: {
     readonly kept: readonly string[];
     readonly skipped: readonly unknown[];
-    // The modules named one by one; none for a profile.
+    // The modules named one by one; none when only processes were picked.
     readonly asked?: readonly string[] | undefined;
   },
 ): string[] {

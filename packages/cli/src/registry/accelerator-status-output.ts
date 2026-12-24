@@ -82,7 +82,6 @@ const Unfinished = z.object({
     .object({
       pack: z.string(),
       instance: z.string(),
-      profile: z.string().optional(),
       processes: z.array(z.string()).optional(),
       modules: z.array(z.string()).optional(),
       demo: z.boolean(),
@@ -133,7 +132,6 @@ export const StatusOutput = z.object({
   username: z.string(),
   processes: z.array(Process).readonly().describe("the pack's processes, in its order"),
   licences: z.array(Licence).readonly().describe("the licences its modules need, in its order"),
-  profiles: z.record(z.string(), z.array(z.string()).readonly()),
   pulled: z.boolean().describe("whether the mirror holds the instance's components"),
   modules: z.array(Module).readonly(),
   selected: z.array(z.string()).readonly(),

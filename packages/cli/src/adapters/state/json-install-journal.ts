@@ -30,8 +30,7 @@ const InstallFile: z.ZodType<InstallRecord> = z.looseObject({
     .exactOptional(),
   // Absent from journals written by 2.36 and earlier (ADR-0071).
   request: z
-    .object({
-      profile: z.string().exactOptional(),
+    .looseObject({
       processes: z.array(z.string()).exactOptional(),
       modules: z.array(z.string()).exactOptional(),
       source: z.union([
@@ -44,6 +43,15 @@ const InstallFile: z.ZodType<InstallRecord> = z.looseObject({
     .exactOptional(),
 });
 
+// A journal written before profiles went (ADR-0084) may hold one. Read without it, the request would
+// say "every module", so the whole request is left out: the person asks for the install again.
+const askedByProfile = ({ request }: InstallRecord): boolean =>
+  request !== undefined && "profile" in request;
+
+function withoutRequest({ request: _, ...record }: InstallRecord): InstallRecord {
+  return record;
+}
+
 // .snagentic/<name>/install.json, replaced atomically like the push journal (ADR-0038, item
 // 2.5). The workspace lock keeps two installs from running on one instance at once.
 export class JsonInstallJournal implements InstallJournal {
@@ -55,14 +63,14 @@ export class JsonInstallJournal implements InstallJournal {
 
   async read(): Promise<InstallRecord | null> {
     const text = await readStateText(this.path);
-    return text === null
-      ? null
-      : parseStateFile(
-          this.path,
-          text,
-          InstallFile,
-          `delete ${this.path}, then install again: the install starts over from a new plan`,
-        );
+    if (text === null) return null;
+    const record = parseStateFile(
+      this.path,
+      text,
+      InstallFile,
+      `delete ${this.path}, then install again: the install starts over from a new plan`,
+    );
+    return askedByProfile(record) ? withoutRequest(record) : record;
   }
 
   async write(record: InstallRecord): Promise<void> {

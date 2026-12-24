@@ -8,9 +8,8 @@ import {
 import { z } from "zod";
 
 // What every accelerator command selects: the modules of some processes (ADR-0084), modules by
-// name, or both. Profiles go once the packs have dropped them.
+// name, or both.
 export const SelectionInput = {
-  profile: z.string().optional().describe("install this profile's modules"),
   processes: z
     .array(z.string())
     .optional()
@@ -19,11 +18,9 @@ export const SelectionInput = {
 };
 
 export const selectionOf = (input: {
-  readonly profile?: string | undefined;
   readonly processes?: readonly string[] | undefined;
   readonly modules?: readonly string[] | undefined;
 }): Selection => ({
-  ...(input.profile === undefined ? {} : { profile: input.profile }),
   ...(input.processes === undefined ? {} : { processes: input.processes }),
   ...(input.modules === undefined ? {} : { modules: input.modules }),
 });
@@ -58,7 +55,6 @@ export function installSourceOf(
 
 // What an install was asked, as the input that asks it again (the reverse of installSourceOf).
 export const installInputOf = (request: InstallRequest) => ({
-  ...(request.profile === undefined ? {} : { profile: request.profile }),
   ...(request.processes === undefined ? {} : { processes: [...request.processes] }),
   ...(request.modules === undefined ? {} : { modules: [...request.modules] }),
   demo: request.source.kind === "demo",
@@ -80,5 +76,7 @@ export const PackSummary = z.object({
   id: z.string(),
   version: z.string(),
   modules: z.array(z.object({ id: z.string(), label: z.string() })).readonly(),
-  profiles: z.record(z.string(), z.array(z.string()).readonly()),
+  processes: z
+    .array(z.object({ id: z.string(), label: z.string(), modules: z.array(z.string()).readonly() }))
+    .readonly(),
 });

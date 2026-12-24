@@ -27,7 +27,6 @@ const PACK: PackFixture = {
     id: "itsm",
     version: "0.1.0",
     requires: { snagentic: ">=2.1.0" },
-    profiles: { core: ["foundation"] },
   },
   modules: {
     foundation: {
@@ -205,7 +204,7 @@ describe("planning an install (ADR-0038, items 2 and 3)", () => {
     expect(document).toContain("| incident | sys_ui_list | by keys: name incident |");
   });
 
-  it("names an unknown profile and every template problem as blocking", async () => {
+  it("names an unknown process and every template problem as blocking", async () => {
     const broken: PackFixture = {
       ...PACK,
       files: {
@@ -218,9 +217,9 @@ describe("planning an install (ADR-0038, items 2 and 3)", () => {
         ...deps({ "com.snc.cmdb.csdm": "active", "com.snc.incident.mim": "active" }),
         packs: memoryPacks({ itsm: packFiles(broken) }),
       },
-      { ...QUERY, profile: "nope" },
+      { ...QUERY, processes: ["nope"] },
     );
-    expect(plan.problems).toEqual(["the pack has no profile nope"]);
+    expect(plan.problems).toEqual(["the pack has no process nope"]);
     const all = await planInstall(
       {
         ...deps({ "com.snc.cmdb.csdm": "active", "com.snc.incident.mim": "active" }),
@@ -231,10 +230,10 @@ describe("planning an install (ADR-0038, items 2 and 3)", () => {
     expect(all.problems).toEqual(["data group: row 2 (Service Desk): the key repeats row 1"]);
   });
 
-  it("selects a profile's modules only", async () => {
+  it("selects the modules named only", async () => {
     const plan = await planInstall(deps({ "com.snc.cmdb.csdm": "active" }), {
       ...QUERY,
-      profile: "core",
+      modules: ["foundation"],
     });
     expect(plan.modules.map((m) => m.id)).toEqual(["foundation"]);
   });
@@ -1607,7 +1606,7 @@ describe("files an earlier version wrote that this one no longer ships (ADR-0026
     const PACKAGE = "source/sn_std_tkt/package.json";
     const ai: PackFixture = {
       ...PACK,
-      pack: { ...PACK.pack, id: "ai", profiles: { core: ["quality"] } },
+      pack: { ...PACK.pack, id: "ai" },
       modules: { quality: { label: "AI: quality", components: [] } },
       files: {
         [`modules/quality/${CONFIG}`]: "{}",

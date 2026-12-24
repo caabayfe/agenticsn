@@ -2,6 +2,7 @@
 // `accelerator status` (its needs); this only holds the answers and turns them into the
 // install's input.
 import type { InstallInput, Need, Status } from "./api";
+import type { Limit } from "./limits";
 import type { Picks } from "./picks";
 
 export interface Answers {
@@ -20,6 +21,8 @@ export interface Answers {
   // What was picked by process, with the licences answered there (ADR-0080); null for an install
   // that did not start from the processes.
   readonly picks: Picks | null;
+  // What the set-up may do without asking again (ADR-0082). Never remembered.
+  readonly allow: readonly Limit[];
 }
 
 export const NO_ANSWERS: Answers = {
@@ -30,6 +33,7 @@ export const NO_ANSWERS: Answers = {
   notClient: false,
   domain: "",
   picks: null,
+  allow: [],
 };
 
 // The selection's demo modules, as status names them: installed only with the demo data.
@@ -52,7 +56,7 @@ const open = (need: Need, answers: Answers, folderGiven: boolean): boolean => {
 // The needs the person has not answered yet: the plan waits for them. The form's own field
 // requires the folder's text, so the form asks with `folderGiven` true.
 export const unanswered = (
-  status: Status,
+  status: Pick<Status, "needs">,
   answers: Answers,
   folderGiven = answers.folder.trim() !== "",
 ): Need["kind"][] =>
@@ -67,7 +71,7 @@ function dataOf(answers: Answers): Pick<InstallInput, "demo" | "data"> {
 // so the plan reads the instance as it is now.
 export function installInput(
   target: { readonly pack: string; readonly instance: string; readonly modules: readonly string[] },
-  asked: { readonly status: Status; readonly answers: Answers },
+  asked: { readonly status: Pick<Status, "needs" | "licences">; readonly answers: Answers },
 ): InstallInput {
   const needs = new Set(asked.status.needs.map((need) => need.kind));
   const { answers, status } = asked;

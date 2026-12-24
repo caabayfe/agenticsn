@@ -11,6 +11,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   at once, and the report says who allowed what. Anything else changes nothing and says what needs
   approval: a job that changes records, a module left out, an untested release. A new module that
   changes a shipped record someone changed on the instance is set aside, and the rest is installed.
+- The console asks an install in one form (ADR-0082): the sign-in, the licences, the processes, the
+  data, and what it may do without asking again. With something ticked there it installs at once,
+  and shows the plan for approval only when the plan does more. With nothing ticked it shows the
+  plan first, as before. One module opens the same form. The result lists the modules set aside
+  because someone changed a record they change too.
+- `accelerator status` with processes also says, under `choice`, what their install needs from the
+  person.
 - What to install is chosen by process in the terminal too (ADR-0084): `accelerator install
   --processes incident-basic request`, several at once, alone or with `--modules`. A pack's process
   can say when to pick it, and can follow the others: picked, it adds only the modules whose needs

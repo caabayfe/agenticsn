@@ -39,6 +39,7 @@ export type { DataTemplates, ImportSetWriter, ImportStatus } from "./data/ports"
 export { describePack, type Sheet, type SheetQuery } from "./guide/application/describe-pack";
 export {
   type ModuleStatus,
+  type PackChoice,
   type PackLicence,
   type PackStatus,
   packStatus,

@@ -193,16 +193,28 @@ An install that stopped earlier, in the console or in a terminal, shows on the M
 it" holds the text the command prints in a terminal.
 
 **Several processes, or the whole accelerator.** **Choose what to install**, at the top of the
-page, opens the panel on the accelerator's processes (ADR-0080):
+page, opens one form that asks everything (ADR-0080,
+[ADR-0082](../adr/0082-a-set-up-is-asked-and-approved-once.md)):
 
 1. Tick the client's licences. They decide what you can pick.
 2. Tick the processes you want, or **Pick all**. Each line says how many modules that is, what it
    brings from another process, and which process needs it.
 3. **Choose modules** opens a process, to leave single modules out. What needs one of them is left
-   out too, and says why. **Only for the processes ticked** keeps a process, such as the reports,
-   from bringing others along.
-4. **Continue** asks what is left to ask, then checks the install. **Change what to install**
-   goes back to the processes.
+   out too, and says why. A process that follows the others, such as the
+   reports, adds only what fits them, and says what the rest waits for.
+4. Say where the data comes from, and its domain where the instance separates data by domain.
+5. Under **What it may do without asking you again**, tick what you agree to now: turning on
+   plugins, installing or upgrading store applications, setting ServiceNow settings nobody
+   changed. Nothing is ticked for you, and nothing is remembered for the next install.
+6. With something ticked, **Install on** your instance reads the instance and installs at once. If
+   the plan does more than you ticked, nothing is changed: the page says what, and you approve that
+   plan or go back. With nothing ticked, **Check the install** shows the plan first.
+
+**Change what to install** goes back to the form as you answered it. **Install** on one module opens
+the same form without the processes, and goes straight to its plan when there is nothing to ask.
+
+If someone changed a record on the instance that a new module changes too, that module is not
+installed and their version stays. The result lists it under **For you to decide**.
 
 To add a process later, use the same button. A process cannot be removed: ServiceNow does not turn
 plugins off again. An accelerator that names no process has **Install the accelerator** instead,

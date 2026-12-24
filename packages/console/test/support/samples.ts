@@ -277,7 +277,7 @@ export function onNeeds(needs: Status = NEEDS): State {
   return play(
     [
       { type: "install", module: "incident" },
-      { type: "event", asked: "needs", event: result(needs) },
+      { type: "event", asked: "choice", event: result(needs) },
     ],
     onBoard(),
   ).state;
@@ -291,7 +291,7 @@ export function onPlan(plan: Plan = PLAN, text = "Install plan <6c3f>"): State {
         type: "answer",
         answers: { noLicences: true, data: "demo", notClient: true, domain: "TOP" },
       },
-      { type: "plan" },
+      { type: "pick-done" },
       { type: "event", asked: "plan", event: result(plan, text) },
     ],
     onNeeds(),

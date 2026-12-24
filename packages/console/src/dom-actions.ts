@@ -4,6 +4,7 @@
 import type { RunEvent } from "./api";
 import type { ConnectForm } from "./connect";
 import type { Action } from "./flow";
+import { isLimit } from "./limits";
 import { read } from "./read";
 import { offersIn, type Values } from "./tasks";
 
@@ -71,6 +72,8 @@ export function changed(touched: Touched): Action | null {
       return { type: "tick", module: value, on: checked };
     case "licence":
       return { type: "licence", licence: value, on: checked };
+    case "allow":
+      return isLimit(value) ? { type: name, limit: value, on: checked } : null;
     case "pick":
       return { type: name, process: value, on: checked };
     case "step-done":
@@ -106,7 +109,6 @@ const BUTTONS = [
   "install-all",
   "install-ticked",
   "read-again",
-  "edit-install",
   "all-licences",
   "close-panel",
   "show-run",

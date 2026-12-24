@@ -72,7 +72,7 @@ describe("what the page's controls mean", () => {
       type: "install-group",
       group: "process:incident",
     });
-    for (const type of ["install-ticked", "edit-install", "close-panel", "show-run"] as const) {
+    for (const type of ["install-ticked", "close-panel", "show-run"] as const) {
       expect(clicked(type, "")).toEqual({ type });
     }
     expect(clicked("how", "incident")).toEqual({ type: "how", module: "incident" });

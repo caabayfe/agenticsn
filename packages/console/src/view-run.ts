@@ -9,7 +9,6 @@ const TITLES: Readonly<Record<RunName, string>> = {
   packs: "Reading the accelerators",
   board: "Reading the accelerator on the instance",
   choice: "Working out the choice",
-  needs: "Checking what the install needs",
   signIn: "Signing in",
   pull: "Reading the instance",
   merge: "Bringing it into the workspace",

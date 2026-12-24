@@ -32,7 +32,7 @@ const needs = { ...BOARD, selected: ["incident"] };
 const asks = (kinds: readonly ("licences" | "data-source")[]) =>
   ({
     type: "event",
-    asked: "needs",
+    asked: "choice",
     event: {
       type: "result",
       output: {
@@ -46,7 +46,7 @@ const asks = (kinds: readonly ("licences" | "data-source")[]) =>
     },
   }) as const;
 const withKept = (settings: Settings = KEPT): State => ({ ...onBoard(), settings });
-const answersOf = (state: State) => (state.panel?.kind === "needs" ? state.panel.answers : null);
+const answersOf = (state: State) => (state.panel?.kind === "form" ? state.panel.answers : null);
 
 describe("the saved settings (ADR-0076)", () => {
   it("are read once, when the page first knows where it works", () => {
@@ -84,7 +84,7 @@ describe("the saved settings (ADR-0076)", () => {
           on
             ? { type: "licence", licence: "itsm-pro", on }
             : { type: "answer", answers: { noLicences: true } },
-          { type: "plan" },
+          { type: "pick-done" },
         ],
         withKept(settings),
       ).effects.filter((e) => e.kind === "run" && e.asked === "keepLicences");

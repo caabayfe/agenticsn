@@ -55,10 +55,8 @@ export interface Asked extends TaskOutputs {
   readonly packs: PackListOutput;
   // The pack on the instance, with nothing selected.
   readonly board: Status;
-  // The same with the processes picked so far: what they come to.
+  // The same with what the form holds so far: what it comes to and still needs.
   readonly choice: Status;
-  // The same for the ticked modules: what their install still needs.
-  readonly needs: Status;
   readonly signIn: Record<string, unknown>;
   // The instance's metadata, fetched into the mirror.
   readonly pull: Record<string, unknown>;
@@ -92,7 +90,6 @@ export const USE_CASE: Readonly<Record<Exclude<RunName, "task">, string>> = {
   packs: "accelerator list",
   board: "accelerator status",
   choice: "accelerator status",
-  needs: "accelerator status",
   signIn: "auth login",
   pull: "pull",
   merge: "integrate",

@@ -1,10 +1,10 @@
 // What the install panel asks (ADR-0077): which modules, and the person's answers. Which questions
 // there are is `accelerator status`' to say.
 import type { Answers } from "./answers";
+import type { Status } from "./api";
 import { remembered } from "./flow-settings";
 import { groupsOf } from "./groups";
 import type { Panel } from "./panel";
-import { NO_PICKS } from "./picks";
 import {
   canInstall,
   only,
@@ -16,21 +16,23 @@ import {
   whole,
 } from "./state";
 
-// Asks what the install of these modules needs, keeping the answers given so far: at first, the
-// ones this computer remembers (ADR-0076).
-export function ask(
+// Opens the form of an install, with the answers given so far: at first, the ones this computer
+// remembers (ADR-0076). `first`: it goes on by itself when there is nothing to ask.
+export function openForm(
   state: State,
   chosen: readonly string[],
-  answers: Answers = remembered(state),
+  answers: Answers,
+  first = false,
 ): Step {
-  const { pack, instance } = state;
-  if (chosen.length === 0 || !canInstall(state)) return only(state);
-  const panel: Panel = { kind: "asking", chosen, answers };
-  // Licences answered with the processes are not asked again (ADR-0080).
-  const licences = answers.picks === null ? {} : { licences: [...answers.licences] };
-  const input = { pack, instance, modules: [...chosen], ...licences };
-  return run({ ...state, panel, how: null }, "needs", input);
+  const panel: Panel = { kind: "form", chosen, answers, asks: null, again: false, first };
+  return askChoice({ ...state, failure: null, how: null, panel }, answers);
 }
+
+// Installs the modules the person named.
+export const ask = (state: State, chosen: readonly string[]): Step =>
+  chosen.length === 0 || !canInstall(state)
+    ? only(state)
+    : openForm(state, chosen, remembered(state), true);
 
 export function installOne(state: State, id: string): Step {
   const module = state.board?.modules.find((m) => m.id === id);
@@ -61,47 +63,56 @@ export const answered = (answers: Answers, given: Partial<Answers>): Answers => 
   ...given,
 });
 
-export const toggled = (list: readonly string[], value: string, on: boolean): string[] => [
+export const toggled = <T extends string>(list: readonly T[], value: T, on: boolean): T[] => [
   ...list.filter((v) => v !== value),
   ...(on ? [value] : []),
 ];
 
-// Asks what the picks come to, with the answers as they are now. While it is being asked, the next
+// Asks what the form comes to, with the answers as they are now. While it is being asked, the next
 // answer is only noted: the console is asked again once it has replied.
 export function askChoice(state: State, answers: Answers): Step {
   const { panel, pack, instance } = state;
-  if (panel?.kind !== "pick") return only(state);
+  if (panel?.kind !== "form") return only(state);
   const again = state.working?.asked === "choice";
   const next: State = { ...state, panel: { ...panel, answers, again } };
   if (again) return only(next);
-  const { processes, without } = answers.picks ?? NO_PICKS;
-  const picked = { processes: [...processes], without: [...without] };
-  return run(next, "choice", { pack, instance, ...picked, licences: [...answers.licences] });
+  const { picks, licences } = answers;
+  const asked =
+    picks === null
+      ? { modules: [...panel.chosen] }
+      : { processes: [...picks.processes], without: [...picks.without], licences: [...licences] };
+  return run(next, "choice", { pack, instance, ...asked });
 }
 
-// Whether the panel shows what the picks come to as they are now.
+// Whether the panel shows what the form comes to as it is now.
 export const choiceKnown = (state: State): boolean =>
-  state.panel?.kind === "pick" &&
-  state.panel.choice !== null &&
+  state.panel?.kind === "form" &&
+  state.panel.asks !== null &&
   state.working === null &&
   state.failure === null;
 
 export function answer(state: State, change: (answers: Answers) => Answers): Step {
   const { panel } = state;
-  if (panel?.kind === "pick") return askChoice(state, change(panel.answers));
-  return panel?.kind === "needs"
-    ? only({ ...state, panel: { ...panel, answers: change(panel.answers) } })
-    : only(state);
+  if (panel?.kind !== "form") return only(state);
+  const answers = change(panel.answers);
+  // Only the licences change what the picks come to, and they change nothing of modules named.
+  const same = answers.picks === null || answers.licences.join() === panel.answers.licences.join();
+  return same ? only({ ...state, panel: { ...panel, answers } }) : askChoice(state, answers);
 }
 
-// Every licence the install asks about, ticked: a licence that includes others is ticked with them.
+// Every licence the install asks about: the accelerator's by process, else those its modules need.
+export const licencesAsked = (
+  { board }: State,
+  { answers, asks }: Extract<Panel, { readonly kind: "form" }>,
+): Status["licences"] =>
+  answers.picks !== null
+    ? (board?.licences ?? [])
+    : (asks?.needs.flatMap((n) => n.licences ?? []) ?? []);
+
+// All of them ticked: a licence that includes others is ticked with them.
 export function allLicences(state: State): Step {
   const { panel } = state;
-  if (panel?.kind !== "needs" && panel?.kind !== "pick") return only(state);
-  const asked =
-    panel.kind === "pick"
-      ? (state.board?.licences ?? [])
-      : panel.status.needs.flatMap((n) => n.licences ?? []);
-  const licences = asked.map((l) => l.id);
+  if (panel?.kind !== "form") return only(state);
+  const licences = licencesAsked(state, panel).map((l) => l.id);
   return answer(state, (answers) => ({ ...answers, licences, noLicences: false }));
 }

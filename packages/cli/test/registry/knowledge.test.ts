@@ -10,6 +10,9 @@ import { describe } from "../../src/registry/describe";
 import { executeUseCase } from "../../src/registry/execute";
 import { find } from "../../src/registry/find";
 import { instanceWorkspace } from "../support/instance-workspace";
+import { allowSlowGit } from "../support/slow-git";
+
+allowSlowGit();
 
 const cleanups: (() => Promise<void>)[] = [];
 afterEach(async () => {

@@ -1,8 +1,7 @@
 // What an install was asked, read back from the console by a page that finds it again (ADR-0079).
-import { type InstallInput, USE_CASE } from "./api";
 
-const read = (value: unknown, key: string): unknown =>
-  typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
+import { type InstallInput, USE_CASE } from "./api";
+import { read } from "./read";
 
 const TEXTS = ["profile", "data", "domain", "confirm"] as const;
 const LISTS = ["modules", "licences"] as const;

@@ -1,8 +1,10 @@
 // What the everyday reads show as a table. Any other command shows what the terminal prints. The
 // console checked each output against its use case's schema before it sent it (executeUseCase).
+
 import { outputOf, type TaskOutputs } from "./api";
-import { counted, flag, html, type Markup, NOTHING } from "./html";
+import { counted, html, type Markup, NOTHING } from "./html";
 import { icon } from "./icons";
+import { whileWorking } from "./in-use";
 import type { State } from "./state";
 import type { Values } from "./tasks";
 
@@ -10,7 +12,7 @@ const SHOWN = 200;
 
 // A button that opens another command, filled in, and runs it where it only reads.
 export const opens = (state: State, label: string, name: string, values: Values): Markup =>
-  html`<button data-do="task" data-value="${JSON.stringify({ name, values, run: true })}"${flag("disabled", state.working !== null)}>${label}</button>`;
+  html`<button data-do="task" data-value="${JSON.stringify({ name, values, run: true })}"${whileWorking(state)}>${label}</button>`;
 
 const table = (heads: readonly string[], rows: readonly Markup[]): Markup =>
   html`<div class="across"><table class="instances"><thead><tr>${heads.map((h) => html`<th>${h}</th>`)}</tr></thead><tbody>${rows.slice(0, SHOWN)}</tbody></table></div>${

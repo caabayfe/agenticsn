@@ -184,7 +184,8 @@ Press **Install**. A panel opens over the page and everything happens in it:
    and about how long it takes. The modules are folded by process.
 4. **Install on …** runs exactly what the check showed. The steps appear as they finish.
    **Stop** cancels the run; what finished is kept. You can close the panel: the install goes on.
-5. **The result.** Done, with the report's path and the jobs to run once on the instance. Or
+5. **The result.** Done, with the report's path and **See what is left to do**, which opens the
+   [checklist](#the-checklist). Or
    stopped at a step: what that means, what to do, and **Continue the install**.
 
 An install that stopped earlier, in the console or in a terminal, shows on the Modules page with
@@ -231,6 +232,26 @@ It is one run you can leave alone (ADR-0079):
   instance of your own, never for a client's instance. When you choose it, the page names what it
   brings and waits until you tick that the instance is not a client's.
 - Demo modules are installed only with the demo data.
+
+## The checklist
+
+**Checklist**, at the side, says what is left to do on the instance for the modules it has. It is
+there once a module is installed, and a finished install leads to it. It is the command
+`snagentic accelerator checklist`, and it changes nothing
+([ADR-0081](../adr/0081-an-install-ends-in-a-checklist.md)).
+
+| Part | What it holds |
+|---|---|
+| **For you to do** | Settings that are not set and plugins that are not active, each with why it is needed; jobs to run once; and what each module's own notes leave to the client. **Open in ServiceNow** goes to the record. |
+| **Checked for you** | How many modules, plugins and settings are as they should be. **Check again** reads the settings on the instance again. |
+| **Try it** | The modules that say, step by step, how to see them work. |
+| **Next** | The update sets, to move to the test instance. |
+
+- snagentic checks the settings and the plugins by itself: they leave the list when they are right.
+  The plugins are as of the last read of the instance.
+- It cannot check a job or a module's notes. Tick **Done** yourself. The ticks are kept on this
+  computer, with your [settings](#settings): a colleague does not see them.
+- When the instance cannot be read, the page says why and still lists the rest.
 
 ## Update sets, plugins, search and health check
 

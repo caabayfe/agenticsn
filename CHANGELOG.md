@@ -6,6 +6,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Added
 
+- An install ends in a checklist (ADR-0081). `snagentic accelerator checklist` and the console's
+  **Checklist** say what is left to do for the modules an instance has: the settings that are not
+  set, read on the instance; the plugins that are not active; the jobs to run once; and the client
+  steps of each module's sheet, to tick when done (`settings save --done`).
 - What to install is chosen by process in the console (ADR-0080). **Choose what to install** asks
   the client's licences, then lists the accelerator's processes to tick, each with its modules to
   leave out one by one. It says what a process brings along and which one needs it, and how many

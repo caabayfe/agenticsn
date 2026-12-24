@@ -1,7 +1,9 @@
 // The Settings page (ADR-0076): what `settings show` says, and the fields `settings save` takes.
+
 import type { Settings } from "./api";
 import { titled } from "./groups";
 import { flag, html, type Markup, NOTHING } from "./html";
+import { instanceInUse, whileWorking } from "./in-use";
 import type { SettingsForm } from "./settings-form";
 import type { State } from "./state";
 
@@ -24,7 +26,7 @@ function licences(state: State, form: SettingsForm): Markup {
   const { board } = state;
   if (board === null || form.licences === null) return NOTHING;
   const ticked = form.licences;
-  return html`<fieldset${flag("disabled", state.working !== null)}><legend>The client's licences on ${board.instance}</legend>
+  return html`<fieldset${whileWorking(state)}><legend>The client's licences on ${board.instance}</legend>
     <p>For the accelerator ${board.pack}. An install starts from these and still shows them.</p>
     ${board.licences.map((licence) => {
       const { title, note } = titled(licence.label);
@@ -34,7 +36,7 @@ function licences(state: State, form: SettingsForm): Markup {
 
 // What is kept for other instances, or for this one with another accelerator.
 function others(state: State, settings: Settings): Markup {
-  const here = state.instances?.find((i) => i.name === state.instance)?.url;
+  const here = instanceInUse(state)?.url;
   const shown = settings.licences.filter(
     (l) => state.board === null || l.url !== here || l.pack !== state.pack,
   );
@@ -49,7 +51,7 @@ export function settingsView(state: State, form: SettingsForm | null, saved: boo
   if (form === null || settings === null) {
     return html`<h1>Settings</h1>${state.failure === null ? html`<p>Reading your settings…</p>` : NOTHING}`;
   }
-  const held = flag("disabled", state.working !== null);
+  const held = whileWorking(state);
   return html`<form data-form="settings" class="connect">
     <h1>Settings</h1>
     <p>What this computer remembers for you, so you say it once.</p>

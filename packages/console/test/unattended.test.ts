@@ -113,6 +113,7 @@ describe("one button for the whole accelerator (ADR-0079)", () => {
       accelerators: { saved: null, packs: [] },
       data: null,
       licences: [{ url, pack: "itsm", licences: [] }],
+      done: [],
     };
     const none: State = { ...onBoard(), pack: null, packs: null, board: null };
     const read = event("settings", result({ ...settings }));

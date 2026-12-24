@@ -1,6 +1,7 @@
 // The page's state, and the use cases a step asks the console to run, as data.
 
 import {
+  type Checklist,
   type Failure,
   type InstallInput,
   type Instance,
@@ -28,6 +29,8 @@ export type Screen =
   | { readonly kind: "home" }
   // What a module provides, or the pack, opened from the board; the board stays as it was.
   | { readonly kind: "sheet"; readonly sheet: Sheet }
+  // What is left to do after an install; null until it is read.
+  | { readonly kind: "checklist"; readonly list: Checklist | null }
   // Every command, and one of them as a form with what it last gave (ADR-0071, phase 3).
   | { readonly kind: "tasks" }
   | {

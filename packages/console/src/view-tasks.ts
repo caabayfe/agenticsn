@@ -1,6 +1,8 @@
 // The page of a command and the list of them all (ADR-0071, phase 3): the words are the
 // command's own help, the fields its own options.
+
 import { flag, html, type Markup, NOTHING } from "./html";
+import { whileWorking } from "./in-use";
 import type { State } from "./state";
 import { bringsDemo, type Field, type Offer, OWN_SCREENS, type Values } from "./tasks";
 import { resultOf } from "./view-task-results";
@@ -107,7 +109,7 @@ export function taskView(state: State, offer: Offer, screen: TaskScreen): Markup
 
 const button = (state: State, offer: Offer): Markup => {
   const own = Object.hasOwn(OWN_SCREENS, offer.name) ? OWN_SCREENS[offer.name] : undefined;
-  const held = flag("disabled", state.working !== null);
+  const held = whileWorking(state);
   return own === undefined
     ? html`<button class="link" data-do="task" data-value="${JSON.stringify({ name: offer.name, values: {}, run: false })}"${held}>${offer.summary}</button>`
     : html`<button class="link" data-do="${own.action}"${held}>${own.title}</button>`;

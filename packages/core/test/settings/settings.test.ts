@@ -110,4 +110,17 @@ describe("the person's settings (ADR-0076)", () => {
     expect(settingsFrom(odd)).toEqual({ ...NO_SETTINGS, licences: { [URL]: { itsm: ["a"] } } });
     expect(documentOf(NO_SETTINGS).version).toBe(1);
   });
+
+  it("keeps the steps of a set-up that are done, apart from the licences (ADR-0081)", async () => {
+    const kept = store();
+    const at = { url: URL, pack: "itsm" };
+    await saveSettings({ store: kept, probe }, { licences: { ...at, licences: ["pro"] } });
+    await saveSettings({ store: kept, probe }, { done: { ...at, done: ["b", "a", "a"] } });
+    expect(await readSettings(kept)).toMatchObject({
+      licences: { [URL]: { itsm: ["pro"] } },
+      done: { [URL]: { itsm: ["a", "b"] } },
+    });
+    // Saved before there were any.
+    expect(settingsFrom({ version: 1, licences: {} }).done).toEqual({});
+  });
 });

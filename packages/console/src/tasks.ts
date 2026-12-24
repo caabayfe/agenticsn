@@ -1,6 +1,7 @@
 // A command as the console offers it, and the form its own options make (ADR-0071, phase 3).
 // The page knows no option by name but the instance and the accelerator, which it fills in with
 // the ones in use, and `confirm`, which is its own question before anything changes.
+import { read } from "./read";
 
 export interface Offer {
   readonly name: string;
@@ -25,9 +26,6 @@ export interface Field {
 }
 
 export type Values = Readonly<Record<string, string | boolean>>;
-
-const read = (value: unknown, key: string): unknown =>
-  typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
 const texts = (value: unknown): readonly string[] =>

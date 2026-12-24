@@ -70,6 +70,13 @@ function settle(region: keyof Painted, element: HTMLElement): void {
   if (lines !== null) lines.scrollTop = lines.scrollHeight;
 }
 
+// Replaces a region's markup. What the person had unfolded, where it has a name, stays unfolded.
+function replace(element: HTMLElement, markup: string): void {
+  const unfolded = [...element.querySelectorAll("details[open][id]")].map((d) => d.id);
+  element.innerHTML = markup;
+  for (const id of unfolded) document.getElementById(id)?.setAttribute("open", "");
+}
+
 // Replaces only the regions whose markup changed, and keeps the keyboard where it was.
 function paint(): void {
   const next = view(state);
@@ -79,7 +86,7 @@ function paint(): void {
   for (const region of REGIONS) {
     const element = document.getElementById(region);
     if (element === null || shown[region] === next[region]) continue;
-    element.innerHTML = next[region];
+    replace(element, next[region]);
     shown[region] = next[region];
     settle(region, element);
   }

@@ -1,8 +1,10 @@
 // What an install came to (ADR-0079): installed by process, with what is left to do by hand; or
 // where it stopped, in the use case's own plain words, with what the page can do about it.
+
 import type { Plan } from "./api";
 import { counted, duration, flag, html, type Markup, NOTHING } from "./html";
 import { icon } from "./icons";
+import { whileWorking } from "./in-use";
 import type { Panel } from "./panel";
 import type { State } from "./state";
 import { byProcess, titles } from "./view-panel-covers";
@@ -33,7 +35,7 @@ const refused = (result: Plan) =>
 function installedList(state: State, ids: readonly string[]): Markup {
   if (ids.length < 2) return NOTHING;
   const name = titles(state);
-  const busy = flag("disabled", state.working !== null);
+  const busy = whileWorking(state);
   return html`<h3>What is there now</h3>${byProcess(state, ids).map(
     (g) =>
       html`<details class="proc"><summary>${g.title} <span class="pcount">${g.ids.length}</span></summary><ul class="dl">${g.ids.map(
@@ -91,7 +93,7 @@ function halted(result: Plan, stopped: NonNullable<Plan["stopped"]>): Markup {
 
 // What the page can do about a stop, before it goes on.
 export function stopActions(state: State, result: Plan): Markup {
-  const busy = flag("disabled", state.working !== null);
+  const busy = whileWorking(state);
   if (result.stop?.action === "sign-in") {
     return html`<button type="button" data-do="sign-in"${busy}>Sign in to ${result.instance}</button>`;
   }

@@ -11,6 +11,7 @@ const SHAPES = {
   search: html`<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>`,
   health: html`<path d="M3 12.5h4l2.5-6 4 11 2.5-5h5"/>`,
   tasks: html`<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>`,
+  list: html`<path d="m4 6 1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6.5h8M12 12.5h8M12 18.5h8"/>`,
   check: html`<path d="m5 12.5 4.5 4.5L19 7.5"/>`,
   close: html`<path d="M6 6l12 12M18 6 6 18"/>`,
   alert: html`<path d="M12 6.5v7M12 17.5h.01"/>`,

@@ -2,6 +2,7 @@
 export { readSettings, type SettingsChange, saveSettings } from "./application/save-settings";
 export { SettingsFolderError, SettingsUnreadableError } from "./domain/errors";
 export {
+  type DoneAnswer,
   documentOf,
   type LicenceAnswer,
   NO_SETTINGS,

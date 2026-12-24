@@ -1,8 +1,10 @@
 // A process, or a licence, of the Modules page and its modules: one line each, with one button.
+
 import type { Module, Status } from "./api";
 import { type Group, shownOf, type Tally, tally, titled } from "./groups";
 import { flag, html, type Markup, NOTHING } from "./html";
 import { icon } from "./icons";
+import { whileWorking } from "./in-use";
 import { canInstall, type State, selectable, tickedWithOthers } from "./state";
 
 // What a line needs besides its module.
@@ -41,7 +43,7 @@ export function doing(state: State, board: Status, module: Module): Markup {
     return said(html`<span class="spin"></span>`, "Installing", "working");
   }
   if (!selectable(state, module)) return standing(state, board, module);
-  const busy = flag("disabled", state.working !== null);
+  const busy = whileWorking(state);
   if (state.selecting) {
     return html`<label class="pick"><input type="checkbox" id="module-${module.id}" data-set="module" value="${module.id}"${flag("checked", state.ticked.includes(module.id))}${busy}> Select</label>`;
   }
@@ -53,7 +55,7 @@ function line(lines: Lines, module: Module): Markup {
   const tag = lines.tag(module);
   return html`<li class="cap${module.installed ? " is-in" : ""}" data-module="${module.id}">
     <div>
-      <button id="about-${module.id}" class="cname" data-do="about" data-value="${module.id}"${flag("disabled", state.working !== null)}>${lines.name(module)}</button>
+      <button id="about-${module.id}" class="cname" data-do="about" data-value="${module.id}"${whileWorking(state)}>${lines.name(module)}</button>
       <code>${module.id}</code>${module.demo ? html`<span class="tag demo">Demo data only</span>` : NOTHING}${tag === "" ? NOTHING : html`<span class="tag">${tag}</span>`}
       ${module.summary === null ? html`<p class="summary none">No description yet</p>` : html`<p class="summary">${module.summary}</p>`}
     </div>
@@ -94,7 +96,7 @@ function whole(state: State, group: Group): Markup {
   const count = group.modules.filter((m) => tickedWithOthers(state, m)).length;
   if (count < 2 || state.selecting || state.query !== "") return NOTHING;
   return html`<div class="gbar"><span>${count} modules of ${group.title} can be installed.</span>
-    <button id="all-${group.key}" data-do="install-group" data-value="${group.key}"${flag("disabled", state.working !== null)}>Install all ${count}</button></div>`;
+    <button id="all-${group.key}" data-do="install-group" data-value="${group.key}"${whileWorking(state)}>Install all ${count}</button></div>`;
 }
 
 export function groupView(lines: Lines, group: Group): Markup {

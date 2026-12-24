@@ -1626,3 +1626,69 @@ tr.stopped .outcome {
   flex-basis: 100%;
   margin: 0;
 }
+
+/* The checklist after an install (ADR-0081). */
+.part > .bare {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+.todo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.todo > :first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.todo .choice {
+  margin: 0;
+}
+.todo summary {
+  font-weight: 600;
+}
+.is-done summary,
+.is-done b {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+.todo .hint,
+.checked .hint {
+  display: block;
+  margin: 0;
+}
+.left-to {
+  color: var(--warn);
+  font-size: 13.5px;
+}
+.checked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 36px;
+}
+.ck-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.ck-good {
+  color: var(--good);
+}
+.ck-open {
+  color: var(--warn);
+}
+.tries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+}
+.todo-note {
+  display: block;
+}
+.todo-note::first-letter {
+  text-transform: uppercase;
+}

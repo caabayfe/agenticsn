@@ -1,6 +1,7 @@
 // Public API of @snagentic/cli.
 export { type CliIo, type CliOptions, runCli } from "./cli/run-cli";
 export type {
+  ChecklistOutput,
   InstallInput,
   InstallOutput,
   InstanceListOutput,

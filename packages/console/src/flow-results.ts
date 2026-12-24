@@ -1,6 +1,7 @@
 // What the page does with the output of each use case it asked for.
 
 import { outputOf, type RunName } from "./api";
+import { listed, marked } from "./flow-checklist";
 import { connected } from "./flow-connect";
 import { placed } from "./flow-home";
 import { howSaid, installed, needed, planned, pulled, signedIn } from "./flow-install";
@@ -63,5 +64,7 @@ export const RESULTS: Readonly<Record<RunName, Result>> = {
   settings: settingsRead("settings"),
   keepLicences: settingsRead("keepLicences"),
   saveSettings: settingsSaved,
+  checklist: listed,
+  saveDone: marked,
   task: taskDone,
 };

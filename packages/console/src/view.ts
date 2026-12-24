@@ -5,6 +5,7 @@ import { offered } from "./flow-tasks";
 import { html, type Markup, NOTHING } from "./html";
 import type { State } from "./state";
 import { boardView } from "./view-board";
+import { checklistView } from "./view-checklist";
 import { connectedView, connectView } from "./view-connect";
 import { failureView } from "./view-failure";
 import { kindOf, navigator, topbar } from "./view-frame";
@@ -67,6 +68,7 @@ function screen(state: State): Markup {
   if (shown.kind === "sheet") return sheetView(state, shown.sheet);
   if (shown.kind === "connect") return connectView(state, shown.form);
   if (shown.kind === "connected") return connectedView(state, shown);
+  if (shown.kind === "checklist") return checklistView(state, shown.list);
   if (shown.kind === "home") return homeView(state);
   if (shown.kind === "tasks") return tasksView(state);
   if (shown.kind === "task") {

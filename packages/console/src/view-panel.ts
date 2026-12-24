@@ -1,7 +1,9 @@
 // The install panel (ADR-0077), over whatever screen is shown: what comes with the module, what
 // is in the way, one confirm, the run and its result. It words what the use cases say.
+
 import { flag, html, type Markup, NOTHING } from "./html";
 import { icon } from "./icons";
+import { whileWorking } from "./in-use";
 import type { Panel } from "./panel";
 import type { State } from "./state";
 import { failureView } from "./view-failure";
@@ -25,7 +27,7 @@ interface Parts {
 }
 
 const button = (action: string, text: string, state: State, kind = ""): Markup =>
-  html`<button type="button" class="${kind}" data-do="${action}"${flag("disabled", state.working !== null)}>${text}</button>`;
+  html`<button type="button" class="${kind}" data-do="${action}"${whileWorking(state)}>${text}</button>`;
 
 // Back to the processes, for an install that started from them (ADR-0080).
 const pickAgain = (state: State, panel: Extract<Panel, { answers: unknown }>): Markup =>
@@ -71,13 +73,13 @@ function running(state: State): Parts {
 function finished(state: State, panel: Extract<Panel, { kind: "result" }>): Parts {
   const { stopped } = panel.result;
   const [only] = panel.chosen;
-  const busy = flag("disabled", state.working !== null);
+  const busy = whileWorking(state);
   return {
     body: resultBody(state, panel),
     foot:
       stopped !== null
         ? html`${stopActions(state, panel.result)}${button("continue", "Continue the install", state, "primary big")}`
-        : html`<button type="button" class="primary big" data-do="close-panel">Done</button>${
+        : html`${button("checklist", "See what is left to do", state, "primary big")}<button type="button" data-do="close-panel">Close</button>${
             panel.chosen.length === 1 && only !== undefined
               ? html`<button type="button" data-do="about" data-value="${only}"${busy}>See it work</button>`
               : NOTHING

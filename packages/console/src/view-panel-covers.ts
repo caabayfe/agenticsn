@@ -1,9 +1,11 @@
 // What an install covers, and what it leaves alone. A few modules are listed; many are counted by
 // process, each folded: 52 rows hide what a person has to decide (ADR-0079).
+
 import type { Module } from "./api";
 import { groupsOf, namer } from "./groups";
-import { counted, flag, html, type Markup, NOTHING } from "./html";
+import { counted, html, type Markup, NOTHING } from "./html";
 import { icon } from "./icons";
+import { whileWorking } from "./in-use";
 import { type State, whole } from "./state";
 
 const FEW = 8;
@@ -49,7 +51,7 @@ export function covers(
     const by = modules.find((m) => m.id !== id && m.dependsOn.includes(id));
     return by === undefined ? "Needed by the others" : `Needed by ${name(by.id)}`;
   };
-  const busy = flag("disabled", state.working !== null);
+  const busy = whileWorking(state);
   const row = (id: string) => {
     const asked = chosen.includes(id);
     return html`<li${asked ? html` class="me"` : NOTHING}>${asked ? html`<i class="dot"></i>` : icon("needed", 14)}

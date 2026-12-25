@@ -99,14 +99,23 @@ async function installingTour(
         id: "tour",
         version: "0.1.0",
         requires: { snagentic: ">=2.0.0" },
-        profiles: { all: ["base", "tour-demo"] },
+        processes: { all: "All" },
       }),
     ],
-    ["modules/base/module.yaml", JSON.stringify({ label: "Tour: base", components: [] })],
+    [
+      "modules/base/module.yaml",
+      JSON.stringify({ label: "Tour: base", process: "all", components: [] }),
+    ],
     ["modules/base/source/global/src/fluent/base.now.ts", "// base"],
     [
       "modules/tour-demo/module.yaml",
-      JSON.stringify({ label: "Tour: demo", demo: true, dependsOn: ["base"], components: [] }),
+      JSON.stringify({
+        label: "Tour: demo",
+        process: "all",
+        demo: true,
+        dependsOn: ["base"],
+        components: [],
+      }),
     ],
     ["modules/tour-demo/source/global/src/fluent/tour-demo.now.ts", "// demo"],
     ...more,
@@ -133,7 +142,7 @@ async function installingTour(
 }
 
 describe("an install left alone (ADR-0079)", () => {
-  const input = { pack: "minimal", instance: "pdi", profile: "core", demo: true };
+  const input = { pack: "minimal", instance: "pdi", processes: ["core"], demo: true };
 
   it("plans how long it takes at each pace, and keeps nothing awake", async () => {
     const { context } = await installing();
@@ -180,7 +189,13 @@ describe("accelerator install (ADR-0038)", () => {
       signal: new AbortController().signal,
       progress: (event: { message: string }) => said.push(event.message),
     };
-    const input = { pack: "minimal", instance: "pdi", profile: "all", demo: true, sync: true };
+    const input = {
+      pack: "minimal",
+      instance: "pdi",
+      processes: ["extra"],
+      demo: true,
+      sync: true,
+    };
     const { output } = await executeUseCase(acceleratorInstall, input, context, run);
     expect(said[0]).toBe("pull and integrate before planning");
     expect(said).toContain("pulling the instance into the mirror");
@@ -196,7 +211,7 @@ describe("accelerator install (ADR-0038)", () => {
     const { context, written } = await installing();
     const { output } = await executeUseCase(
       acceleratorInstall,
-      { pack: "minimal", instance: "pdi", profile: "all", demo: true },
+      { pack: "minimal", instance: "pdi", processes: ["extra"], demo: true },
       context,
     );
     expect(output).toMatchObject({
@@ -290,7 +305,7 @@ describe("accelerator install (ADR-0038)", () => {
     const { context } = await installing();
     const { output } = await executeUseCase(
       acceleratorInstall,
-      { pack: "minimal", instance: "pdi", profile: "all", demo: true },
+      { pack: "minimal", instance: "pdi", processes: ["extra"], demo: true },
       context,
     );
     expect(output).toMatchObject({
@@ -374,7 +389,7 @@ describe("accelerator install (ADR-0038)", () => {
   // ("demo-on-call is a demo module: install it with --demo, or leave it out").
   it("writes the demo modules of an install made with --demo into the workspace", async () => {
     const { context, added } = await installingTour();
-    const input = { pack: "tour", instance: "pdi", profile: "all", demo: true };
+    const input = { pack: "tour", instance: "pdi", processes: ["all"], demo: true };
     const { output: plan } = await executeUseCase(acceleratorInstall, input, context);
     expect(plan).toMatchObject({ modules: ["base", "tour-demo"], problems: [] });
     const planId = (plan as { planId: string }).planId;
@@ -388,11 +403,11 @@ describe("accelerator install (ADR-0038)", () => {
     expect(added).toContain("source/global/src/fluent/tour-demo.now.ts");
   });
 
-  it("writes none of a profile's demo modules into the workspace without --demo", async () => {
+  it("writes none of a process's demo modules into the workspace without --demo", async () => {
     const { context, added } = await installingTour();
-    // The client's own data: a profile that holds a demo module needs a data source named.
+    // The client's own data: a process that holds a demo module needs a data source named.
     const data = mkdtempSync(join(tmpdir(), "snagentic-client-data-"));
-    const input = { pack: "tour", instance: "pdi", profile: "all", data };
+    const input = { pack: "tour", instance: "pdi", processes: ["all"], data };
     const { output: plan } = await executeUseCase(acceleratorInstall, input, context);
     expect(plan).toMatchObject({ modules: ["base"], demoOnly: ["tour-demo"], problems: [] });
     const planId = (plan as { planId: string }).planId;
@@ -429,7 +444,7 @@ describe("accelerator install (ADR-0038)", () => {
     // The run commits its plan and report: they must be on disk.
     const context = { ...installed.context, workspaceFiles: fsWorkspaceFiles };
     const { instance } = installed;
-    const input = { pack: "minimal", instance: "pdi", profile: "core", demo: true };
+    const input = { pack: "minimal", instance: "pdi", processes: ["core"], demo: true };
     const { output: plan } = await executeUseCase(acceleratorInstall, input, context);
     const planId = (plan as { planId: string }).planId;
     const { output } = await executeUseCase(
@@ -452,7 +467,7 @@ describe("accelerator install (ADR-0038)", () => {
 
   it("reads the outcome an earlier run lost from the instance's progress, not by asking again (spec 011, I3 c)", async () => {
     const installed = await installing();
-    const input = { pack: "minimal", instance: "pdi", profile: "core", demo: true };
+    const input = { pack: "minimal", instance: "pdi", processes: ["core"], demo: true };
     const { output: plan } = await executeUseCase(acceleratorInstall, input, installed.context);
     const planId = (plan as { planId: string }).planId;
     const lost = {
@@ -569,7 +584,7 @@ describe("accelerator install (ADR-0038)", () => {
       {
         pack: "minimal",
         instance: "pdi",
-        profile: "core",
+        processes: ["core"],
         demo: true,
         confirm: "0000000000000000",
       },

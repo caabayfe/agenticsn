@@ -1,6 +1,6 @@
 // Where things are in a pack of format 2 (ADR-0038). Pure: paths are pack-relative, with "/".
 //
-//   accelerator.yaml                          the pack: id, version, requires, tested, profiles
+//   accelerator.yaml                          the pack: id, version, requires, tested, processes
 //   README.md                                 the pack's map (not installed)
 //   modules/<module>/module.yaml              the module: label, dependsOn, components, data
 //   modules/<module>/README.md                the module sheet (not installed)

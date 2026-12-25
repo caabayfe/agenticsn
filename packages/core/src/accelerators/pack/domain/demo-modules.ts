@@ -1,7 +1,7 @@
 import type { Manifest } from "./manifest-types";
 import type { ComponentCheck } from "./preflight";
 
-// --demo is the one demo switch (ADR-0048): with it, a profile's demo modules are installed and
+// --demo is the one demo switch (ADR-0048): with it, the demo modules of what is picked are installed and
 // the store applications that declare demo data bring it; without it, both are left out. Only a
 // development instance gets demo data. Pure.
 

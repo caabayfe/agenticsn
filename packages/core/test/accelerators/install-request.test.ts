@@ -16,7 +16,6 @@ const PACK: PackFixture = {
     version: "0.1.0",
     requires: { snagentic: ">=2.1.0" },
     licences: { "itsm-pro": "ITSM Professional" },
-    profiles: { core: ["incident"] },
     processes: {
       incident: "Incident",
       change: "Change",
@@ -107,13 +106,13 @@ const STATUS = { pack: "itsm", instance: QUERY.instance, snagentic: "2.36.0", si
 
 describe("what an install was asked (ADR-0071)", () => {
   it("keeps what the install was asked, so a stopped one continues without retyping", async () => {
-    const asked = { ...QUERY, profile: "core", licences: ["itsm-pro"] };
+    const asked = { ...QUERY, modules: ["incident"], licences: ["itsm-pro"] };
     const { deps, journal } = world(fakeSteps({ notApplied: { incident: 1 } }));
     const plan = await planInstall(deps, asked);
     const result = await installPack(deps, { ...asked, confirm: plan.planId });
     expect(result.stopped?.step).toBe("module incident");
     expect(journal.state.record?.request).toEqual({
-      profile: "core",
+      modules: ["incident"],
       source: { kind: "none" },
       licences: ["itsm-pro"],
     });
@@ -137,13 +136,16 @@ describe("what an install was asked (ADR-0071)", () => {
   });
 
   it("keeps the first run's request when a run resumes", async () => {
-    const asked = { ...QUERY, profile: "core" };
+    const asked = { ...QUERY, modules: ["incident"] };
     const { deps, journal } = world(fakeSteps({ notApplied: { incident: 1 } }));
     const plan = await planInstall(deps, asked);
     await installPack(deps, { ...asked, confirm: plan.planId });
     const again = world(fakeSteps({ notApplied: { incident: 1 } }), journal);
     await installPack(again.deps, { ...asked, confirm: plan.planId });
-    expect(journal.state.record?.request).toEqual({ profile: "core", source: { kind: "none" } });
+    expect(journal.state.record?.request).toEqual({
+      modules: ["incident"],
+      source: { kind: "none" },
+    });
   });
 
   it("says nothing of the request for a journal written before installs kept it", async () => {

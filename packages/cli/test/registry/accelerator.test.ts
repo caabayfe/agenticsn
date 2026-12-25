@@ -59,7 +59,10 @@ describe("accelerator use cases", () => {
             { id: "base", label: "snagentic test pack: base" },
             { id: "extra", label: "snagentic test pack: extra" },
           ],
-          profiles: { core: ["base"], all: ["base", "extra"] },
+          processes: [
+            { id: "core", label: "Core", modules: ["base"] },
+            { id: "extra", label: "Extra", modules: ["extra"] },
+          ],
         },
       ],
     });
@@ -68,10 +71,10 @@ describe("accelerator use cases", () => {
     expect(text).toContain("data to load, in order: location");
   });
 
-  it("selects a profile's modules, and reports a profile the pack does not have", async () => {
+  it("selects a process's modules, and reports a process the pack does not have", async () => {
     const core = await executeUseCase(
       acceleratorCheck,
-      { pack: "minimal", profile: "core" },
+      { pack: "minimal", processes: ["core"] },
       context,
     );
     expect(core.output).toMatchObject({ selected: ["base"], unknown: [] });
@@ -83,10 +86,10 @@ describe("accelerator use cases", () => {
     expect(named.output).toMatchObject({ selected: ["base", "extra"] });
     const full = await executeUseCase(
       acceleratorCheck,
-      { pack: "minimal", profile: "full" },
+      { pack: "minimal", processes: ["full"] },
       context,
     );
-    expect(full.output).toMatchObject({ selected: [], unknown: ["profile full"] });
+    expect(full.output).toMatchObject({ selected: [], unknown: ["process full"] });
     expect(acceleratorCheck.exitCode(full.output as never)).toBe(1);
   });
 
@@ -112,7 +115,7 @@ describe("accelerator use cases", () => {
       installable: true,
     };
     const output = {
-      packs: [{ id: "minimal", version: "1.0.0", modules: [], profiles: {} }],
+      packs: [{ id: "minimal", version: "1.0.0", modules: [], processes: [] }],
       selected: ["base", "extra"],
       unknown: ["nope"],
       waiting: [{ id: "trends", reason: "waits for change: neither picked nor installed" }],

@@ -14,7 +14,12 @@ export interface PackSummary {
   readonly id: string;
   readonly version: string;
   readonly modules: readonly { readonly id: string; readonly label: string }[];
-  readonly profiles: Readonly<Record<string, readonly string[]>>;
+  // Each process the pack groups its modules in, with those modules (ADR-0084).
+  readonly processes: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly modules: readonly string[];
+  }[];
 }
 
 // A pack that is not valid, with what its own check refuses it for.
@@ -66,7 +71,11 @@ const summary = (m: Manifest): PackSummary => ({
   id: m.id,
   version: m.version,
   modules: m.capabilities.map(({ id, label }) => ({ id, label })),
-  profiles: m.profiles,
+  processes: m.processes.map(({ id, label }) => ({
+    id,
+    label,
+    modules: m.capabilities.filter((c) => c.process === id).map((c) => c.id),
+  })),
 });
 
 // The packs this snagentic and the workspace's pack paths hold. It refuses a pack that is not
@@ -123,7 +132,6 @@ export interface StoreFacts {
 }
 
 export const selectionOf = (query: Selection): Selection => ({
-  ...(query.profile === undefined ? {} : { profile: query.profile }),
   ...(query.processes === undefined ? {} : { processes: query.processes }),
   ...(query.modules === undefined ? {} : { modules: query.modules }),
 });

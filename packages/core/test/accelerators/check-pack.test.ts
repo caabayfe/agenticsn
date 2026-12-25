@@ -14,15 +14,17 @@ const MINIMAL: PackFixture = {
     id: "minimal",
     version: "1.0.0",
     requires: { snagentic: ">=1.8.0" },
-    profiles: { core: ["base"] },
+    processes: { core: "Core", extra: "Extra" },
   },
   modules: {
     base: {
       label: "base",
+      process: "core",
       data: [{ entity: "location", table: "imp_location", key: ["name"], after: [] }],
     },
     extra: {
       label: "extra",
+      process: "extra",
       dependsOn: ["base"],
       components: [{ kind: "plugin", id: "com.snc.on_call_rotation", entitlement: "free" }],
     },
@@ -45,6 +47,7 @@ describe("accelerator list and check", () => {
       modules: {
         base: {
           label: "base",
+          process: "core",
           components: [{ kind: "app", id: "sn_ex_sp", minVersion: "39.0.0", entitlement: "free" }],
         },
       },
@@ -69,7 +72,7 @@ describe("accelerator list and check", () => {
     expect((await check([]))?.components[0]).toMatchObject({ kind: "app", state: "missing" });
   });
 
-  it("lists the packs with their modules and profiles", async () => {
+  it("lists the packs with their modules and processes", async () => {
     expect(await listPacks(memoryPacks({ minimal: packFiles(MINIMAL) }))).toEqual([
       {
         id: "minimal",
@@ -78,7 +81,10 @@ describe("accelerator list and check", () => {
           { id: "base", label: "base" },
           { id: "extra", label: "extra" },
         ],
-        profiles: { core: ["base"] },
+        processes: [
+          { id: "core", label: "Core", modules: ["base"] },
+          { id: "extra", label: "Extra", modules: ["extra"] },
+        ],
       },
     ]);
   });
@@ -94,13 +100,13 @@ describe("accelerator list and check", () => {
     });
   });
 
-  it("selects a profile's modules, and reports a profile the pack does not have", async () => {
+  it("selects a process's modules, and reports a process the pack does not have", async () => {
     expect(
-      await checkPack(deps(), { pack: "minimal", profile: "core", snagentic: "1.8.0" }),
+      await checkPack(deps(), { pack: "minimal", processes: ["core"], snagentic: "1.8.0" }),
     ).toMatchObject({ selected: ["base"], unknown: [] });
     expect(
-      await checkPack(deps(), { pack: "minimal", profile: "full", snagentic: "1.8.0" }),
-    ).toMatchObject({ selected: [], unknown: ["profile full"] });
+      await checkPack(deps(), { pack: "minimal", processes: ["full"], snagentic: "1.8.0" }),
+    ).toMatchObject({ selected: [], unknown: ["process full"] });
   });
 
   it("checks the selection against the instance's mirrored components", async () => {

@@ -1,0 +1,39 @@
+# Temporary: finds out why programs given input hang on Windows. Not for main.
+name: diagnose
+on:
+  push:
+    branches: [diagnose/windows-process-input]
+permissions:
+  contents: read
+jobs:
+  input:
+    strategy:
+      fail-fast: false
+      matrix:
+        input: [blob, bytes]
+        copy: [1, 2]
+    name: ${{ matrix.input }} ${{ matrix.copy }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - if: matrix.input == 'bytes'
+        run: |
+          sed -i 's/new Blob(\[input\])/typeof input === "string" ? new TextEncoder().encode(input) : input/' packages/cli/src/adapters/run-process.ts
+          git diff --stat
+      - run: timeout 240 bun scripts/diagnose-stdin.ts || echo "RESULT stress stopped"
+      - run: |
+          bad=0
+          for i in $(seq 1 60); do
+            out=$(bun test packages/cli/test/registry/accelerator-install.test.ts -t "demo modules" 2>&1) || { bad=$((bad+1)); echo "$out" | grep -E "fail\)|timed out|dangling"; }
+          done
+          echo "RESULT ${{ matrix.input }} failed $bad of 60"

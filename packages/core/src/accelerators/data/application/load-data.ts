@@ -1,7 +1,7 @@
 import { manifestOf } from "../../pack/application/check-pack";
 import { dataOrder } from "../../pack/domain/capability-graph";
 import type { DataEntity } from "../../pack/domain/manifest-types";
-import type { PackSource } from "../../pack/ports";
+import type { InstalledModules, PackSource } from "../../pack/ports";
 import { type DataDomain, domainRow } from "../domain/data-domain";
 import { LoadConfirmationRequiredError, TemplatesInvalidError } from "../domain/errors";
 import { type RowFailure, type RowProblem, rowProblems } from "../domain/row-problems";
@@ -65,6 +65,7 @@ export async function loadData(
     readonly packs: PackSource;
     readonly templates: DataTemplates;
     readonly importer: ImportSetWriter;
+    readonly workspace?: InstalledModules;
   },
   query: DataQuery & {
     readonly domain: DataDomain;

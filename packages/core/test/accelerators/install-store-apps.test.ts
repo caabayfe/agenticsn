@@ -385,9 +385,10 @@ describe("--demo: demo modules and store applications' demo data (ADR-0048)", ()
       }),
       QUERY,
     );
-    expect(plan.warnings).toContain(
-      "sn_dex is already installed: its demo data loads only when it is installed, so --demo cannot add it",
-    );
+    expect(plan.warnings).toContainEqual({
+      kind: "demo-data",
+      text: "sn_dex is already installed: its demo data loads only when it is installed, so --demo cannot add it",
+    });
   });
 
   it("changes the plan id with the demo choice", async () => {

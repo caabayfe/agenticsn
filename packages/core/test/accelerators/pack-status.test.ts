@@ -10,7 +10,6 @@ const PACK: PackFixture = {
     version: "0.3.0",
     requires: { snagentic: ">=2.1.0" },
     licences: { "itsm-pro": "ITSM Professional" },
-    profiles: { core: ["incident"] },
   },
   modules: {
     foundation: {
@@ -135,7 +134,6 @@ describe("accelerator status", () => {
     const status = await packStatus(world().deps, QUERY);
     expect(status.pack).toEqual({ id: "itsm", version: "0.3.0" });
     expect(status.pulled).toBe(true);
-    expect(status.profiles).toEqual({ core: ["incident"] });
     expect(status.licences).toEqual([{ id: "itsm-pro", label: "ITSM Professional" }]);
     expect(status.modules.map((m) => m.id)).toEqual([
       "foundation",
@@ -269,9 +267,13 @@ describe("accelerator status", () => {
     expect(status.unknown).toEqual([]);
   });
 
-  it("names a module or a profile the pack does not have", async () => {
-    const status = await packStatus(world().deps, { ...QUERY, modules: ["nope"], profile: "x" });
-    expect(status.unknown).toEqual(["profile x", "nope"]);
+  it("names a module or a process the pack does not have", async () => {
+    const status = await packStatus(world().deps, {
+      ...QUERY,
+      modules: ["nope"],
+      processes: ["x"],
+    });
+    expect(status.unknown).toEqual(["process x", "nope"]);
   });
 
   it("says what a selection still needs: licences and a data source", async () => {
@@ -323,7 +325,7 @@ describe("accelerator status", () => {
       { name: "TOP/Acme", sys_id: "d1", active: "true" },
       { name: "TOP/Old", sys_id: "d2", active: "false" },
     ];
-    const status = await packStatus(world({ domains }).deps, { ...QUERY, profile: "core" });
+    const status = await packStatus(world({ domains }).deps, { ...QUERY, modules: ["incident"] });
     expect(status.needs).toEqual([
       { kind: "data-source", demo: NO_DEMO },
       { kind: "domain", domains: ["TOP/Acme"] },
@@ -331,7 +333,11 @@ describe("accelerator status", () => {
   });
 
   it("asks for a sign-in first when no credential is stored", async () => {
-    const status = await packStatus(world().deps, { ...QUERY, signedIn: false, profile: "core" });
+    const status = await packStatus(world().deps, {
+      ...QUERY,
+      signedIn: false,
+      modules: ["incident"],
+    });
     expect(status.needs[0]).toEqual({ kind: "sign-in" });
   });
 
@@ -366,7 +372,7 @@ describe("accelerator status", () => {
 
   it("reads the mirror's inventory only", async () => {
     const { deps, reads } = world();
-    await packStatus(deps, { ...QUERY, profile: "core" });
+    await packStatus(deps, { ...QUERY, modules: ["incident"] });
     expect([...new Set(reads)].sort()).toEqual(["domains", "plugins", "store_apps"]);
   });
 });

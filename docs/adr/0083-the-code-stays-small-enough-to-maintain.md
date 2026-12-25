@@ -27,11 +27,14 @@ A check holds what a check can:
 | 5 | A test that no exported name is used only by its own file |
 | 1, 4, 6 | Review: no check can tell |
 
-The budgets start at each area's size on this day, with 100 to 200 lines to spare.
+The budgets started at each area's size on this day, with 100 to 200 lines to spare. The product
+owner found that too tight the same day: the size has to be manageable, not counted line by line.
+Each is now a quarter above the area's size, rounded up to 500 lines.
 
 ## Consequences
 
-- A feature that does not fit makes someone choose: remove something, or ask for a larger budget.
+- A budget is there to catch an area that keeps growing, not to weigh each change. An area that
+  reaches it makes someone choose: remove something, split it, or ask for a larger budget.
 - A budget counts comments and blank lines. They are cheap; do not remove one to fit.
 - The unused-export test compares names, so two different things with one name hide each other. It
   misses some, and never accuses one that is used. Names only an area's `index.ts` passes on are
@@ -40,5 +43,5 @@ The budgets start at each area's size on this day, with 100 to 200 lines to spar
   `kernel` or `metadata`, because pure code cannot import another area's `index.ts`.
 - `accelerators` was the largest area. It is now seven parts, in one direction: `pack`, `data`,
   `layouts`, `add`, `plan`, `run`, `guide`. Each uses only itself and the parts before it
-  (`bun run arch`) and has a budget of its own. Together they have no more than the area had.
+  (`bun run arch`) and has a budget of its own.
 - Documentation sites, animations included, stay part of the product (product owner, 2026-12-24).

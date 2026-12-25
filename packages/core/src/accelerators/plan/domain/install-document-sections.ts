@@ -172,9 +172,11 @@ export function demoSettingsNote(plan: InstallPlan): string[] {
 
 // The selection the plan was asked for, in words and as the flags that ask it again.
 export function selectionText(plan: InstallPlan): string {
-  const { profile, modules } = plan.selection;
+  const { processes, modules } = plan.selection;
   const parts = [
-    ...(profile === undefined ? [] : [`profile \`${profile}\``]),
+    ...(processes === undefined
+      ? []
+      : [`processes ${processes.map((p) => `\`${p}\``).join(", ")}`]),
     ...(modules === undefined ? [] : [`modules ${modules.map((m) => `\`${m}\``).join(", ")}`]),
   ];
   return parts.length === 0 ? "every module" : parts.join(" and ");
@@ -184,9 +186,9 @@ export function selectionText(plan: InstallPlan): string {
 const DATA_FLAGS = { demo: "--demo ", directory: "--data <directory> ", none: "" } as const;
 
 export function selectionFlags(plan: InstallPlan): string {
-  const { profile, modules } = plan.selection;
+  const { processes, modules } = plan.selection;
   return [
-    ...(profile === undefined ? [] : [`--profile ${profile} `]),
+    ...(processes === undefined ? [] : [`--processes ${processes.join(" ")} `]),
     ...(modules === undefined ? [] : modules.map((m) => `--modules ${m} `)),
     ...(DATA_FLAGS[plan.data.source] === "" ? [] : [DATA_FLAGS[plan.data.source]]),
     ...(plan.data.domain.separated ? [`--domain ${plan.data.domain.name} `] : []),

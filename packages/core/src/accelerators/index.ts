@@ -53,6 +53,7 @@ export {
   type SetupChecklist,
   setupChecklist,
 } from "./guide/application/setup-checklist";
+export type { ChoiceRows } from "./guide/domain/choice-rows";
 export {
   type SheetBlock,
   type SheetSpan,
@@ -109,7 +110,14 @@ export {
 export { mirrorSchema } from "./pack/application/mirror-schema";
 export { packFindings } from "./pack/application/pack-gate";
 export { type DeclaredJob, knownJobs, packJobs } from "./pack/application/pack-jobs";
-export { dataOrder, type Selection, selectCapabilities } from "./pack/domain/capability-graph";
+export { dataOrder } from "./pack/domain/capability-graph";
+export {
+  type Choice,
+  type ChoiceFacts,
+  type Selection,
+  selectCapabilities,
+  type WaitingModule,
+} from "./pack/domain/choice";
 export {
   INVALID_PACK_HINT,
   InvalidPackError,

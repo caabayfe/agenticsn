@@ -138,6 +138,10 @@ export interface PackProcess {
   readonly id: string;
   // The name a person reads.
   readonly label: string;
+  // When a client picks it, in one line (ADR-0084).
+  readonly when?: string;
+  // Picked, it adds only the modules whose needs are met: it never brings another process.
+  readonly follows?: true;
 }
 
 export interface Capability {
@@ -153,7 +157,7 @@ export interface Capability {
   readonly data: readonly DataEntity[];
   // Declared in module.yaml's `fields`; the data columns' fields are added when checked.
   readonly fields: readonly RequiredField[];
-  // A demo module: in the profiles, installed only with --demo (ADR-0048).
+  // A demo module: installed only with --demo (ADR-0048).
   readonly demo?: true;
   // A demo module's system properties and values, set with --demo on development (ADR-0049).
   readonly demoSettings?: Readonly<Record<string, string>>;
@@ -175,8 +179,6 @@ export interface Manifest {
   readonly licences: Readonly<Record<string, string>>;
   // Its processes, in the order it lists them (ADR-0072); none when it lists none.
   readonly processes: readonly PackProcess[];
-  // Named sets of modules, by profile id.
-  readonly profiles: Readonly<Record<string, readonly string[]>>;
   // By id.
   readonly capabilities: readonly Capability[];
 }

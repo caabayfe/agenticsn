@@ -2,7 +2,7 @@ import type { InventoryReader } from "../../../plugins/index";
 import type { PackWorkspace } from "../../add/ports";
 import type { DataSource } from "../../data/application/validate-data";
 import type { DataTemplates } from "../../data/ports";
-import type { Selection } from "../../pack/domain/capability-graph";
+import type { Selection } from "../../pack/domain/choice";
 import type { PackSource, SchemaReader } from "../../pack/ports";
 import type { AffectedCounter, InstanceSettings, OpenUpdateSets, StoreCatalog } from "../ports";
 

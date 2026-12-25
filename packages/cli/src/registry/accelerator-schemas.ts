@@ -7,17 +7,21 @@ import {
 } from "@snagentic/core";
 import { z } from "zod";
 
-// What every accelerator command selects (ADR-0038): a profile's modules, modules by name, or both.
+// What every accelerator command selects: the modules of some processes (ADR-0084), modules by
+// name, or both.
 export const SelectionInput = {
-  profile: z.string().optional().describe("install this profile's modules"),
+  processes: z
+    .array(z.string())
+    .optional()
+    .describe("the modules of these processes (accelerator status names them)"),
   modules: z.array(z.string()).optional().describe("install these modules (with what they need)"),
 };
 
 export const selectionOf = (input: {
-  readonly profile?: string | undefined;
+  readonly processes?: readonly string[] | undefined;
   readonly modules?: readonly string[] | undefined;
 }): Selection => ({
-  ...(input.profile === undefined ? {} : { profile: input.profile }),
+  ...(input.processes === undefined ? {} : { processes: input.processes }),
   ...(input.modules === undefined ? {} : { modules: input.modules }),
 });
 
@@ -51,7 +55,7 @@ export function installSourceOf(
 
 // What an install was asked, as the input that asks it again (the reverse of installSourceOf).
 export const installInputOf = (request: InstallRequest) => ({
-  ...(request.profile === undefined ? {} : { profile: request.profile }),
+  ...(request.processes === undefined ? {} : { processes: [...request.processes] }),
   ...(request.modules === undefined ? {} : { modules: [...request.modules] }),
   demo: request.source.kind === "demo",
   ...(request.source.kind === "directory" ? { data: request.source.directory } : {}),
@@ -59,9 +63,20 @@ export const installInputOf = (request: InstallRequest) => ({
   ...(request.licences === undefined ? {} : { licences: [...request.licences] }),
 });
 
+// The modules a process that follows leaves out until what they need is there (ADR-0084).
+export const Waiting = z
+  .array(z.object({ id: z.string(), reason: z.string() }))
+  .readonly()
+  .describe("modules left out until what they need is picked or installed, each with why");
+
+export const waitingLines = (waiting: z.output<typeof Waiting>) =>
+  waiting.map(({ id, reason }) => `left out: ${id} ${reason}`);
+
 export const PackSummary = z.object({
   id: z.string(),
   version: z.string(),
   modules: z.array(z.object({ id: z.string(), label: z.string() })).readonly(),
-  profiles: z.record(z.string(), z.array(z.string()).readonly()),
+  processes: z
+    .array(z.object({ id: z.string(), label: z.string(), modules: z.array(z.string()).readonly() }))
+    .readonly(),
 });

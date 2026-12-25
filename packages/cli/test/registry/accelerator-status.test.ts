@@ -97,9 +97,26 @@ describe("accelerator status (ADR-0071)", () => {
     expect(text).toContain("installed: as the install reports committed in this workspace show");
   });
 
+  // ADR-0084: the processes are what a person installs by, so the terminal names them.
+  it("lists the processes with when to pick each, and what a choice leaves out", async () => {
+    const { output } = await run({ pack: "minimal", instance: "pdi" });
+    const shown = {
+      ...(output as object),
+      processes: [
+        { id: "incident", label: "Incident", when: "Every client" },
+        { id: "on-call", label: "On-call" },
+      ],
+      waiting: [{ id: "trends", reason: "waits for change: neither picked nor installed" }],
+    };
+    const text = acceleratorStatus.render(shown as never, "text");
+    expect(text).toContain("processes, to install by with --processes:");
+    expect(text).toContain("  incident  Incident. Every client\n  on-call   On-call");
+    expect(text).toContain("left out: trends waits for change");
+  });
+
   it("says what a selection still needs before its install is planned", async () => {
     const { output, text } = await run(
-      { pack: "minimal", instance: "pdi", profile: "all" },
+      { pack: "minimal", instance: "pdi", processes: ["extra"] },
       { signedIn: false },
     );
     expect(output).toMatchObject({
@@ -117,7 +134,7 @@ describe("accelerator status (ADR-0071)", () => {
   });
 
   it("says what --demo brings for the selection, so the choice is made knowing it", async () => {
-    const { output, text } = await run({ pack: "minimal", instance: "pdi", profile: "all" });
+    const { output, text } = await run({ pack: "minimal", instance: "pdi", processes: ["extra"] });
     expect(text).not.toContain("--demo also brings");
     const render = (demo: { modules: string[]; applications: string[] }) =>
       acceleratorStatus.render(
@@ -139,7 +156,7 @@ describe("accelerator status (ADR-0071)", () => {
       steps: [{ step: "module base", outcome: "stopped", detail: "the gate blocks 1", seconds: 3 }],
       approved: { pack: "minimal", version: "1.0.0", modules: ["base"], content: "h" },
       request: {
-        profile: "core",
+        processes: ["core"],
         source: { kind: "directory", directory: "/clients/acme corp/data" },
         licences: ["itsm-pro"],
       },
@@ -152,7 +169,7 @@ describe("accelerator status (ADR-0071)", () => {
         continueWith: {
           pack: "minimal",
           instance: "pdi",
-          profile: "core",
+          processes: ["core"],
           demo: false,
           data: "/clients/acme corp/data",
           licences: ["itsm-pro"],
@@ -164,7 +181,7 @@ describe("accelerator status (ADR-0071)", () => {
       "unfinished: the install of minimal (base) started 2026-12-13T10:00:00.000Z stopped at module base: the gate blocks 1",
     );
     expect(text).toContain(
-      '  continue with: snagentic accelerator install minimal pdi --profile core --data "/clients/acme corp/data" --licences itsm-pro --confirm abc123',
+      '  continue with: snagentic accelerator install minimal pdi --processes core --data "/clients/acme corp/data" --licences itsm-pro --confirm abc123',
     );
   });
 
@@ -181,14 +198,14 @@ describe("accelerator status (ADR-0071)", () => {
     expect(text).toContain("run the same accelerator install again to continue");
   });
 
-  it("fails on a module or a profile the pack does not have", async () => {
+  it("fails on a module the pack does not have", async () => {
     const { exitCode, text } = await run({ pack: "minimal", instance: "pdi", modules: ["nope"] });
     expect(exitCode).toBe(1);
     expect(text).toContain("unknown: nope");
   });
 
   it("calls no instance, changes nothing and is for people", async () => {
-    const { calls } = await run({ pack: "minimal", instance: "pdi", profile: "all" });
+    const { calls } = await run({ pack: "minimal", instance: "pdi", processes: ["extra"] });
     expect(calls).toEqual([]);
     expect(acceleratorStatus.flags).toMatchObject({
       readOnly: true,

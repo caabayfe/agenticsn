@@ -48,7 +48,7 @@ when the table is stale.
 | [0035](0035-pulls-scan-what-they-write-for-secrets.md) | Pulls scan what they write for secrets | Accepted |
 | [0036](0036-verified-documentation-site.md) | Verified documentation: pages anchored to the mirror, published as a static site | Accepted (amended by 0037, 0040, 0041) |
 | [0037](0037-an-employee-guide-and-an-it-guide-from-one-source.md) | An employee guide and an IT guide, published from one source | Accepted |
-| [0038](0038-accelerator-install-and-platform-components.md) | Accelerators install by plan; platform components install automatically on every instance | Accepted (amended 2026-10-24; amended by 0042, 0048, 0061, 0064, 0065, 0066, 0068, 0070, 0072, 0073, 0076, 0084) |
+| [0038](0038-accelerator-install-and-platform-components.md) | Accelerators install by plan; platform components install automatically on every instance | Accepted (amended 2026-10-24; amended by 0042, 0048, 0061, 0064, 0065, 0066, 0068, 0070, 0072, 0073, 0076, 0084, 0087) |
 | [0039](0039-a-change-shows-what-it-does-to-the-documentation.md) | A change shows what it does to the documentation, sentence by sentence | Accepted |
 | [0040](0040-every-feature-of-a-process-has-a-decision.md) | Every feature of a process is found and has a decision | Accepted (amended by 0041) |
 | [0041](0041-open-questions-are-records-with-an-answer.md) | Open questions are records, each with someone to ask and an answer | Accepted (amended 2026-10-20) |
@@ -95,6 +95,7 @@ when the table is stale.
 | [0083](0083-the-code-stays-small-enough-to-maintain.md) | The code stays small enough to maintain | Accepted |
 | [0084](0084-a-choice-is-made-by-process-everywhere.md) | What to install is chosen by process everywhere, and profiles go | Accepted |
 | [0085](0085-a-client-sets-a-modules-own-property-at-install.md) | A client sets a module's own property at install | Accepted |
+| [0087](0087-the-plan-says-what-is-already-there.md) | The plan says what a client's rows find on the instance | Accepted |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

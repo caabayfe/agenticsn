@@ -118,6 +118,7 @@ export const PLAN: Plan = {
   demoOnly: ["incident-demo"],
   dataSource: "directory",
   rows: 120,
+  existing: [],
   pace: "gentle",
   time: { gentle: { low: 7200, high: 16200 }, steady: { low: 3600, high: 12600 } },
   stop: null,

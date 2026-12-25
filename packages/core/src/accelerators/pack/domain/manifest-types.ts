@@ -56,6 +56,9 @@ export interface DataEntity {
   readonly after: readonly string[];
   // Rows the pack owns carry a fixed sys_id in a sys_id column (ADR-0038, item 7): anchors.
   readonly anchors: boolean;
+  // Its transform map changes only the records it created: a row that finds a client's leaves it as
+  // it is (ADR-0087). Absent for any other entity.
+  readonly ownOnly?: true;
   // The plugin or application that ships the target table, for every column's field; null when
   // unnamed (spec 011, §15).
   readonly from: string | null;

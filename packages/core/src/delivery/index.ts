@@ -18,6 +18,7 @@ export {
   PLATFORM_ACTIONS_SET,
   writeApart,
 } from "./application/development-settings";
+export { type ExistingRead, findExisting } from "./application/find-existing";
 export {
   type InstallSettingRow,
   installSettings,

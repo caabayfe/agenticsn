@@ -31,12 +31,20 @@ export async function runForBytes(
     stderr: "pipe",
     env: childEnvironment(env),
   });
-  // Read together, so neither pipe fills up and blocks the program.
+  // DIAGNOSIS ONLY: names what is still open when a program takes long.
+  const open = new Set(["stdout", "stderr", "exit"]);
+  const began = performance.now();
+  const note = (what: string) =>
+    console.log(`SLOW ${what} ${Math.round(performance.now() - began)}ms open=${[...open]} exitCode=${child.exitCode} input=${input !== undefined} ${command.join(" ").slice(0, 160)}`);
+  const timers = [2500, 4500, 15000].map((ms) => setTimeout(() => note("still"), ms));
+  const closes = <T,>(name: string, promise: Promise<T>) => promise.finally(() => open.delete(name));
   const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(child.stdout).bytes(),
-    new Response(child.stderr).text(),
-    child.exited,
+    closes("stdout", new Response(child.stdout).bytes()),
+    closes("stderr", new Response(child.stderr).text()),
+    closes("exit", child.exited),
   ]);
+  for (const timer of timers) clearTimeout(timer);
+  if (performance.now() - began > 2500) note("ended");
   return { exitCode, stdout, stderr };
 }
 

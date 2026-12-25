@@ -7,14 +7,16 @@ permissions:
   contents: read
 jobs:
   input:
+    env:
+      SNAGENTIC_TEST_MEDIA: skip
     strategy:
       fail-fast: false
       matrix:
         input: [blob, bytes]
-        copy: [1, 2]
+        copy: [1, 2, 3]
     name: ${{ matrix.input }} ${{ matrix.copy }}
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         shell: bash
@@ -30,10 +32,4 @@ jobs:
         run: |
           sed -i 's/new Blob(\[input\])/typeof input === "string" ? new TextEncoder().encode(input) : input/' packages/cli/src/adapters/run-process.ts
           git diff --stat
-      - run: timeout 240 bun scripts/diagnose-stdin.ts || echo "RESULT stress stopped"
-      - run: |
-          bad=0
-          for i in $(seq 1 60); do
-            out=$(bun test packages/cli/test/registry/accelerator-install.test.ts -t "demo modules" 2>&1) || { bad=$((bad+1)); echo "$out" | grep -E "fail\)|timed out|dangling"; }
-          done
-          echo "RESULT ${{ matrix.input }} failed $bad of 60"
+      - run: bun test 2>&1 | grep -E "SLOW|^\(fail\)|timed out|dangling|^Ran |^ *[0-9]+ (pass|fail)" || true

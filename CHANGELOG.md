@@ -10,6 +10,16 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   plugins store-apps settings` names what it may do; when the plan does no more than that, it runs
   at once, and the report says who allowed what. Anything else changes nothing and says what needs
   approval: a job that changes records, a module left out, an untested release.
+- What to install is chosen by process in the terminal too (ADR-0084): `accelerator install
+  --processes incident-basic request`, several at once, alone or with `--modules`. A pack's process
+  can say when to pick it, and can follow the others: picked, it adds only the modules whose needs
+  are picked or installed, and the plan names those it leaves out and what each waits for.
+  `accelerator status` lists the processes. A module that names no process, in a pack that has
+  some, is now installed only by name.
+- The console asks the same place what a choice comes to (ADR-0084), so the page and the terminal
+  install the same modules. Each process says when to pick it. A process that follows the others
+  says which modules it leaves out and why, in place of *Only for the processes ticked*. The
+  buttons that selected a profile are gone.
 - An install ends in a checklist (ADR-0081). `snagentic accelerator checklist` and the console's
   **Checklist** say what is left to do for the modules an instance has: the settings that are not
   set, read on the instance; the plugins that are not active; the jobs to run once; and the client
@@ -82,6 +92,9 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 - An install plan warns when the accelerator was not tested on the instance's release, as ADR-0038
   asks. The check existed, but nothing read the instance's release for it. It is one small read,
   and only when the pack names the releases it was tested on.
+- An install deletes the records its plan lists by their keys on every table. It left those of a
+  table whose key fields snagentic does not know, such as a test's place in a suite, and said the
+  plan did not list them.
 - The console tells the person to keep the computer plugged in during an install, and the time an
   install took leaves out the hours the computer slept.
 - An install that stops says so in one plain sentence, with snagentic's own words folded under
@@ -100,6 +113,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 - A jump to a section of a sheet no longer replaces the workspace in the page's address, so a
   reload still finds the workspace; and the section stops under the page's header, not behind
   it, where the header is taller than one line.
+
+### Removed
+
+- Profiles are gone (ADR-0084): `--profile`, a pack's `profiles` key and the `profiles` in the output of
+  `accelerator list` and `status`. Pick processes instead (`--processes`); `accelerator list` names
+  each with its modules. A pack released with profiles still loads, without them. An install asked by
+  profile that stopped before this version is not continued: ask for it again.
 
 ## [2.39.0] - 2026-12-20
 

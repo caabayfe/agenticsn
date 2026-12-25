@@ -47,10 +47,6 @@ describe("what the page's controls mean", () => {
   it("turns a button into its action", () => {
     expect(clicked("approve", "")).toEqual({ type: "approve" });
     expect(clicked("sign-in", "")).toEqual({ type: "sign-in" });
-    expect(clicked("profile", "core")).toEqual({ type: "profile", profile: "core" });
-    expect(clicked("profile", "")).toBeNull();
-    expect(clicked("profile-demo", "all")).toEqual({ type: "profile", profile: "all", demo: true });
-    expect(clicked("profile-demo", "")).toBeNull();
     expect(clicked("group", "licence")).toEqual({ type: "group", by: "licence" });
     expect(clicked("group", "process")).toEqual({ type: "group", by: "process" });
     expect(clicked("group", "colour")).toBeNull();

@@ -42,7 +42,7 @@ function dependencyProblems(capabilities: readonly Capability[]): string[] {
 }
 
 // Every capability a capability reaches through dependsOn, itself included.
-function reach(capabilities: readonly Capability[], from: string): Set<string> {
+export function reach(capabilities: readonly Capability[], from: string): Set<string> {
   const byId = new Map(capabilities.map((c) => [c.id, c]));
   const seen = new Set<string>();
   const visit = (id: string) => {
@@ -107,7 +107,10 @@ export function graphProblems(capabilities: readonly Capability[]): string[] {
 }
 
 // Visits `roots` and what they lead to through `next`, each node after the ones it leads to.
-function dependenciesFirst(roots: readonly string[], next: (node: string) => readonly string[]) {
+export function dependenciesFirst(
+  roots: readonly string[],
+  next: (node: string) => readonly string[],
+): string[] {
   const ordered: string[] = [];
   const visit = (node: string) => {
     if (ordered.includes(node)) return;
@@ -116,37 +119,6 @@ function dependenciesFirst(roots: readonly string[], next: (node: string) => rea
   };
   for (const root of roots) visit(root);
   return ordered;
-}
-
-export interface Selection {
-  // A profile's modules.
-  readonly profile?: string;
-  // Modules named one by one.
-  readonly modules?: readonly string[];
-}
-
-// The modules to install: the profile's and those named (every module when neither is given),
-// with every module they depend on, dependencies first.
-export function selectCapabilities(
-  manifest: Manifest,
-  ask: Selection,
-): { readonly capabilities: readonly string[]; readonly unknown: readonly string[] } {
-  const byId = new Map(manifest.capabilities.map((c) => [c.id, c]));
-  const profile = ask.profile === undefined ? [] : manifest.profiles[ask.profile];
-  const named = [...(profile ?? []), ...(ask.modules ?? [])];
-  const everything = ask.profile === undefined && ask.modules === undefined;
-  const roots = everything ? manifest.capabilities.map((c) => c.id) : named;
-  const unknown = [
-    ...(profile === undefined ? [`profile ${ask.profile}`] : []),
-    ...named.filter((id) => !byId.has(id)),
-  ];
-  return {
-    capabilities: dependenciesFirst(
-      roots.filter((id) => byId.has(id)),
-      (id) => byId.get(id)?.dependsOn ?? [],
-    ),
-    unknown,
-  };
 }
 
 // The data entities of the selected modules, each after the ones it names, with its module.

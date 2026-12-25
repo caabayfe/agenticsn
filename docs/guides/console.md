@@ -221,12 +221,12 @@ It is one run you can leave alone (ADR-0079):
 - You can reload the page, or close it and open the same address: it finds the install again.
 
 **Several at once.** **Install all** on an open process installs every module of it that can be.
-**Select several** puts a tick on each module and offers the accelerator's profiles.
+**Select several** puts a tick on each module.
 
 **Demo data is asked for, never chosen for you:**
 
-- **Choose what to install**, **Install all** and a profile leave demo modules out. A demo module says *Demo data only*:
-  install it yourself, or choose a profile under **With its demo modules**.
+- **Choose what to install** and **Install all** leave demo modules out. A demo module says *Demo data only*:
+  install it yourself.
 - **Data** lists the client's own data first, from a folder on this computer, and chooses
   neither. The accelerator's demo data is fictional people, records and history: only for a demo
   instance of your own, never for a client's instance. When you choose it, the page names what it

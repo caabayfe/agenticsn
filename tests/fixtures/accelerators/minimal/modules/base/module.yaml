@@ -1,4 +1,5 @@
 label: "snagentic test pack: base"
+process: core
 components: []
 data:
   - entity: location

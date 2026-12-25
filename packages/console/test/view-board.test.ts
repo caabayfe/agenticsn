@@ -192,7 +192,6 @@ describe("choosing several modules at once (ADR-0077)", () => {
 
   it("shows no tick until it is asked for", () => {
     expect(main(opened())).not.toContain('type="checkbox"');
-    expect(main(opened())).not.toContain("Select a profile");
     const markup = main(several());
     expect(lineOf(markup, "incident")).toContain('data-set="module" value="incident">');
     expect(lineOf(markup, "foundation")).not.toContain('type="checkbox"');
@@ -205,15 +204,6 @@ describe("choosing several modules at once (ADR-0077)", () => {
     expect(main(one)).toContain("<b>1 selected</b>");
     expect(main(one)).toContain("Install 1 module</button>");
     expect(buttonOf(main(one), "install-ticked")).not.toContain("disabled");
-  });
-
-  it("offers a profile with its demo modules apart, only where it holds some", () => {
-    const plain = main(several());
-    expect(buttonOf(plain, "profile", "core")).not.toBe("");
-    expect(plain).not.toContain("With its demo modules");
-    const demo = main(several(DEMO_BOARD));
-    expect(buttonOf(demo, "profile-demo", "all")).not.toBe("");
-    expect(buttonOf(demo, "profile-demo", "core")).toBe("");
   });
 });
 

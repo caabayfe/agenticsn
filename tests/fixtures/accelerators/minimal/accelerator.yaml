@@ -5,6 +5,6 @@ version: 1.0.0
 # The version under development: tests install this pack with today's code.
 requires:
   snagentic: ">=1.6.0"
-profiles:
-  core: [base]
-  all: [base, extra]
+processes:
+  core: "Core"
+  extra: "Extra"

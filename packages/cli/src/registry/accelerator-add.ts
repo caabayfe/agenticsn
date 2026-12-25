@@ -1,6 +1,6 @@
 import { addPack, InstanceName, VERSION } from "@snagentic/core";
 import { z } from "zod";
-import { SelectionInput, selectionOf } from "./accelerator-schemas";
+import { SelectionInput, selectionOf, Waiting, waitingLines } from "./accelerator-schemas";
 import { defineUseCase } from "./use-case";
 import { HELP_GROUPS } from "./use-case-help";
 import { workspaceRoot } from "./workspace-root";
@@ -40,6 +40,7 @@ export const acceleratorAdd = defineUseCase({
     instance: z.string(),
     version: z.string(),
     selected: z.array(z.string()).readonly(),
+    waiting: Waiting,
     demoOnly: z
       .array(z.string())
       .readonly()
@@ -114,7 +115,14 @@ export const acceleratorAdd = defineUseCase({
       open.length === 0
         ? ["next: snagentic validate, then snagentic plan-push"]
         : [...open, "resolve the conflicts, commit, then snagentic validate"];
-    return [...added, ...demoOnly, ...removed, ...adopt, ...last].join("\n");
+    return [
+      ...added,
+      ...demoOnly,
+      ...waitingLines(output.waiting),
+      ...removed,
+      ...adopt,
+      ...last,
+    ].join("\n");
   },
   exitCode: (output) => (output.conflicts.length + output.repeated.length === 0 ? 0 : 1),
 });

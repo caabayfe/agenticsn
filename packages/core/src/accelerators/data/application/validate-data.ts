@@ -1,9 +1,11 @@
-import { manifestOf, selectionOf } from "../../pack/application/check-pack";
-import { dataOrder, type Selection, selectCapabilities } from "../../pack/domain/capability-graph";
+import { manifestOf } from "../../pack/application/check-pack";
+import { chooseModules } from "../../pack/application/choose";
+import { dataOrder } from "../../pack/domain/capability-graph";
+import type { Selection } from "../../pack/domain/choice";
 import { demoModules } from "../../pack/domain/demo-modules";
 import type { DataEntity } from "../../pack/domain/manifest-types";
 import { demoPath } from "../../pack/domain/pack-layout";
-import type { PackSource } from "../../pack/ports";
+import type { InstalledModules, PackSource } from "../../pack/ports";
 import { type DataDomain, domainEntity } from "../domain/data-domain";
 import { TrackedDataError } from "../domain/errors";
 import { type Template, type TemplateReport, validateTemplates } from "../domain/templates";
@@ -26,6 +28,8 @@ export interface DataQuery extends Selection {
   // The modules of the selection an install plan keeps, when the caller has chosen them: a
   // module the plan leaves out or skips loads no data, so its file is not asked for.
   readonly kept?: readonly string[];
+  // The instance loaded into, for a process that follows what is installed there (ADR-0084).
+  readonly installedOn?: string;
 }
 
 // The templates of a selection's entities, by entity, from the query's source.
@@ -58,14 +62,23 @@ const withoutDemo = (source: DataSource, selected: readonly string[], demo: Read
 // (ADR-0026, item 3: the same check runs before any load, and stands alone for test and
 // production, which snagentic never loads).
 export async function validateData(
-  deps: { readonly packs: PackSource; readonly templates: DataTemplates },
+  deps: {
+    readonly packs: PackSource;
+    readonly templates: DataTemplates;
+    readonly workspace?: InstalledModules;
+  },
   query: DataQuery,
 ): Promise<TemplateReport & { readonly selected: readonly string[] }> {
   const manifest = await manifestOf(deps.packs, query.pack);
   if (query.source.kind === "directory" && (await deps.templates.tracked(query.source.directory))) {
     throw new TrackedDataError(query.source.directory);
   }
-  const { capabilities } = selectCapabilities(manifest, selectionOf(query));
+  const demo = query.source.kind === "demo";
+  const { capabilities } = await chooseModules(deps.workspace, manifest, {
+    ...query,
+    demo,
+    instance: query.installedOn,
+  });
   const selected = query.kept ?? withoutDemo(query.source, capabilities, demoModules(manifest));
   const domain = query.domain;
   const ordered = dataOrder(manifest, selected);

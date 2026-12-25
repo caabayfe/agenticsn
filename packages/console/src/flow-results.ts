@@ -5,6 +5,7 @@ import { listed, marked } from "./flow-checklist";
 import { connected } from "./flow-connect";
 import { placed } from "./flow-home";
 import { howSaid, installed, needed, planned, pulled, signedIn } from "./flow-install";
+import { chosen } from "./flow-pick";
 import { rejoined } from "./flow-rejoin";
 import { settingsRead, settingsSaved, usedBefore } from "./flow-settings";
 import { taskDone } from "./flow-tasks";
@@ -50,6 +51,7 @@ export const RESULTS: Readonly<Record<RunName, Result>> = {
   instances,
   packs,
   board,
+  choice: chosen,
   needs: needed,
   signIn: signedIn,
   pull: pulled,

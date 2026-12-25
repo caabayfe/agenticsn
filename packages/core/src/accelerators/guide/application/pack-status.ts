@@ -3,7 +3,9 @@ import type { PackWorkspace } from "../../add/ports";
 import { needsDataSource } from "../../data/domain/data-choice";
 import { activeDomainNames } from "../../data/domain/data-domain";
 import { checkPack, manifestOf, selectionOf } from "../../pack/application/check-pack";
-import { dataOrder, type Selection, selectCapabilities } from "../../pack/domain/capability-graph";
+import { chooseModules, installedFacts } from "../../pack/application/choose";
+import { dataOrder } from "../../pack/domain/capability-graph";
+import { type LeftOut, type Selection, waitingReasons } from "../../pack/domain/choice";
 import { type DemoContent, demoContent } from "../../pack/domain/demo-modules";
 import { licencesNeeded, licencesOf, packLicences } from "../../pack/domain/licences";
 import type { Manifest, PackProcess } from "../../pack/domain/manifest-types";
@@ -13,6 +15,7 @@ import type { InstallRecord } from "../../plan/domain/install-plan";
 import type { InstallRequest } from "../../plan/domain/install-request";
 import { stopAdvice } from "../../run/domain/install-stop";
 import type { InstallJournal } from "../../run/ports";
+import { type ChoiceRows, choiceRows } from "../domain/choice-rows";
 import { sheetPath, summaryOf } from "../domain/sheet";
 
 // A pack on an instance, for a person choosing what to install (ADR-0071): each module's state,
@@ -26,6 +29,8 @@ export interface StatusQuery extends Selection {
   readonly snagentic: string;
   // The client's licences, once stated (ADR-0059).
   readonly licences?: readonly string[];
+  // The modules a person leaves out of the processes they pick, for `choice`.
+  readonly without?: readonly string[];
   // Whether a credential is stored for the instance: the caller asks the credential store.
   readonly signedIn: boolean;
 }
@@ -104,15 +109,18 @@ export interface PackStatus {
   readonly processes: readonly PackProcess[];
   // Every licence its modules need: the pack's own in its order, then components that name none.
   readonly licences: readonly PackLicence[];
-  readonly profiles: Readonly<Record<string, readonly string[]>>;
   // Whether the mirror holds the instance's component inventory.
   readonly pulled: boolean;
   readonly modules: readonly ModuleStatus[];
   // The selection's modules with what they depend on, dependencies first; none without one.
   readonly selected: readonly string[];
   readonly unknown: readonly string[];
+  // Modules the selection leaves out until what they need is there, each with why (ADR-0084).
+  readonly waiting: readonly LeftOut[];
   readonly needs: readonly StatusNeed[];
   readonly unfinished: UnfinishedInstall | null;
+  // What a choice by process comes to, process by process; null where none was made.
+  readonly choice: ChoiceRows | null;
 }
 
 const licence = (manifest: Manifest, id: string): PackLicence => ({
@@ -197,6 +205,20 @@ function unfinishedOf(record: InstallRecord | null): UnfinishedInstall | null {
   };
 }
 
+// What the person picked so far, for the page that shows it as they pick (ADR-0084).
+async function choiceOf(
+  deps: StatusDependencies,
+  query: StatusQuery,
+  manifest: Manifest,
+  checked: readonly CapabilityReport[],
+): Promise<ChoiceRows | null> {
+  const { processes, without = [], licences = [] } = query;
+  if (processes === undefined) return null;
+  const installable = new Set(checked.filter((c) => c.installable).map((c) => c.id));
+  const installed = await installedFacts(deps.workspace, manifest, query.instance.name);
+  return choiceRows(manifest, { processes, without, licences }, { installed, installable });
+}
+
 export async function packStatus(
   deps: StatusDependencies,
   query: StatusQuery,
@@ -217,17 +239,17 @@ export async function packStatus(
       m.report,
     ]),
   );
-  const chosen = query.profile !== undefined || query.modules !== undefined;
-  const selection = chosen
-    ? selectCapabilities(manifest, selectionOf(query))
-    : { capabilities: [], unknown: [] };
+  const asked = selectionOf(query);
+  const selection =
+    Object.keys(asked).length > 0
+      ? await chooseModules(deps.workspace, manifest, { ...asked, instance: query.instance.name })
+      : { capabilities: [], unknown: [], waiting: [] };
   const files = await deps.packs.files(query.pack);
   return {
     pack: { id: manifest.id, version: manifest.version },
     summary: summaryOf(files.get(sheetPath())),
     processes: manifest.processes,
     licences: packLicences(manifest).map((id) => licence(manifest, id)),
-    profiles: manifest.profiles,
     pulled: check.report !== null,
     modules: manifest.capabilities.map((m) => ({
       ...moduleStatus(manifest, m, checked.get(m.id), installed.get(m.id)),
@@ -235,11 +257,13 @@ export async function packStatus(
     })),
     selected: selection.capabilities,
     unknown: selection.unknown,
+    waiting: waitingReasons(manifest, selection.waiting),
     needs: await needsOf(deps, query, {
       manifest,
       selected: selection.capabilities,
       components: [...checked.values()].flatMap((c) => c.components),
     }),
     unfinished: unfinishedOf(await deps.journal.read()),
+    choice: await choiceOf(deps, query, manifest, [...checked.values()]),
   };
 }

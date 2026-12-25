@@ -79,9 +79,15 @@ export const acceleratorLoad = defineUseCase({
     const [problem] = problems;
     if (problem !== undefined) throw new DataDomainError(problem);
     const result = await loadData(
-      { packs: context.packs, templates: context.dataTemplates, importer: reader.imports },
+      {
+        packs: context.packs,
+        templates: context.dataTemplates,
+        importer: reader.imports,
+        workspace: context.packWorkspace(root, name),
+      },
       {
         pack: input.pack,
+        installedOn: String(name),
         source: dataSourceOf(input, context.host.cwd),
         domain,
         confirm: input.confirm,

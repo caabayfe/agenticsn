@@ -9,8 +9,13 @@ import type { InstallApproval, InstallPlan } from "../../plan/domain/install-pla
 export function installApproval(plan: InstallPlan): InstallApproval {
   const content = canonicalJson({
     selection: {
-      profile: plan.selection.profile ?? null,
+      // Always null since profiles went (ADR-0084): kept, so other plans keep the ids they had.
+      profile: null,
       modules: [...(plan.selection.modules ?? [])],
+      // Absent when no process was picked, so those plans keep the ids they had.
+      ...(plan.selection.processes === undefined
+        ? {}
+        : { processes: [...plan.selection.processes] }),
     },
     modules: plan.modules.map((m) => ({
       id: m.id,

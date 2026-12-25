@@ -39,6 +39,8 @@ export type SheetBlock = Sheet["blocks"][number];
 export type SheetSpan = Extract<SheetBlock, { kind: "paragraph" }>["spans"][number];
 // A flow a sheet draws (ADR-0074), as its steps and lines.
 export type Diagram = Extract<SheetBlock, { kind: "diagram" }>;
+// What a choice by process comes to, as the core worked it out (ADR-0084).
+export type Choice = NonNullable<Status["choice"]>;
 export type Module = Status["modules"][number];
 export type Need = Status["needs"][number];
 export type Unfinished = NonNullable<Status["unfinished"]>;
@@ -53,6 +55,8 @@ export interface Asked extends TaskOutputs {
   readonly packs: PackListOutput;
   // The pack on the instance, with nothing selected.
   readonly board: Status;
+  // The same with the processes picked so far: what they come to.
+  readonly choice: Status;
   // The same for the ticked modules: what their install still needs.
   readonly needs: Status;
   readonly signIn: Record<string, unknown>;
@@ -87,6 +91,7 @@ export const USE_CASE: Readonly<Record<Exclude<RunName, "task">, string>> = {
   instances: "instance list",
   packs: "accelerator list",
   board: "accelerator status",
+  choice: "accelerator status",
   needs: "accelerator status",
   signIn: "auth login",
   pull: "pull",

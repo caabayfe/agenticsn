@@ -229,20 +229,18 @@ export const canInstall = (state: State): boolean =>
 export const selectable = (state: State, module: Module): boolean =>
   !module.installed && module.installable && canInstall(state);
 
-// A module a profile or a whole group ticks. Never a demo module: the person ticks that one, or
-// asks for a profile with its demo modules (owner, 2026-12-20: demo is never a default).
+// A module a whole group ticks. Never a demo module: the person ticks that one (owner,
+// 2026-12-20: demo is never a default).
 export const tickedWithOthers = (state: State, module: Module): boolean =>
   selectable(state, module) && !module.demo;
 
-// The whole accelerator on this instance: what can be installed of what its profiles hold. A
-// module no profile holds is one the pack leaves to be added by name, such as its test harness.
+// The whole accelerator on this instance: what can be installed of its processes. A module in
+// none, where the accelerator has some, is installed only by name: its test harness (ADR-0084).
 export function whole(state: State): readonly Module[] {
   const { board } = state;
-  const profiles = Object.values(board?.profiles ?? {});
-  const held = new Set(profiles.flat());
-  return (board?.modules ?? []).filter(
-    (m) => tickedWithOthers(state, m) && (profiles.length === 0 || held.has(m.id)),
-  );
+  if (board === null) return [];
+  const listed = board.processes.length > 0;
+  return board.modules.filter((m) => tickedWithOthers(state, m) && (!listed || m.process !== null));
 }
 
 // Reads the chosen pack on the chosen instance, once both are chosen.

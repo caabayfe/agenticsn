@@ -21,9 +21,12 @@ const ITSM_UNIT = `sys_properties_${ITSM_ID}`;
 const RELATIONSHIP = "d5b292f0408d4b68bc74c0cb40067493";
 const LIST_ID = "3e6233e2220640f6a63e655a2e17e39a";
 const LIST_UNIT = `sys_ui_list_incident_${RELATIONSHIP}_null`;
+// A test's place in a suite: a row whose id each instance makes, so its Now.del names it by keys.
+const PLACE_ID = "2012fdcdd9f5453f9715ad36ce8edc51";
+const PLACE = { test_suite: "6697232d5a408a6ef4e4a188fcde805a", test: "6f4ff8a51fd37616e7b3e68f" };
 
 const deletion = (table: string, sysId: string, keys: Record<string, string> = {}): BuiltUnit => ({
-  updateName: Object.keys(keys).length === 0 ? `${table}_${sysId}` : LIST_UNIT,
+  updateName: table === "sys_ui_list" ? LIST_UNIT : `${table}_${sysId}`,
   file: `${table}_${sysId}.xml`,
   head: { table, sysId, action: "DELETE", fields: { sys_id: sysId, ...keys }, referenceNames: {} },
   children: [],
@@ -61,7 +64,7 @@ function sharedProject(extra: readonly BuiltUnit[] = []) {
         [SI_UNIT, { ...agreed, build: unitDigest(adopted) }],
         [ITSM_UNIT, agreed],
         [AI_UNIT, agreed],
-        ...(extra.length === 0 ? [] : [[LIST_UNIT, agreed] as const]),
+        ...extra.map((unit) => [unit.updateName, agreed] as const),
       ]),
     ),
   );
@@ -84,6 +87,16 @@ function sharedProject(extra: readonly BuiltUnit[] = []) {
     },
   ];
   context.tables["sys_ui_list_element"] = [];
+  context.tables["sys_atf_test_suite_test"] = [
+    {
+      sys_id: PLACE_ID,
+      sys_update_name: `sys_atf_test_suite_test_${PLACE_ID}`,
+      sys_package: "global",
+      sys_mod_count: "1",
+      sys_updated_on: "2026-10-16 06:30:48",
+      ...PLACE,
+    },
+  ];
   return context;
 }
 
@@ -143,6 +156,22 @@ describe("a plan scoped to an approved install plan's deletions", () => {
     const elsewhere = await computeUnitPlan({ ...context.deps, approvedDeletions: [other] }, QUERY);
     expect(elsewhere.plan.units).toEqual([]);
     expect(elsewhere.plan.withheld?.map((u) => u.updateName)).toContain(LIST_UNIT);
+  });
+
+  // pdi15, 2026-12-24: seven tests moved suite, and the install left their old places, which its
+  // plan listed by keys, because snagentic knows no key fields for the table.
+  it("matches a deletion by keys on a table whose key fields it does not know", async () => {
+    const context = sharedProject([deletion("sys_atf_test_suite_test", PLACE_ID, PLACE)]);
+    const names = async (keys: Record<string, string>) => {
+      const approvedDeletions = [{ table: "sys_atf_test_suite_test", keys }];
+      const { plan } = await computeUnitPlan({ ...context.deps, approvedDeletions }, QUERY);
+      return plan.units.map((u) => u.updateName);
+    };
+    expect(await names(PLACE)).toEqual([`sys_atf_test_suite_test_${PLACE_ID}`]);
+    // Every key the plan lists must be the record's: another test of the suite stays.
+    expect(await names({ ...PLACE, test: "0".repeat(32) })).toEqual([]);
+    expect(await names({ ...PLACE, order: "100" })).toEqual([]);
+    expect(await names({})).toEqual([]);
   });
 
   it("plans every deletion of the workspace without an approved install plan (plan-push)", async () => {

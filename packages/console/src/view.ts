@@ -89,7 +89,8 @@ const main = (state: State): Markup =>
 // An install whose panel was closed goes on under the page, with the way back to its panel.
 function side(state: State): Markup {
   const { working } = state;
-  if (working === null || followedInPanel(state)) return NOTHING;
+  // What is picked is worked out in a moment, and the panel shows it.
+  if (working === null || working.asked === "choice" || followedInPanel(state)) return NOTHING;
   const back =
     working.asked === "install"
       ? html`<button data-do="show-run" class="primary">Show the install</button>`

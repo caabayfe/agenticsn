@@ -43,7 +43,7 @@ const MANY: Module[] = [
   module("ai", { process: "incident", state: "not-entitled", installable: false }),
   module("tour", { process: "incident", demo: true }),
 ];
-const LARGE = { ...BOARD, profiles: { all: MANY.map((m) => m.id) }, modules: MANY };
+const LARGE = { ...BOARD, modules: MANY };
 const IDS = MANY.slice(0, 12).map((m) => m.id);
 
 describe("one button for the whole accelerator (ADR-0079)", () => {
@@ -57,11 +57,10 @@ describe("one button for the whole accelerator (ADR-0079)", () => {
     expect(state.panel).toMatchObject({ chosen: ["incident", "on-call"] });
   });
 
-  // Found on pdi18, 2026-12-22: the pack's test harness, which no profile holds, came with it.
-  it("leaves out a module no profile holds, and says so", () => {
+  // Found on pdi18, 2026-12-22: the pack's test harness, which is in no process, came with it.
+  it("leaves out a module in no process, and says so", () => {
     const board = onBoard({
       ...BOARD,
-      profiles: { core: ["incident", "on-call"] },
       modules: [...BOARD.modules, module("harness")],
     });
     const asked = play(
@@ -72,7 +71,7 @@ describe("one button for the whole accelerator (ADR-0079)", () => {
       board,
     ).state;
     expect(asked.panel).toMatchObject({ chosen: ["incident", "on-call"] });
-    expect(panel(asked)).toContain("In no profile of the accelerator: installed only by name");
+    expect(panel(asked)).toContain("In no process of the accelerator: installed only by name");
   });
 
   it("is not offered where nothing can be installed, or an install has not finished", () => {

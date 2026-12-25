@@ -2,13 +2,8 @@ import { describe, expect, it } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import budgets from "../../scripts/area-budgets.json";
-import {
-  areasOverBudget,
-  countLines,
-  oversizedFiles,
-  productFileSizes,
-} from "../../scripts/check-size";
+import { countLines, oversizedFiles, productFileSizes } from "../../scripts/check-size";
+import { repeatedCode, repeatedCodeIn } from "../../scripts/repeated-code";
 import { unusedExports, unusedExportsIn } from "../../scripts/unused-exports";
 
 const REPOSITORY = join(import.meta.dir, "../..");
@@ -129,35 +124,37 @@ describe("file size gate", () => {
   });
 });
 
-describe("the size of each area (ADR-0083)", () => {
-  const sizes = [
-    { path: "packages/core/src/sync/a.ts", lineCount: 60 },
-    { path: "packages/core/src/sync/domain/b.ts", lineCount: 50 },
-    { path: "packages/core/src/index.ts", lineCount: 900 },
-    { path: "packages/console/src/c.ts", lineCount: 10 },
-  ];
+describe("repeated code (ADR-0085)", () => {
+  const steps = (name: string) => `${name}(one, two);\n`.repeat(2);
 
-  it("reports an area over its budget, and one with none", () => {
-    const sync = "packages/core/src/sync";
-    expect(areasOverBudget(sizes, { [sync]: 100 })).toEqual([
-      { area: sync, lineCount: 110, budget: 100 },
-      { area: "packages/console/src", lineCount: 10, budget: null },
+  it("reports a passage written again, where it is and where it was first", () => {
+    const files = new Map([
+      ["a.ts", `import { x } from "x";\n${steps("first")}`],
+      ["b.ts", `const other = 1;\n${steps("first")}`],
     ]);
-    expect(areasOverBudget(sizes, { [sync]: 110, "packages/console/src": 10 })).toEqual([]);
+    expect(repeatedCode(files, 10)).toEqual(["b.ts:2-3 repeats a.ts:2-3"]);
   });
 
-  it("counts each part of accelerators as an area, and its entry file as none", () => {
-    const parts = [
-      { path: "packages/core/src/accelerators/pack/domain/a.ts", lineCount: 7 },
-      { path: "packages/core/src/accelerators/index.ts", lineCount: 200 },
-    ];
-    expect(areasOverBudget(parts, {})).toEqual([
-      { area: "packages/core/src/accelerators/pack", lineCount: 7, budget: null },
+  it("accuses neither another passage nor a list whose lines are alike", () => {
+    const files = new Map([
+      ["a.ts", steps("first")],
+      ["b.ts", steps("second")],
+      ["c.ts", "third();\n".repeat(4)],
     ]);
+    expect(repeatedCode(files, 10)).toEqual([]);
   });
 
-  it("finds every area of this repository within its budget", async () => {
-    expect(areasOverBudget(await productFileSizes(REPOSITORY), budgets)).toEqual([]);
+  it("does not count imports: every user of a library has them", () => {
+    const imports = 'import { a, b, c, d, e, f, g } from "library";\n';
+    const files = new Map([
+      ["a.ts", imports],
+      ["b.ts", imports],
+    ]);
+    expect(repeatedCode(files, 10)).toEqual([]);
+  });
+
+  it("finds none in this repository", async () => {
+    expect(await repeatedCodeIn(REPOSITORY)).toEqual([]);
   });
 });
 

@@ -1,6 +1,10 @@
 import { canonicalJson } from "../../../kernel/canonical-json";
 import { sha256Hex } from "../../../kernel/sha256";
-import type { InstallApproval, InstallPlan } from "../../plan/domain/install-plan";
+import {
+  type InstallApproval,
+  type InstallPlan,
+  selectionContent,
+} from "../../plan/domain/install-plan";
 
 // What the admin approved, apart from the instance (spec 014, F7). The plan id also hashes the
 // instance's state (mirror commit, component states, fields, open update sets), which a stopped
@@ -8,14 +12,7 @@ import type { InstallApproval, InstallPlan } from "../../plan/domain/install-pla
 // instance moving on.
 export function installApproval(plan: InstallPlan): InstallApproval {
   const content = canonicalJson({
-    selection: {
-      profile: plan.selection.profile ?? null,
-      modules: [...(plan.selection.modules ?? [])],
-      // Absent when no process was picked, so those plans keep the ids they had.
-      ...(plan.selection.processes === undefined
-        ? {}
-        : { processes: [...plan.selection.processes] }),
-    },
+    selection: selectionContent(plan.selection),
     modules: plan.modules.map((m) => ({
       id: m.id,
       label: m.label,

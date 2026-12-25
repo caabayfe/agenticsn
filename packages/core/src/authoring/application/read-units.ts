@@ -1,8 +1,8 @@
 import type { InstanceReader } from "../../connection/index";
+import { chunks } from "../../kernel/chunks";
 import type { Row } from "../../kernel/row";
-import { TableName } from "../../kernel/table-name";
 import type { BuiltUnit, Fields, InstanceCopy } from "../../metadata/domain/unit";
-import { KeysetPager } from "../../sync/index";
+import { KeysetPager, readRows } from "../../sync/index";
 import { type ChildSpec, childLink, coalesceValues, unitSpec } from "../domain/unit-specs";
 import { VERSION_FIELDS, versionOf } from "../domain/unit-version";
 import { isNamedReference, keyedReference, namedField } from "../domain/values";
@@ -12,11 +12,6 @@ import { isNamedReference, keyedReference, namedField } from "../domain/values";
 // indexed fields, batched per table (ADR-0016).
 
 const BATCH = 100;
-
-const chunks = <T>(items: readonly T[]): T[][] =>
-  Array.from({ length: Math.ceil(items.length / BATCH) }, (_, i) =>
-    items.slice(i * BATCH, (i + 1) * BATCH),
-  );
 
 // The fields to ask for: what the build wrote (named references by name too), the version
 // fields, the domain, and what identifies the row.
@@ -37,25 +32,14 @@ function fieldsFor(table: string, records: readonly Fields[], extra: readonly st
   return [...fields].sort();
 }
 
-async function list(
+// Every domain: a unit's rows may live in another domain than its head (S17 on pdi2).
+const list = (
   pager: KeysetPager,
   table: string,
   base: string,
   fields: readonly string[],
   signal: AbortSignal,
-): Promise<Row[]> {
-  const rows: Row[] = [];
-  // Every domain: a unit's rows may live in another domain than its head (S17 on pdi2).
-  const listing = {
-    kind: "snapshot" as const,
-    table: TableName.parse(table),
-    base,
-    fields,
-    allDomains: true,
-  };
-  for await (const row of pager.rows(listing, signal)) rows.push(row);
-  return rows;
-}
+): Promise<Row[]> => readRows(pager, { table, base, fields, allDomains: true }, signal);
 
 const condition = (field: string, value: string) =>
   value === "" ? `${field}ISEMPTY` : `${field}=${value}`;
@@ -71,7 +55,7 @@ async function headsById(pager: KeysetPager, units: readonly BuiltUnit[], signal
       group.map((u) => u.head.fields),
       unitSpec(table).coalesce ?? [],
     );
-    return chunks(group.map((u) => u.head.sysId).filter(Boolean)).map((chunk) =>
+    return chunks(group.map((u) => u.head.sysId).filter(Boolean), BATCH).map((chunk) =>
       list(pager, table, `sys_idIN${chunk.join(",")}`, fields, signal).then((rows) => {
         for (const row of rows) found.set(`${table}:${row["sys_id"]}`, row);
       }),

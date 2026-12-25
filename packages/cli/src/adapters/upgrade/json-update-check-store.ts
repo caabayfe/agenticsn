@@ -1,6 +1,7 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, posix, win32 } from "node:path";
+import { readFile } from "node:fs/promises";
+import { posix, win32 } from "node:path";
 import type { UpdateCheck, UpdateCheckStore } from "@snagentic/core";
+import { replaceFile } from "../fs/replace-file";
 
 // Where the notice remembers its last check: the user's cache folder, never a workspace. The
 // path is for `platform`, joined with that platform's separator.
@@ -38,7 +39,6 @@ export class JsonUpdateCheckStore implements UpdateCheckStore {
   }
 
   async write(check: UpdateCheck): Promise<void> {
-    await mkdir(dirname(this.file), { recursive: true });
-    await writeFile(this.file, `${JSON.stringify(check)}\n`);
+    await replaceFile(this.file, `${JSON.stringify(check)}\n`);
   }
 }

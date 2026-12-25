@@ -1,6 +1,6 @@
 import type { InstanceReader } from "../../../connection/index";
 import { TableName } from "../../../kernel/table-name";
-import { KeysetPager } from "../../../sync/index";
+import { KeysetPager, readRows } from "../../../sync/index";
 import type { FormFieldFact, SectionElement, SectionState } from "../domain/ensure-form";
 import { viewId } from "./view-id";
 
@@ -10,22 +10,16 @@ import { viewId } from "./view-id";
 // draws it: a section of the view it does not place (problem's shipped "Closure Information") is
 // on no screen, so its fields are not on the form and no field is added to it.
 
-async function sectionsOf(
-  reader: InstanceReader,
-  table: string,
-  view: string,
-  signal: AbortSignal,
-): Promise<Readonly<Record<string, string>>[]> {
-  const rows: Readonly<Record<string, string>>[] = [];
-  const listing = {
-    kind: "snapshot" as const,
-    table: TableName.parse("sys_ui_section"),
-    base: `name=${table}^view=${view}^sys_domain=global^sys_userISEMPTY`,
-    fields: ["sys_id", "caption", "title", "header", "sys_scope", "sys_scope.scope"],
-  };
-  for await (const row of new KeysetPager(reader).rows(listing, signal)) rows.push(row);
-  return rows;
-}
+const sectionsOf = (reader: InstanceReader, table: string, view: string, signal: AbortSignal) =>
+  readRows(
+    new KeysetPager(reader),
+    {
+      table: "sys_ui_section",
+      base: `name=${table}^view=${view}^sys_domain=global^sys_userISEMPTY`,
+      fields: ["sys_id", "caption", "title", "header", "sys_scope", "sys_scope.scope"],
+    },
+    signal,
+  );
 
 // The sections the view's global form places; null when the view has no form, and every section
 // of the view is then on it.

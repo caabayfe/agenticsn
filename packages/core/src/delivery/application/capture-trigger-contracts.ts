@@ -4,9 +4,10 @@ import {
   TRIGGER_OUTPUT_FIELDS,
 } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
-import { TableName } from "../../kernel/table-name";
+import { chunks } from "../../kernel/chunks";
+import type { Row } from "../../kernel/row";
 import type { BuiltUnit } from "../../metadata/domain/unit";
-import { KeysetPager } from "../../sync/index";
+import { KeysetPager, readRows } from "../../sync/index";
 
 const ID = /^[a-f0-9]{32}$/;
 const PARAMETER_FIELDS = [
@@ -38,15 +39,10 @@ async function read(
   extra = "",
 ) {
   const pager = new KeysetPager(reader);
-  const rows: Readonly<Record<string, string>>[] = [];
-  for (let offset = 0; offset < ids.length; offset += 100) {
-    const listing = {
-      kind: "snapshot" as const,
-      table: TableName.parse(table),
-      base: `${key}IN${ids.slice(offset, offset + 100).join(",")}${extra}`,
-      fields,
-    };
-    for await (const row of pager.rows(listing, signal)) rows.push(row);
+  const rows: Row[] = [];
+  for (const batch of chunks(ids, 100)) {
+    const base = `${key}IN${batch.join(",")}${extra}`;
+    rows.push(...(await readRows(pager, { table, base, fields }, signal)));
   }
   return rows;
 }

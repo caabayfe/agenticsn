@@ -57,15 +57,20 @@ export const GITIGNORE = [
   "",
 ].join("\n");
 
-// A path to a record's file as the mirror names it (relative to instances/<name>/metadata),
-// given relative to it, to the workspace, or as an absolute path inside the workspace. A path
-// into another instance's metadata is refused: the caller asked about `name`. Windows paths are
-// read with / separators, as the mirror names its files everywhere.
-export function metadataPath(name: InstanceName, workspace: string, given: string): string {
+// A path as given (absolute, or from the workspace), relative to the workspace. Windows paths are
+// read with / separators: snagentic names workspace files with / everywhere.
+function fromWorkspace(workspace: string, given: string): string {
   const root = workspace.replaceAll("\\", "/");
   const path = given.replaceAll("\\", "/");
-  let relative = path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path;
-  relative = relative.startsWith("./") ? relative.slice(2) : relative;
+  const relative = path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path;
+  return relative.startsWith("./") ? relative.slice(2) : relative;
+}
+
+// A path to a record's file as the mirror names it (relative to instances/<name>/metadata),
+// given relative to it, to the workspace, or as an absolute path inside the workspace. A path
+// into another instance's metadata is refused: the caller asked about `name`.
+export function metadataPath(name: InstanceName, workspace: string, given: string): string {
+  const relative = fromWorkspace(workspace, given);
   const named = INSTANCE_METADATA.exec(relative);
   if (named?.[1] !== undefined && named[1] !== name) {
     throw new OtherInstancePathError(given, named[1], name);
@@ -78,12 +83,8 @@ export const FLUENT_SOURCE_DIR = "source";
 
 // A path under source/<scope>/, relative to the workspace, or null for any other path. A `.`,
 // `..` or empty segment is refused, so `source/..` can't name the workspace or anything above it.
-// Windows paths are read with / separators: snagentic names workspace files with / everywhere.
 export function fluentSourcePath(workspace: string, given: string): string | null {
-  const root = workspace.replaceAll("\\", "/");
-  const path = given.replaceAll("\\", "/");
-  let relative = path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path;
-  relative = relative.startsWith("./") ? relative.slice(2) : relative;
+  const relative = fromWorkspace(workspace, given);
   const [top, ...rest] = (relative.endsWith("/") ? relative.slice(0, -1) : relative).split("/");
   const plain = rest.length > 0 && rest.every((s) => s !== "" && s !== "." && s !== "..");
   return top === FLUENT_SOURCE_DIR && plain ? relative : null;

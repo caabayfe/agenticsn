@@ -16,6 +16,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   and shows the plan for approval only when the plan does more. With nothing ticked it shows the
   plan first, as before. One module opens the same form. The result lists the modules set aside
   because someone changed a record they change too.
+- The size of an area and of the console's page is no longer limited (ADR-0085). A test finds code
+  written twice instead, and what it found is now shared.
 - `accelerator status` with processes also says, under `choice`, what their install needs from the
   person.
 - What to install is chosen by process in the terminal too (ADR-0084): `accelerator install

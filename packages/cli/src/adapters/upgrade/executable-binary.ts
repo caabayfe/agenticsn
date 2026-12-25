@@ -2,28 +2,12 @@ import { existsSync } from "node:fs";
 import { chmod, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { BinaryNotReplacedError, type InstalledBinary } from "@snagentic/core";
-import { childEnvironment } from "../child-environment";
+import { runProcess } from "../run-process";
 
 // The executable when it is a release binary; null when snagentic runs from source (bun).
 export function installedPath(executable: string): string | null {
   const name = basename(executable.replaceAll("\\", "/")).toLowerCase();
   return name.startsWith("snagentic") ? executable : null;
-}
-
-async function runFile(path: string, args: readonly string[], cwd: string) {
-  const child = Bun.spawn([path, ...args], {
-    cwd,
-    stdout: "pipe",
-    stderr: "pipe",
-    stdin: "ignore",
-    env: childEnvironment(),
-  });
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  return { exitCode, stdout, stderr };
 }
 
 // Windows won't remove or replace a file a process runs, but lets it be renamed. The current
@@ -58,7 +42,7 @@ export class ExecutableBinary implements InstalledBinary {
     try {
       await writeFile(staged, binary);
       await chmod(staged, 0o755);
-      const ran = await runFile(staged, ["--version"], dirname(path));
+      const ran = await runProcess([staged, "--version"], { cwd: dirname(path) });
       if (ran.exitCode !== 0 || !ran.stdout.includes(`snagentic ${version}`)) {
         throw new BinaryNotReplacedError(path, `the downloaded binary does not run as ${version}`);
       }
@@ -80,6 +64,6 @@ export class ExecutableBinary implements InstalledBinary {
     if (this.path === null) {
       throw new BinaryNotReplacedError("snagentic", "it is not an installed release");
     }
-    return runFile(this.path, args, cwd);
+    return runProcess([this.path, ...args], { cwd });
   }
 }

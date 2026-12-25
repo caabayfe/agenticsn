@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import type { RecordStore, RenderedRecord, StoredRecord } from "@snagentic/core";
+import { chunks, type RecordStore, type RenderedRecord, type StoredRecord } from "@snagentic/core";
 import { posixPath } from "../fs/posix-paths";
 import { fromYamlStrings, toYaml } from "../yaml/own-style";
 import { groupRecordFiles, type RecordFiles } from "./record-files";
@@ -14,6 +14,18 @@ async function* directories(root: string): AsyncGenerator<string> {
     if (entry.isDirectory()) {
       yield* directories(join(root, entry.name));
     }
+  }
+}
+
+// Every folder under `root` with the records in it; none when there is no such folder.
+async function* recordFolders(root: string) {
+  if (!existsSync(root)) return;
+  for await (const directory of directories(root)) {
+    const names = (await readdir(directory, { withFileTypes: true }))
+      .filter((e) => e.isFile())
+      .map((e) => e.name);
+    const relative = directory === root ? "." : posixPath(directory.slice(root.length + 1));
+    yield { directory, relative, groups: [...groupRecordFiles(names).values()] };
   }
 }
 
@@ -45,17 +57,8 @@ export class FlatRecordStore implements RecordStore {
   }
 
   async *bases(root: string): AsyncIterable<string> {
-    if (!existsSync(root)) {
-      return;
-    }
-    for await (const directory of directories(root)) {
-      const names = (await readdir(directory, { withFileTypes: true }))
-        .filter((e) => e.isFile())
-        .map((e) => e.name);
-      const relative = directory === root ? "" : `${posixPath(directory.slice(root.length + 1))}/`;
-      for (const leaf of groupRecordFiles(names).keys()) {
-        yield `${relative}${leaf}`;
-      }
+    for await (const { relative, groups } of recordFolders(root)) {
+      for (const { leaf } of groups) yield relative === "." ? leaf : `${relative}/${leaf}`;
     }
   }
 
@@ -80,17 +83,8 @@ export class FlatRecordStore implements RecordStore {
   }
 
   async *list(root: string): AsyncIterable<StoredRecord> {
-    if (!existsSync(root)) {
-      return;
-    }
-    for await (const directory of directories(root)) {
-      const names = (await readdir(directory, { withFileTypes: true }))
-        .filter((e) => e.isFile())
-        .map((e) => e.name);
-      const relative = directory === root ? "." : posixPath(directory.slice(root.length + 1));
-      const groups = [...groupRecordFiles(names).values()];
-      for (let index = 0; index < groups.length; index += READ_CONCURRENCY) {
-        const batch = groups.slice(index, index + READ_CONCURRENCY);
+    for await (const { directory, relative, groups } of recordFolders(root)) {
+      for (const batch of chunks(groups, READ_CONCURRENCY)) {
         yield* await Promise.all(batch.map((group) => this.load(directory, relative, group)));
       }
     }

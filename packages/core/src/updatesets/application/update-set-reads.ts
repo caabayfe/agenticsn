@@ -3,7 +3,7 @@ import { chunks } from "../../kernel/chunks";
 import type { Row } from "../../kernel/row";
 import { SysId } from "../../kernel/sys-id";
 import { TableName } from "../../kernel/table-name";
-import type { KeysetPager } from "../../sync/index";
+import { type KeysetPager, readRows } from "../../sync/index";
 import type { Application } from "../domain/export-mapping";
 
 export interface UpdateSetDependencies {
@@ -29,19 +29,13 @@ export const SET_FIELDS = [
   "sys_updated_on",
 ];
 
-export async function listRows(
+export const listRows = (
   deps: UpdateSetDependencies,
   table: TableName,
   base: string,
   fields: readonly string[] | "all",
   signal: AbortSignal,
-): Promise<Row[]> {
-  const rows: Row[] = [];
-  for await (const row of deps.pager.rows({ table, fields, kind: "snapshot", base }, signal)) {
-    rows.push(row);
-  }
-  return rows;
-}
+): Promise<Row[]> => readRows(deps.pager, { table, base, fields }, signal);
 
 // Rows whose `field` is one of `keys`, in IN queries of at most IN_BATCH keys, each narrowed by
 // the `and` conditions when given.

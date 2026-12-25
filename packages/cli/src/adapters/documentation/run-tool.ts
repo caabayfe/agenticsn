@@ -1,31 +1,12 @@
-import { childEnvironment } from "../child-environment";
+import { type ProcessResult, runForBytes } from "../run-process";
 
 // Runs an external media program (ffmpeg, piper, say) with an argument list, never a shell.
-interface ToolResult {
-  readonly exitCode: number;
-  readonly stdout: Uint8Array;
-  readonly stderr: string;
-}
-
-export async function runTool(
+export const runTool = (
   command: readonly string[],
   signal: AbortSignal,
-  stdin?: Uint8Array,
-): Promise<ToolResult> {
-  const child = Bun.spawn([...command], {
-    stdin: stdin === undefined ? "ignore" : new Blob([stdin]),
-    stdout: "pipe",
-    stderr: "pipe",
-    env: childEnvironment(),
-    signal,
-  });
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(child.stdout).bytes(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  return { exitCode, stdout, stderr };
-}
+  input?: Uint8Array,
+): Promise<ProcessResult<Uint8Array>> =>
+  runForBytes(command, { signal, ...(input === undefined ? {} : { input }) });
 
 export async function toolAvailable(command: readonly string[]): Promise<boolean> {
   try {

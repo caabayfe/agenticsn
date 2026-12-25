@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@napi-rs/keyring": "^2.1.2",
+    "@napi-rs/keyring": "^2.1.3",
     "@rollup/wasm-node": "4.62.2",
     "@servicenow/sdk": "4.15.0",
     "@servicenow/sdk-api": "4.15.0",

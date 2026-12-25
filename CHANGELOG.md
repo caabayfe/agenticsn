@@ -6,6 +6,9 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Added
 
+- A client chooses the values of an accelerator's own properties at install (ADR-0085). A module
+  marks a setting `own: true` when it ships the property itself; a row of the client's
+  `settings.csv` sets it, and without one the module's value, or the instance's, stays.
 - An install ends in a checklist (ADR-0081). `snagentic accelerator checklist` and the console's
   **Checklist** say what is left to do for the modules an instance has: the settings that are not
   set, read on the instance; the plugins that are not active; the jobs to run once; and the client

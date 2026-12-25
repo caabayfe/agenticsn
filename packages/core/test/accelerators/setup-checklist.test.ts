@@ -21,12 +21,16 @@ const PACK: PackFixture = {
         { kind: "plugin", id: "com.on", entitlement: "free" },
         { kind: "plugin", id: "com.off", entitlement: "free" },
       ],
-      settings: ["held", "empty", "shipped", "gone"].map((property) => ({
-        property,
-        default: "x",
-        shipped: ["false"],
-        note: `what ${property} does`,
-      })),
+      settings: [
+        ...["held", "empty", "shipped", "gone"].map((property) => ({
+          property,
+          default: "x",
+          shipped: ["false"],
+          note: `what ${property} does`,
+        })),
+        // The module ships it with its value, so it is never left to do (ADR-0085).
+        { property: "own", own: true, note: "what own does" },
+      ],
       setup: [{ job: "Train", note: "Trains the model" }],
     },
     reports: {

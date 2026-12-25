@@ -13,6 +13,17 @@ const SYS_ID = /^[0-9a-f]{32}$/;
 // A setting with neither table nor by holds a plain value (ADR-0067).
 const holdsValue = (entry: Fields) => entry["table"] === undefined && entry["by"] === undefined;
 
+// What a module's own property cannot say (ADR-0085): its source already does.
+const SAID_BY_SOURCE = ["table", "by", "default", "shipped"];
+
+function ownProblem(entry: Fields): string | null {
+  if (entry["own"] === undefined) return null;
+  if (entry["own"] !== true) return "own is true, or left out";
+  return SAID_BY_SOURCE.some((key) => entry[key] !== undefined)
+    ? "is the module's own: its source holds the value, so it takes no table, by, default or shipped"
+    : null;
+}
+
 // The first missing or malformed key of an entry, or null when it is whole.
 function missing(entry: Fields): string | null {
   if (!PROPERTY.test(trimmedText(entry["property"])))
@@ -29,6 +40,11 @@ function setting(entry: Fields, say: (problem: string) => void): ModuleSetting |
   const lacking = missing(entry);
   if (lacking !== null) {
     say(`needs ${lacking}`);
+    return null;
+  }
+  const wrong = ownProblem(entry);
+  if (wrong !== null) {
+    say(wrong);
     return null;
   }
   const declared = entry["shipped"] ?? [];
@@ -49,6 +65,7 @@ function setting(entry: Fields, say: (problem: string) => void): ModuleSetting |
     ...(value ? {} : { table: trimmedText(entry["table"]), by: trimmedText(entry["by"]) }),
     ...(fallback === "" ? {} : { default: fallback }),
     shipped,
+    ...(entry["own"] === true ? { own: true as const } : {}),
     note: trimmedText(entry["note"]),
   };
 }
@@ -61,7 +78,7 @@ export function settingsOf(
   const declared = fields["settings"];
   if (declared === undefined || declared === null) return {};
   if (!Array.isArray(declared)) {
-    say("settings is a list of { property, table, by, default, shipped, note }");
+    say("settings is a list of { property, table, by, default, shipped, own, note }");
     return {};
   }
   const settings: ModuleSetting[] = [];

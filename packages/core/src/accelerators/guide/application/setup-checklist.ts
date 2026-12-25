@@ -170,7 +170,10 @@ export async function setupChecklist(
   );
   const modules = manifest.capabilities.filter((c) => installed.has(c.id));
   const ids = modules.map((m) => m.id);
-  const declared = modules.flatMap((m) => (m.settings ?? []).map((s) => ({ ...s, module: m.id })));
+  // A module's own property comes with its value, so it is never left to do (ADR-0085).
+  const declared = modules.flatMap((m) =>
+    (m.settings ?? []).filter((s) => s.own !== true).map((s) => ({ ...s, module: m.id })),
+  );
   return {
     pack: { id: manifest.id, version: manifest.version },
     modules: modules.map(({ id, label }) => ({ id, label })),

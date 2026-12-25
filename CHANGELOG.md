@@ -21,6 +21,11 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 - `accelerator status` with processes also says, under `choice`, what their install needs from the
   person.
 
+### Fixed
+
+- An upgrade on Windows tries again while Windows still holds the new program. When it can't put it
+  in place, it puts the installed one back and says why. Before, it could leave no `snagentic`.
+
 ## [2.40.0] - 2026-12-25
 
 ### Added

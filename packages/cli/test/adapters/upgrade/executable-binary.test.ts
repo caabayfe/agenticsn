@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { chmod, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ExecutableBinary, installedPath } from "../../../src/adapters/upgrade/executable-binary";
+import {
+  ExecutableBinary,
+  FILES,
+  installedPath,
+} from "../../../src/adapters/upgrade/executable-binary";
 import { compiledProgram } from "../../support/fake-program";
 
 const folders: string[] = [];
@@ -99,6 +103,54 @@ describe("ExecutableBinary (ADR-0023)", () => {
       await binary.replace(await script("1.5.0"), "1.5.0");
       expect((await readdir(dir)).sort()).toEqual(["snagentic.exe", "snagentic.exe.old"]);
       expect(await readFile(`${path}.old`, "utf8")).toContain("snagentic 1.4.0");
+    },
+    BINARY_TIMEOUT,
+  );
+
+  // Windows keeps a program locked for a moment after it ran, while a scanner reads it.
+  const locked = () =>
+    Object.assign(new Error("EBUSY: resource busy or locked"), { code: "EBUSY" });
+
+  it(
+    "on Windows tries again while the new binary is still locked",
+    async () => {
+      const { path } = await installed("snagentic.exe");
+      const waits: number[] = [];
+      let refusals = 2;
+      const binary = new ExecutableBinary(path, "win32", {
+        move: async (from, to) => {
+          if (to === path && refusals-- > 0) throw locked();
+          await rename(from, to);
+        },
+        wait: async (ms) => {
+          waits.push(ms);
+          await FILES.wait(ms);
+        },
+      });
+      await binary.replace(await script("1.3.0"), "1.3.0");
+      expect(await readFile(path, "utf8")).toContain("snagentic 1.3.0");
+      expect(waits).toEqual([100, 200]);
+    },
+    BINARY_TIMEOUT,
+  );
+
+  it(
+    "on Windows puts the installed binary back when the new one can't take its place",
+    async () => {
+      const { dir, path } = await installed("snagentic.exe");
+      const binary = new ExecutableBinary(path, "win32", {
+        move: async (from, to) => {
+          if (from.includes(".snagentic-upgrade")) throw locked();
+          await rename(from, to);
+        },
+        wait: async () => {},
+      });
+      await expect(binary.replace(await script("1.3.0"), "1.3.0")).rejects.toMatchObject({
+        code: "binary-not-replaced",
+        message: expect.stringContaining("EBUSY"),
+      });
+      expect(await readFile(path, "utf8")).toContain("snagentic 1.2.1");
+      expect(await readdir(dir)).not.toContain("snagentic.exe.old");
     },
     BINARY_TIMEOUT,
   );

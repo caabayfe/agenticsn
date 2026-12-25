@@ -65,7 +65,6 @@ const shell = (value: string) => (/\s/.test(value) ? `"${value}"` : value);
 function continueCommand(input: NonNullable<NonNullable<Status["unfinished"]>["continueWith"]>) {
   return [
     `snagentic accelerator install ${input.pack} ${input.instance}`,
-    ...(input.profile === undefined ? [] : [`--profile ${shell(input.profile)}`]),
     ...(input.processes === undefined
       ? []
       : [`--processes ${input.processes.map(shell).join(" ")}`]),
@@ -99,7 +98,7 @@ export const acceleratorStatus = defineUseCase({
     section: "Additional workflows",
     group: HELP_GROUPS.accelerator,
     details:
-      "Show each module of a pack on an instance: installed, ready, or what it lacks. With a " +
+      "Show each module of a pack on an instance: installed, ready, or what it lacks. With " +
       "processes or modules, also say what their install needs from you first: a sign-in, the " +
       "client's licences, a data source, a domain. Names an install that has not finished.",
     effects:
@@ -107,7 +106,6 @@ export const acceleratorStatus = defineUseCase({
       "keychain (to say whether a sign-in is stored); does not call the instance.",
     examples: [["accelerator", "status", "itsm", "dev"]],
     options: {
-      profile: "say what installing this profile's modules needs",
       processes: "say what installing these processes needs",
       modules: "say what installing these modules (with what they need) needs",
     },

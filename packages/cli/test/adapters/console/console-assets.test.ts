@@ -20,7 +20,7 @@ describe("the console's page as the binary carries it (ADR-0071)", () => {
   it("holds nothing of the product: the page imports its types only", async () => {
     const script = (await collectConsoleAssets(PAGE))["app.js"] ?? "";
     // A page of screens, not a program with the registry in it. How much it draws is not limited
-    // (ADR-0085); `bun run arch` refuses the import, and these names catch what gets past it.
+    // (ADR-0086); `bun run arch` refuses the import, and these names catch what gets past it.
     for (const product of ["executeUseCase", "defineUseCase", "ZodObject", "sys_update_set"]) {
       expect(script).not.toContain(product);
     }

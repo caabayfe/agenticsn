@@ -225,21 +225,8 @@ function identity(fields: Fields, problems: string[]) {
   };
 }
 
-function profilesOf(value: unknown, modules: ReadonlySet<string>, problems: string[]) {
-  const profiles: Record<string, readonly string[]> = {};
-  for (const [id, members] of Object.entries(fieldsOf(value) ?? {})) {
-    const named = texts(members);
-    if (!ID.test(id)) problems.push(`profile ${id}: lowercase letters, digits, - or _`);
-    if (named.length === 0) problems.push(`profile ${id}: names no module`);
-    for (const m of named.filter((m) => !modules.has(m))) {
-      problems.push(`profile ${id} names ${m}, which the pack does not have`);
-    }
-    profiles[id] = named;
-  }
-  return profiles;
-}
-
-// Reads and checks a manifest: every problem at once, so the pack's author fixes them together.
+// Reads and checks a manifest: every problem at once, so the pack's author fixes them together. The
+// profiles of a pack released before ADR-0084 are not read: its modules and processes still are.
 export function parseManifest(document: unknown): ManifestOutcome {
   const fields = fieldsOf(document);
   if (fields === null) return { ok: false, problems: ["the manifest is not a mapping"] };
@@ -250,7 +237,6 @@ export function parseManifest(document: unknown): ManifestOutcome {
   const capabilities = entries
     .map(([id, value]) => capability(head, id, value, problems))
     .sort((a, b) => a.id.localeCompare(b.id));
-  const profiles = profilesOf(fields["profiles"], new Set(entries.map(([id]) => id)), problems);
   problems.push(
     ...demoDependencyProblems(capabilities),
     ...repeatedSettings(capabilities),
@@ -260,5 +246,5 @@ export function parseManifest(document: unknown): ManifestOutcome {
   const graph = graphProblems(capabilities);
   return graph.length > 0
     ? { ok: false, problems: graph }
-    : { ok: true, manifest: { ...head, profiles, capabilities } };
+    : { ok: true, manifest: { ...head, capabilities } };
 }

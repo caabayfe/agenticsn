@@ -124,7 +124,7 @@ describe("file size gate", () => {
   });
 });
 
-describe("repeated code (ADR-0085)", () => {
+describe("repeated code (ADR-0086)", () => {
   const steps = (name: string) => `${name}(one, two);\n`.repeat(2);
 
   it("reports a passage written again, where it is and where it was first", () => {

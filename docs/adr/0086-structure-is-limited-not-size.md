@@ -1,4 +1,4 @@
-# 0085. Structure is limited, not size
+# 0086. Structure is limited, not size
 
 - Status: Accepted (2026-12-25, by the product owner)
 - Date: 2026-12-25

@@ -16,7 +16,7 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   and shows the plan for approval only when the plan does more. With nothing ticked it shows the
   plan first, as before. One module opens the same form. The result lists the modules set aside
   because someone changed a record they change too.
-- The size of an area and of the console's page is no longer limited (ADR-0085). A test finds code
+- The size of an area and of the console's page is no longer limited (ADR-0086). A test finds code
   written twice instead, and what it found is now shared.
 - `accelerator status` with processes also says, under `choice`, what their install needs from the
   person.
@@ -102,6 +102,9 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 - An install plan warns when the accelerator was not tested on the instance's release, as ADR-0038
   asks. The check existed, but nothing read the instance's release for it. It is one small read,
   and only when the pack names the releases it was tested on.
+- An install deletes the records its plan lists by their keys on every table. It left those of a
+  table whose key fields snagentic does not know, such as a test's place in a suite, and said the
+  plan did not list them.
 - The console tells the person to keep the computer plugged in during an install, and the time an
   install took leaves out the hours the computer slept.
 - An install that stops says so in one plain sentence, with snagentic's own words folded under
@@ -120,6 +123,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 - A jump to a section of a sheet no longer replaces the workspace in the page's address, so a
   reload still finds the workspace; and the section stops under the page's header, not behind
   it, where the header is taller than one line.
+
+### Removed
+
+- Profiles are gone (ADR-0084): `--profile`, a pack's `profiles` key and the `profiles` in the output of
+  `accelerator list` and `status`. Pick processes instead (`--processes`); `accelerator list` names
+  each with its modules. A pack released with profiles still loads, without them. An install asked by
+  profile that stopped before this version is not continued: ask for it again.
 
 ## [2.39.0] - 2026-12-20
 

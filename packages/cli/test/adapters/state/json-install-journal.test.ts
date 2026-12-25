@@ -59,10 +59,18 @@ describe("the install journal (ADR-0038, item 2.5)", () => {
     expect((await journal.read())?.limits).toEqual(limits);
   });
 
+  // A profile a journal still names must not turn into "every module" (ADR-0084).
+  it("leaves out what an install was asked by profile, which no longer exists", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "install-journal-"));
+    const request = { profile: "core", source: { kind: "none" } };
+    const record = { planId: "p", startedAt: "s", steps: [] };
+    writeFileSync(join(directory, "install.json"), JSON.stringify({ ...record, request }));
+    expect(await new JsonInstallJournal(directory).read()).toEqual(record);
+  });
+
   it("keeps what the install was asked, to continue it with (ADR-0071)", async () => {
     const journal = fresh();
     const request = {
-      profile: "core",
       processes: ["incident"],
       modules: ["incident"],
       source: { kind: "directory" as const, directory: "/clients/acme/data" },

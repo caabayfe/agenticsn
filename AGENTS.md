@@ -40,7 +40,7 @@ Bun is pinned to the exact version in `.bun-version`: every workflow reads it, a
 `bun run verify` fails on another version, because coverage counts and compiled binaries
 differ between Bun patch releases. To move Bun, change that file only.
 
-## Principles (ADR-0083, ADR-0085)
+## Principles (ADR-0083, ADR-0086)
 
 1. **Remove before adding.** Say in the pull request what the change replaces or removes, or why
    nothing can go.

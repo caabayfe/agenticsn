@@ -1,4 +1,4 @@
-// Passages written twice in the product (ADR-0085): the same words, names included, so two things
+// Passages written twice in the product (ADR-0086): the same words, names included, so two things
 // that only look alike are not accused. Imports are left out: every user of a library has them.
 import ts from "typescript";
 import { productTexts } from "./unused-exports";

@@ -5,8 +5,6 @@ import type { Capability, Manifest, PackProcess } from "./manifest-types";
 // page both ask it here, so one choice always installs the same modules. Pure.
 
 export interface Selection {
-  // A profile's modules.
-  readonly profile?: string;
   // The modules of these processes.
   readonly processes?: readonly string[];
   // Modules named one by one.
@@ -31,7 +29,7 @@ export interface WaitingModule {
 export interface Choice {
   // The modules to install with every module they depend on, dependencies first.
   readonly capabilities: readonly string[];
-  // What the pack does not have: a module by its id, a process or a profile by "process <id>".
+  // What the pack does not have: a module by its id, a process by "process <id>".
   readonly unknown: readonly string[];
   readonly waiting: readonly WaitingModule[];
 }
@@ -40,31 +38,25 @@ export interface Choice {
 // in a pack that has some, is installed only by name: the pack's test harness is one.
 function namedIn(manifest: Manifest, ask: Selection): readonly string[] {
   const { capabilities, processes } = manifest;
-  if (ask.profile === undefined && ask.processes === undefined && ask.modules === undefined) {
+  if (ask.processes === undefined && ask.modules === undefined) {
     return capabilities
       .filter((c) => processes.length === 0 || c.process !== undefined)
       .map((c) => c.id);
   }
   const brings = processes.filter((p) => p.follows !== true && ask.processes?.includes(p.id));
   return [
-    ...(ask.profile === undefined ? [] : (manifest.profiles[ask.profile] ?? [])),
     ...capabilities.filter((c) => brings.some((p) => p.id === c.process)).map((c) => c.id),
     ...(ask.modules ?? []),
   ];
 }
 
 function unknownIn(manifest: Manifest, ask: Selection): string[] {
-  const { capabilities, processes, profiles } = manifest;
-  const named = [
-    ...(ask.profile === undefined ? [] : (profiles[ask.profile] ?? [])),
-    ...(ask.modules ?? []),
-  ];
+  const { capabilities, processes } = manifest;
   return [
-    ...(ask.profile === undefined || profiles[ask.profile] ? [] : [`profile ${ask.profile}`]),
     ...(ask.processes ?? [])
       .filter((id) => !processes.some((p) => p.id === id))
       .map((id) => `process ${id}`),
-    ...named.filter((id) => !capabilities.some((c) => c.id === id)),
+    ...(ask.modules ?? []).filter((id) => !capabilities.some((c) => c.id === id)),
   ];
 }
 

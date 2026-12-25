@@ -171,7 +171,8 @@ export function skippedModules(
 
 // What was asked, as the hashes of a plan and of its approval hold it.
 export const selectionContent = (selection: Selection) => ({
-  profile: selection.profile ?? null,
+  // Always null since profiles went (ADR-0084): kept, so other plans keep the ids they had.
+  profile: null,
   modules: [...(selection.modules ?? [])],
   // Absent when no process was picked, so those plans keep the ids they had.
   ...(selection.processes === undefined ? {} : { processes: [...selection.processes] }),

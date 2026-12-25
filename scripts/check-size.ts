@@ -1,5 +1,5 @@
 // No product file over 300 lines (v1.0 plan, section 6), so each holds one thing. How much code an
-// area or the product has is not limited (ADR-0085).
+// area or the product has is not limited (ADR-0086).
 import { join } from "node:path";
 
 export const MAX_PRODUCT_FILE_LINES = 300;

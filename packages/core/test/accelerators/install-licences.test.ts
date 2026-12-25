@@ -148,9 +148,10 @@ describe("an install states the client's licences (ADR-0059)", () => {
   it("installs as before without --licences, naming the licences the selection needs", async () => {
     const planned = await plan();
     expect(planned.skipped).toEqual([]);
-    expect(planned.warnings).toContain(
-      "the selected modules need these licences: com.snc.assist, itsm-pro (ITSM Professional), itsm-std (ITSM Standard); state the client's with --licences to install only what they cover",
-    );
+    expect(planned.warnings).toContainEqual({
+      kind: "licences",
+      text: "the selected modules need these licences: com.snc.assist, itsm-pro (ITSM Professional), itsm-std (ITSM Standard); state the client's with --licences to install only what they cover",
+    });
   });
 
   it("makes the stated licences part of the plan id and of the approval command", async () => {

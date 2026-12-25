@@ -117,25 +117,6 @@ function arrangement(state: State, board: Status): Markup {
   }`;
 }
 
-// The profiles, each ticked without its demo modules; and apart, the ones that hold demo
-// modules, ticked with them. As `--profile` without and with `--demo` (ADR-0048).
-function profileButtons(board: Status, busy: boolean): Markup {
-  const profiles = Object.keys(board.profiles);
-  if (profiles.length === 0) return NOTHING;
-  const demo = new Set(board.modules.filter((m) => m.demo).map((m) => m.id));
-  const withDemo = profiles.filter((p) => (board.profiles[p] ?? []).some((id) => demo.has(id)));
-  const button = (action: string, profile: string) =>
-    html`<button data-do="${action}" data-value="${profile}"${flag("disabled", busy)}>${profile}</button> `;
-  return html`<p class="profiles">Select a profile: ${profiles.map((p) => button("profile", p))}</p>
-    ${
-      withDemo.length === 0
-        ? NOTHING
-        : html`<p class="profiles demo">With its demo modules, for a demo instance of your own only: ${withDemo.map(
-            (p) => button("profile-demo", p),
-          )}</p>`
-    }`;
-}
-
 function dock(state: State): Markup {
   if (!state.selecting) return NOTHING;
   const none = flag("disabled", state.working !== null || state.ticked.length === 0);
@@ -179,7 +160,6 @@ export function boardView(state: State, board: Status): Markup {
     }
     ${standing(state, board)}
     ${arrangement(state, board)}
-    ${state.selecting ? profileButtons(board, busy) : NOTHING}
     ${groups.every((g) => g === NOTHING) ? html`<p class="hint">${nothing}</p>` : html`<div class="groups">${groups}</div>`}
     <p class="hint">“Installed” is what the install reports committed in this workspace show.</p>
     ${dock(state)}

@@ -1,6 +1,12 @@
 import { checkPack, InstanceName, listPacks, VERSION } from "@snagentic/core";
 import { z } from "zod";
-import { PackSummary, SelectionInput, selectionOf } from "./accelerator-schemas";
+import {
+  PackSummary,
+  SelectionInput,
+  selectionOf,
+  Waiting,
+  waitingLines,
+} from "./accelerator-schemas";
 import { defineUseCase } from "./use-case";
 import { HELP_GROUPS } from "./use-case-help";
 import { workspaceRoot } from "./workspace-root";
@@ -46,7 +52,7 @@ export const acceleratorCheck = defineUseCase({
   name: "check",
   description:
     "Accelerator packs (ADR-0026, ADR-0038): without a pack, list them; with one, the modules " +
-    "a profile or a list installs and, with an instance, whether they can be installed there: " +
+    "a choice of processes or modules installs and, with an instance, whether they can be installed there: " +
     "each module's state (ready, needs-components, not-entitled, blocked) and the exact " +
     "commands that fix it. Reads the mirror only, never the instance.",
   input: z.object({
@@ -58,6 +64,7 @@ export const acceleratorCheck = defineUseCase({
     packs: z.array(PackSummary).readonly(),
     selected: z.array(z.string()).readonly(),
     unknown: z.array(z.string()).readonly(),
+    waiting: Waiting,
     data: z.array(z.string()).readonly().describe("data entities to load, in order"),
     problems: z.array(z.string()).readonly(),
     warnings: z.array(z.string()).readonly(),
@@ -69,14 +76,21 @@ export const acceleratorCheck = defineUseCase({
   mcpName: "accelerator",
   arguments: ["pack"],
   async handle(input, context) {
-    const empty = { selected: [], unknown: [], data: [], problems: [], warnings: [], modules: [] };
+    const none = { selected: [], unknown: [], waiting: [], data: [], problems: [], warnings: [] };
+    const empty = { ...none, modules: [] };
     if (input.pack === undefined) return { packs: await listPacks(context.packs), ...empty };
     const instance =
       input.instance === undefined
         ? undefined
         : { root: await workspaceRoot(context), name: InstanceName.parse(input.instance) };
     const result = await checkPack(
-      { packs: context.packs, inventory: context.inventory },
+      {
+        packs: context.packs,
+        inventory: context.inventory,
+        ...(instance === undefined
+          ? {}
+          : { workspace: context.packWorkspace(instance.root, instance.name) }),
+      },
       {
         pack: input.pack,
         snagentic: VERSION,
@@ -88,6 +102,7 @@ export const acceleratorCheck = defineUseCase({
       packs: [result.pack],
       selected: result.selected,
       unknown: result.unknown,
+      waiting: result.waiting,
       data: result.data,
       problems: result.report?.problems ?? [],
       warnings: result.report?.warnings ?? [],
@@ -102,6 +117,7 @@ export const acceleratorCheck = defineUseCase({
     return [
       `${pack.id} ${pack.version}: installs ${output.selected.join(", ")}`,
       ...output.unknown.map((u) => `unknown: ${u}`),
+      ...waitingLines(output.waiting),
       ...output.problems.map((p) => `problem: ${p}`),
       ...output.warnings.map((w) => `warning: ${w}`),
       ...output.modules.flatMap((m) => [

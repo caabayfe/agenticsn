@@ -132,24 +132,16 @@ describe("the page's flow (ADR-0071): the board", () => {
   it("ticks nothing on an instance the console does not install on", () => {
     const test = onBoard({ ...BOARD, kind: "test" }, []);
     const { state, effects } = play(
-      [
-        { type: "tick", module: "incident", on: true },
-        { type: "profile", profile: "core" },
-        { type: "install-ticked" },
-      ],
+      [{ type: "tick", module: "incident", on: true }, { type: "install-ticked" }],
       test,
     );
     expect(state.ticked).toEqual([]);
     expect(effects).toEqual([]);
   });
 
-  it("ticks a profile's modules that can be installed, and clears them", () => {
-    const { state } = play([{ type: "profile", profile: "all" }], onBoard());
-    expect(state.ticked).toEqual(["incident", "on-call"]);
-    expect(
-      play([{ type: "profile", profile: "all" }, { type: "clear" }], onBoard()).state.ticked,
-    ).toEqual([]);
-    expect(play([{ type: "profile", profile: "nope" }], onBoard()).state.ticked).toEqual([]);
+  it("clears what is ticked", () => {
+    const ticked = play([{ type: "tick", module: "incident", on: true }], onBoard()).state;
+    expect(play([{ type: "clear" }], ticked).state.ticked).toEqual([]);
   });
 
   it("keeps the ticks a board read again still offers", () => {
@@ -313,13 +305,6 @@ describe("the page's flow (ADR-0071): a run being followed", () => {
 });
 
 describe("the page's flow: demo is asked for, never a default (owner, 2026-12-20)", () => {
-  it("leaves a profile's demo modules unticked, unless they are asked for with it", () => {
-    const plain = play([{ type: "profile", profile: "all" }], onBoard(DEMO_BOARD));
-    expect(plain.state.ticked).toEqual(["incident", "on-call"]);
-    const asked = play([{ type: "profile", profile: "all", demo: true }], onBoard(DEMO_BOARD));
-    expect(asked.state.ticked).toEqual(["incident", "on-call", "tour"]);
-  });
-
   it("ticks a demo module the person ticks, and never with its group", () => {
     const group = play([{ type: "install-group", group: "process:incident" }], onBoard(DEMO_BOARD));
     expect(group.state.panel?.chosen).toEqual(["incident", "on-call"]);

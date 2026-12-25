@@ -174,7 +174,10 @@ describe("platform actions in the install plan (ADR-0066)", () => {
   it("warns a module that still names setup jobs to move them to actions", async () => {
     const plan = await planInstall(deps(), query("development"));
     expect(plan.warnings).toEqual([
-      "module problem: setup jobs are superseded by platform actions (ADR-0066): move each one to actions as a run-job",
+      {
+        kind: "author-note",
+        text: "module problem: setup jobs are superseded by platform actions (ADR-0066): move each one to actions as a run-job",
+      },
     ]);
   });
 
@@ -182,6 +185,6 @@ describe("platform actions in the install plan (ADR-0066)", () => {
     const plan = await planInstall(deps(), { ...query("development"), modules: ["foundation"] });
     const document = installPlanDocument(plan);
     expect(document).not.toContain("Platform actions");
-    expect(plan.warnings.join("\n")).not.toContain("ADR-0066");
+    expect(plan.warnings.map((w) => w.text).join("\n")).not.toContain("ADR-0066");
   });
 });

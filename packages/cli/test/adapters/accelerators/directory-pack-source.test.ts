@@ -16,7 +16,7 @@ describe("directory pack source", () => {
     expect([...files.keys()]).toContain("modules/base/data/demo/location.csv");
     expect(packs.parse(files.get("accelerator.yaml") ?? "")).toMatchObject({
       id: "minimal",
-      profiles: { core: ["base"] },
+      processes: { core: "Core" },
     });
     expect(await packs.files("itsm")).toEqual(new Map());
   });

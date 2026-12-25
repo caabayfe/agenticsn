@@ -72,7 +72,6 @@ export function changed(touched: Touched): Action | null {
     case "licence":
       return { type: "licence", licence: value, on: checked };
     case "pick":
-    case "pick-only":
       return { type: name, process: value, on: checked };
     case "step-done":
       return { type: name, step: value, on: checked };
@@ -199,10 +198,6 @@ function picking(name: string, value: string): Action | null {
 
 // A button, by its data-do name.
 export function clicked(name: string, value: string): Action | null {
-  if (name === "profile") return value === "" ? null : { type: "profile", profile: value };
-  if (name === "profile-demo") {
-    return value === "" ? null : { type: "profile", profile: value, demo: true };
-  }
   // A module's sheet by its id; the accelerator's own without one.
   if (name === "about") return { type: "about", module: value === "" ? null : value };
   const arranged =

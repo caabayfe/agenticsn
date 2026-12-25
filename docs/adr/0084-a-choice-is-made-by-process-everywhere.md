@@ -38,7 +38,8 @@
 
 4. **A process that `follows` never brings another process along.** Picked, it adds a module only
    when everything the module needs is in a process picked too, is installed on the instance
-   already, or is in the shared foundations. The plan names the modules it left out and what each
+   already, or is in the shared foundations. What the same choice brings along counts as installed,
+   so a stopped install continues with the modules it started with. The plan names the modules it left out and what each
    waits for. When another process is installed later, picking it again adds the rest.
 5. **A process that does not follow brings what it needs**, as today, and the plan says so.
 6. **A module that names no process, in a pack that lists some, is installed only by name.** That
@@ -54,8 +55,9 @@
   `requires`. Until then a pack can already regroup with labels alone.
 - `--profile` stops working. No client uses it; our own scripts, tests and guides change with the
   pack that drops its profiles.
-- Profiles stay readable until the three packs have dropped them. They are removed in the same
-  release line, not kept as a second way.
+- A pack released with profiles still loads: its modules and processes are read, its profiles are
+  not. An install asked by profile that stopped before is not continued from its journal, since
+  without the profile it would mean every module.
 - The licence a client holds still limits a choice (ADR-0059). It no longer makes one.
 - `ADR-0080`'s "keep to the processes ticked" becomes the pack's word for processes that follow,
   and it counts what is installed, which it does not today.

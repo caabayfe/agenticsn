@@ -34,6 +34,23 @@ describe("a pack's processes", () => {
     ]);
   });
 
+  // ADR-0084: a process says when to pick it, and whether it only follows the others.
+  it("keeps when to pick a process, and that it follows", () => {
+    const analytics = { label: "Analytics", when: "Managers want trends", follows: true };
+    const { processes } = parsed({ ...PACK, processes: { ...PACK.processes, analytics } });
+    expect(processes.at(-1)).toEqual({ id: "analytics", ...analytics, follows: true });
+  });
+
+  it("refuses a process written with a key or a value it does not read", () => {
+    const processes = { ...PACK.processes, extra: { when: " ", follows: "yes", profile: "x" } };
+    expect(problems({ ...PACK, processes })).toEqual([
+      "process extra: profile is not one of label, when, follows",
+      "process extra: when is one line of text",
+      "process extra: follows is true or false",
+      "process extra: needs a label, the name a person reads",
+    ]);
+  });
+
   it("keeps the process each module names, and none for a module that names none", () => {
     const manifest = parsed(PACK);
     expect(processOf(manifest, "foundation")).toBe("shared");

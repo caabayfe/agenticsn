@@ -232,7 +232,7 @@ function risks(plan: InstallPlan): string[] {
     `- **Cannot be undone by the install:** component activations${upgrades(plan) ? " and store application upgrades" : ""}. Records it created can be removed through a follow-up change, reviewed like any other.`,
     ...(plan.warnings.length === 0
       ? []
-      : ["", "**Warnings:**", "", ...plan.warnings.map((w) => `- ${w}`)]),
+      : ["", "**Warnings:**", "", ...plan.warnings.map((w) => `- ${w.text}`)]),
     ...(plan.problems.length === 0
       ? []
       : [

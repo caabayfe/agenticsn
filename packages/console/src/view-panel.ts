@@ -90,7 +90,7 @@ function finished(state: State, panel: Extract<Panel, { kind: "result" }>): Part
 function parts(state: State, panel: Panel): Parts {
   switch (panel.kind) {
     case "pick":
-      return pickView(state, panel.answers);
+      return pickView(state, panel);
     case "asking":
       return { body: NOTHING, foot: NOTHING };
     case "needs": {

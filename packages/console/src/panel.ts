@@ -1,7 +1,7 @@
 // The install panel (ADR-0077): one panel over the page, from the button that opens it to the
 // result. Each stage holds what the next one needs, so the panel is never in two at once.
 import type { Answers } from "./answers";
-import type { InstallInput, Plan, Status } from "./api";
+import type { Choice, InstallInput, Plan, Status } from "./api";
 
 interface Chosen {
   // The modules the person asked for; what they depend on is status' to add.
@@ -15,7 +15,14 @@ interface Asked extends Chosen {
 
 export type Panel =
   // Choosing by process (ADR-0080): nothing is asked for yet, so `chosen` is empty.
-  | ({ readonly kind: "pick"; readonly answers: Answers } & Chosen)
+  | ({
+      readonly kind: "pick";
+      readonly answers: Answers;
+      // What the last answer said the picks come to; null until the first.
+      readonly choice: Choice | null;
+      // Something was picked while the console was asked: it is asked again.
+      readonly again: boolean;
+    } & Chosen)
   // Asking `accelerator status` what the install needs. The answers given so far are kept.
   | ({ readonly kind: "asking"; readonly answers: Answers } & Chosen)
   // What it still needs from the person.

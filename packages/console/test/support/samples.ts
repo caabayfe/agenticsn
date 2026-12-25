@@ -39,7 +39,6 @@ export const BOARD: Status = {
     { id: "incident", label: "Incident management" },
   ],
   licences: [{ id: "itsm-pro", label: "ITSM Professional" }],
-  profiles: { core: ["foundation", "incident"], all: ["foundation", "incident", "on-call"] },
   pulled: true,
   modules: [
     module("foundation", { installed: true, report: REPORT, process: "shared" }),
@@ -68,6 +67,8 @@ export const BOARD: Status = {
   ],
   selected: [],
   unknown: [],
+  waiting: [],
+  choice: null,
   needs: [],
   unfinished: null,
 };
@@ -82,10 +83,9 @@ export const NEEDS: Status = {
   ],
 };
 
-// The board with a demo module in the incident family, which the profile "all" holds.
+// The board with a demo module in the incident family.
 export const DEMO_BOARD: Status = {
   ...BOARD,
-  profiles: { ...BOARD.profiles, all: ["foundation", "incident", "on-call", "tour"] },
   modules: [
     ...BOARD.modules,
     module("tour", { demo: true, process: "incident", dependsOn: ["incident"] }),
@@ -260,7 +260,7 @@ export function onBoard(board: Status = BOARD, installOn: readonly string[] = ["
       type: "event",
       asked: "packs",
       event: result({
-        packs: [{ id: "itsm", version: "0.25.0", modules: [], profiles: {} }],
+        packs: [{ id: "itsm", version: "0.25.0", modules: [], processes: [] }],
         invalid: [],
       }),
     },

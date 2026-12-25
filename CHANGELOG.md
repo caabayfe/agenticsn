@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.40.0] - 2026-12-25
+
 ### Added
 
 - What to install is chosen by process in the terminal too (ADR-0084): `accelerator install

@@ -73,11 +73,18 @@ function categories(diagnostics: Diagnostic[], severity = "error"): string[] {
     .map((d) => d.category);
 }
 
+// The first start of Biome takes seconds where the OS scans new executables.
+const FIRST_START = 30_000;
+
 describe("function length gate", () => {
-  it("rejects a product function whose body has 51 lines", async () => {
-    const diagnostics = await lint(functionWithBody(51), "packages/core/src/long.ts");
-    expect(categories(diagnostics)).toContain("lint/complexity/noExcessiveLinesPerFunction");
-  });
+  it(
+    "rejects a product function whose body has 51 lines",
+    async () => {
+      const diagnostics = await lint(functionWithBody(51), "packages/core/src/long.ts");
+      expect(categories(diagnostics)).toContain("lint/complexity/noExcessiveLinesPerFunction");
+    },
+    FIRST_START,
+  );
 
   it("accepts a product function whose body has 50 lines", async () => {
     const diagnostics = await lint(functionWithBody(50), "packages/core/src/fits.ts");

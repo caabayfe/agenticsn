@@ -56,6 +56,8 @@ jobs:
         if: runner.os != 'Windows'
         run: bun test
       # Every test file except the ones listed as known Windows failures, each a follow-up.
+      # The runner stalls for seconds at a time, so a test of 2 seconds can pass Bun's limit of 5
+      # (2026-12-25: the same on two branches, ten runs). A test that hangs still fails.
       - name: tests (without the known Windows failures)
         if: runner.os == 'Windows'
         run: |
@@ -63,7 +65,7 @@ jobs:
           while read -r path; do
             [[ -z "$path" || "$path" == \#* ]] || ignore+=("--path-ignore-patterns=$path")
           done < <(tr -d '\r' < tests/windows-known-failures.txt)
-          bun test "${ignore[@]}"
+          bun test --timeout 20000 "${ignore[@]}"
       # Reported, not gating: shows which listed files now pass and can leave the list.
       - name: the known Windows failures
         if: runner.os == 'Windows'

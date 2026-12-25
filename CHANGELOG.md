@@ -11,6 +11,11 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   at once, and the report says who allowed what. Anything else changes nothing and says what needs
   approval: a job that changes records, a module left out, an untested release. A new module that
   changes a shipped record someone changed on the instance is set aside, and the rest is installed.
+
+## [2.40.0] - 2026-12-25
+
+### Added
+
 - What to install is chosen by process in the terminal too (ADR-0084): `accelerator install
   --processes incident-basic request`, several at once, alone or with `--modules`. A pack's process
   can say when to pick it, and can follow the others: picked, it adds only the modules whose needs
@@ -90,6 +95,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Fixed
 
+- `hono` is 4.13.28 (GHSA-fchq-xxfc-3c5m). Six new advisories of `domutils`, which the ServiceNow SDK
+  brings, are recorded with their reason in `docs/security/advisories.md`: no compatible fix exists.
 - An install plan warns when the accelerator was not tested on the instance's release, as ADR-0038
   asks. The check existed, but nothing read the instance's release for it. It is one small read,
   and only when the pack names the releases it was tested on.

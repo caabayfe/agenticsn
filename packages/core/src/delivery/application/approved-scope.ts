@@ -5,18 +5,18 @@ import type { PlannedUnit } from "../domain/unit-plan";
 import type { ProjectLoad } from "./plan-project";
 
 // Whether the approved deletion names this built deletion. Keys compare on the fields the
-// platform coalesces the table on, those both sides state; at least one must.
+// platform coalesces the table on, those both sides state; at least one must. A table whose
+// fields snagentic does not know compares on every key the plan lists.
 function names(approved: ApprovedDeletion, unit: BuiltUnit): boolean {
-  if (approved.table !== unit.head.table) return false;
-  if ("sysId" in approved) return approved.sysId === unit.head.sysId;
-  const coalesce = unitSpec(unit.head.table).coalesce ?? [];
-  const compared = coalesce.filter(
-    (field) => approved.keys[field] !== undefined && unit.head.fields[field] !== undefined,
-  );
-  return (
-    compared.length > 0 &&
-    compared.every((field) => approved.keys[field] === unit.head.fields[field])
-  );
+  const { table, sysId, fields } = unit.head;
+  if (approved.table !== table) return false;
+  if ("sysId" in approved) return approved.sysId === sysId;
+  const { keys } = approved;
+  const coalesce = unitSpec(table).coalesce;
+  const compared =
+    coalesce?.filter((field) => keys[field] !== undefined && fields[field] !== undefined) ??
+    Object.keys(keys);
+  return compared.length > 0 && compared.every((field) => keys[field] === fields[field]);
 }
 
 // A unit an install's step may send: anything but a deletion, or a deletion its plan lists.

@@ -9,7 +9,8 @@ export const SETTINGS_FILE = "settings.csv";
 // The setting as the plan or the install found it on the instance.
 export type SettingState = "empty" | "shipped" | "own" | "missing";
 // As the plan reports it: "named" is a value of the instance's own that already names the
-// record the module's default names, so the install has nothing to set.
+// record the module's default names, or already is the plain value asked for, so the install has
+// nothing to set.
 export type PlannedState = SettingState | "named";
 
 export interface PlannedSetting extends ModuleSetting {
@@ -48,13 +49,16 @@ function clientRows(template: Template | null, known: ReadonlySet<string>) {
 }
 
 // The settings of the modules the plan installs, in their order, each with the record it names.
+// A module's own property is there only when the client's data names it: otherwise the module's
+// source, or the instance's own value, already says it (ADR-0085).
 export function chooseSettings(
   modules: readonly Module[],
   template: Template | null,
 ): { readonly settings: readonly PlannedSetting[]; readonly problems: readonly string[] } {
   const declared = modules.flatMap((m) => (m.settings ?? []).map((s) => ({ ...s, module: m.id })));
   const { rows, problems } = clientRows(template, new Set(declared.map((s) => s.property)));
-  const settings = declared.map((s): PlannedSetting => {
+  const asked = declared.filter((s) => s.own !== true || rows.has(s.property));
+  const settings = asked.map((s): PlannedSetting => {
     const client = rows.get(s.property);
     if (client !== undefined) return { ...s, record: client, source: "client" };
     if (s.default !== undefined) return { ...s, record: s.default, source: "default" };
@@ -78,8 +82,11 @@ export function plannedState(
   found: readonly string[],
 ): PlannedState {
   const state = settingState(setting, value);
+  if (state !== "own") return state;
+  // A plain value needs no lookup, so the plan knows it is there whoever asked for it.
+  if (holdsValue(setting)) return setting.record === value?.trim() ? "named" : state;
   const same = found.length === 1 && found[0] === value?.trim();
-  return state === "own" && setting.source !== "client" && same ? "named" : state;
+  return setting.source !== "client" && same ? "named" : state;
 }
 
 // Whether the plan needs the record the setting names to say what the install will do.
@@ -128,6 +135,8 @@ const named = (s: PlannedSetting) =>
 // it read nothing.
 function plannedWrite(s: PlannedSetting): boolean | undefined {
   if (s.current === undefined) return undefined;
+  // The module's own step brings the property, so a first install finds it there (ADR-0085).
+  if (s.current === "missing") return s.own === true;
   if (s.current === "empty" || s.current === "shipped") return s.record !== null;
   return s.current === "own" && s.source === "client";
 }

@@ -73,10 +73,10 @@ when the table is stale.
 | [0061](0061-a-released-shipped-record-gets-the-platforms-version-back.md) | A released shipped record gets the platform's version back | Accepted |
 | [0062](0062-modules-name-the-setup-jobs-to-run-once.md) | A module names the setup jobs an admin runs once after the install | Accepted (amended by 0064) |
 | [0063](0063-drift-on-a-record-source-cannot-refresh.md) | Drift on a record that source cannot refresh | Accepted |
-| [0064](0064-install-sets-the-servicenow-settings-a-module-names.md) | The install sets the ServiceNow settings a module names, from the client's data or a default | Accepted (amended by 0067) |
+| [0064](0064-install-sets-the-servicenow-settings-a-module-names.md) | The install sets the ServiceNow settings a module names, from the client's data or a default | Accepted (amended by 0067, 0085) |
 | [0065](0065-a-scheduled-job-delete-carries-active.md) | A scheduled job's delete carries the field the platform's loader reads | Accepted |
 | [0066](0066-platform-actions-on-every-instance.md) | Platform actions: the install performs, on every instance, the setup an update set cannot carry | Accepted (amended by 0068) |
-| [0067](0067-a-setting-may-hold-a-plain-value.md) | A module's setting may hold a plain value | Accepted |
+| [0067](0067-a-setting-may-hold-a-plain-value.md) | A module's setting may hold a plain value | Accepted (amended by 0085) |
 | [0068](0068-a-module-may-require-a-module-of-another-pack.md) | A module may require a module of another pack | Accepted |
 | [0069](0069-a-run-reuses-a-build-of-identical-project-files.md) | A run reuses a build of identical project files | Proposed |
 | [0070](0070-the-install-upgrades-a-store-application-older-than-a-module-needs.md) | The install upgrades a store application older than a module needs | Accepted |
@@ -94,6 +94,7 @@ when the table is stale.
 | [0082](0082-a-set-up-is-asked-and-approved-once.md) | A set-up is asked and approved once | Proposed |
 | [0083](0083-the-code-stays-small-enough-to-maintain.md) | The code stays small enough to maintain | Accepted |
 | [0084](0084-a-choice-is-made-by-process-everywhere.md) | What to install is chosen by process everywhere, and profiles go | Accepted |
+| [0085](0085-a-client-sets-a-modules-own-property-at-install.md) | A client sets a module's own property at install | Accepted |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

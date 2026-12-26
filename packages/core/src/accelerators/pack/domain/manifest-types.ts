@@ -85,6 +85,9 @@ export interface ModuleSetting {
   // What ServiceNow ships the property with (sys_ids for a record setting): treated as unset, as
   // an empty value is.
   readonly shipped: readonly string[];
+  // The module ships the property itself, so its source holds the default: only the client's data
+  // sets it (ADR-0085). Absent for ServiceNow's own.
+  readonly own?: true;
   // What the setting does, in one line.
   readonly note: string;
 }

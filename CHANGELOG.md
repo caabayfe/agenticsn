@@ -4,6 +4,12 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- A client chooses the values of an accelerator's own properties at install (ADR-0085). A module
+  marks a setting `own: true` when it ships the property itself; a row of the client's
+  `settings.csv` sets it, and without one the module's value, or the instance's, stays.
+
 ## [2.40.0] - 2026-12-25
 
 ### Added

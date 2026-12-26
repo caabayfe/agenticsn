@@ -1,6 +1,7 @@
 import type { AffectedRecords } from "../pack/domain/manifest-types";
 import type { AvailableApp } from "../pack/domain/preflight";
 import type { OpenSet } from "./domain/earlier-sets";
+import type { ExistingFound } from "./domain/existing-records";
 
 // The store applications the instance's store offers, read live when an install is planned
 // (spec 011, I3): the mirror's inventory holds only what is installed, and mirroring the whole
@@ -15,6 +16,16 @@ export interface AffectedCounter {
     affects: AffectedRecords,
     signal: AbortSignal,
   ): Promise<{ readonly count: number; readonly atLeast: boolean }>;
+}
+
+// The records a client's rows name, read by exact value of one field (ADR-0087).
+export interface ExistingRecords {
+  find(
+    table: string,
+    field: string,
+    values: readonly string[],
+    signal: AbortSignal,
+  ): Promise<ExistingFound>;
 }
 
 // A system property as the instance holds it, for a setting the install sets (ADR-0064).

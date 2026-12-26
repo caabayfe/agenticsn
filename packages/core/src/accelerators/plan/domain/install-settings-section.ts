@@ -32,6 +32,7 @@ function names(s: PlannedSetting): string {
 function onInstance(s: PlannedSetting): string {
   if (s.current === undefined) return "not read";
   if (s.current === "own" && s.source === "client") return "the instance's own value: replaced";
+  if (s.current === "missing" && s.own === true) return "not there yet, the module ships it: set";
   // A plain value is held, a record is named (ADR-0067), as the report says.
   if (s.current === "named" && holdsValue(s)) return "already holds it: nothing to set";
   return CURRENT[s.current];
@@ -63,7 +64,7 @@ export function settingsSection(plan: InstallPlan): string[] {
   if (settings.length === 0) return [];
   return [
     "",
-    `**ServiceNow settings the modules name** (ADR-0064). After the data loads, the install sets each to the record it names, inside its module's update set, so it is promoted with the module. A value the instance chose is kept unless the client's \`${SETTINGS_FILE}\` names a record. On a test or production instance that is not a clone of this one, the record may have another sys_id: check each setting after promotion.`,
+    `**ServiceNow settings the modules name** (ADR-0064). After the data loads, the install sets each to the record it names or the value given, inside its module's update set, so it is promoted with the module. A value the instance chose is kept unless the client's \`${SETTINGS_FILE}\` names a record. On a test or production instance that is not a clone of this one, the record may have another sys_id: check each setting after promotion.`,
     "",
     ...table(
       ["Setting", "Module", "Names", "From", "On the instance"],

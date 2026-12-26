@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -348,6 +348,51 @@ describe("accelerator install (ADR-0038)", () => {
     );
   });
 
+  it("reads on the instance which of the client's rows find a record of theirs (ADR-0087)", async () => {
+    const { context } = await installing({
+      sys_user_group: [{ sys_id: "a".repeat(32), name: "Service Desk" }],
+    });
+    const files = new Map([
+      [
+        "accelerator.yaml",
+        JSON.stringify({ id: "teams", version: "0.1.0", requires: { snagentic: ">=2.0.0" } }),
+      ],
+      [
+        "modules/base/module.yaml",
+        JSON.stringify({
+          label: "Teams: base",
+          components: [],
+          data: [
+            {
+              entity: "group",
+              table: "u_acc_imp_group",
+              target: "sys_user_group",
+              key: ["name"],
+              ownOnly: true,
+              columns: { name: { required: true, field: "name" } },
+            },
+          ],
+        }),
+      ],
+      ["modules/base/source/global/src/fluent/base.now.ts", "// base"],
+    ]);
+    const packs = {
+      ids: async () => ["teams"],
+      files: async () => files,
+      parse: (text: string) => JSON.parse(text),
+    };
+    const directory = mkdtempSync(join(tmpdir(), "client-rows-"));
+    writeFileSync(join(directory, "group.csv"), "name\nService Desk\nNew team\n");
+    const { output } = await executeUseCase(
+      acceleratorInstall,
+      { pack: "teams", instance: "pdi", data: directory },
+      { ...context, packs },
+    );
+    expect(output).toMatchObject({
+      existing: [{ entity: "group", rows: 2, kept: 1, loaded: 0, several: [], unread: [] }],
+    });
+  });
+
   it("installs a pack whose modules load no data without --data or --demo", async () => {
     const { context } = await installing();
     // A pack like itsm-advanced-agents: source only, no data templates, no demo data.
@@ -596,6 +641,7 @@ describe("accelerator install (ADR-0038)", () => {
   // The plan pdi3 gave on 2026-10-24, shortened.
   const VIEW = {
     rows: 0,
+    existing: [],
     pace: "gentle" as const,
     time: { gentle: { low: 7200, high: 16200 }, steady: { low: 3600, high: 12600 } },
     stop: null,

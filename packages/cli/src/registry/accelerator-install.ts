@@ -5,6 +5,7 @@ import {
   DEVELOPMENT_SETTINGS_SET,
   type FormFieldFact,
   findExisting,
+  INSTALL_LIMITS,
   InstanceName,
   installPatiently,
   installSettings,
@@ -117,6 +118,14 @@ const Input = z.object({
     .boolean()
     .default(false)
     .describe("pull and integrate before planning, so the plan reads the instance as it is now"),
+  allow: z
+    .array(z.enum(INSTALL_LIMITS))
+    .optional()
+    .describe(
+      "run the plan without a second approval when it does no more than this: plugins turns on " +
+        "those the modules need (they cannot be turned off again), store-apps installs or " +
+        "upgrades applications, settings sets those nobody changed (ADR-0082)",
+    ),
   confirm: z.string().optional().describe("the plan id the admin approved"),
   pace: z
     .enum(PACES)
@@ -145,6 +154,9 @@ function queryOf(
     ...(input.licences === undefined ? {} : { licences: input.licences }),
     ...(input.sync ? { sync: true } : {}),
     ...(input.confirm === undefined ? {} : { confirm: input.confirm }),
+    ...(input.allow === undefined
+      ? {}
+      : { limits: { allow: input.allow, by: profile.auth.username } }),
   };
 }
 
@@ -157,7 +169,9 @@ export const acceleratorInstall = defineUseCase({
       "Without --confirm, create a local installation plan for review; with --sync, pull and " +
       "integrate first, so it is planned from the instance as it is now. With --confirm " +
       "PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data " +
-      "loads. Rerun the same command to resume a stopped installation. --data or --demo names " +
+      "loads. With --allow, plan and run in one go when the plan does no more than what is named; " +
+      "otherwise change nothing and say what needs approval. Rerun the same command to resume a " +
+      "stopped installation. --data or --demo names " +
       "the data; a selection whose modules load no data needs neither.",
     effects:
       "Writes a local plan; confirmed execution changes the development instance and commits " +
@@ -184,6 +198,10 @@ export const acceleratorInstall = defineUseCase({
     steps: z.array(Step).readonly(),
     stopped: Step.nullable(),
     commit: z.string().nullable(),
+    outside: z
+      .array(z.string())
+      .readonly()
+      .describe("what the plan does that --allow did not: it waits for its id to be confirmed"),
     ...InstallViewOutput,
   }),
   flags: { readOnly: false, destructive: true, requiresDevelopmentInstance: true },
@@ -196,7 +214,8 @@ export const acceleratorInstall = defineUseCase({
     const name = InstanceName.parse(input.instance);
     // The field check opens the knowledge index; it is closed whatever the install does.
     const schema = mirrorSchema(() => knowledgeSession(context, String(name), run.progress));
-    const awake = input.confirm === undefined ? null : heldAwake(context, run);
+    const awake =
+      input.confirm === undefined && input.allow === undefined ? null : heldAwake(context, run);
     const time = context.awakeTime();
     try {
       const pace = input.pace ?? paceFor(profile.url);
@@ -235,6 +254,7 @@ export const acceleratorInstall = defineUseCase({
         steps: result.steps,
         stopped: result.stopped,
         commit: result.commit,
+        outside: result.outside,
         ...installView(result.plan),
         pace,
         time: await installTime(context.packWorkspace(root, name), result.plan),
@@ -249,5 +269,6 @@ export const acceleratorInstall = defineUseCase({
   render(output) {
     return output.reportPath === null ? renderPlan(output) : renderRun(output);
   },
-  exitCode: (output) => (output.problems.length > 0 || output.stopped !== null ? 1 : 0),
+  exitCode: ({ problems, outside, stopped }) =>
+    problems.length > 0 || outside.length > 0 || stopped !== null ? 1 : 0,
 });

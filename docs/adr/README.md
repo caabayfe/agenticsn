@@ -48,7 +48,7 @@ when the table is stale.
 | [0035](0035-pulls-scan-what-they-write-for-secrets.md) | Pulls scan what they write for secrets | Accepted |
 | [0036](0036-verified-documentation-site.md) | Verified documentation: pages anchored to the mirror, published as a static site | Accepted (amended by 0037, 0040, 0041) |
 | [0037](0037-an-employee-guide-and-an-it-guide-from-one-source.md) | An employee guide and an IT guide, published from one source | Accepted |
-| [0038](0038-accelerator-install-and-platform-components.md) | Accelerators install by plan; platform components install automatically on every instance | Accepted (amended 2026-10-24; amended by 0042, 0048, 0061, 0064, 0065, 0066, 0068, 0070, 0072, 0073, 0076, 0084, 0087) |
+| [0038](0038-accelerator-install-and-platform-components.md) | Accelerators install by plan; platform components install automatically on every instance | Accepted (amended 2026-10-24; amended by 0042, 0048, 0061, 0064, 0065, 0066, 0068, 0070, 0072, 0073, 0076, 0082, 0084, 0087) |
 | [0039](0039-a-change-shows-what-it-does-to-the-documentation.md) | A change shows what it does to the documentation, sentence by sentence | Accepted |
 | [0040](0040-every-feature-of-a-process-has-a-decision.md) | Every feature of a process is found and has a decision | Accepted (amended by 0041) |
 | [0041](0041-open-questions-are-records-with-an-answer.md) | Open questions are records, each with someone to ask and an answer | Accepted (amended 2026-10-20) |
@@ -85,13 +85,13 @@ when the table is stale.
 | [0073](0073-a-module-says-what-it-provides-in-its-sheet.md) | A module says what it provides in its sheet; the status and the console show it | Accepted (amended by 0074, 0075) |
 | [0074](0074-a-sheets-flow-is-given-as-steps-and-lines.md) | A sheet's flow is given as steps and lines; the console draws it | Accepted |
 | [0075](0075-a-modules-sheet-has-named-sections.md) | A module's sheet has named sections; the console arranges them as the module's page | Accepted (amended by 0077) |
-| [0076](0076-a-persons-settings-are-saved.md) | A person's folders and answers are saved on their computer | Accepted |
+| [0076](0076-a-persons-settings-are-saved.md) | A person's folders and answers are saved on their computer | Accepted (amended by 0082) |
 | [0077](0077-one-install-button-and-one-panel.md) | One Install button for each module, one panel, one confirm; the console has a frame | Accepted |
 | [0078](0078-an-install-that-leaves-out-all-that-was-asked-for-is-refused.md) | An install that leaves out everything that was asked for is refused | Proposed |
-| [0079](0079-an-install-can-be-left-alone.md) | An install can be left alone | Proposed |
+| [0079](0079-an-install-can-be-left-alone.md) | An install can be left alone | Proposed (amended by 0082) |
 | [0080](0080-what-to-install-is-chosen-by-process.md) | What to install is chosen by process | Proposed (amended by 0084) |
 | [0081](0081-an-install-ends-in-a-checklist.md) | An install ends in a checklist | Proposed |
-| [0082](0082-a-set-up-is-asked-and-approved-once.md) | A set-up is asked and approved once | Proposed |
+| [0082](0082-a-set-up-is-asked-and-approved-once.md) | A set-up is asked and approved once | Accepted |
 | [0083](0083-the-code-stays-small-enough-to-maintain.md) | The code stays small enough to maintain | Accepted |
 | [0084](0084-a-choice-is-made-by-process-everywhere.md) | What to install is chosen by process everywhere, and profiles go | Accepted |
 | [0085](0085-a-client-sets-a-modules-own-property-at-install.md) | A client sets a module's own property at install | Accepted |

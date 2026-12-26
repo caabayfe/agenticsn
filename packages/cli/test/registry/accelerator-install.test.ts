@@ -225,6 +225,52 @@ describe("accelerator install (ADR-0038)", () => {
     expect(text).toContain(`--confirm ${planId}`);
   });
 
+  it("runs a plan that stays inside --allow, and asks for one that does not (ADR-0082)", async () => {
+    const { context, added } = await installingTour();
+    const input = { pack: "tour", instance: "pdi", modules: ["base"], demo: true };
+    const inside = await executeUseCase(acceleratorInstall, { ...input, allow: [] }, context);
+    expect(inside.output).toMatchObject({ outside: [], stopped: null });
+    expect(added).toContain("source/global/src/fluent/base.now.ts");
+
+    const inactive = {
+      ...context,
+      inventory: {
+        read: async () => [{ id: "com.snc.pa", active: "inactive", version: "1.0.0" }],
+      },
+      packs: {
+        ids: async () => ["tour"],
+        parse: (text: string) => JSON.parse(text),
+        files: async () =>
+          new Map([
+            [
+              "accelerator.yaml",
+              JSON.stringify({ id: "tour", version: "0.1.0", requires: { snagentic: ">=2.0.0" } }),
+            ],
+            [
+              "modules/base/module.yaml",
+              JSON.stringify({
+                label: "Tour: base",
+                components: [{ kind: "plugin", id: "com.snc.pa" }],
+              }),
+            ],
+            ["modules/base/source/global/src/fluent/base.now.ts", "// base"],
+          ]),
+      },
+    };
+    const { output } = await executeUseCase(
+      acceleratorInstall,
+      { ...input, allow: ["settings"] },
+      inactive,
+    );
+    const asks = output as Parameters<typeof acceleratorInstall.render>[0];
+    expect(asks).toMatchObject({ reportPath: null, steps: [], problems: [] });
+    expect(acceleratorInstall.exitCode?.(asks)).toBe(1);
+    const text = acceleratorInstall.render(asks, "text");
+    expect(text).toContain("Not covered by --allow (1): nothing was changed");
+    expect(text).toContain("com.snc.pa");
+    expect(text).toContain(`--confirm ${asks.planId}`);
+  });
+
   it("names the setup jobs the modules declare in module.yaml, to run once after the install (ADR-0062)", async () => {
     const { context } = await installing();
     const { output } = await executeUseCase(
@@ -576,6 +622,7 @@ describe("accelerator install (ADR-0038)", () => {
     planPath: "accelerators/installs/pdi3/itsm-adc383e455869b0c/plan.md",
     reportPath: null,
     problems: [],
+    outside: [],
     warnings: [],
     modules: [
       "foundation",

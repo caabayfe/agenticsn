@@ -82,6 +82,8 @@ export async function installPatiently(
   const gentle = patience.pace === "gentle";
   const run = () => installPack({ ...others, progress: say, ...(gentle ? { rest } : {}) }, query);
   let result = await run();
+  // Going on takes the install up where it stopped: it does not read the instance again first.
+  query = { ...query, sync: false };
   if (!gentle) return result;
   for (let time = 0; time < TIMES && waitsOut(result.stopped, signal); time += 1) {
     if (!(await answersAgain(patience, say, signal))) return result;

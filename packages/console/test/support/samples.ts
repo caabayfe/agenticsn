@@ -104,6 +104,7 @@ export const PLAN: Plan = {
   planPath: ".snagentic/pdi/install-plan.md",
   reportPath: null,
   problems: [],
+  outside: [],
   warnings: [],
   modules: ["incident"],
   steps: [],

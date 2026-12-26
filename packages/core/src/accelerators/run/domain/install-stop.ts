@@ -21,6 +21,7 @@ export const STOP_KINDS = [
   "disk-full",
   "rows",
   "component-missing",
+  "needs-approval",
   "other",
 ] as const;
 export type StopKind = (typeof STOP_KINDS)[number];
@@ -105,6 +106,11 @@ const WORDS: Readonly<Record<StopKind, Words>> = {
     says: "A plugin or application this module needs is not active on the instance.",
     next: "Its name is in the details. Activate it, read the instance again, then continue.",
     action: "read-again",
+  },
+  "needs-approval": {
+    says: "Something came up that you had not allowed.",
+    next: "It is in the details. Plan the install again, read the plan, and approve it if it is right.",
+    action: null,
   },
   other: {
     says: "This step did not finish.",

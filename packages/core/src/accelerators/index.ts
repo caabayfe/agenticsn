@@ -183,7 +183,7 @@ export {
   InstallPlanChangedError,
   RequiredModulesMissingError,
 } from "./plan/domain/errors";
-export { installPlanDocument, installReportDocument } from "./plan/domain/install-document";
+export { installPlanDocument } from "./plan/domain/install-document";
 export { PACES, type Pace, paceFor } from "./plan/domain/install-pace";
 export {
   type ComponentAction,
@@ -198,7 +198,13 @@ export {
   type PlannedModule,
   plannedComponents,
 } from "./plan/domain/install-plan";
-export { type InstallRequest, installRequestOf } from "./plan/domain/install-request";
+export { installReportDocument } from "./plan/domain/install-report";
+export {
+  INSTALL_LIMITS,
+  type InstallLimit,
+  type InstallRequest,
+  installRequestOf,
+} from "./plan/domain/install-request";
 export { type MetRequirement, modulesInstalledBy } from "./plan/domain/install-requirements";
 export {
   chooseSettings,
@@ -237,6 +243,7 @@ export {
 } from "./run/application/run-install";
 export { type PushedCapture, uncapturedNames } from "./run/application/uncaptured";
 export {
+  InstallLimitsConfirmedError,
   InstallResumeChangedError,
   InstallResumeUnknownError,
   InstallSyncConfirmedError,

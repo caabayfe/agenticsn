@@ -1,24 +1,19 @@
 import type { RowProblem } from "../../data/domain/row-problems";
 import { formRecordPath } from "../../layouts/domain/ensure-form-record";
 import { type InstallQuery, planInstall } from "../../plan/application/plan-install";
-import { InstallBlockedError, InstallPlanChangedError } from "../../plan/domain/errors";
-import { installPlanDocument, installReportDocument } from "../../plan/domain/install-document";
+import { installPlanDocument } from "../../plan/domain/install-document";
 import type {
   InstallPlan,
   InstallRecord,
   InstallStepRecord,
   PlannedModule,
 } from "../../plan/domain/install-plan";
-import { installRequestOf } from "../../plan/domain/install-request";
+import { installReportDocument } from "../../plan/domain/install-report";
 import { modulesBefore, modulesFinished } from "../../plan/domain/install-requirements";
 import { componentsLeft } from "../../plan/domain/install-time";
-import {
-  InstallResumeChangedError,
-  InstallResumeUnknownError,
-  InstallStepStoppedError,
-} from "../domain/errors";
-import { approvalChanges, installApproval } from "../domain/install-approval";
+import { InstallLimitsConfirmedError, InstallStepStoppedError } from "../domain/errors";
 import { InstallStopError } from "../domain/install-stop";
+import { type ApprovalQuery, approveInstall } from "./approve-install";
 import { checkEnsured, ensuredDetail } from "./check-ensured";
 import { deliverAs } from "./deliver-module";
 import { components } from "./install-components";
@@ -35,6 +30,8 @@ export interface InstallResult {
   readonly plan: InstallPlan;
   // Where the plan (and, after a run, the report) were written in the workspace.
   readonly planPath: string;
+  // What the plan does past the limits it was asked with, so a person must approve it (ADR-0082).
+  readonly outside: readonly string[];
   readonly reportPath: string | null;
   readonly steps: readonly InstallStepRecord[];
   // The step that stopped the run, or null when it ran to the end (or only planned).
@@ -76,8 +73,13 @@ async function installedBefore(
 
 // What a step delivers for its modules: their records, and only the deletions the approved plan
 // lists for them. The files of every module the plan installs are the pack's own source.
-const stepChanges = (plan: InstallPlan, modules: readonly PlannedModule[]) => ({
+const stepChanges = (
+  plan: InstallPlan,
+  modules: readonly PlannedModule[],
+  record: InstallRecord,
+) => ({
   pack: plan.pack,
+  unread: record.limits !== undefined,
   instance: plan.instance.name,
   adoptions: modules.flatMap((m) => m.adoptions),
   ensures: modules.flatMap((m) => m.ensures),
@@ -110,7 +112,7 @@ async function deliver(
   const own = [...plan.modules.map((m) => m.label), upgradeSet];
   const upgrade = `${UPGRADE_STEP}${done.join(", ")}`;
   if (before.length > 0 && !finished.has(upgrade)) {
-    const changes = stepChanges(plan, before);
+    const changes = stepChanges(plan, before, record.current);
     const place = { first: 1, last: before.length, total: plan.modules.length };
     await step(
       deps,
@@ -128,7 +130,7 @@ async function deliver(
     worked = true;
     // Every module up to this one: a later add never drops an earlier module's files.
     const ids = [...done];
-    const changes = stepChanges(plan, [module]);
+    const changes = stepChanges(plan, [module], record.current);
     const place = { first: ids.length, last: ids.length, total: plan.modules.length };
     await step(
       deps,
@@ -181,52 +183,34 @@ function rowsNotTaken(entities: readonly { entity: string; problems: readonly Ro
 
 export type { InstallPlace, InstallProgress, InstallRunDependencies } from "./install-step";
 
-// Plans, and with the plan's id confirmed, runs it (ADR-0038, item 2). A run that stopped is
-// resumed by the same command: its journal holds the plan id the admin approved.
+// Plans, and once the plan is approved, runs it (ADR-0038, item 2; ADR-0082). A run that stopped
+// is resumed by the same command: its journal holds the plan it was approved for.
 export async function installPack(
   deps: InstallRunDependencies,
-  query: InstallQuery & {
-    readonly confirm?: string;
+  query: ApprovalQuery & {
     // --sync: pull and integrate before planning (ADR-0071).
     readonly sync?: boolean;
-    readonly signal: AbortSignal;
   },
 ): Promise<InstallResult> {
+  if (query.limits !== undefined && query.confirm !== undefined) {
+    throw new InstallLimitsConfirmedError();
+  }
   await syncBeforePlan(deps, query);
   const plan = await planInstall(deps, query);
-  const journal = await deps.journal.read();
-  const resuming = journal !== null && journal.planId === query.confirm;
+  const { resumed, outside, start } = approveInstall(
+    plan,
+    query,
+    await deps.journal.read(),
+    deps.now,
+  );
   // A resumed run keeps the approved plan's folder and records the plan it resumed from.
-  const folder = folderOf(plan.pack, plan.instance.name, resuming ? journal.planId : plan.planId);
-  const planPath = `${folder}/${resuming ? `resume-${plan.planId}` : "plan"}.md`;
-  await deps.steps.writeFile(planPath, installPlanDocument(plan));
-  const base = { plan, planPath, reportPath: null, steps: [], stopped: null, commit: null };
-  if (query.confirm === undefined) return base;
-  if (!resuming && query.confirm !== plan.planId)
-    throw new InstallPlanChangedError(query.confirm, plan.planId);
-  if (plan.problems.length > 0) throw new InstallBlockedError(plan.problems);
-  if (resuming) checkResume(journal, plan);
-  const start = resuming
-    ? journal
-    : {
-        planId: plan.planId,
-        startedAt: deps.now().toISOString(),
-        steps: [],
-        approved: installApproval(plan),
-        request: installRequestOf(query),
-      };
+  const folder = folderOf(plan.pack, plan.instance.name, resumed?.planId ?? plan.planId);
+  const planPath = `${folder}/${resumed === null ? "plan" : `resume-${plan.planId}`}.md`;
+  await deps.steps.writeFile(planPath, installPlanDocument(plan, outside));
+  if (start === null) {
+    return { plan, planPath, outside, reportPath: null, steps: [], stopped: null, commit: null };
+  }
   return run(deps, plan, query, { folder, planPath }, start);
-}
-
-// A resume runs the plan computed now, not the one approved: their ids differ once the stopped
-// run changed the instance, which is expected, so it compares what the admin approved apart from
-// the instance (spec 014, F7). Blocking problems still refuse it: whatever their cause, the plan
-// it would run cannot be installed. Instance drift that leaves no problem (a plugin active now, a
-// field there now) still resumes.
-function checkResume(journal: InstallRecord, plan: InstallPlan) {
-  if (journal.approved === undefined) throw new InstallResumeUnknownError(journal.planId);
-  const changes = approvalChanges(journal.approved, installApproval(plan));
-  if (changes.length > 0) throw new InstallResumeChangedError(changes);
 }
 
 async function run(
@@ -285,5 +269,13 @@ async function run(
     return null;
   });
   if (stopped === null) await deps.journal.clear();
-  return { plan, planPath, reportPath, steps: record.current.steps, stopped, commit };
+  return {
+    plan,
+    planPath,
+    outside: [],
+    reportPath,
+    steps: record.current.steps,
+    stopped,
+    commit,
+  };
 }

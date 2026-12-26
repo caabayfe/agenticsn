@@ -12,6 +12,18 @@ export class InstallSyncConfirmedError extends SnagenticError {
   }
 }
 
+// Limits approve a plan nobody has read; an id approves one a person read (ADR-0082): not both.
+export class InstallLimitsConfirmedError extends SnagenticError {
+  constructor() {
+    super(
+      "install-limits-confirmed",
+      "usage",
+      "--allow cannot go with --confirm: a confirmed plan was read and approved, so there is nothing left to allow",
+      "confirm the plan's id without --allow",
+    );
+  }
+}
+
 // A resume runs the plan the admin approved: a pack that changed since makes it another plan.
 export class InstallResumeChangedError extends SnagenticError {
   constructor(changes: readonly string[]) {

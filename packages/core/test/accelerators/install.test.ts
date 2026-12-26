@@ -696,6 +696,20 @@ describe("running an install (ADR-0038, item 2)", () => {
     expect(result.steps.find((s) => s.step === "module foundation")?.outcome).toBe("skipped");
   });
 
+  // pdi18, 2026-12-25: another workspace had changed foundation, and the install said the instance
+  // held it as built.
+  it("names the records changed on the instance, instead of saying it holds what is built", async () => {
+    const changed = [{ table: "sys_script_include", name: "accimportguard" }];
+    const { steps } = fakeSteps({ nothingFor: ["foundation"], savedSince: changed });
+    const plan = await planInstall(deps(READY), QUERY);
+    const result = await installPack(deps(READY, { steps }), { ...QUERY, confirm: plan.planId });
+    const skipped = result.steps.find((s) => s.step === "module foundation")?.detail;
+    expect(skipped).toBe("nothing to deliver: its source is as this workspace last delivered it");
+    expect(result.steps.findLast((s) => s.step === "pull and integrate")?.detail).toContain(
+      "sys_script_include: accimportguard",
+    );
+  });
+
   // pdi3, 2026-11-02: two related lists were applied but recorded under other names, and the
   // install said only "2 not captured".
   it("names the records a module's update set did not capture", async () => {

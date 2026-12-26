@@ -1,5 +1,5 @@
 import type { CatalogData } from "../metadata/domain/catalog";
-import type { PulledRecord } from "../metadata/domain/pulled-record";
+import type { DeliveredRecord, PulledRecord } from "../metadata/domain/pulled-record";
 import type { RenderedRecord } from "../metadata/domain/record-layout";
 import type { SecretRedaction } from "../metadata/domain/secret-scan";
 import type { TableFingerprint } from "./domain/fingerprint";
@@ -171,6 +171,13 @@ export interface MirrorIntegrator {
     instance: string,
     options?: IntegrationOptions,
   ): Promise<IntegrationResult>;
+  // The records with these update names, as the checked-out mirror holds them, whichever pull
+  // brought them. Read from this computer; a record named by its keys, not a sys_id, is left out.
+  delivered(
+    root: string,
+    instance: string,
+    updateNames: ReadonlySet<string>,
+  ): Promise<readonly DeliveredRecord[]>;
 }
 
 export interface MirrorView {

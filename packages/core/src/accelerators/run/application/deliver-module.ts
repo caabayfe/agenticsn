@@ -96,7 +96,7 @@ export async function deliverAs(
   if (planned.units === 0 && planned.problems.length === 0) {
     return {
       outcome: "skipped",
-      detail: `${notes(planned)}the instance already holds it as built`,
+      detail: `${notes(planned)}nothing to deliver: its source is as this workspace last delivered it`,
     };
   }
   if (!planned.ready) {

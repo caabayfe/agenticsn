@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import {
+  driftedUnits,
   type InstallSteps,
   type InstanceName,
   inBatch,
@@ -196,6 +197,17 @@ function changedDeletionsOf(
   return units.filter((u) => u.changedOnInstance).map((u) => `${u.table} ${u.name}`);
 }
 
+// The records this workspace's ledgers hold whose stamp in the mirror moved since.
+async function savedSince(context: UseCaseContext, root: string, instance: InstanceName) {
+  const { workspace } = context.authoring(root);
+  const projects = await workspace.projects();
+  const ledgers = await Promise.all(projects.map((p) => workspace.readLedger(p)));
+  const names = new Set(ledgers.flatMap((ledger) => [...(ledger.get(instance)?.keys() ?? [])]));
+  const records = await context.integrator.delivered(root, instance, names);
+  const moved = new Set(driftedUnits(records, ledgers, instance));
+  return records.filter((r) => moved.has(r.updateName)).map(({ table, name }) => ({ table, name }));
+}
+
 // An install's steps as the use cases that already do them (ADR-0038, item 2): no logic here,
 // only each use case's input and the part of its output the install needs. Completing update
 // sets and reading layouts and sections have no use case of their own: the install wires them
@@ -218,6 +230,7 @@ export function installSteps(
   const delivery = () => context.delivery(where.root, where.instance);
   return {
     ...componentSteps(call, instance),
+    savedSince: () => savedSince(context, where.root, where.instance),
     add: addModules(call, where.pack, instance),
     async keys(paths) {
       if (paths.length === 0) return;

@@ -258,4 +258,5 @@ export {
   type StopKind,
   stopAdvice,
 } from "./run/domain/install-stop";
+export type { SavedRecord } from "./run/domain/saved-since";
 export type { ActionCheck, InstallJournal, InstallSteps, PlatformActions } from "./run/ports";

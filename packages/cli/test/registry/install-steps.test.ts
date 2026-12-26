@@ -114,7 +114,7 @@ function fakes() {
     { root: "/w", instance: InstanceName.parse("pdi"), pack: "itsm" },
     call,
   );
-  return { steps, calls, commits, written, observations };
+  return { steps, call, calls, commits, written, observations };
 }
 
 const signal = new AbortController().signal;
@@ -146,6 +146,47 @@ describe("an install's steps are the existing use cases (ADR-0038, item 2)", () 
       { instance: "pdi", plan: "p1", confirm: true, label: "L", allowCollisions: false },
     ]);
   });
+  it("finds the delivered records whose stamp on the instance moved", async () => {
+    const at = "2026-12-21 20:52:01";
+    const entry = { build: "b", content: "c", instance: `0|${at}` };
+    const ledger = new Map([
+      [
+        "pdi",
+        new Map([
+          ["sys_script_a", entry],
+          ["sys_script_b", entry],
+        ]),
+      ],
+    ]);
+    const record = (key: string, modCount: string) => ({
+      updateName: `sys_script_${key}`,
+      modCount,
+      updatedOn: at,
+      table: "sys_script",
+      name: `rule-${key}`,
+    });
+    const context: UseCaseContext = {
+      ...FAKE_CONTEXT,
+      authoring: () =>
+        ({
+          workspace: {
+            projects: async () => [{ path: "source/global" }],
+            readLedger: async () => ledger,
+          },
+        }) as unknown as ReturnType<UseCaseContext["authoring"]>,
+      integrator: {
+        ...FAKE_CONTEXT.integrator,
+        delivered: async (_root, _instance, names) => {
+          expect([...names]).toEqual(["sys_script_a", "sys_script_b"]);
+          return [record("a", "0"), record("b", "1")];
+        },
+      },
+    };
+    const where = { root: "/w", instance: InstanceName.parse("pdi"), pack: "itsm" };
+    const steps = installSteps(context, where, fakes().call);
+    expect(await steps.savedSince(signal)).toEqual([{ table: "sys_script", name: "rule-b" }]);
+  });
+
   it("activates a plugin with the install's confirmation, and refreshes with pull then integrate", async () => {
     const { steps, calls } = fakes();
     expect(await steps.activatePlugin("com.snc.cmdb.csdm", signal)).toEqual({ seconds: 42 });

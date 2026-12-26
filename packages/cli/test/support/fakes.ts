@@ -189,6 +189,7 @@ export const FAKE_CONTEXT: UseCaseContext = {
   },
   integrator: {
     integrate: async () => ({ commit: null, changedFiles: 0, discarded: [], pulled: [] }),
+    delivered: async () => [],
   },
   files: { create: async () => "created" },
   inventory: { read: async () => null },

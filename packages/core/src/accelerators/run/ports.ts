@@ -9,6 +9,7 @@ import type { InstallRecord } from "../plan/domain/install-plan";
 import type { PlannedDeletion } from "../plan/domain/module-deletions";
 import type { AffectedCounter, SettingRow } from "../plan/ports";
 import type { StopKind } from "./domain/install-stop";
+import type { SavedRecord } from "./domain/saved-since";
 
 // The component changes of an install, each through the platform's installer.
 interface ComponentSteps {
@@ -58,6 +59,8 @@ export interface PlatformActions {
 export interface InstallSteps extends ComponentSteps {
   // pull, then integrate: the mirror (and its component inventory) catches up with the instance.
   refresh(signal: AbortSignal): Promise<void>;
+  // The records this workspace delivered that the mirror shows saved on the instance since.
+  savedSince(signal: AbortSignal): Promise<readonly SavedRecord[]>;
   // Sets system properties a development instance needs, apart from every promoted update set
   // (ADR-0047): those it changed, and those the instance lacks. Each purpose writes in an update
   // set of its own: ATF test execution, or the demo modules' settings (ADR-0049).

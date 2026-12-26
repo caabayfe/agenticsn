@@ -77,7 +77,7 @@ export {
   secretFields,
   TEXT_TYPE_EXTENSIONS,
 } from "./metadata/domain/field-rules";
-export type { PulledRecord } from "./metadata/domain/pulled-record";
+export type { DeliveredRecord, PulledRecord } from "./metadata/domain/pulled-record";
 export {
   InvalidRecordError,
   identityFolder,

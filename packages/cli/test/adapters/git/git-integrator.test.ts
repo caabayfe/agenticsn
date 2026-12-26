@@ -301,6 +301,26 @@ describe("GitIntegrator", () => {
     expect(events).toContain("integrate: reading changed records for drift");
   });
 
+  it("reads the stamps of the records asked for, whichever pull brought them", async () => {
+    const root = await workspace();
+    await pullRows(root, [stamped(1, "one();"), stamped(2, "two();")]);
+    await integrator.integrate(root, "pdi");
+    await pullRows(root, [stamped(1, "one();"), stamped(3, "three();")]);
+    await integrator.integrate(root, "pdi");
+    const absent = updateName(9);
+    const read = await integrator.delivered(root, "pdi", new Set([updateName(1), absent]));
+    expect(read).toEqual([
+      {
+        updateName: updateName(1),
+        modCount: "4",
+        updatedOn: "2026-10-16 12:00:00",
+        table: "sys_script",
+        name: "rule-1",
+      },
+    ]);
+    expect(await integrator.delivered(root, "pdi", new Set())).toEqual([]);
+  });
+
   it("says the pre-commit check blocked the merge, leaving the merge to finish", async () => {
     const root = await workspace();
     await pullScript(root, "one();");

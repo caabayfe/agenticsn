@@ -12,6 +12,7 @@ import { modulesFinished } from "../../plan/domain/install-requirements";
 import { componentsLeft } from "../../plan/domain/install-time";
 import { InstallLimitsConfirmedError, InstallStepStoppedError } from "../domain/errors";
 import { InstallStopError } from "../domain/install-stop";
+import { savedSinceLine } from "../domain/saved-since";
 import { type ApprovalQuery, approveInstall } from "./approve-install";
 import { checkEnsured, ensuredDetail } from "./check-ensured";
 import { deliver } from "./deliver-modules";
@@ -148,7 +149,9 @@ async function readBack(
 ) {
   await step(deps, record, "pull and integrate", async () => {
     await deps.steps.refresh(signal);
-    return { outcome: "done", detail: "the mirror shows the installed modules" };
+    const saved = savedSinceLine(await deps.steps.savedSince(signal));
+    const parts = ["the mirror shows the installed modules", saved];
+    return { outcome: "done", detail: parts.filter(Boolean).join("; ") };
   });
   const ensures = plan.modules.flatMap((m) => m.ensures);
   if (ensures.length > 0) {

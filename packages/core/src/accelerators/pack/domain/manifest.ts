@@ -102,6 +102,10 @@ function entity(value: unknown): DataEntity | null {
     after: texts(fields?.["after"]),
     columns: columnsOf(fields?.["columns"]),
     anchors: fields?.["anchors"] === true,
+    // An entity that keeps another module's ids (idsFrom) has anchors the plan cannot derive.
+    ...(fields?.["ownOnly"] === true && fields["idsFrom"] === undefined
+      ? { ownOnly: true as const }
+      : {}),
     from: trimmedText(fields?.["from"]) || null,
   };
 }

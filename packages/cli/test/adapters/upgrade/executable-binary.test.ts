@@ -1,17 +1,15 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { chmod, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ExecutableBinary, installedPath } from "../../../src/adapters/upgrade/executable-binary";
-import { compiledProgram } from "../../support/fake-program";
+import { COMPILE_TIMEOUT, compiledProgram } from "../../support/fake-program";
+import { removeTestTree } from "../../support/remove-test-tree";
 
 const folders: string[] = [];
 afterEach(async () => {
-  await Promise.all(folders.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+  await Promise.all(folders.splice(0).map((dir) => removeTestTree(dir, [])));
 });
-
-// Compiling and first starting a stand-in takes seconds where the OS scans new executables.
-const BINARY_TIMEOUT = 60_000;
 
 // Stand-ins for a release binary: an executable that reports its version, compiled so that it
 // runs on Windows too.
@@ -48,7 +46,7 @@ describe("ExecutableBinary (ADR-0023)", () => {
         stdout: expect.stringContaining("args: agent install"),
       });
     },
-    BINARY_TIMEOUT,
+    COMPILE_TIMEOUT,
   );
 
   it(
@@ -64,7 +62,7 @@ describe("ExecutableBinary (ADR-0023)", () => {
       );
       expect(left).toEqual([]);
     },
-    BINARY_TIMEOUT,
+    COMPILE_TIMEOUT,
   );
 
   it(
@@ -78,7 +76,7 @@ describe("ExecutableBinary (ADR-0023)", () => {
       await binary.replace(await script("1.4.0"), "1.4.0");
       expect(await readFile(`${path}.old`, "utf8")).toContain("snagentic 1.3.0");
     },
-    BINARY_TIMEOUT,
+    COMPILE_TIMEOUT,
   );
 
   it(
@@ -100,7 +98,7 @@ describe("ExecutableBinary (ADR-0023)", () => {
       expect((await readdir(dir)).sort()).toEqual(["snagentic.exe", "snagentic.exe.old"]);
       expect(await readFile(`${path}.old`, "utf8")).toContain("snagentic 1.4.0");
     },
-    BINARY_TIMEOUT,
+    COMPILE_TIMEOUT,
   );
 
   it("refuses to replace or run itself when snagentic runs from source", async () => {
@@ -111,16 +109,20 @@ describe("ExecutableBinary (ADR-0023)", () => {
     expect(() => binary.run(["--version"], tmpdir())).toThrow("not an installed release");
   });
 
-  it("reports a binary it could not write as not replaced, with the reason", async () => {
-    const { dir } = await installed();
-    const path = join(dir, "gone", "snagentic");
-    await expect(
-      new ExecutableBinary(path, "darwin").replace(await script("1.3.0"), "1.3.0"),
-    ).rejects.toMatchObject({
-      code: "binary-not-replaced",
-      message: expect.stringContaining("ENOENT"),
-    });
-  });
+  it(
+    "reports a binary it could not write as not replaced, with the reason",
+    async () => {
+      const { dir } = await installed();
+      const path = join(dir, "gone", "snagentic");
+      await expect(
+        new ExecutableBinary(path, "darwin").replace(await script("1.3.0"), "1.3.0"),
+      ).rejects.toMatchObject({
+        code: "binary-not-replaced",
+        message: expect.stringContaining("ENOENT"),
+      });
+    },
+    COMPILE_TIMEOUT,
+  );
 
   it("knows a release binary from snagentic run from source", () => {
     expect(installedPath("/usr/local/bin/snagentic")).toBe("/usr/local/bin/snagentic");

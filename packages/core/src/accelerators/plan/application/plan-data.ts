@@ -4,6 +4,7 @@ import { dataOrder } from "../../pack/domain/capability-graph";
 import type { Capability, Manifest } from "../../pack/domain/manifest-types";
 import type { InstallPlan } from "../domain/install-plan";
 import type { InstallPlanDependencies, InstallQuery } from "./install-query";
+import { plannedExisting } from "./plan-existing";
 
 // The data the plan loads: each entity's rows, checked as the load will send them, and the
 // domain they go into.
@@ -15,7 +16,8 @@ export async function plannedData(
 ): Promise<{ readonly data: InstallPlan["data"]; readonly problems: readonly string[] }> {
   const domain = await plannedDomain(deps, query, manifest, selected);
   const checked = await validateData(deps, { ...query, domain: domain.domain, kept: selected });
-  const entities = dataOrder(manifest, selected).map((e) => ({
+  const ordered = dataOrder(manifest, selected);
+  const entities = ordered.map((e) => ({
     entity: e.entity,
     module: e.module,
     target: e.target,
@@ -28,6 +30,7 @@ export async function plannedData(
       entities,
       domain: domain.domain,
       domainColumns: domain.columns,
+      ...(await plannedExisting(deps, query, ordered)),
     },
     problems: [
       ...domain.problems,

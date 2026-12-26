@@ -226,7 +226,13 @@ export {
   installMeter,
 } from "./plan/domain/install-time";
 export { type PlannedSetupJob, setupJobs } from "./plan/domain/setup-jobs";
-export type { AffectedCounter, InstanceSettings, SettingRow, StoreCatalog } from "./plan/ports";
+export type {
+  AffectedCounter,
+  ExistingRecords,
+  InstanceSettings,
+  SettingRow,
+  StoreCatalog,
+} from "./plan/ports";
 export { ensureLayouts } from "./run/application/ensure-layouts";
 export { installPatiently, type Patience } from "./run/application/install-patiently";
 export {

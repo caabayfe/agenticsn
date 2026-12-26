@@ -4,7 +4,13 @@ import type { DataSource } from "../../data/application/validate-data";
 import type { DataTemplates } from "../../data/ports";
 import type { Selection } from "../../pack/domain/choice";
 import type { PackSource, SchemaReader } from "../../pack/ports";
-import type { AffectedCounter, InstanceSettings, OpenUpdateSets, StoreCatalog } from "../ports";
+import type {
+  AffectedCounter,
+  ExistingRecords,
+  InstanceSettings,
+  OpenUpdateSets,
+  StoreCatalog,
+} from "../ports";
 
 // What an install plan is asked for, and what it reads (ADR-0038, item 2.1).
 export interface InstallQuery extends Selection {
@@ -35,4 +41,6 @@ export interface InstallPlanDependencies {
   readonly settings?: InstanceSettings;
   // Counts the records the data jobs would change (ADR-0066); absent where the caller counts none.
   readonly affected?: AffectedCounter;
+  // Finds the records a client's rows name (ADR-0087); absent where the caller reads none.
+  readonly existing?: ExistingRecords;
 }

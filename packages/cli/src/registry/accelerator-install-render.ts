@@ -1,6 +1,7 @@
 // The text an admin reads from accelerator install: the plan in sections (what it installs,
 // activates and lacks, then the next command), or the run as one line per step.
 
+import { type ExistingView, existingLines } from "./accelerator-install-existing";
 import { delivered, leftOut, leftOutLines } from "./accelerator-install-left-out";
 import { stopLines, timeLine, type UnattendedView } from "./accelerator-install-unattended-text";
 
@@ -61,6 +62,7 @@ interface InstallView extends UnattendedView {
   readonly setup: readonly SetupJobView[];
   // The ServiceNow settings the install sets after the data (ADR-0064).
   readonly settings: readonly SettingView[];
+  readonly existing: ExistingView;
   readonly steps: readonly {
     readonly step: string;
     readonly outcome: "done" | "skipped" | "stopped";
@@ -151,6 +153,7 @@ function contentSections(view: InstallView): string[] {
       `Left out (${view.skipped.length})`,
       bullets(view.skipped.map((m) => `${m.id}: ${m.reason}`)),
     ),
+    ...section("Already on the instance", existingLines(view.existing)),
     ...section(
       `After the install, run once (${view.setup.length}): Execute Now on each, in this order`,
       setupLines(view.setup),

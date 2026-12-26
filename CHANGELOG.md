@@ -20,6 +20,14 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   written twice instead, and what it found is now shared.
 - `accelerator status` with processes also says, under `choice`, what their install needs from the
   person.
+- The install plan says what a client's rows find on the instance before anything is approved
+  (ADR-0087): for each of people, teams, places, companies and services, how many are the client's
+  and kept as they are, how many an earlier load created, and how many are new. It points to a row
+  whose name several records have. Only for `--data`, and only for the entities a pack marks
+  `ownOnly: true`.
+- A client chooses the values of an accelerator's own properties at install (ADR-0085). A module
+  marks a setting `own: true` when it ships the property itself; a row of the client's
+  `settings.csv` sets it, and without one the module's value, or the instance's, stays.
 
 ## [2.40.0] - 2026-12-25
 

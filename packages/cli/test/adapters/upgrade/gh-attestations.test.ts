@@ -1,14 +1,17 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeAll, describe, expect, it } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { GhAttestations } from "../../../src/adapters/upgrade/gh-attestations";
-import { fakeProgram } from "../../support/fake-program";
+import { COMPILE_TIMEOUT, fakeProgram, prepareFakePrograms } from "../../support/fake-program";
+import { removeTestTree } from "../../support/remove-test-tree";
+
+beforeAll(prepareFakePrograms, COMPILE_TIMEOUT);
 
 const cleanups: string[] = [];
 afterEach(async () => {
-  await Promise.all(cleanups.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+  await Promise.all(cleanups.splice(0).map((dir) => removeTestTree(dir, [])));
 });
 
 const signal = new AbortController().signal;

@@ -9,6 +9,7 @@ import type { ComponentCheck, PreflightReport } from "../../pack/domain/prefligh
 import type { FieldCheck } from "../../pack/domain/required-fields";
 import { actionOf, type ComponentAction } from "./component-actions";
 import type { OpenSet } from "./earlier-sets";
+import type { ExistingCount } from "./existing-records";
 import type { AgreedLimits, InstallRequest } from "./install-request";
 import type { MetRequirement } from "./install-requirements";
 import type { PlannedSetting } from "./install-settings";
@@ -120,6 +121,8 @@ export interface InstallPlan {
     readonly domain: DataDomain;
     // The columns only domain separation uses (entity.column): mandatory or left out.
     readonly domainColumns: readonly string[];
+    // The client's rows that find a record already there; absent when none was read (ADR-0087).
+    readonly existing?: readonly ExistingCount[];
   };
   // Files an earlier version wrote that this one no longer ships, still in the workspace: named,
   // never deleted; a problem until the user removes them (ADR-0026, M8).

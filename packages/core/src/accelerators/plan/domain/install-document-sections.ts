@@ -1,18 +1,13 @@
 import { blocksInstall } from "../../add/domain/upgrade";
+import { existingSection } from "./existing-records";
 import type { InstallPlan, PlannedField } from "./install-plan";
+import { table } from "./markdown-table";
 import type { PlannedDeletion } from "./module-deletions";
 
 // Sections of the install plan document (ADR-0038, item 2.1): the platform fields the modules
 // read, the records they delete, and the data the install loads.
 
-export const table = (head: readonly string[], rows: readonly (readonly string[])[]) =>
-  rows.length === 0
-    ? ["None."]
-    : [
-        `| ${head.join(" | ")} |`,
-        `|${head.map(() => "---").join("|")}|`,
-        ...rows.map((r) => `| ${r.map((c) => c.replace(/\|/g, "\\|")).join(" | ")} |`),
-      ];
+export { table };
 
 function fieldAction(f: PlannedField): string {
   if (f.state === "after-activation") return `checked again once ${f.from ?? ""} is active`;
@@ -71,6 +66,7 @@ export function dataSection(plan: InstallPlan): string[] {
         e.anchors ? "anchor sys_id, else business key" : "business key",
       ]),
     ),
+    ...existingSection(plan.data.existing),
     ...domainNote(plan),
   ];
 }

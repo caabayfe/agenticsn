@@ -1,6 +1,6 @@
 import { showUpdateSet } from "@snagentic/core";
 import { z } from "zod";
-import { connect } from "./connect";
+import { UPDATE_SET_READ, updateSetReads } from "./update-set-reads";
 import { UpdateSetSummary } from "./update-sets-list";
 import { defineUseCase } from "./use-case";
 import { HELP_GROUPS } from "./use-case-help";
@@ -25,18 +25,15 @@ export const updateSetsShow = defineUseCase({
     effects: "Reads the instance; makes no instance changes.",
     examples: [["update-sets", "show", "dev", "0123456789abcdef0123456789abcdef"]],
   },
-  group: "update-sets",
+  ...UPDATE_SET_READ,
   name: "show",
   description:
     "Show one update set and its updates (type, action, target, author, date), without payloads.",
   input: z.object({ instance: z.string(), id: z.string().describe("the update set's sys_id") }),
   output: z.object({ instance: z.string(), updateSet: UpdateSetSummary, updates: z.array(Entry) }),
-  flags: { readOnly: true, destructive: false, requiresDevelopmentInstance: false },
-  mcp: false,
   arguments: ["instance", "id"],
   async handle(input, context, run) {
-    const { name, pager, reader } = await connect(context, input.instance, run.signal);
-    const deps = { pager, statistics: reader, now: context.clock };
+    const { name, deps } = await updateSetReads(context, input.instance, run.signal);
     const shown = await showUpdateSet(deps, name, input.id, run.signal);
     return { instance: name, ...shown };
   },

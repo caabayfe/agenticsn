@@ -1,5 +1,6 @@
 import { SnagenticError } from "@snagentic/core";
 import { childEnvironment } from "../child-environment";
+import { type ProcessResult, runProcess } from "../run-process";
 
 // git refused a command (a hook, a lock file, the repository's state): an expected condition
 // of the user's repository, not a bug in snagentic.
@@ -15,32 +16,19 @@ export class GitCommandFailedError extends SnagenticError {
   }
 }
 
-interface GitResult {
-  readonly exitCode: number;
-  readonly stdout: string;
-  readonly stderr: string;
-}
-
 // Runs git without ever prompting (no terminal, no credential helper dialogs). `env` adds to or
 // replaces what git inherits.
-export async function runGit(
+export const runGit = (
   args: readonly string[],
   cwd: string,
   env: Readonly<Record<string, string>> = {},
-): Promise<GitResult> {
-  const child = Bun.spawn(["git", ...args], {
+  input?: string,
+): Promise<ProcessResult> =>
+  runProcess(["git", ...args], {
     cwd,
-    stdout: "pipe",
-    stderr: "pipe",
-    env: childEnvironment({ GIT_TERMINAL_PROMPT: "0", ...env }),
+    env: { GIT_TERMINAL_PROMPT: "0", ...env },
+    ...(input === undefined ? {} : { input }),
   });
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  return { exitCode, stdout, stderr };
-}
 
 export async function runGitOrThrow(
   args: readonly string[],

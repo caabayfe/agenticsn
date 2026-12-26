@@ -1,6 +1,7 @@
 import { checkPack, InstanceName, listPacks, VERSION } from "@snagentic/core";
 import { z } from "zod";
 import {
+  Components,
   PackSummary,
   SelectionInput,
   selectionOf,
@@ -14,18 +15,7 @@ import { workspaceRoot } from "./workspace-root";
 const Module = z.object({
   id: z.string(),
   state: z.enum(["ready", "needs-components", "not-entitled", "blocked"]),
-  components: z
-    .array(
-      z.object({
-        kind: z.enum(["plugin", "app"]),
-        id: z.string(),
-        state: z.enum(["active", "inactive", "available", "missing", "too-old", "upgradable"]),
-        version: z.string().nullable(),
-        minVersion: z.string().nullable(),
-        entitlement: z.enum(["free", "licensed"]),
-      }),
-    )
-    .readonly(),
+  components: Components,
   next: z.array(z.string()).readonly().describe("commands that make it installable by hand"),
   waitsOn: z.array(z.string()).readonly().describe("modules it depends on that are not ready"),
   installable: z

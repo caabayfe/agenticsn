@@ -1,6 +1,6 @@
 import { INSTANCE_KINDS } from "@snagentic/core";
 import { z } from "zod";
-import { Waiting } from "./accelerator-schemas";
+import { Components, Waiting } from "./accelerator-schemas";
 
 // What accelerator status answers: a pack's modules on an instance, and what a selection needs.
 
@@ -12,19 +12,7 @@ const Module = z.object({
   report: z.string().nullable().describe("the report that shows it installed"),
   state: z.enum(["ready", "needs-components", "not-entitled", "blocked", "unknown"]),
   installable: z.boolean(),
-  components: z
-    .array(
-      z.object({
-        kind: z.enum(["plugin", "app"]),
-        id: z.string(),
-        state: z.enum(["active", "inactive", "available", "missing", "too-old", "upgradable"]),
-        version: z.string().nullable(),
-        minVersion: z.string().nullable(),
-        entitlement: z.enum(["free", "licensed"]),
-      }),
-    )
-    .readonly()
-    .describe("its components that are not active on the instance"),
+  components: Components.describe("its components that are not active on the instance"),
   waitsOn: z.array(z.string()).readonly(),
   process: z.string().nullable().describe("the pack's process it belongs to"),
   licences: z

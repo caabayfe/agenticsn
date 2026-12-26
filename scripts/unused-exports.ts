@@ -59,5 +59,7 @@ async function texts(root: string, patterns: readonly string[]): Promise<Map<str
   return found;
 }
 
+export const productTexts = (root: string): Promise<Map<string, string>> => texts(root, PRODUCT);
+
 export const unusedExportsIn = async (root: string): Promise<string[]> =>
-  unusedExports(await texts(root, PRODUCT), await texts(root, EVERY)).sort();
+  unusedExports(await productTexts(root), await texts(root, EVERY)).sort();

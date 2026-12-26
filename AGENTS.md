@@ -40,12 +40,12 @@ Bun is pinned to the exact version in `.bun-version`: every workflow reads it, a
 `bun run verify` fails on another version, because coverage counts and compiled binaries
 differ between Bun patch releases. To move Bun, change that file only.
 
-## Principles (ADR-0083)
+## Principles (ADR-0083, ADR-0086)
 
 1. **Remove before adding.** Say in the pull request what the change replaces or removes, or why
    nothing can go.
-2. **Each area has a size budget** (`scripts/area-budgets.json`, checked by `bun run size`). Only the
-   product owner raises one.
+2. **Write it once.** Code used in two places moves to the lowest place both may use, with its own
+   tests (a test finds copied passages). How much code there is has no limit; how it is divided has.
 3. **One area, one job**, used only through its `index.ts`. There are no exceptions.
 4. **Decide on codes and types, never on the words of a message** snagentic wrote. Text from
    another program (git, the SDK, ServiceNow) is read in its adapter, and only when it gives no code.
@@ -71,7 +71,7 @@ bun run typecheck          # tsc --noEmit, strict
 bun run lint               # biome check; warnings fail
 bun run format             # biome format --write
 bun run arch               # dependency-cruiser boundary rules
-bun run size               # no product file over 300 lines, no area over its budget
+bun run size               # no product file over 300 lines
 bun run verify             # typecheck + lint + arch + size + test: run before every commit
 bun run build              # compile the snagentic binary for this platform
 SNAGENTIC_LIVE_INSTANCE=pdi bun test tests/live   # opt-in, real instance

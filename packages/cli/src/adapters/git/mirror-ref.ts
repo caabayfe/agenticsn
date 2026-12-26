@@ -1,5 +1,4 @@
 import { SnagenticError } from "@snagentic/core";
-import { childEnvironment } from "../child-environment";
 import { revParse, runGit, runGitOrThrow } from "./run-git";
 
 // Another pull committed the mirror branch after this one started: committing on top of it
@@ -47,15 +46,5 @@ export async function commitMirrorTree(
 ): Promise<string> {
   const { tree, parent, message } = commit;
   const args = ["commit-tree", tree, ...(parent === null ? [] : ["-p", parent]), "-m", message];
-  const child = Bun.spawn(["git", ...args], {
-    cwd: repository,
-    stdout: "pipe",
-    stderr: "pipe",
-    env: childEnvironment(IDENTITY),
-  });
-  const [out, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
-  if (code !== 0) {
-    throw new Error(`git commit-tree failed: ${await new Response(child.stderr).text()}`);
-  }
-  return out.trim();
+  return (await runGitOrThrow(args, repository, IDENTITY)).trim();
 }

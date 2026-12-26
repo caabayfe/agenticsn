@@ -1,7 +1,8 @@
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { INSTALL_LIMITS, type InstallJournal, type InstallRecord } from "@snagentic/core";
 import { z } from "zod";
+import { replaceFile } from "../fs/replace-file";
 import { parseStateFile, readStateText } from "./state-file";
 
 // Fields it doesn't know are kept, for a journal a newer version wrote.
@@ -61,7 +62,7 @@ function withoutRequest({ request: _, ...record }: InstallRecord): InstallRecord
 export class JsonInstallJournal implements InstallJournal {
   private readonly path: string;
 
-  constructor(private readonly directory: string) {
+  constructor(directory: string) {
     this.path = join(directory, "install.json");
   }
 
@@ -78,10 +79,7 @@ export class JsonInstallJournal implements InstallJournal {
   }
 
   async write(record: InstallRecord): Promise<void> {
-    await mkdir(this.directory, { recursive: true });
-    const temporary = `${this.path}.tmp`;
-    await writeFile(temporary, `${JSON.stringify(record, null, 2)}\n`);
-    await rename(temporary, this.path);
+    await replaceFile(this.path, `${JSON.stringify(record, null, 2)}\n`);
   }
 
   async clear(): Promise<void> {

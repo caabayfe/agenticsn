@@ -1,9 +1,9 @@
 import type { InstanceReader } from "../../connection/index";
 import type { BuiltUnit } from "../../metadata/domain/unit";
-import { KeysetPager } from "../../sync/index";
+import { KeysetPager, readRows } from "../../sync/index";
 import type { PlannedUnit, UnitProblem } from "../domain/unit-plan";
 import { unscopedReason, unscopedTables } from "../domain/unscoped-tables";
-import { listRows, tableAncestry } from "./table-ancestry";
+import { tableAncestry } from "./table-ancestry";
 
 // Takes out of each project's load the updates and deletions of records whose table has no
 // application scope, each one a problem (ADR-0060). Creates stay: the platform accepts them. A
@@ -21,11 +21,13 @@ export async function unscopedOf(
   const pager = new KeysetPager(reader);
   const { parents, known } = await tableAncestry(pager, tables, signal);
   const all = [...new Set([...tables, ...parents.values()])];
-  const declaring = await listRows(
+  const declaring = await readRows(
     pager,
-    "sys_dictionary",
-    `nameIN${all.join(",")}^element=sys_scope`,
-    ["sys_id", "name", "element"],
+    {
+      table: "sys_dictionary",
+      base: `nameIN${all.join(",")}^element=sys_scope`,
+      fields: ["sys_id", "name", "element"],
+    },
     signal,
   );
   const scoped = new Set(declaring.map((row) => row["name"] ?? ""));

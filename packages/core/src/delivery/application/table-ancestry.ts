@@ -1,22 +1,8 @@
 import type { Row } from "../../kernel/row";
-import { TableName } from "../../kernel/table-name";
-import type { KeysetPager } from "../../sync/index";
+import { type KeysetPager, readRows } from "../../sync/index";
 
 // Reads what the instance says about the tables a plan writes: their ancestry, one level per
 // request (ADR-0016), for the checks that depend on what a table inherits.
-
-export async function listRows(
-  pager: KeysetPager,
-  table: string,
-  base: string,
-  fields: readonly string[],
-  signal: AbortSignal,
-): Promise<Row[]> {
-  const rows: Row[] = [];
-  const listing = { kind: "snapshot" as const, table: TableName.parse(table), base, fields };
-  for await (const row of pager.rows(listing, signal)) rows.push(row);
-  return rows;
-}
 
 interface TableAncestry {
   // Each table's parent, for the tables that have one.
@@ -51,11 +37,13 @@ export async function tableAncestry(
   const known = new Set<string>();
   let level = [...tables];
   while (level.length > 0) {
-    const rows = await listRows(
+    const rows = await readRows(
       pager,
-      "sys_db_object",
-      `nameIN${level.join(",")}`,
-      ["sys_id", "name", "super_class", "super_class.name"],
+      {
+        table: "sys_db_object",
+        base: `nameIN${level.join(",")}`,
+        fields: ["sys_id", "name", "super_class", "super_class.name"],
+      },
       signal,
     );
     level = rows.flatMap((row) => record(row, parents, known, tables) ?? []);

@@ -63,6 +63,20 @@ export const installInputOf = (request: InstallRequest) => ({
   ...(request.licences === undefined ? {} : { licences: [...request.licences] }),
 });
 
+// The plugins and store applications a module needs, as the instance has them.
+export const Components = z
+  .array(
+    z.object({
+      kind: z.enum(["plugin", "app"]),
+      id: z.string(),
+      state: z.enum(["active", "inactive", "available", "missing", "too-old", "upgradable"]),
+      version: z.string().nullable(),
+      minVersion: z.string().nullable(),
+      entitlement: z.enum(["free", "licensed"]),
+    }),
+  )
+  .readonly();
+
 // The modules a process that follows leaves out until what they need is there (ADR-0084).
 export const Waiting = z
   .array(z.object({ id: z.string(), reason: z.string() }))

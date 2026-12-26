@@ -1,6 +1,6 @@
 # 0083. The code stays small enough to maintain
 
-- Status: Accepted (2026-12-24, by the product owner)
+- Status: Accepted (2026-12-24, by the product owner), principle 2 and the budgets replaced by 0086
 - Date: 2026-12-24
 - Requirements: ASR-10, ASR-11
 - Relates to: 0001 (layers), 0009 (contexts), 0010 (scope)

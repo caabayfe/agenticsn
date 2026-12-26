@@ -172,21 +172,22 @@ export function skippedModules(
   return skipped;
 }
 
+// What was asked, as the hashes of a plan and of its approval hold it.
+export const selectionContent = (selection: Selection) => ({
+  // Always null since profiles went (ADR-0084): kept, so other plans keep the ids they had.
+  profile: null,
+  modules: [...(selection.modules ?? [])],
+  // Absent when no process was picked, so those plans keep the ids they had.
+  ...(selection.processes === undefined ? {} : { processes: [...selection.processes] }),
+});
+
 // The plan's id: its content and the facts it was built from, so any change makes a new plan.
 export function installPlanId(plan: Omit<InstallPlan, "planId">): string {
   const material = canonicalJson({
     pack: plan.pack,
     version: plan.version,
     instance: plan.instance.name,
-    selection: {
-      // Always null since profiles went (ADR-0084): kept, so other plans keep the ids they had.
-      profile: null,
-      modules: [...(plan.selection.modules ?? [])],
-      // Absent when no process was picked, so those plans keep the ids they had.
-      ...(plan.selection.processes === undefined
-        ? {}
-        : { processes: [...plan.selection.processes] }),
-    },
+    selection: selectionContent(plan.selection),
     modules: plan.modules.map((m) => ({ id: m.id, label: m.label, files: [...m.files] })),
     ...(plan.licences === undefined ? {} : { licences: [...plan.licences] }),
     // Absent when empty, so plans that skip nothing keep the ids they had.
@@ -241,7 +242,7 @@ export function blockingProblems(
   selection: {
     readonly kept: readonly string[];
     readonly skipped: readonly unknown[];
-    // The modules named one by one; none when only processes were picked.
+    // The modules named one by one; none for a profile.
     readonly asked?: readonly string[] | undefined;
   },
 ): string[] {

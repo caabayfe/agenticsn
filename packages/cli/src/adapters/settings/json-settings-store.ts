@@ -1,6 +1,6 @@
-import { mkdir, rename, writeFile } from "node:fs/promises";
-import { dirname, posix, win32 } from "node:path";
+import { posix, win32 } from "node:path";
 import type { SettingsStore } from "@snagentic/core";
+import { replaceFile } from "../fs/replace-file";
 import { readStateText } from "../state/state-file";
 
 // Where a person's settings are (ADR-0076): their own configuration folder, never a workspace.
@@ -34,11 +34,7 @@ export class JsonSettingsStore implements SettingsStore {
     }
   }
 
-  // Written beside it and moved over it, so a stop half way never leaves half a file.
   async write(document: unknown): Promise<void> {
-    await mkdir(dirname(this.file), { recursive: true });
-    const next = `${this.file}.${process.pid}.next`;
-    await writeFile(next, `${JSON.stringify(document, null, 2)}\n`);
-    await rename(next, this.file);
+    await replaceFile(this.file, `${JSON.stringify(document, null, 2)}\n`);
   }
 }

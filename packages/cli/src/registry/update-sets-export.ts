@@ -2,6 +2,7 @@ import { isAbsolute, join } from "node:path";
 import { ExportFileExistsError, exportUpdateSet, instancePaths, slug } from "@snagentic/core";
 import { z } from "zod";
 import { connect } from "./connect";
+import { UPDATE_SET_READ } from "./update-set-reads";
 import { defineUseCase } from "./use-case";
 import { HELP_GROUPS } from "./use-case-help";
 
@@ -16,7 +17,7 @@ export const updateSetsExport = defineUseCase({
     effects: "Reads the instance and creates a local XML export; makes no instance changes.",
     examples: [["update-sets", "export", "dev", "0123456789abcdef0123456789abcdef"]],
   },
-  group: "update-sets",
+  ...UPDATE_SET_READ,
   name: "export",
   description:
     'Write an update set as ServiceNow XML, the same format as its "Export to XML", to import ' +
@@ -43,8 +44,6 @@ export const updateSetsExport = defineUseCase({
       .readonly()
       .describe("updates left out because they hold a secret; move them by hand"),
   }),
-  flags: { readOnly: true, destructive: false, requiresDevelopmentInstance: false },
-  mcp: false,
   arguments: ["instance", "id"],
   async handle(input, context, run) {
     const { root, name, profile, pager, reader } = await connect(

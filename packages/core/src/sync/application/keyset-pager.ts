@@ -2,7 +2,7 @@ import type { InstanceReader } from "../../connection/index";
 import { RequestTimedOutError } from "../../connection/index";
 import { OperationCancelledError, SnagenticError } from "../../kernel/errors";
 import type { Row } from "../../kernel/row";
-import type { TableName } from "../../kernel/table-name";
+import { TableName } from "../../kernel/table-name";
 import { PaginationStalledError } from "../domain/errors";
 import {
   type Cursor,
@@ -151,4 +151,21 @@ export class KeysetPager {
       throw error;
     }
   }
+}
+
+interface RowQuery {
+  readonly table: string;
+  readonly base: string;
+  readonly fields: readonly string[] | "all";
+  readonly allDomains?: boolean;
+}
+
+// Every row of a listing, for one that is known to be short: what may be long is read row by row.
+export async function readRows(
+  pager: Pick<KeysetPager, "rows">,
+  query: RowQuery,
+  signal: AbortSignal,
+): Promise<Row[]> {
+  const listing = { ...query, kind: "snapshot" as const, table: TableName.parse(query.table) };
+  return Array.fromAsync(pager.rows(listing, signal));
 }

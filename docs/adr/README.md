@@ -92,9 +92,10 @@ when the table is stale.
 | [0080](0080-what-to-install-is-chosen-by-process.md) | What to install is chosen by process | Proposed (amended by 0084) |
 | [0081](0081-an-install-ends-in-a-checklist.md) | An install ends in a checklist | Proposed |
 | [0082](0082-a-set-up-is-asked-and-approved-once.md) | A set-up is asked and approved once | Accepted |
-| [0083](0083-the-code-stays-small-enough-to-maintain.md) | The code stays small enough to maintain | Accepted |
+| [0083](0083-the-code-stays-small-enough-to-maintain.md) | The code stays small enough to maintain | Accepted (amended by 0086) |
 | [0084](0084-a-choice-is-made-by-process-everywhere.md) | What to install is chosen by process everywhere, and profiles go | Accepted |
 | [0085](0085-a-client-sets-a-modules-own-property-at-install.md) | A client sets a module's own property at install | Accepted |
+| [0086](0086-structure-is-limited-not-size.md) | Structure is limited, not size | Accepted |
 | [0087](0087-the-plan-says-what-is-already-there.md) | The plan says what a client's rows find on the instance | Accepted |
 <!-- adr-index:end -->
 

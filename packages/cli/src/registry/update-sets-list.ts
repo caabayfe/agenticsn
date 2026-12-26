@@ -1,6 +1,6 @@
 import { listUpdateSets } from "@snagentic/core";
 import { z } from "zod";
-import { connect } from "./connect";
+import { UPDATE_SET_READ, updateSetReads } from "./update-set-reads";
 import { defineUseCase } from "./use-case";
 import { HELP_GROUPS } from "./use-case-help";
 
@@ -26,7 +26,7 @@ export const updateSetsList = defineUseCase({
     effects: "Reads the instance; makes no instance changes.",
     examples: [["update-sets", "list", "dev"]],
   },
-  group: "update-sets",
+  ...UPDATE_SET_READ,
   name: "list",
   description:
     "List open update sets and those changed in the last days, with their update counts.",
@@ -35,12 +35,9 @@ export const updateSetsList = defineUseCase({
     days: z.number().int().min(0).default(30).describe("also list sets changed in this many days"),
   }),
   output: z.object({ instance: z.string(), updateSets: z.array(Summary) }),
-  flags: { readOnly: true, destructive: false, requiresDevelopmentInstance: false },
-  mcp: false,
   arguments: ["instance"],
   async handle(input, context, run) {
-    const { name, pager, reader } = await connect(context, input.instance, run.signal);
-    const deps = { pager, statistics: reader, now: context.clock };
+    const { name, deps } = await updateSetReads(context, input.instance, run.signal);
     return { instance: name, updateSets: await listUpdateSets(deps, input.days, run.signal) };
   },
   render(output) {

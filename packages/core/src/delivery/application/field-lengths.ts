@@ -1,6 +1,6 @@
 import type { InstanceReader } from "../../connection/index";
 import type { BuiltUnit } from "../../metadata/domain/unit";
-import { KeysetPager } from "../../sync/index";
+import { KeysetPager, readRows } from "../../sync/index";
 import {
   CUT_TYPES,
   type CutValue,
@@ -10,7 +10,7 @@ import {
   inheritedLengths,
 } from "../domain/field-lengths";
 import type { PlannedUnit, UnitProblem } from "../domain/unit-plan";
-import { listRows, tableAncestry } from "./table-ancestry";
+import { tableAncestry } from "./table-ancestry";
 
 // Reads, for the tables a plan would load, the lengths their text fields keep: the tables'
 // ancestry one level per request, then their dictionary entries. A plan that loads nothing
@@ -24,11 +24,13 @@ async function lengthsOf(
   const pager = new KeysetPager(reader);
   const { parents } = await tableAncestry(pager, tables, signal);
   const all = [...new Set([...tables, ...parents.values()])];
-  const rows = await listRows(
+  const rows = await readRows(
     pager,
-    "sys_dictionary",
-    `nameIN${all.join(",")}^internal_typeIN${CUT_TYPES.join(",")}`,
-    ["sys_id", "name", "element", "max_length"],
+    {
+      table: "sys_dictionary",
+      base: `nameIN${all.join(",")}^internal_typeIN${CUT_TYPES.join(",")}`,
+      fields: ["sys_id", "name", "element", "max_length"],
+    },
     signal,
   );
   const declared = new Map<string, Map<string, number>>();

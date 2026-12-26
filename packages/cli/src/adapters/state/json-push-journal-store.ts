@@ -1,7 +1,8 @@
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { PushJournal, PushJournalStore } from "@snagentic/core";
 import { z } from "zod";
+import { replaceFile } from "../fs/replace-file";
 import { parseStateFile, readStateText } from "./state-file";
 
 const Preference = z.object({
@@ -58,7 +59,7 @@ const PushJournalFile: z.ZodType<PushJournal> = z
 export class JsonPushJournalStore implements PushJournalStore {
   private readonly path: string;
 
-  constructor(private readonly directory: string) {
+  constructor(directory: string) {
     this.path = join(directory, "push-journal.json");
   }
 
@@ -76,10 +77,7 @@ export class JsonPushJournalStore implements PushJournalStore {
   }
 
   async write(journal: PushJournal): Promise<void> {
-    await mkdir(this.directory, { recursive: true });
-    const temporary = `${this.path}.tmp`;
-    await writeFile(temporary, `${JSON.stringify(journal, null, 2)}\n`);
-    await rename(temporary, this.path);
+    await replaceFile(this.path, `${JSON.stringify(journal, null, 2)}\n`);
   }
 
   async clear(): Promise<void> {

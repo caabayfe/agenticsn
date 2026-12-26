@@ -1,6 +1,8 @@
 // The text an admin reads from accelerator install: the plan in sections (what it installs,
 // activates and lacks, then the next command), or the run as one line per step.
 
+import { type ExistingView, existingLines } from "./accelerator-install-existing";
+import { delivered, leftOut, leftOutLines } from "./accelerator-install-left-out";
 import { stopLines, timeLine, type UnattendedView } from "./accelerator-install-unattended-text";
 
 interface MissingFieldView {
@@ -59,6 +61,7 @@ interface InstallView extends UnattendedView {
   readonly setup: readonly SetupJobView[];
   // The ServiceNow settings the install sets after the data (ADR-0064).
   readonly settings: readonly SettingView[];
+  readonly existing: ExistingView;
   readonly steps: readonly {
     readonly step: string;
     readonly outcome: "done" | "skipped" | "stopped";
@@ -149,6 +152,7 @@ function contentSections(view: InstallView): string[] {
       `Left out (${view.skipped.length})`,
       bullets(view.skipped.map((m) => `${m.id}: ${m.reason}`)),
     ),
+    ...section("Already on the instance", existingLines(view.existing)),
     ...section(
       `After the install, run once (${view.setup.length}): Execute Now on each, in this order`,
       setupLines(view.setup),
@@ -219,28 +223,6 @@ function stepLines(step: InstallView["steps"][number], width: number): string[] 
 
 const SETTINGS_STEP = "set the ServiceNow settings";
 
-const ALREADY = "modules already installed: ";
-
-// The modules a step delivered or found delivered: its own, or those it re-installed together.
-function delivered(step: InstallView["steps"][number]): string[] {
-  if (step.outcome === "stopped") return [];
-  if (step.step.startsWith("module ")) return [step.step.slice("module ".length)];
-  if (step.step.startsWith(ALREADY)) return step.step.slice(ALREADY.length).split(", ");
-  return [];
-}
-
-const SKIP = "skip module ";
-
-// The modules the run left out because the instance refused a component they need, unless a
-// resumed run delivered them after all.
-function leftOut(view: InstallView): string[] {
-  const installed = new Set(view.steps.flatMap(delivered));
-  return view.steps
-    .filter((s) => s.step.startsWith(SKIP))
-    .map((s) => s.step.slice(SKIP.length))
-    .filter((m) => !installed.has(m));
-}
-
 // What a finished run leaves to the admin: the setup jobs of the modules it installed.
 function setupNext(view: InstallView): string[] {
   const out = new Set(leftOut(view));
@@ -251,15 +233,6 @@ function setupNext(view: InstallView): string[] {
     "Next: run once, in this order (Execute Now on each, under System Definition > Scheduled Jobs)",
     setupLines(jobs),
   );
-}
-
-function leftOutLines(view: InstallView): string[] {
-  const out = leftOut(view);
-  if (out.length === 0) return [];
-  return [
-    `Left out (${out.length}), the instance refused a component they need: ${out.join(", ")}`,
-    "  run the install again once the instance is entitled",
-  ];
 }
 
 // How far a stopped run got, and the modules it has still to install.

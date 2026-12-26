@@ -35,7 +35,9 @@ function settingsOutside(plan: InstallPlan, allows: Allows): string[] {
     if (s.current === "own" && s.source === "client") {
       return [`replaces the value the instance chose for ${s.property} (${s.module})`];
     }
-    const writes = s.current === "empty" || s.current === "shipped";
+    // A module's own property is missing until its module brings it (ADR-0085).
+    const brought = s.current === "missing" && s.own === true;
+    const writes = s.current === "empty" || s.current === "shipped" || brought;
     return writes && !allows("settings") ? [`sets ${s.property} for ${s.module}`] : [];
   });
 }

@@ -43,7 +43,8 @@ interface World {
   readonly pack?: PackFixture;
   readonly steps?: InstallSteps;
   readonly journal?: InstallJournal;
-  readonly setting?: string;
+  // What glide.x holds; null: the instance does not have it.
+  readonly setting?: string | null;
   readonly release?: string;
   readonly openSets?: readonly string[];
   // The record the client's settings.csv names for glide.x.
@@ -55,7 +56,7 @@ interface World {
 function world(options: World = {}) {
   const properties = memorySettings(
     {
-      "glide.x": { value: options.setting ?? "" },
+      ...(options.setting === null ? {} : { "glide.x": { value: options.setting ?? "" } }),
       ...(options.release === undefined ? {} : { "glide.war": { value: options.release } }),
     },
     { "sys_user_group name Desk": ["d".repeat(32)] },
@@ -176,6 +177,21 @@ describe("an install told what it may do (ADR-0082)", () => {
     expect(result.plan.problems).toEqual([]);
     expect(result.outside[0]).toContain("glide.x");
     expect(calls).toEqual([]);
+  });
+
+  it("asks for a module's own property the client sets, though the instance lacks it before the module", async () => {
+    const own = { settings: [{ property: "glide.x", own: true, note: "how long" }] };
+    const request = (allow: readonly InstallLimit[]) => ({
+      ...asked(allow),
+      source: { kind: "directory", directory: "/data" } as const,
+    });
+    const set = { pack: pack(own), setting: null, clientSetting: "5" };
+    const { deps, calls } = world(set);
+    const result = await installPack(deps, request([]));
+    expect(result.plan.problems).toEqual([]);
+    expect(result.outside).toEqual(["sets glide.x for base"]);
+    expect(calls).toEqual([]);
+    expect((await installPack(world(set).deps, request(["settings"]))).outside).toEqual([]);
   });
 
   it("stops for the update sets an earlier version left open", async () => {

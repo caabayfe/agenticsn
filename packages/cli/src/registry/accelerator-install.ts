@@ -4,6 +4,7 @@ import {
   DEMO_SETTINGS_SET,
   DEVELOPMENT_SETTINGS_SET,
   type FormFieldFact,
+  findExisting,
   INSTALL_LIMITS,
   InstanceName,
   installPatiently,
@@ -83,7 +84,8 @@ function connectedSteps(connection: Connection) {
 }
 
 // What the plan reads live on the instance: update sets in progress (ADR-0018), the store's
-// offer for the pack's applications (spec 011, I3) and the settings the modules name (ADR-0064).
+// offer for the pack's applications (spec 011, I3), the settings the modules name (ADR-0064) and
+// the records the client's rows name (ADR-0087).
 function liveFacts(connection: Connection, now: () => Date) {
   const { reader, pager } = connection;
   return {
@@ -96,6 +98,10 @@ function liveFacts(connection: Connection, now: () => Date) {
     },
     settings: installSettings(reader),
     affected: affectedCounter(pager),
+    existing: {
+      find: (table: string, field: string, values: readonly string[], signal: AbortSignal) =>
+        findExisting(pager, table, field, values, signal),
+    },
   };
 }
 

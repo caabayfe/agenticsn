@@ -1,5 +1,6 @@
 import { type InstallPlan, PACES, STOP_KINDS, settingRows, setupJobs } from "@snagentic/core";
 import { z } from "zod";
+import { ExistingOutput } from "./accelerator-install-existing";
 
 // The plan's facts the text output shows in sections: the plugins it activates, and the missing
 // platform fields grouped by field (several modules can read one).
@@ -8,6 +9,7 @@ const Range = z.object({ low: z.number(), high: z.number() });
 
 export const InstallViewOutput = {
   rows: z.number().describe("the rows of data the install loads"),
+  existing: ExistingOutput,
   pace: z.enum(PACES).describe("the pace it runs at (ADR-0079)"),
   time: z
     .object({ gentle: Range, steady: Range })
@@ -168,6 +170,7 @@ export function installView(plan: InstallPlan) {
     demoOnly: plan.demoOnly,
     dataSource: plan.data.source,
     rows: plan.data.entities.reduce((n, e) => n + e.rows, 0),
+    existing: plan.data.existing ?? [],
     skipped: plan.skipped,
     missingFields: missingFields(plan.fields),
     notes: notesOf(plan),

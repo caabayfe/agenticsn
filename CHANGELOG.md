@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.41.0] - 2026-12-26
+
 ### Added
 
 - An install can be approved before there is a plan (ADR-0082). `accelerator install --allow

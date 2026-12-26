@@ -121,6 +121,11 @@ const ChoiceOutput = z.object({
     .readonly(),
   modules: z.array(z.string()).readonly().describe("the modules to ask accelerator install for"),
   total: z.number().describe("modules to install, with what they need"),
+  selected: z
+    .array(z.string())
+    .readonly()
+    .describe("those modules with everything they depend on, installed or not"),
+  needs: z.array(Need).readonly().describe("what their install still needs from the person"),
 });
 
 export const StatusOutput = z.object({

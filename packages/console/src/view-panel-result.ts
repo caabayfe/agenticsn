@@ -21,13 +21,14 @@ const stepRow = (step: Plan["steps"][number]): Markup =>
   </tr>`;
 
 const SKIP = "skip module ";
+const SET_ASIDE = "set aside module ";
 
-// The modules the instance refused a component for while the install ran, unless a later run of
-// it delivered them.
-const refused = (result: Plan) =>
+// The modules the run left out with this step, unless a later run of it delivered them: for a
+// component the instance refused, or for a record someone changed there (ADR-0082).
+const leftBy = (prefix: string, result: Plan) =>
   result.steps
-    .filter((s) => s.step.startsWith(SKIP))
-    .map((s) => ({ id: s.step.slice(SKIP.length), reason: s.detail }))
+    .filter((s) => s.step.startsWith(prefix))
+    .map((s) => ({ id: s.step.slice(prefix.length), reason: s.detail }))
     .filter(
       ({ id }) => !result.steps.some((s) => s.step === `module ${id}` && s.outcome === "done"),
     );
@@ -45,15 +46,30 @@ function installedList(state: State, ids: readonly string[]): Markup {
   )}`;
 }
 
+// What the person decides at the end, once for all of them.
+const setAside = (instance: string, aside: ReturnType<typeof leftBy>): Markup =>
+  aside.length === 0
+    ? NOTHING
+    : html`<section class="notice"><h3>For you to decide (${aside.length})</h3>
+        <p>Someone changed, on ${instance}, a record these modules change too. Their version stays, and these modules were not installed.</p>
+        <ul>${aside.map((m) => html`<li><code>${m.id}</code>: ${m.reason}</li>`)}</ul>
+        <p>To install one, put its record back as ServiceNow ships it, then install the module. To keep the instance's version, leave the module out.</p></section>`;
+
 function ended(state: State, result: Plan, chosen: readonly string[]): Markup {
-  const out = refused(result);
-  const kept = result.modules.filter((id) => !out.some((o) => o.id === id));
-  const others = result.skipped.filter((s) => !chosen.includes(s.id));
+  const aside = leftBy(SET_ASIDE, result);
+  const waits = (id: string) => aside.some((m) => m.id === id);
+  const out = leftBy(SKIP, result);
+  const kept = result.modules.filter((id) => !waits(id) && !out.some((o) => o.id === id));
+  const others = result.skipped.filter((s) => !chosen.includes(s.id) && !waits(s.id));
   const left = [...out, ...others];
   const seconds = result.steps.reduce((n, s) => n + s.seconds, 0);
   return html`<div class="okhero"><span class="okmark">${icon("check", 22)}</span><p><b>Installed ${counted(kept.length, "module")}</b>on ${result.instance}, in ${duration(seconds)} of work</p></div>
+    ${setAside(result.instance, aside)}
     ${setup(result)}
-    ${notInstalled(result, chosen)}
+    ${notInstalled(
+      result,
+      chosen.filter((id) => !waits(id)),
+    )}
     ${
       left.length === 0
         ? NOTHING

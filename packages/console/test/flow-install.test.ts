@@ -17,7 +17,7 @@ import {
 } from "./support/samples";
 
 const event = (
-  asked: "needs" | "plan" | "install" | "signIn" | "how" | "board",
+  asked: "choice" | "plan" | "install" | "signIn" | "how" | "board",
   e: RunEvent,
 ): Action => ({
   type: "event",
@@ -42,10 +42,10 @@ const running = () => play([{ type: "approve" }], onPlan()).state;
 describe("installing from the page (ADR-0077): one button, one panel", () => {
   it("opens the panel on one module and asks what its install needs", () => {
     const { state, last } = play([{ type: "install", module: "incident" }], onBoard());
-    expect(state.panel).toMatchObject({ kind: "asking", chosen: ["incident"] });
+    expect(state.panel).toMatchObject({ kind: "form", chosen: ["incident"] });
     expect(last).toEqual({
       kind: "run",
-      asked: "needs",
+      asked: "choice",
       useCase: "accelerator status",
       input: { pack: "itsm", instance: "pdi", modules: ["incident"] },
       workspace: WORKSPACE,
@@ -62,7 +62,7 @@ describe("installing from the page (ADR-0077): one button, one panel", () => {
 
   it("plans by itself when the install needs nothing from the person", () => {
     const { state, last } = play(
-      [{ type: "install", module: "incident" }, event("needs", result(NOTHING_ASKED))],
+      [{ type: "install", module: "incident" }, event("choice", result(NOTHING_ASKED))],
       onBoard(),
     );
     expect(state.panel).toMatchObject({ kind: "planning", chosen: ["incident"] });
@@ -76,12 +76,12 @@ describe("installing from the page (ADR-0077): one button, one panel", () => {
   it("asks the person only what status says, and waits for it", () => {
     const asked = onNeeds();
     expect(asked.panel).toMatchObject({
-      kind: "needs",
-      status: { needs: NEEDS.needs },
+      kind: "form",
+      asks: { needs: NEEDS.needs, selected: NEEDS.selected },
       answers: { licences: [], data: null, folder: "", domain: "" },
     });
-    expect(play([{ type: "plan" }], asked).effects).toEqual([]);
-    expect(play([ANSWERED, { type: "plan" }], asked).last).toMatchObject({
+    expect(play([{ type: "pick-done" }], asked).effects).toEqual([]);
+    expect(play([ANSWERED, { type: "pick-done" }], asked).last).toMatchObject({
       input: { licences: [], demo: true, domain: "TOP", sync: true },
     });
   });
@@ -90,18 +90,18 @@ describe("installing from the page (ADR-0077): one button, one panel", () => {
     const { state, effects } = play(
       [
         { type: "install", module: "incident" },
-        event("needs", result({ ...NOTHING_ASKED, unknown: ["incident"] })),
+        event("choice", result({ ...NOTHING_ASKED, unknown: ["incident"] })),
       ],
       onBoard(),
     );
-    expect(state.panel?.kind).toBe("needs");
+    expect(state.panel?.kind).toBe("form");
     expect(effects).toHaveLength(1);
   });
 
   it("does not plan the demo data until the person says whose instance it is", () => {
     const from = onNeeds(DEMO_NEEDS);
     const plans = (answers: Extract<Action, { type: "answer" }>["answers"]) =>
-      play([{ type: "answer", answers }, { type: "plan" }], from).effects.length;
+      play([{ type: "answer", answers }, { type: "pick-done" }], from).effects.length;
     expect(plans({ data: "demo" })).toBe(0);
     expect(plans({ data: "demo", notClient: true })).toBe(1);
   });
@@ -121,13 +121,15 @@ describe("installing from the page (ADR-0077): one button, one panel", () => {
 
   it("does not plan with the client's own data while the selection holds a demo module", () => {
     const folder: Action = { type: "answer", answers: { data: "folder", folder: "/clients/acme" } };
-    expect(play([folder, { type: "plan" }], onNeeds(DEMO_NEEDS)).effects).toEqual([]);
+    expect(play([folder, { type: "pick-done" }], onNeeds(DEMO_NEEDS)).effects).toEqual([]);
   });
 
   it("does not plan with the client's own data before its folder is named", () => {
     for (const folder of ["", "  "]) {
       const answers = { noLicences: true, data: "folder", folder, domain: "TOP" } as const;
-      expect(play([{ type: "answer", answers }, { type: "plan" }], onNeeds()).effects).toEqual([]);
+      expect(play([{ type: "answer", answers }, { type: "pick-done" }], onNeeds()).effects).toEqual(
+        [],
+      );
     }
     const answers = {
       noLicences: true,
@@ -135,14 +137,16 @@ describe("installing from the page (ADR-0077): one button, one panel", () => {
       folder: " /clients/acme ",
       domain: "TOP",
     } as const;
-    expect(play([{ type: "answer", answers }, { type: "plan" }], onNeeds()).last).toMatchObject({
+    expect(
+      play([{ type: "answer", answers }, { type: "pick-done" }], onNeeds()).last,
+    ).toMatchObject({
       input: { data: "/clients/acme", domain: "TOP" },
     });
   });
 
   it("does not plan before the person has signed in", () => {
     const from = onNeeds({ ...NEEDS, needs: [{ kind: "sign-in" }] });
-    expect(play([{ type: "plan" }], from).effects).toEqual([]);
+    expect(play([{ type: "pick-done" }], from).effects).toEqual([]);
   });
 
   it("waits for the licences: no tick is a question not answered, not a client with none", () => {
@@ -150,9 +154,9 @@ describe("installing from the page (ADR-0077): one button, one panel", () => {
       type: "answer",
       answers: { data: "demo", notClient: true, domain: "TOP" },
     };
-    expect(play([rest, { type: "plan" }], onNeeds()).effects).toEqual([]);
+    expect(play([rest, { type: "pick-done" }], onNeeds()).effects).toEqual([]);
     const none: Action = { type: "answer", answers: { noLicences: true } };
-    expect(play([rest, none, { type: "plan" }], onNeeds()).last).toMatchObject({
+    expect(play([rest, none, { type: "pick-done" }], onNeeds()).last).toMatchObject({
       input: { licences: [] },
     });
   });
@@ -169,15 +173,16 @@ describe("installing from the page (ADR-0077): one button, one panel", () => {
 
   it("states the licences the client has, or that it has none", () => {
     const tick = (on: boolean): Action => ({ type: "licence", licence: "itsm-pro", on });
-    const plans = (ticks: Action[]) => play([ANSWERED, ...ticks, { type: "plan" }], onNeeds()).last;
+    const plans = (ticks: Action[]) =>
+      play([ANSWERED, ...ticks, { type: "pick-done" }], onNeeds()).last;
     expect(plans([tick(true)])).toMatchObject({ input: { licences: ["itsm-pro"] } });
     expect(plans([])).toMatchObject({ input: { licences: [] } });
     expect(plans([tick(true), tick(false)])).toBeUndefined();
   });
 
   it("goes back from the plan to the answers, and keeps them", () => {
-    const { state } = play([{ type: "edit-install" }], onPlan());
-    expect(state.panel).toMatchObject({ kind: "needs", answers: { data: "demo", domain: "TOP" } });
+    const { state } = play([{ type: "pick-again" }], onPlan());
+    expect(state.panel).toMatchObject({ kind: "form", answers: { data: "demo", domain: "TOP" } });
   });
 
   it("asks again after a sign-in, and keeps the answers", () => {
@@ -189,8 +194,8 @@ describe("installing from the page (ADR-0077): one button, one panel", () => {
       ],
       onNeeds(),
     );
-    expect(last).toMatchObject({ asked: "needs", input: { modules: ["incident"] } });
-    expect(state.panel).toMatchObject({ kind: "asking", answers: { data: "demo" } });
+    expect(last).toMatchObject({ asked: "choice", input: { modules: ["incident"] } });
+    expect(state.panel).toMatchObject({ kind: "form", answers: { data: "demo" } });
   });
 
   it("installs every module of a group that can be, its demo modules left out", () => {
@@ -263,7 +268,7 @@ describe("the plan and the run in the panel (ADR-0077)", () => {
     const failed = play(
       [
         { type: "install", module: "incident" },
-        event("needs", result(NOTHING_ASKED)),
+        event("choice", result(NOTHING_ASKED)),
         event("plan", FAILED),
       ],
       onBoard(),
@@ -293,7 +298,7 @@ describe("the plan and the run in the panel (ADR-0077)", () => {
 
   it("stops a check when the panel is closed, and takes nothing it still says", () => {
     const planning = play(
-      [{ type: "install", module: "incident" }, event("needs", result(NOTHING_ASKED))],
+      [{ type: "install", module: "incident" }, event("choice", result(NOTHING_ASKED))],
       onBoard(),
     ).state;
     const { state, effects } = play([{ type: "close-panel" }], planning);

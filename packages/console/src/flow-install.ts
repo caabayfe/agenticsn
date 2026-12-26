@@ -1,19 +1,20 @@
 // Installing from the page (ADR-0077): one button, one panel, one confirm. What an install
 // needs, what its plan holds and how it continues are the use cases' to say (ADR-0071).
-import { type Answers, installInput, unanswered } from "./answers";
+import type { Answers } from "./answers";
 import { type InstallInput, outputOf } from "./api";
 import {
   allLicences,
   answer,
   answered,
   ask,
+  askChoice,
   installAll,
   installGroup,
   installOne,
   toggled,
 } from "./flow-ask";
+import { heldBack } from "./flow-form";
 import { askedAgain } from "./flow-rejoin";
-import { keepLicences } from "./flow-settings";
 import type { Panel } from "./panel";
 import { asking, canInstall, only, readBoard, run, type State, type Step } from "./state";
 
@@ -28,9 +29,8 @@ export type InstallAction =
   | { readonly type: "licence"; readonly licence: string; readonly on: boolean }
   // The client has every licence the install asks about.
   | { readonly type: "all-licences" }
-  // Checks the install: makes its plan, or makes it again.
+  // Checks the install again: makes its plan another time.
   | { readonly type: "plan" }
-  | { readonly type: "edit-install" }
   | { readonly type: "approve" }
   // Whether the install rests between modules and waits for the instance (ADR-0079).
   | { readonly type: "pace"; readonly gentle: boolean }
@@ -57,7 +57,6 @@ const TYPES: readonly string[] = [
   "licence",
   "all-licences",
   "plan",
-  "edit-install",
   "approve",
   "pace",
   "read-again",
@@ -76,27 +75,13 @@ export const isInstallAction = <A extends { readonly type: string }>(
 
 type Output = Record<string, unknown>;
 
-type Asked = Extract<Panel, { readonly kind: "needs" | "planning" | "plan" }>;
-
-function makePlan(state: State, asked: Asked, input: InstallInput): Step {
-  const { chosen, status, answers } = asked;
-  const panel: Panel = { kind: "planning", chosen, status, answers, input };
-  return run({ ...state, panel }, "plan", input, input);
-}
-
-// The plan: from the answers, or the same plan again.
+// The same plan again.
 function plan(state: State): Step {
-  const { panel, pack, instance } = state;
-  if (panel?.kind === "planning" || panel?.kind === "plan") {
-    return makePlan(state, panel, panel.input);
-  }
-  if (panel?.kind !== "needs" || pack === null || instance === null) return only(state);
-  const { status, answers, chosen } = panel;
-  if (status.unknown.length > 0 || unanswered(status, answers).length > 0) return only(state);
-  const input = installInput({ pack, instance, modules: chosen }, panel);
-  const making = makePlan(state, panel, input);
-  const kept = input.licences === undefined ? [] : keepLicences(state, input.licences);
-  return { ...making, effects: [...kept, ...making.effects] };
+  const { panel } = state;
+  if (panel?.kind !== "planning" && panel?.kind !== "plan") return only(state);
+  const { chosen, selected, answers, input } = panel;
+  const next: Panel = { kind: "planning", chosen, selected, answers, input };
+  return run({ ...state, panel: next }, "plan", input, input);
 }
 
 const install = (state: State, chosen: readonly string[], input: InstallInput): Step =>
@@ -127,7 +112,7 @@ function continued(state: State): Step {
 function close(state: State): Step {
   const { working } = state;
   const closed: State = { ...state, panel: null, how: null, failure: null };
-  const checking = working !== null && ["needs", "plan", "signIn", "how"].includes(working.asked);
+  const checking = working !== null && ["choice", "plan", "signIn", "how"].includes(working.asked);
   if (state.panel === null || !checking || working.stopping) return only(closed);
   return {
     state: { ...closed, working: { ...working, stopping: true } },
@@ -146,14 +131,6 @@ function how(state: State, module: string | null): Step {
   const { pack, panel } = state;
   if (module === null) return only({ ...state, how: null });
   return pack === null || panel === null ? only(state) : run(state, "how", { pack, module });
-}
-
-function edit(state: State): Step {
-  const { panel } = state;
-  if (panel?.kind !== "plan" && panel?.kind !== "planning") return only(state);
-  const { chosen, status, answers } = panel;
-  if (status.needs.length === 0) return only(state);
-  return only({ ...state, failure: null, panel: { kind: "needs", chosen, status, answers } });
 }
 
 export function installStep(state: State, action: InstallAction): Step {
@@ -178,8 +155,6 @@ export function installStep(state: State, action: InstallAction): Step {
       return allLicences(state);
     case "plan":
       return plan(state);
-    case "edit-install":
-      return edit(state);
     case "approve":
       return approve(state);
     case "pace":
@@ -207,17 +182,6 @@ export function installStep(state: State, action: InstallAction): Step {
   }
 }
 
-// What status said the install needs. With nothing to ask, the panel goes on to the plan.
-export function needed(state: State, output: Output): Step {
-  const { panel } = state;
-  const next: State = { ...state, working: null };
-  if (panel?.kind !== "asking") return only(next);
-  const status = outputOf("needs", output);
-  const { chosen, answers } = panel;
-  const asked: State = { ...next, panel: { kind: "needs", chosen, status, answers } };
-  return status.needs.length === 0 ? plan(asked) : only(asked);
-}
-
 export function planned(state: State, output: Output, text: string): Step {
   const { panel } = state;
   const next: State = { ...state, working: null };
@@ -226,11 +190,13 @@ export function planned(state: State, output: Output, text: string): Step {
   return only({ ...next, panel: { ...panel, kind: "plan", plan, text, pace: plan.pace } });
 }
 
-// The install ended, whether its panel is open or not. The modules are read again: the list
+// The install ended, or it waits for the person to approve its plan (ADR-0082); whether its panel is open or not. The modules are read again: the list
 // shows what the reports now say.
 export function installed(state: State, output: Output, text: string): Step {
   const input = state.working?.input ?? null;
   if (input === null) return only({ ...state, working: null });
+  const held = heldBack(state, output, text);
+  if (held !== null) return held;
   const chosen = state.panel?.chosen ?? input.modules ?? [];
   const panel: Panel = {
     kind: "result",
@@ -276,9 +242,9 @@ export const howSaid = (state: State, output: Output): Step =>
     how: state.panel === null ? null : outputOf("how", output),
   });
 
-// After a sign-in the page asks again what it was showing: what the install needs, or the board.
+// After a sign-in the page asks again what it was showing: the form, or the board.
 export function signedIn(state: State): Step {
   const { panel } = state;
   const next: State = { ...state, working: null };
-  return panel?.kind === "needs" ? ask(next, panel.chosen, panel.answers) : readBoard(next);
+  return panel?.kind === "form" ? askChoice(next, panel.answers) : readBoard(next);
 }

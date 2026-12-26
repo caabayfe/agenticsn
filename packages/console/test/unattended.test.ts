@@ -25,7 +25,16 @@ import { heading, paragraph, sheetOf } from "./support/sheets";
 // Installing a whole accelerator and leaving it alone (ADR-0079).
 
 const event = (
-  asked: "needs" | "install" | "pull" | "merge" | "board" | "settings" | "packs" | "signIn" | "how",
+  asked:
+    | "choice"
+    | "install"
+    | "pull"
+    | "merge"
+    | "board"
+    | "settings"
+    | "packs"
+    | "signIn"
+    | "how",
   e: RunEvent,
 ): Action => ({ type: "event", asked, event: e });
 const panel = (state: State) => view(state).panel;
@@ -66,7 +75,7 @@ describe("one button for the whole accelerator (ADR-0079)", () => {
     const asked = play(
       [
         { type: "install-all" },
-        event("needs", result({ ...NEEDS, selected: ["incident", "on-call"] })),
+        event("choice", result({ ...NEEDS, selected: ["incident", "on-call"] })),
       ],
       board,
     ).state;
@@ -84,7 +93,7 @@ describe("one button for the whole accelerator (ADR-0079)", () => {
     const { state } = play(
       [
         { type: "install-all" },
-        event("needs", result({ ...LARGE, ...{ needs: NEEDS.needs, selected: IDS } })),
+        event("choice", result({ ...LARGE, ...{ needs: NEEDS.needs, selected: IDS } })),
       ],
       onBoard(LARGE),
     );
@@ -212,6 +221,11 @@ describe("a run left alone (ADR-0079)", () => {
     };
     const read = installAsked(JSON.stringify({ useCase: "accelerator install", input }));
     expect(read).toEqual(input);
+    // What the person allowed is read back too, and nothing they could not have.
+    const allowing = { ...input, allow: ["plugins", "anything"] };
+    expect(
+      installAsked(JSON.stringify({ useCase: "accelerator install", input: allowing })),
+    ).toMatchObject({ allow: ["plugins"] });
     const said = { type: "asked", input } as const;
     const again = play([said], state).state;
     expect(again).toMatchObject({ panel: { chosen: ["incident"], input }, working: { input } });

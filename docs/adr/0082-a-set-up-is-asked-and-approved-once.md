@@ -86,8 +86,13 @@ exclude each other: a plan is approved by one or the other.
 - 2026-12-24: a new module that changes a shipped record someone changed is set aside, with those
   that depend on it. It is asked of the instance before anything is copied into the workspace: a
   module's files cannot be taken back out, and a later install would take them for installed.
-- Not yet: the single form on the page, and the question at the end for each module set aside.
-  Until then it is named with its reason, in the terminal and in the report.
+- 2026-12-24: the single form on the page, for processes and for modules named. It asks the
+  sign-in, the licences, the processes, the data and the limits together. With a limit ticked it
+  installs at once, and a plan that does more is shown for approval. The result lists the modules
+  set aside, with what the person can do about them.
+- Not yet: connecting the instance is still a form of its own, before this one: the choice needs
+  what the first read brings. The two become one with point 6.
+- Not yet: *use the accelerator's version* for a module set aside, see below.
 - A module the workspace already holds is not set aside: its update stops at the changed record, as
   before, since all such modules are delivered together.
 - Point 6 needs its own decision.

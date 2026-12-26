@@ -955,6 +955,7 @@ body[data-kind="none"] #head {
   display: flex;
   align-items: center;
   gap: 16px;
+  margin-bottom: 16px;
   padding: 14px 18px;
   border-radius: 14px;
   background: var(--good-soft);
@@ -1593,7 +1594,8 @@ tr.stopped .outcome {
   align-items: baseline;
   gap: 10px;
 }
-.pick-line .hint {
+.pick-line .hint,
+.limit .hint {
   display: block;
   margin: 0;
 }

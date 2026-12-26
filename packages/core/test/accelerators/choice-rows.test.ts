@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { type ChoiceRows, packStatus } from "@snagentic/core";
+import { type ChoiceRows, type PackChoice, packStatus } from "@snagentic/core";
 import { memoryJournal } from "../support/install-fakes";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
 
@@ -12,6 +12,7 @@ const module = (process: string | null, dependsOn: readonly string[] = [], more:
   ...more,
 });
 const licensed = {
+  data: [{ entity: "location", table: "imp_location", key: ["name"], after: [] }],
   components: [{ kind: "plugin", id: "p", entitlement: "licensed", licence: PRO }],
 };
 // A shared foundation; incident; major incident, which needs two of incident's; change, which
@@ -53,8 +54,9 @@ async function choose(
     readonly without?: readonly string[];
     readonly licences?: readonly string[];
     readonly installed?: readonly string[];
+    readonly signedIn?: boolean;
   } = {},
-): Promise<ChoiceRows> {
+): Promise<PackChoice> {
   const { installed = [], ...asked } = given;
   const status = await packStatus(
     {
@@ -108,6 +110,19 @@ describe("what a choice by process comes to", () => {
     expect(row(choice, "incident")).toMatchObject({ count: 2, neededBy: ["major"] });
     expect(row(choice, "shared")).toMatchObject({ count: 1, neededBy: ["major"] });
     expect(choice).toMatchObject({ modules: ["mim"], total: 4 });
+  });
+
+  // One form asks everything (ADR-0082), so the choice says what its install needs from the person.
+  it("says what the install of the choice needs, for what would be installed and nothing else", async () => {
+    const choice = await choose(["major"], { licences: [], signedIn: false });
+    expect(choice.selected).toEqual(["base", "core", "quality", "mim"]);
+    expect(choice.needs).toEqual([{ kind: "sign-in" }]);
+    // Change is picked and not licensed: nothing of it is installed, so its data is not asked for.
+    expect((await choose(["change"], { licences: [] })).needs).toEqual([]);
+    const licensedToo = await choose(["change"], { licences: [PRO] });
+    expect(licensedToo.needs).toEqual([
+      { kind: "data-source", demo: { modules: [], applications: [] } },
+    ]);
   });
 
   it("offers what the client's licences cover", async () => {

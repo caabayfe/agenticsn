@@ -1,6 +1,7 @@
 // What an install was asked, read back from the console by a page that finds it again (ADR-0079).
 
 import { type InstallInput, USE_CASE } from "./api";
+import { isLimit } from "./limits";
 import { read } from "./read";
 
 const TEXTS = ["data", "domain", "confirm"] as const;
@@ -31,6 +32,8 @@ export function installAsked(data: string): InstallInput | null {
     const value = read(input, key);
     if (isTexts(value)) found[key] = value;
   }
+  const allow = read(input, "allow");
+  if (isTexts(allow)) found.allow = allow.filter(isLimit);
   const pace = read(input, "pace");
   if (pace === "gentle" || pace === "steady") found.pace = pace;
   if (read(input, "demo") === true) found.demo = true;

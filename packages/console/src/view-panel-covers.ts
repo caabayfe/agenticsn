@@ -76,12 +76,14 @@ export function covers(
     }`;
 }
 
+const BY_NAME = "In no process of the accelerator: installed only by name";
+
 const REASONS: Readonly<Record<Module["state"], string>> = {
   "not-entitled": "Need a licensed product the instance does not have",
   blocked: "Need something the install cannot bring",
   unknown: "Not read yet: read the instance again",
-  ready: "In no process of the accelerator: installed only by name",
-  "needs-components": "In no process of the accelerator: installed only by name",
+  ready: BY_NAME,
+  "needs-components": BY_NAME,
 };
 
 // Installing the whole accelerator says what it does not install, and why.

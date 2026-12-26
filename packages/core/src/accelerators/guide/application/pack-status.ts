@@ -5,7 +5,12 @@ import { activeDomainNames } from "../../data/domain/data-domain";
 import { checkPack, manifestOf, selectionOf } from "../../pack/application/check-pack";
 import { chooseModules, installedFacts } from "../../pack/application/choose";
 import { dataOrder } from "../../pack/domain/capability-graph";
-import { type LeftOut, type Selection, waitingReasons } from "../../pack/domain/choice";
+import {
+  type LeftOut,
+  type Selection,
+  selectCapabilities,
+  waitingReasons,
+} from "../../pack/domain/choice";
 import { type DemoContent, demoContent } from "../../pack/domain/demo-modules";
 import { licencesNeeded, licencesOf, packLicences } from "../../pack/domain/licences";
 import type { Manifest, PackProcess } from "../../pack/domain/manifest-types";
@@ -101,6 +106,13 @@ export interface UnfinishedInstall {
   readonly request: InstallRequest | null;
 }
 
+// A choice by process, with what one form asks before installing it (ADR-0082).
+export interface PackChoice extends ChoiceRows {
+  // The modules it installs with everything they depend on, those already there too.
+  readonly selected: readonly string[];
+  readonly needs: readonly StatusNeed[];
+}
+
 export interface PackStatus {
   readonly pack: { readonly id: string; readonly version: string };
   // What the pack provides: the opening of its own sheet (ADR-0073); null where it has none.
@@ -120,7 +132,7 @@ export interface PackStatus {
   readonly needs: readonly StatusNeed[];
   readonly unfinished: UnfinishedInstall | null;
   // What a choice by process comes to, process by process; null where none was made.
-  readonly choice: ChoiceRows | null;
+  readonly choice: PackChoice | null;
 }
 
 const licence = (manifest: Manifest, id: string): PackLicence => ({
@@ -211,12 +223,20 @@ async function choiceOf(
   query: StatusQuery,
   manifest: Manifest,
   checked: readonly CapabilityReport[],
-): Promise<ChoiceRows | null> {
+): Promise<PackChoice | null> {
   const { processes, without = [], licences = [] } = query;
   if (processes === undefined) return null;
   const installable = new Set(checked.filter((c) => c.installable).map((c) => c.id));
   const installed = await installedFacts(deps.workspace, manifest, query.instance.name);
-  return choiceRows(manifest, { processes, without, licences }, { installed, installable });
+  const rows = choiceRows(manifest, { processes, without, licences }, { installed, installable });
+  const chosen = selectCapabilities(manifest, { modules: rows.modules }, { installed });
+  const selected = chosen.capabilities;
+  const components = checked.flatMap((c) => c.components);
+  return {
+    ...rows,
+    selected,
+    needs: await needsOf(deps, query, { manifest, selected, components }),
+  };
 }
 
 export async function packStatus(

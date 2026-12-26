@@ -1,25 +1,26 @@
 // The install panel (ADR-0077), over whatever screen is shown: what comes with the module, what
 // is in the way, one confirm, the run and its result. It words what the use cases say.
 
+import type { Plan } from "./api";
 import { flag, html, type Markup, NOTHING } from "./html";
 import { icon } from "./icons";
 import { whileWorking } from "./in-use";
+import { INSIDE_LIMITS } from "./limits";
 import type { Panel } from "./panel";
 import type { State } from "./state";
 import { failureView } from "./view-failure";
+import { formView } from "./view-form";
 import { flowView, storyView } from "./view-module";
-import { covers, staysOut, titles } from "./view-panel-covers";
-import { needsView } from "./view-panel-needs";
+import { covers, titles } from "./view-panel-covers";
 import { notInstalled, paceChoice, planBody, totals } from "./view-panel-plan";
 import { resultBody, stopActions } from "./view-panel-result";
-import { pickView } from "./view-pick";
 import { runView } from "./view-run";
 
 // The runs the panel shows itself; any other is followed under the page.
 export const followedInPanel = (state: State): boolean =>
   state.panel !== null &&
   state.working !== null &&
-  ["needs", "signIn", "pull", "merge", "plan", "install", "how"].includes(state.working.asked);
+  ["signIn", "pull", "merge", "plan", "install", "how"].includes(state.working.asked);
 
 interface Parts {
   readonly body: Markup;
@@ -29,15 +30,19 @@ interface Parts {
 const button = (action: string, text: string, state: State, kind = ""): Markup =>
   html`<button type="button" class="${kind}" data-do="${action}"${whileWorking(state)}>${text}</button>`;
 
-// Back to the processes, for an install that started from them (ADR-0080).
+// Back to the form, as it was answered.
 const pickAgain = (state: State, panel: Extract<Panel, { answers: unknown }>): Markup =>
-  panel.answers.picks === null ? NOTHING : button("pick-again", "Change what to install", state);
+  button(
+    "pick-again",
+    panel.answers.picks === null ? "Change the answers" : "Change what to install",
+    state,
+  );
 
 const checking = (state: State, panel: Extract<Panel, { kind: "planning" }>): Parts => ({
-  body: covers(state, panel.chosen, panel.status.selected),
+  body: covers(state, panel.chosen, panel.selected),
   foot:
     state.working === null
-      ? html`${button("plan", "Check again", state, "primary big")}${panel.status.needs.length === 0 ? NOTHING : button("edit-install", "Change the answers", state)}${pickAgain(state, panel)}`
+      ? html`${button("plan", "Check again", state, "primary big")}${pickAgain(state, panel)}`
       : NOTHING,
 });
 
@@ -47,18 +52,25 @@ const confirming = (state: State, panel: Extract<Panel, { kind: "plan" }>): Part
   const has = (id: string) => state.board?.modules.find((m) => m.id === id)?.installed === true;
   const there = plan.modules.filter(has).length;
   return {
-    body: html`${notInstalled(plan, panel.chosen)}${totals(state, plan, panel.pace)}${paceChoice(panel.pace, state.working !== null)}${planBody(plan, panel.text, { there, chosen: panel.chosen })}${covers(state, panel.chosen, plan.modules)}`,
+    body: html`${pastLimits(plan)}${notInstalled(plan, panel.chosen)}${totals(state, plan, panel.pace)}${paceChoice(panel.pace, state.working !== null)}${planBody(plan, panel.text, { there, chosen: panel.chosen })}${covers(state, panel.chosen, plan.modules)}`,
     foot: html`<button type="button" class="write big" data-do="approve"${flag("disabled", off)}>Install on ${plan.instance}</button>
       ${button("plan", "Check again", state)}
-      ${panel.status.needs.length === 0 ? NOTHING : button("edit-install", "Change the answers", state)}
       ${pickAgain(state, panel)}`,
   };
 };
 
+// What the person allowed did not cover this plan (ADR-0082).
+const pastLimits = ({ instance, outside }: Plan): Markup =>
+  outside.length === 0
+    ? NOTHING
+    : html`<section class="notice"><h3>It needs your approval (${outside.length})</h3>
+        <p>The plan does more than you allowed. Nothing was changed on ${instance}. Install it if you agree to this too:</p>
+        <ul>${outside.map((o) => html`<li>${o}</li>`)}</ul></section>`;
+
 function running(state: State): Parts {
   if (state.working?.asked === "install") {
     return {
-      body: html`<p>You can leave it. Keep this computer plugged in and its lid open, and do not stop the console: it does not go to sleep by itself meanwhile, but an empty battery ends that. If it is cut off, what is done stays done and <b>Continue</b> goes on.</p>`,
+      body: html`${state.working.input?.allow === undefined ? NOTHING : html`<p>${INSIDE_LIMITS}</p>`}<p>You can leave it. Keep this computer plugged in and its lid open, and do not stop the console: it does not go to sleep by itself meanwhile, but an empty battery ends that. If it is cut off, what is done stays done and <b>Continue</b> goes on.</p>`,
       foot: NOTHING,
     };
   }
@@ -89,19 +101,8 @@ function finished(state: State, panel: Extract<Panel, { kind: "result" }>): Part
 
 function parts(state: State, panel: Panel): Parts {
   switch (panel.kind) {
-    case "pick":
-      return pickView(state, panel);
-    case "asking":
-      return { body: NOTHING, foot: NOTHING };
-    case "needs": {
-      const { status, answers, chosen } = panel;
-      const asked = needsView({ status, answers, held: state.working !== null });
-      return {
-        // The questions first: under a long list nobody sees them (ADR-0078).
-        body: html`${asked.body}${covers(state, chosen, status.selected)}${staysOut(state, chosen, status.selected)}`,
-        foot: html`${asked.foot}${pickAgain(state, panel)}`,
-      };
-    }
+    case "form":
+      return formView(state, panel);
     case "planning":
       return checking(state, panel);
     case "plan":
@@ -114,9 +115,7 @@ function parts(state: State, panel: Panel): Parts {
 }
 
 const VERBS: Readonly<Record<Panel["kind"], string>> = {
-  pick: "Install on",
-  asking: "Install on",
-  needs: "Install on",
+  form: "Install on",
   planning: "Install on",
   plan: "Install on",
   running: "Installing on",
@@ -124,7 +123,7 @@ const VERBS: Readonly<Record<Panel["kind"], string>> = {
 };
 
 function titleOf(state: State, panel: Panel): string {
-  if (panel.kind === "pick") return "Choose what to install";
+  if (panel.kind === "form" && panel.answers.picks !== null) return "Choose what to install";
   const [first] = panel.chosen;
   return panel.chosen.length === 1 && first !== undefined
     ? titles(state)(first)

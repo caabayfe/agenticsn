@@ -1,17 +1,14 @@
-// Choosing what to install (ADR-0080): the licences first, then the processes, each with its
-// modules to leave out one by one. It words what the choice comes to, which the console works out.
-import type { Answers } from "./answers";
+// The processes to install in the form (ADR-0080), each with its modules to leave out one by one. It
+// words what the choice comes to, which the console works out (ADR-0084).
 import type { Choice, Status } from "./api";
-import { choiceKnown } from "./flow-ask";
-import { licencesAnswered } from "./flow-pick";
 import { namer } from "./groups";
 import { counted, flag, html, type Markup, NOTHING } from "./html";
 import { icon } from "./icons";
 import type { Panel } from "./panel";
 import { NO_PICKS, type Picks } from "./picks";
 import type { State } from "./state";
-import { licenceChoices } from "./view-panel-needs";
 
+type Form = Extract<Panel, { kind: "form" }>;
 type Row = Choice["processes"][number];
 type Process = Status["processes"][number];
 // How the accelerator's processes and modules are called, by id.
@@ -75,20 +72,6 @@ function processRow(process: Process, row: Row, picks: Picks, names: Names): Mar
   </li>`;
 }
 
-const licences = (state: State, answers: Answers): Markup => {
-  const all = state.board?.licences ?? [];
-  return all.length === 0
-    ? NOTHING
-    : html`<fieldset><legend>The client's licences</legend>
-      <p>They decide what you can pick. Tick every one the client has, the smaller ones too.</p>
-      ${licenceChoices(all, answers)}</fieldset>`;
-};
-
-const sum = (total: number): Markup =>
-  total === 0
-    ? html`<p class="pick-sum">Nothing is chosen yet.</p>`
-    : html`<p class="pick-sum"><b>${counted(total, "module")} to install</b>, with what they need. The rest can be added later.</p>`;
-
 function namesOf(board: Status | null): Names {
   const modules = board?.modules ?? [];
   const naming = namer(modules);
@@ -101,25 +84,15 @@ function namesOf(board: Status | null): Names {
   };
 }
 
-export function pickView(
-  state: State,
-  { answers, choice }: Extract<Panel, { kind: "pick" }>,
-): { readonly body: Markup; readonly foot: Markup } {
+export function processesView(state: State, { answers, asks }: Form): Markup {
   const picks = answers.picks ?? NO_PICKS;
   const names = namesOf(state.board);
   const rows = (state.board?.processes ?? []).flatMap((process) => {
-    const row = choice?.processes.find((p) => p.id === process.id);
+    const row = asks?.processes.find((p) => p.id === process.id);
     return row === undefined ? [] : [processRow(process, row, picks, names)];
   });
-  const answered = licencesAnswered(state);
-  const ready = choiceKnown(state) && choice !== null && choice.modules.length > 0;
-  return {
-    body: html`${licences(state, answers)}
-      <h3>Processes</h3>
-      <p class="pick-all"><button type="button" id="pick-everything" data-do="pick-all" data-value="on">Pick all</button> <button type="button" id="pick-nothing" data-do="pick-all" data-value="off">Clear</button></p>
-      <ul class="picks">${rows}</ul>
-      <p class="hint">${icon("lock", 13)} Demo modules are never picked here: choose them with Select several.</p>`,
-    foot: html`${choice === null ? NOTHING : sum(choice.total)}<button type="button" id="pick-done" class="primary big" data-do="pick-done"${flag("disabled", !ready || !answered)}>Continue</button>
-      ${answered ? NOTHING : html`<p class="hint">Answer the licences first.</p>`}`,
-  };
+  return html`<h3>Processes</h3>
+    <p class="pick-all"><button type="button" id="pick-everything" data-do="pick-all" data-value="on">Pick all</button> <button type="button" id="pick-nothing" data-do="pick-all" data-value="off">Clear</button></p>
+    <ul class="picks">${rows}</ul>
+    <p class="hint">${icon("lock", 13)} Demo modules are never picked here: choose them with Select several.</p>`;
 }

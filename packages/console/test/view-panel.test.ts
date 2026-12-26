@@ -20,7 +20,7 @@ import {
 const panel = (state: State) => view(state).panel;
 const buttonOf = (markup: string, action: string) =>
   new RegExp(`<button[^>]*data-do="${action}"[^>]*>`).exec(markup)?.[0] ?? "";
-const submit = (markup: string) => /<button type="submit"[^>]*>/.exec(markup)?.[0] ?? "";
+const submit = (markup: string) => buttonOf(markup, "pick-done");
 const ran = (output = RAN) =>
   play(
     [
@@ -264,6 +264,25 @@ describe("the install panel: what it came to", () => {
     expect(markup).toContain("ITSM: train the model");
     expect(markup).toContain("See it work");
     expect(buttonOf(markup, "continue")).toBe("");
+  });
+
+  it("asks once, at the end, about the modules set aside for a record someone changed", () => {
+    const reason = "someone changed the business rule Close on the instance";
+    const step = { step: "set aside module incident", outcome: "skipped", detail: reason } as const;
+    const aside: Plan = {
+      ...RAN,
+      modules: ["foundation"],
+      skipped: [{ id: "incident", reason }],
+      steps: [
+        { step: "module foundation", outcome: "done", detail: "", seconds: 1 },
+        { ...step, seconds: 0 },
+      ],
+    };
+    const markup = panel(ran(aside));
+    expect(markup).toContain("For you to decide (1)");
+    expect(markup.split(reason)).toHaveLength(3);
+    expect(markup).not.toContain("will not be installed");
+    expect(markup).toContain("Installed 1 module");
   });
 
   it("shows where an install stopped and why, and offers to continue it", () => {

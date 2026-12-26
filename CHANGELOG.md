@@ -9,7 +9,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 - An install can be approved before there is a plan (ADR-0082). `accelerator install --allow
   plugins store-apps settings` names what it may do; when the plan does no more than that, it runs
   at once, and the report says who allowed what. Anything else changes nothing and says what needs
-  approval: a job that changes records, a module left out, an untested release.
+  approval: a job that changes records, a module left out, an untested release. A new module that
+  changes a shipped record someone changed on the instance is set aside, and the rest is installed.
 - The install plan says what a client's rows find on the instance before anything is approved
   (ADR-0087): for each of people, teams, places, companies and services, how many are the client's
   and kept as they are, how many an earlier load created, and how many are new. It points to a row

@@ -6,9 +6,9 @@ import type { MaterializedFile } from "@snagentic/core";
 import { GitPackWorkspace } from "../../../src/adapters/accelerators/git-pack-workspace";
 import { plumbing } from "../../../src/adapters/accelerators/pack-tree";
 import { runGitOrThrow } from "../../../src/adapters/git/run-git";
-import { allowSlowGitOnWindows } from "../../support/slow-git";
+import { allowSlowGit } from "../../support/slow-git";
 
-allowSlowGitOnWindows();
+allowSlowGit();
 
 const APP = "source/x_min/src/fluent/app.now.ts";
 const PROPERTY = "source/x_min/src/fluent/properties.now.ts";

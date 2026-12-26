@@ -98,3 +98,17 @@ export async function step(
     await deps.journal.write(record.current);
   }
 }
+
+// Each module left out, once in the journal, so the report names it with the reason.
+export async function recordLeftOut(
+  deps: InstallRunDependencies,
+  record: { current: InstallRecord },
+  left: readonly { readonly id: string; readonly reason: string }[],
+  stepOf: (module: string) => string,
+) {
+  for (const module of left) {
+    const name = stepOf(module.id);
+    if (record.current.steps.some((s) => s.step === name)) continue;
+    await step(deps, record, name, async () => ({ outcome: "skipped", detail: module.reason }));
+  }
+}

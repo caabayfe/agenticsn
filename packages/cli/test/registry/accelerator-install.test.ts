@@ -87,8 +87,11 @@ async function approvedFor(input: Record<string, unknown>): Promise<InstallAppro
 
 // A pack with one module and one demo module, on a workspace that records the files an add
 // commits.
-async function installingTour() {
-  const installed = await installing();
+async function installingTour(
+  data: Parameters<typeof installing>[0] = {},
+  more: readonly (readonly [string, string])[] = [],
+) {
+  const installed = await installing(data);
   const files = new Map([
     [
       "accelerator.yaml",
@@ -115,6 +118,7 @@ async function installingTour() {
       }),
     ],
     ["modules/tour-demo/source/global/src/fluent/tour-demo.now.ts", "// demo"],
+    ...more,
   ]);
   const added: string[] = [];
   const workspace = installed.context.packWorkspace();
@@ -269,6 +273,32 @@ describe("accelerator install (ADR-0038)", () => {
     expect(text).toContain("Not covered by --allow (1): nothing was changed");
     expect(text).toContain("com.snc.pa");
     expect(text).toContain(`--confirm ${asks.planId}`);
+  });
+
+  it("sets aside a module that changes a record someone changed on the instance (ADR-0082)", async () => {
+    const changed = "c".repeat(32);
+    const { context, added } = await installingTour(
+      {
+        sys_script: [{ sys_id: changed, sys_update_name: `sys_script_${changed}` }],
+        sys_update_xml: [{ sys_id: "d".repeat(32), name: `sys_script_${changed}` }],
+      },
+      [
+        [
+          "modules/base/adopt.yaml",
+          JSON.stringify([{ table: "sys_script", sys_id: changed, note: "turns it off" }]),
+        ],
+      ],
+    );
+    const { output } = await executeUseCase(
+      acceleratorInstall,
+      { pack: "tour", instance: "pdi", modules: ["base"], demo: true, allow: [] },
+      context,
+    );
+    expect(output).toMatchObject({
+      outside: [],
+      setAside: [{ id: "base", reason: expect.stringContaining(`sys_script ${changed}`) }],
+    });
+    expect(added).toEqual([]);
   });
 
   it("names the setup jobs the modules declare in module.yaml, to run once after the install (ADR-0062)", async () => {
@@ -623,6 +653,7 @@ describe("accelerator install (ADR-0038)", () => {
     reportPath: null,
     problems: [],
     outside: [],
+    setAside: [],
     warnings: [],
     modules: [
       "foundation",
@@ -939,6 +970,30 @@ describe("accelerator install (ADR-0038)", () => {
       "Run the same command to resume.",
       "Report: report.md",
     ]);
+  });
+
+  it("names the modules set aside, and why, apart from those left to install (ADR-0082)", () => {
+    const step = (name: string, outcome: "done" | "skipped") => ({
+      step: name,
+      outcome,
+      detail: "d",
+      seconds: 60,
+    });
+    const run = {
+      ...VIEW,
+      reportPath: "report.md",
+      steps: [
+        step("set aside module major-incident", "skipped"),
+        step("module foundation", "done"),
+      ],
+      setAside: [{ id: "major-incident", reason: "someone changed on the instance sys_script x" }],
+      stopped: null,
+      commit: "c",
+    };
+    const text = acceleratorInstall.render(run, "text");
+    expect(text).toContain("Set aside (1): decide which version stays, then install them");
+    expect(text).toContain("  - major-incident: someone changed on the instance sys_script x");
+    expect(text).not.toContain("the instance refused a component");
   });
 
   it("names the modules left out because the instance refused a component, apart from those left to install", () => {

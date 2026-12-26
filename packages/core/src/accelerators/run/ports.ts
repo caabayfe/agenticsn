@@ -97,6 +97,12 @@ export interface InstallSteps extends ComponentSteps {
     readonly customized: readonly string[];
     readonly absent: readonly string[];
   }>;
+  // Those of the shipped records that someone changed on the instance and this branch does not
+  // own, which take-over would refuse. Read before their modules are added (ADR-0082).
+  changedThere(
+    records: readonly { readonly table: string; readonly sysId: string }[],
+    signal: AbortSignal,
+  ): Promise<readonly { readonly table: string; readonly sysId: string }[]>;
   // plan_push under `label`. A record held only in update sets of `own` labels (this install's
   // own, from an earlier run) is no collision: the install changes its own records. The plan
   // builds the whole workspace, which other packs and modules share: it deletes only the records

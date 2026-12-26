@@ -206,6 +206,7 @@ export function installSteps(
   call: CallUseCase,
 ): Omit<
   InstallSteps,
+  | "changedThere"
   | "completeUpdateSets"
   | "developmentSettings"
   | "layouts"

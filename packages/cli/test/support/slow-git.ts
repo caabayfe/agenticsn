@@ -1,11 +1,12 @@
 import { setDefaultTimeout } from "bun:test";
 
-// Windows starts a process about ten times slower than macOS, and these tests run dozens of
-// real git commands each: on the Windows runner they took 4-5 s and failed Bun's 5 s default
-// at random. setDefaultTimeout applies to the calling test file only, so every other test, and
-// every test on macOS and Linux, keeps the 5 s default.
-export const WINDOWS_GIT_TEST_TIMEOUT_MS = 20_000;
+// These tests run dozens of real git commands each, or hold a large mirror. Windows starts a
+// process about ten times slower than macOS, and a computer busy with other builds is as slow:
+// they took 4-5 s and failed Bun's 5 s default at random on both (2026-12-24: five full runs in
+// a row). The limit is there to end a test that hangs, not to measure the computer.
+// setDefaultTimeout applies to the calling test file only.
+const SLOW_GIT_TIMEOUT_MS = 30_000;
 
-export function allowSlowGitOnWindows(): void {
-  if (process.platform === "win32") setDefaultTimeout(WINDOWS_GIT_TEST_TIMEOUT_MS);
+export function allowSlowGit(): void {
+  setDefaultTimeout(SLOW_GIT_TIMEOUT_MS);
 }

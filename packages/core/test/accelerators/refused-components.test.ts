@@ -1,9 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { InstallPlan, PlannedModule } from "../../src/accelerators/plan/domain/install-plan";
-import {
-  installedResult,
-  withoutRefused,
-} from "../../src/accelerators/plan/domain/refused-components";
+import { installedResult } from "../../src/accelerators/plan/domain/left-out";
+import { withoutRefused } from "../../src/accelerators/plan/domain/refused-components";
 
 const module = (id: string, dependsOn: readonly string[] = []): PlannedModule => ({
   id,

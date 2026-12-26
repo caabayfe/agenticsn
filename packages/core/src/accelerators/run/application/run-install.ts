@@ -1,25 +1,25 @@
 import type { RowProblem } from "../../data/domain/row-problems";
-import { formRecordPath } from "../../layouts/domain/ensure-form-record";
 import { type InstallQuery, planInstall } from "../../plan/application/plan-install";
 import { installPlanDocument } from "../../plan/domain/install-document";
 import type {
   InstallPlan,
   InstallRecord,
   InstallStepRecord,
-  PlannedModule,
+  SkippedModule,
 } from "../../plan/domain/install-plan";
 import { installReportDocument } from "../../plan/domain/install-report";
-import { modulesBefore, modulesFinished } from "../../plan/domain/install-requirements";
+import { modulesFinished } from "../../plan/domain/install-requirements";
 import { componentsLeft } from "../../plan/domain/install-time";
 import { InstallLimitsConfirmedError, InstallStepStoppedError } from "../domain/errors";
 import { InstallStopError } from "../domain/install-stop";
 import { type ApprovalQuery, approveInstall } from "./approve-install";
 import { checkEnsured, ensuredDetail } from "./check-ensured";
-import { deliverAs } from "./deliver-module";
+import { deliver } from "./deliver-modules";
 import { components } from "./install-components";
 import { setSettings } from "./install-settings-step";
-import { type InstallRunDependencies, step, UPGRADE_STEP, upgradeLabel } from "./install-step";
+import { type InstallRunDependencies, step } from "./install-step";
 import { performActions } from "./perform-actions";
+import { setAsideChanged } from "./set-aside";
 import { syncBeforePlan } from "./sync-before-plan";
 import { turnOnDemoModules, turnOnTests } from "./test-execution";
 
@@ -32,6 +32,8 @@ export interface InstallResult {
   readonly planPath: string;
   // What the plan does past the limits it was asked with, so a person must approve it (ADR-0082).
   readonly outside: readonly string[];
+  // The modules set aside, and why: the person decides on each (ADR-0082).
+  readonly setAside: readonly SkippedModule[];
   readonly reportPath: string | null;
   readonly steps: readonly InstallStepRecord[];
   // The step that stopped the run, or null when it ran to the end (or only planned).
@@ -55,91 +57,6 @@ async function completeEarlier(
     const names = plan.earlierSets.map((s) => s.name).join(", ");
     return { outcome: "done", detail: `${names}: promote them before this install's update sets` };
   });
-}
-
-// The modules the working branch already holds: re-installing them is an upgrade. Any of its
-// files counts: a module that gained files since is still installed, with stale ones. A resumed
-// run keeps to what its journal says was there: the workspace now holds this install's files too.
-async function installedBefore(
-  deps: InstallRunDependencies,
-  plan: InstallPlan,
-  record: InstallRecord,
-) {
-  const known = modulesBefore(record.steps);
-  if (known !== null) return plan.modules.filter((m) => known.includes(m.id));
-  const present = new Set(await deps.workspace.present(plan.modules.flatMap((m) => m.files)));
-  return plan.modules.filter((m) => m.files.some((f) => present.has(f)));
-}
-
-// What a step delivers for its modules: their records, and only the deletions the approved plan
-// lists for them. The files of every module the plan installs are the pack's own source.
-const stepChanges = (
-  plan: InstallPlan,
-  modules: readonly PlannedModule[],
-  record: InstallRecord,
-) => ({
-  pack: plan.pack,
-  unread: record.limits !== undefined,
-  instance: plan.instance.name,
-  adoptions: modules.flatMap((m) => m.adoptions),
-  ensures: modules.flatMap((m) => m.ensures),
-  forms: {
-    modules: modules.map((m) => m.id),
-    record: formRecordPath(plan.instance.name, plan.pack),
-  },
-  deletions: modules.flatMap((m) => m.deletions),
-  files: plan.modules.flatMap((m) => m.files),
-});
-
-// Each new module goes into its own update set, in dependency order. Modules already in the
-// workspace (a re-install or an upgrade) are refreshed and delivered first, together, under one
-// upgrade update set: a module's plan builds the whole workspace, so planning them one by one
-// would put one module's changes in another's update set.
-async function deliver(
-  deps: InstallRunDependencies,
-  plan: InstallPlan,
-  record: { current: InstallRecord },
-  signal: AbortSignal,
-) {
-  // A resumed run skips the steps it finished: their update sets are done.
-  const finished = new Set(
-    record.current.steps.filter((s) => s.outcome !== "stopped").map((s) => s.step),
-  );
-  const before = await installedBefore(deps, plan, record.current);
-  const done = before.map((m) => m.id);
-  const upgradeSet = upgradeLabel(plan);
-  // Every update set this install names, in this run or an earlier one.
-  const own = [...plan.modules.map((m) => m.label), upgradeSet];
-  const upgrade = `${UPGRADE_STEP}${done.join(", ")}`;
-  if (before.length > 0 && !finished.has(upgrade)) {
-    const changes = stepChanges(plan, before, record.current);
-    const place = { first: 1, last: before.length, total: plan.modules.length };
-    await step(
-      deps,
-      record,
-      upgrade,
-      () => deliverAs(deps, done, changes, { label: upgradeSet, own }, signal),
-      place,
-    );
-  }
-  let worked = false;
-  for (const module of plan.modules.filter((m) => !done.includes(m.id))) {
-    done.push(module.id);
-    if (finished.has(`module ${module.id}`)) continue;
-    if (worked) await deps.rest?.("module", signal);
-    worked = true;
-    // Every module up to this one: a later add never drops an earlier module's files.
-    const ids = [...done];
-    const changes = stepChanges(plan, [module], record.current);
-    const place = { first: ids.length, last: ids.length, total: plan.modules.length };
-    await step(
-      deps,
-      record,
-      `module ${module.id}`,
-      () => deliverAs(deps, ids, changes, { label: module.label, own }, signal),
-      place,
-    );
-  }
 }
 
 async function load(
@@ -208,9 +125,38 @@ export async function installPack(
   const planPath = `${folder}/${resumed === null ? "plan" : `resume-${plan.planId}`}.md`;
   await deps.steps.writeFile(planPath, installPlanDocument(plan, outside));
   if (start === null) {
-    return { plan, planPath, outside, reportPath: null, steps: [], stopped: null, commit: null };
+    return {
+      plan,
+      planPath,
+      outside,
+      setAside: [],
+      reportPath: null,
+      steps: [],
+      stopped: null,
+      commit: null,
+    };
   }
   return run(deps, plan, query, { folder, planPath }, start);
+}
+
+// The mirror takes in what the install did, and the layouts it promised are looked for.
+async function readBack(
+  deps: InstallRunDependencies,
+  plan: InstallPlan,
+  record: { current: InstallRecord },
+  signal: AbortSignal,
+) {
+  await step(deps, record, "pull and integrate", async () => {
+    await deps.steps.refresh(signal);
+    return { outcome: "done", detail: "the mirror shows the installed modules" };
+  });
+  const ensures = plan.modules.flatMap((m) => m.ensures);
+  if (ensures.length > 0) {
+    await step(deps, record, "check the layouts and forms", async () => ({
+      outcome: "done",
+      detail: ensuredDetail(await checkEnsured(deps, plan.pack, ensures, signal)),
+    }));
+  }
 }
 
 async function run(
@@ -234,8 +180,10 @@ async function run(
   let stopped: InstallStepRecord | null = null;
   // The approved plan, less the modules of components the instance refused while it ran.
   let kept = plan;
+  let aside: InstallResult["setAside"] = [];
   try {
     kept = await components(deps, plan, record, query.signal);
+    ({ plan: kept, aside } = await setAsideChanged(deps, kept, record, query.signal));
     await turnOnTests(deps, kept, record, query.signal);
     await completeEarlier(deps, kept, record, query.signal);
     await deliver(deps, kept, record, query.signal);
@@ -243,17 +191,7 @@ async function run(
     await load(deps, kept, query, record, query.signal);
     await setSettings(deps, kept, record, query.signal);
     await performActions(deps, kept, record, query.signal);
-    await step(deps, record, "pull and integrate", async () => {
-      await deps.steps.refresh(query.signal);
-      return { outcome: "done", detail: "the mirror shows the installed modules" };
-    });
-    const ensures = kept.modules.flatMap((m) => m.ensures);
-    if (ensures.length > 0) {
-      await step(deps, record, "check the layouts and forms", async () => ({
-        outcome: "done",
-        detail: ensuredDetail(await checkEnsured(deps, plan.pack, ensures, query.signal)),
-      }));
-    }
+    await readBack(deps, kept, record, query.signal);
   } catch (error) {
     if (!(error instanceof InstallStepStoppedError)) throw error;
     stopped = record.current.steps.at(-1) ?? null;
@@ -273,6 +211,7 @@ async function run(
     plan,
     planPath,
     outside: [],
+    setAside: aside,
     reportPath,
     steps: record.current.steps,
     stopped,

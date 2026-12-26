@@ -20,19 +20,24 @@ export function delivered(step: Step): string[] {
 }
 
 const SKIP = "skip module ";
+const SET_ASIDE = "set aside module ";
 
-// The modules the run left out because the instance refused a component they need, unless a
-// resumed run delivered them after all.
-export function leftOut(view: Steps): string[] {
+function named(view: Steps, prefixes: readonly string[]): string[] {
   const installed = new Set(view.steps.flatMap(delivered));
   return view.steps
-    .filter((s) => s.step.startsWith(SKIP))
-    .map((s) => s.step.slice(SKIP.length))
+    .flatMap((s) => {
+      const prefix = prefixes.find((p) => s.step.startsWith(p));
+      return prefix === undefined ? [] : [s.step.slice(prefix.length)];
+    })
     .filter((m) => !installed.has(m));
 }
 
+// The modules the run left out, because the instance refused a component they need or someone
+// changed a record they change, unless a resumed run delivered them after all.
+export const leftOut = (view: Steps): string[] => named(view, [SKIP, SET_ASIDE]);
+
 export function leftOutLines(view: Steps): string[] {
-  const out = leftOut(view);
+  const out = named(view, [SKIP]);
   if (out.length === 0) return [];
   return [
     `Left out (${out.length}), the instance refused a component they need: ${out.join(", ")}`,

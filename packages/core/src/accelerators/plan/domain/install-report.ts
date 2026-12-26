@@ -1,7 +1,7 @@
 import { requirementsSection, table } from "./install-document-sections";
 import { approvalLines } from "./install-limits";
 import type { InstallPlan, InstallRecord, InstallStepRecord } from "./install-plan";
-import { installedResult, leftOutModules } from "./refused-components";
+import { installedResult, leftOutModules } from "./left-out";
 import { setupJobs, setupNext } from "./setup-jobs";
 
 // What an install did, as Markdown, beside the plan it ran (ADR-0038, item 3). Pure.

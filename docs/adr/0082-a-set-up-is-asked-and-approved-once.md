@@ -83,8 +83,14 @@ exclude each other: a plan is approved by one or the other.
 
 - 2026-12-24: the limits, the check of the plan against them, and the report's line on who set
   them, in the terminal (`--allow`).
-- Not yet: the single form on the page, setting a module aside (today it stops the set-up), and the
-  question about it at the end. Point 6 needs its own decision.
+- 2026-12-24: a new module that changes a shipped record someone changed is set aside, with those
+  that depend on it. It is asked of the instance before anything is copied into the workspace: a
+  module's files cannot be taken back out, and a later install would take them for installed.
+- Not yet: the single form on the page, and the question at the end for each module set aside.
+  Until then it is named with its reason, in the terminal and in the report.
+- A module the workspace already holds is not set aside: its update stops at the changed record, as
+  before, since all such modules are delivered together.
+- Point 6 needs its own decision.
 
 ## What is new work
 

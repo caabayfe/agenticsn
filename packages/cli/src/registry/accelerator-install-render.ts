@@ -36,8 +36,9 @@ interface InstallView extends UnattendedView {
   readonly planPath: string;
   readonly reportPath: string | null;
   readonly problems: readonly string[];
-  // What the plan does past --allow (ADR-0082).
+  // What the plan does past --allow, and the modules it set aside (ADR-0082).
   readonly outside: readonly string[];
+  readonly setAside: readonly { readonly id: string; readonly reason: string }[];
   readonly modules: readonly string[];
   readonly activates: readonly { readonly id: string; readonly modules: readonly string[] }[];
   readonly installs: readonly {
@@ -235,6 +236,12 @@ function setupNext(view: InstallView): string[] {
   );
 }
 
+const asideLines = ({ setAside }: InstallView) =>
+  section(
+    `Set aside (${setAside.length}): decide which version stays, then install them`,
+    bullets(setAside.map((m) => `${m.id}: ${m.reason}`)),
+  );
+
 // How far a stopped run got, and the modules it has still to install.
 function pending(view: InstallView): string[] {
   const installed = new Set(view.steps.flatMap(delivered));
@@ -259,12 +266,14 @@ export function renderRun(view: InstallView): string {
       ? [
           `Installed in ${total} min. Report: ${view.reportPath ?? ""}`,
           ...leftOutLines(view),
+          ...asideLines(view),
           ...setupNext(view),
         ]
       : [
           `Stopped at ${view.stopped.step}, ${total} min so far.`,
           ...pending(view),
           ...leftOutLines(view),
+          ...asideLines(view),
           ...stopLines(view),
           "Run the same command to resume.",
           `Report: ${view.reportPath ?? ""}`,

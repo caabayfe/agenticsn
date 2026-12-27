@@ -4,6 +4,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- An install goes on after two branches that each installed on the same instance are merged. It
+  looked only at the newest push, took the other branch's delivered files for source nobody had
+  delivered, and stopped. A file the merge brought back at an older version than one branch
+  delivered is still named, which it was not before.
+
 ## [2.41.1] - 2026-12-27
 
 ### Fixed

@@ -371,6 +371,45 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(await packs.pendingSource()).toEqual([APP, PROPERTY]);
   });
 
+  describe("after two installs from separate branches are joined", () => {
+    const LEDGER = "source/x_min/snagentic.ledger.yaml";
+    const push = (n: number) => `chore(snagentic): ledger after push ${n}123456789abcde to pdi`;
+
+    // Main and `other` each write their files and push them to pdi, then main merges `other`.
+    async function joined(main: Record<string, string>, other: Record<string, string>) {
+      const { root, packs } = await workspace();
+      const commit = async (files: Record<string, string>, message: string) => {
+        for (const [path, text] of Object.entries(files)) writeFileSync(join(root, path), text);
+        await git(root, "add", "-A");
+        await git(root, "commit", "-q", "-m", message);
+      };
+      mkdirSync(join(root, "source/x_min/src/fluent"), { recursive: true });
+      const ledger = (first: string, last: string) => `a: ${first}\n\n\n\n\n\nz: ${last}\n`;
+      await commit({ [APP]: "a1\n", [PROPERTY]: "p1\n", [LEDGER]: ledger("1", "1") }, push(1));
+      await git(root, "checkout", "-q", "-b", "other");
+      await commit({ ...other, [LEDGER]: ledger("1", "2") }, push(2));
+      await git(root, "checkout", "-q", "main");
+      await commit({ ...main, [LEDGER]: ledger("2", "1") }, push(3));
+      return { root, packs, commit };
+    }
+
+    it("counts both sides' deliveries as delivered, and a later change as pending", async () => {
+      const { root, packs, commit } = await joined({ [APP]: "a2\n" }, { [PROPERTY]: "p2\n" });
+      await git(root, "merge", "-q", "--no-edit", "other");
+      expect(await packs.pendingSource()).toEqual([]);
+      await commit({ [PROPERTY]: "p3\n" }, "edit");
+      expect(await packs.pendingSource()).toEqual([PROPERTY]);
+    });
+
+    it("keeps a file pending when the join brought back what one side had replaced", async () => {
+      const { root, packs } = await joined({}, { [PROPERTY]: "p2\n" });
+      await git(root, "merge", "-q", "--no-edit", "--no-commit", "other");
+      writeFileSync(join(root, PROPERTY), "p1\n");
+      await git(root, "commit", "-qam", "join");
+      expect(await packs.pendingSource()).toEqual([PROPERTY]);
+    });
+  });
+
   it("parses an adopt file as YAML", async () => {
     const { packs } = await workspace();
     expect(packs.parse("- table: incident\n  sys_id: x\n")).toEqual([

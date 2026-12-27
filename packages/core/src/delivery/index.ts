@@ -92,6 +92,7 @@ export {
   toPublish,
 } from "./domain/fluent-records";
 export { type GateFinding, type GateResult, gateOf } from "./domain/gate";
+export { type PushSide, pendingAfterPushes } from "./domain/joined-pushes";
 export { pushLedgerSubject } from "./domain/ledger-commit";
 export {
   type LoadRefusal,

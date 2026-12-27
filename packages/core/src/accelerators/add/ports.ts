@@ -21,7 +21,8 @@ export interface PackWorkspace {
   // What the pack's last add wrote and kept; both empty before its first add.
   previous(pack: string): Promise<PreviousAdd>;
   // Fluent source files (workspace paths, deleted ones included, generated keys left out) changed
-  // since the last push to this instance: what the next push of the workspace would deliver.
+  // since the last push to this instance, or since the last of each branch of pushes merged here:
+  // what the next push of the workspace would deliver.
   pendingSource(): Promise<readonly string[]>;
   // Commits the files onto the mirror commit as the pack branch's next commit, with the `keep`
   // paths as the branch's last commit has them, and records both for `previous`; returns the

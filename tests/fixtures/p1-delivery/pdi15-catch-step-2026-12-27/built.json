@@ -1,0 +1,519 @@
+{
+  "updateName": "sys_hub_flow_f3e0a3c8668cdadf30b9edea4578e53c",
+  "file": "sys_hub_flow_f3e0a3c8668cdadf30b9edea4578e53c.xml",
+  "head": {
+    "table": "sys_hub_flow",
+    "sysId": "f3e0a3c8668cdadf30b9edea4578e53c",
+    "action": "INSERT_OR_UPDATE",
+    "fields": {
+      "sys_id": "f3e0a3c8668cdadf30b9edea4578e53c",
+      "sys_scope": "global",
+      "sys_update_name": "sys_hub_flow_f3e0a3c8668cdadf30b9edea4578e53c",
+      "access": "public",
+      "active": "false",
+      "allow_high_security_roles": "false",
+      "annotation": "",
+      "category": "",
+      "description": "problem-core: a change closed Unsuccessful or canceled becomes the child of each problem whose fix change it is (where it has no parent), adds a work note to the problem and clears its Change request; one already Resolved with Fix applied gets its Follow up set, so it does not close by itself.",
+      "flow_priority": "MEDIUM",
+      "generation_source": "fluent",
+      "internal_name": "acc_problem_fix_change_failed",
+      "label_cache": "[{\"name\":\"Updated_1.current.sys_id\",\"label\":\"Trigger - Record Updated➛change_request Record➛Sys Id\",\"type\":\"string\",\"base_type\":\"string\",\"usedInstances\":{\"9a2dc56e-bcf3-aefb-9568-222e41c1bd16\":[\"conditions\"],\"cf2498b9-b424-c93a-1a6b-50ab3db6f1d4\":[\"conditions\"]},\"attributes\":{}},{\"name\":\"9a2dc56e-bcf3-aefb-9568-222e41c1bd16.Records\",\"label\":\"9a2dc56e-bcf3-aefb-9568-222e41c1bd16➛Records\",\"type\":\"array.object\",\"base_type\":\"array.object\",\"usedInstances\":{\"86bfff1a-2395-631b-b309-2b62fb4b7d20\":[\"items\"]},\"attributes\":{},\"column_name\":\"Records\",\"reference\":\"problem\"},{\"name\":\"86bfff1a-2395-631b-b309-2b62fb4b7d20.item.sys_id\",\"label\":\"3 - For Each - ➛problem Record➛Sys Id\",\"type\":\"reference\",\"base_type\":\"reference\",\"usedInstances\":{\"cf2498b9-b424-c93a-1a6b-50ab3db6f1d4\":[\"field_values\"],\"ff8c4fbb-0ccd-5ade-f04d-62f4b69fab70\":[\"record\"],\"8439b30d-2be2-d888-cceb-8d04b2d04c9d\":[\"record\"]},\"attributes\":{}},{\"name\":\"86bfff1a-2395-631b-b309-2b62fb4b7d20.item.state\",\"label\":\"3 - For Each - ➛problem Record➛State\",\"type\":\"string\",\"base_type\":\"string\",\"usedInstances\":{\"a24cfa15-d66d-9fc0-8994-6214f3a70bd8\":[\"condition\"]},\"attributes\":{}},{\"name\":\"86bfff1a-2395-631b-b309-2b62fb4b7d20.item.resolution_code\",\"label\":\"3 - For Each - ➛problem Record➛Resolution Code\",\"type\":\"string\",\"base_type\":\"string\",\"usedInstances\":{\"a24cfa15-d66d-9fc0-8994-6214f3a70bd8\":[\"condition\"]},\"attributes\":{}},{\"name\":\"flow_variable.now\",\"label\":\"Flow Variables➛Now\",\"type\":\"string\",\"base_type\":\"string\",\"usedInstances\":{\"ff8c4fbb-0ccd-5ade-f04d-62f4b69fab70\":[\"values\"]},\"attributes\":{},\"reference_table\":null,\"reference_display\":null},{\"name\":\"flow_variable.happened\",\"label\":\"Flow Variables➛What happened to the change\",\"type\":\"string\",\"base_type\":\"string\",\"usedInstances\":{\"ff8c4fbb-0ccd-5ade-f04d-62f4b69fab70\":[\"values\"],\"8439b30d-2be2-d888-cceb-8d04b2d04c9d\":[\"values\"]},\"attributes\":{},\"reference_table\":null,\"reference_display\":null},{\"name\":\"flow_variable.resolved\",\"label\":\"Flow Variables➛Note for a Resolved problem\",\"type\":\"string\",\"base_type\":\"string\",\"usedInstances\":{\"ff8c4fbb-0ccd-5ade-f04d-62f4b69fab70\":[\"values\"]},\"attributes\":{},\"reference_table\":null,\"reference_display\":null},{\"name\":\"flow_variable.cleared\",\"label\":\"Flow Variables➛Change request cleared\",\"type\":\"string\",\"base_type\":\"string\",\"usedInstances\":{\"ff8c4fbb-0ccd-5ade-f04d-62f4b69fab70\":[\"values\"],\"8439b30d-2be2-d888-cceb-8d04b2d04c9d\":[\"values\"]},\"attributes\":{},\"reference_table\":null,\"reference_display\":null},{\"name\":\"86bfff1a-2395-631b-b309-2b62fb4b7d20.item.number\",\"label\":\"3 - For Each - ➛problem Record➛Number\",\"type\":\"string\",\"base_type\":\"string\",\"usedInstances\":{\"57f40604-deca-6633-6b7e-573fd94cc626\":[\"log_message\"]},\"attributes\":{}},{\"name\":\"Updated_1.current.number\",\"label\":\"Trigger - Record Updated➛change_request Record➛Number\",\"type\":\"string\",\"base_type\":\"string\",\"usedInstances\":{\"57f40604-deca-6633-6b7e-573fd94cc626\":[\"log_message\"]},\"attributes\":{}}]",
+      "name": "ACC problem: fix change failed",
+      "run_as": "system",
+      "run_with_roles": "",
+      "show_draft_actions": "false",
+      "status": "draft",
+      "sys_policy": "",
+      "type": "flow",
+      "version": "2"
+    },
+    "referenceNames": {}
+  },
+  "children": [
+    {
+      "table": "sys_hub_action_instance_v2",
+      "sysId": "",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {},
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_sub_flow_instance_v2",
+      "sysId": "",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {},
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_flow_logic_instance_v2",
+      "sysId": "",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {},
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_flow_variable",
+      "sysId": "",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {},
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_flow_variable",
+      "sysId": "584046cf503443968e595a1c79994d93",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "584046cf503443968e595a1c79994d93",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_flow_variable_584046cf503443968e595a1c79994d93",
+        "active": "true",
+        "attributes": "",
+        "default_value": "",
+        "element": "now",
+        "hint": "",
+        "internal_type": "string",
+        "label": "Now",
+        "mandatory": "false",
+        "max_length": "40",
+        "model": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "model_id": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "model_table": "sys_hub_flow",
+        "name": "var__m_sys_hub_flow_variable_f3e0a3c8668cdadf30b9edea4578e53c",
+        "order": "1"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_flow_variable",
+      "sysId": "99076d1e8e36423da2d8622ad15d132e",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "99076d1e8e36423da2d8622ad15d132e",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_flow_variable_99076d1e8e36423da2d8622ad15d132e",
+        "active": "true",
+        "attributes": "",
+        "default_value": "",
+        "element": "happened",
+        "hint": "",
+        "internal_type": "string",
+        "label": "What happened to the change",
+        "mandatory": "false",
+        "max_length": "1000",
+        "model": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "model_id": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "model_table": "sys_hub_flow",
+        "name": "var__m_sys_hub_flow_variable_f3e0a3c8668cdadf30b9edea4578e53c",
+        "order": "2"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_flow_variable",
+      "sysId": "12dff0fc302a41fa9fdaa6aa195330ec",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "12dff0fc302a41fa9fdaa6aa195330ec",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_flow_variable_12dff0fc302a41fa9fdaa6aa195330ec",
+        "active": "true",
+        "attributes": "",
+        "default_value": "",
+        "element": "resolved",
+        "hint": "",
+        "internal_type": "string",
+        "label": "Note for a Resolved problem",
+        "mandatory": "false",
+        "max_length": "1000",
+        "model": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "model_id": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "model_table": "sys_hub_flow",
+        "name": "var__m_sys_hub_flow_variable_f3e0a3c8668cdadf30b9edea4578e53c",
+        "order": "3"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_flow_variable",
+      "sysId": "77cbf8ce15684ea18a907569f28662c5",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "77cbf8ce15684ea18a907569f28662c5",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_flow_variable_77cbf8ce15684ea18a907569f28662c5",
+        "active": "true",
+        "attributes": "",
+        "default_value": "",
+        "element": "cleared",
+        "hint": "",
+        "internal_type": "string",
+        "label": "Change request cleared",
+        "mandatory": "false",
+        "max_length": "1000",
+        "model": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "model_id": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "model_table": "sys_hub_flow",
+        "name": "var__m_sys_hub_flow_variable_f3e0a3c8668cdadf30b9edea4578e53c",
+        "order": "4"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_documentation",
+      "sysId": "d2c11417c2a94d95a2e6d26e16210f30",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "d2c11417c2a94d95a2e6d26e16210f30",
+        "sys_scope": "global",
+        "sys_update_name": "sys_documentation_var__m_sys_hub_flow_variable_f3e0a3c8668cdadf30b9edea4578e53c_now_en",
+        "element": "now",
+        "hint": "",
+        "label": "Now",
+        "language": "en",
+        "name": "var__m_sys_hub_flow_variable_f3e0a3c8668cdadf30b9edea4578e53c",
+        "plural": "Nows"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_documentation",
+      "sysId": "3fa0ecb362904793a1a864119197069f",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "3fa0ecb362904793a1a864119197069f",
+        "sys_scope": "global",
+        "sys_update_name": "sys_documentation_var__m_sys_hub_flow_variable_f3e0a3c8668cdadf30b9edea4578e53c_happened_en",
+        "element": "happened",
+        "hint": "",
+        "label": "What happened to the change",
+        "language": "en",
+        "name": "var__m_sys_hub_flow_variable_f3e0a3c8668cdadf30b9edea4578e53c",
+        "plural": "What happened to the changes"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_documentation",
+      "sysId": "2e549720ccf248408358469ef50cab3b",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "2e549720ccf248408358469ef50cab3b",
+        "sys_scope": "global",
+        "sys_update_name": "sys_documentation_var__m_sys_hub_flow_variable_f3e0a3c8668cdadf30b9edea4578e53c_resolved_en",
+        "element": "resolved",
+        "hint": "",
+        "label": "Note for a Resolved problem",
+        "language": "en",
+        "name": "var__m_sys_hub_flow_variable_f3e0a3c8668cdadf30b9edea4578e53c",
+        "plural": "Note for a Resolved problems"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_documentation",
+      "sysId": "c5049deeaccb4a328ded8f404303c1ad",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "c5049deeaccb4a328ded8f404303c1ad",
+        "sys_scope": "global",
+        "sys_update_name": "sys_documentation_var__m_sys_hub_flow_variable_f3e0a3c8668cdadf30b9edea4578e53c_cleared_en",
+        "element": "cleared",
+        "hint": "",
+        "label": "Change request cleared",
+        "language": "en",
+        "name": "var__m_sys_hub_flow_variable_f3e0a3c8668cdadf30b9edea4578e53c",
+        "plural": "Change request cleared"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_trigger_instance_v2",
+      "sysId": "",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {},
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_trigger_instance_v2",
+      "sysId": "034d7476e74ac04c0df11450ce154447",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "034d7476e74ac04c0df11450ce154447",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_trigger_instance_v2_034d7476e74ac04c0df11450ce154447",
+        "category": "",
+        "comment": "",
+        "flow": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "name": "Updated",
+        "trigger_definition": "bb695e60c31322002841b63b12d3aea5",
+        "trigger_inputs": "[{\"triggerInstanceSysId\":\"\",\"label\":\"Table\",\"internalType\":\"table_name\",\"dependent\":\"\",\"choiceList\":[],\"mandatory\":true,\"order\":100,\"name\":\"table\",\"value\":\"change_request\",\"displayValue\":\"change_request\",\"displayField\":\"\",\"scriptActive\":false,\"children\":[],\"parameter\":{\"type\":\"table_name\",\"name\":\"table\",\"label\":\"Table\"}},{\"triggerInstanceSysId\":\"\",\"label\":\"Run When User List\",\"internalType\":\"glide_list\",\"dependent\":\"\",\"choiceList\":[],\"mandatory\":false,\"order\":100,\"name\":\"run_when_user_list\",\"value\":\"\",\"displayValue\":\"\",\"displayField\":\"\",\"scriptActive\":false,\"valueSysId\":\"\",\"children\":[],\"parameter\":{\"type\":\"glide_list\",\"name\":\"run_when_user_list\",\"label\":\"Run When User List\",\"attributes\":{\"advanced\":\"true\"}}},{\"triggerInstanceSysId\":\"\",\"label\":\"Run When Session Setting\",\"internalType\":\"choice\",\"dependent\":\"\",\"choiceList\":[{\"fValue\":\"interactive\",\"fLabel\":\"Only Run for User Interactive Session\",\"fImage\":\"\",\"fSelected\":false,\"fUsed\":false,\"fMissing\":false},{\"fValue\":\"non_interactive\",\"fLabel\":\"Only Run for Non-Interactive Session\",\"fImage\":\"\",\"fSelected\":false,\"fUsed\":false,\"fMissing\":false},{\"fValue\":\"both\",\"fLabel\":\"Run for Both Interactive and Non-Interactive Sessions\",\"fImage\":\"\",\"fSelected\":false,\"fUsed\":false,\"fMissing\":false}],\"mandatory\":false,\"order\":100,\"name\":\"run_when_setting\",\"value\":\"both\",\"displayValue\":\"both\",\"displayField\":\"\",\"scriptActive\":false,\"children\":[],\"parameter\":{\"type\":\"choice\",\"name\":\"run_when_setting\",\"label\":\"Run When Session Setting\",\"attributes\":{\"advanced\":\"true\"}}},{\"triggerInstanceSysId\":\"\",\"label\":\"Run flow In\",\"internalType\":\"choice\",\"dependent\":\"\",\"choiceList\":[{\"fValue\":\"any\",\"fLabel\":\"Run flow in any context\",\"fImage\":\"\",\"fSelected\":false,\"fUsed\":false,\"fMissing\":false},{\"fValue\":\"foreground\",\"fLabel\":\"Run flow in foreground\",\"fImage\":\"\",\"fSelected\":false,\"fUsed\":false,\"fMissing\":false},{\"fValue\":\"background\",\"fLabel\":\"Run flow in background (default)\",\"fImage\":\"\",\"fSelected\":false,\"fUsed\":false,\"fMissing\":false}],\"mandatory\":false,\"order\":100,\"name\":\"run_flow_in\",\"value\":\"foreground\",\"displayValue\":\"foreground\",\"displayField\":\"\",\"scriptActive\":false,\"children\":[],\"parameter\":{\"type\":\"choice\",\"name\":\"run_flow_in\",\"label\":\"Run flow In\",\"attributes\":{\"advanced\":\"true\"}}},{\"triggerInstanceSysId\":\"\",\"label\":\"Run On Extended Tables\",\"internalType\":\"choice\",\"dependent\":\"\",\"choiceList\":[{\"fValue\":\"true\",\"fLabel\":\"Run on current and extended tables\",\"fImage\":\"\",\"fSelected\":false,\"fUsed\":false,\"fMissing\":false},{\"fValue\":\"false\",\"fLabel\":\"Run only on current table\",\"fImage\":\"\",\"fSelected\":false,\"fUsed\":false,\"fMissing\":false}],\"mandatory\":false,\"order\":100,\"name\":\"run_on_extended\",\"value\":\"false\",\"displayValue\":\"false\",\"displayField\":\"\",\"scriptActive\":false,\"children\":[],\"parameter\":{\"type\":\"choice\",\"name\":\"run_on_extended\",\"label\":\"Run On Extended Tables\",\"attributes\":{\"advanced\":\"true\"}}},{\"triggerInstanceSysId\":\"\",\"label\":\"Condition\",\"internalType\":\"conditions\",\"dependent\":\"\",\"choiceList\":[],\"mandatory\":false,\"order\":100,\"name\":\"condition\",\"value\":\"state=3^close_code=unsuccessful^stateVALCHANGES^ORclose_codeVALCHANGES^NQstate=4^stateVALCHANGES^EQ\",\"displayValue\":\"state=3^close_code=unsuccessful^stateVALCHANGES^ORclose_codeVALCHANGES^NQstate=4^stateVALCHANGES^EQ\",\"displayField\":\"\",\"scriptActive\":false,\"children\":[],\"parameter\":{\"type\":\"conditions\",\"name\":\"condition\",\"label\":\"Condition\",\"attributes\":{\"wants_to_add_conditions\":\"true\",\"modelDependent\":\"trigger_inputs\"},\"dependent_on\":\"table\",\"use_dependent\":true}},{\"triggerInstanceSysId\":\"\",\"label\":\"Run When User Setting\",\"internalType\":\"choice\",\"dependent\":\"\",\"choiceList\":[{\"fValue\":\"any\",\"fLabel\":\"Run for any user\",\"fImage\":\"\",\"fSelected\":false,\"fUsed\":false,\"fMissing\":false},{\"fValue\":\"one_of\",\"fLabel\":\"Only Run if triggered by the following users\",\"fImage\":\"\",\"fSelected\":false,\"fUsed\":false,\"fMissing\":false},{\"fValue\":\"not_one_of\",\"fLabel\":\"Do not run if triggered by the following users\",\"fImage\":\"\",\"fSelected\":false,\"fUsed\":false,\"fMissing\":false}],\"mandatory\":false,\"order\":100,\"name\":\"run_when_user_setting\",\"value\":\"any\",\"displayValue\":\"any\",\"displayField\":\"\",\"scriptActive\":false,\"children\":[],\"parameter\":{\"type\":\"choice\",\"name\":\"run_when_user_setting\",\"label\":\"Run When User Setting\",\"attributes\":{\"advanced\":\"true\"}}},{\"triggerInstanceSysId\":\"\",\"label\":\"Run Trigger\",\"internalType\":\"choice\",\"dependent\":\"\",\"choiceList\":[{\"fValue\":\"unique_changes\",\"fLabel\":\"For each unique change\",\"fImage\":\"\",\"fSelected\":false,\"fUsed\":false,\"fMissing\":false},{\"fValue\":\"once\",\"fLabel\":\"Once\",\"fImage\":\"\",\"fSelected\":false,\"fUsed\":false,\"fMissing\":false},{\"fValue\":\"every\",\"fLabel\":\"For every update\",\"fImage\":\"\",\"fSelected\":false,\"fUsed\":false,\"fMissing\":false},{\"fValue\":\"always\",\"fLabel\":\"Only if not currently running\",\"fImage\":\"\",\"fSelected\":false,\"fUsed\":false,\"fMissing\":false}],\"mandatory\":false,\"order\":100,\"name\":\"trigger_strategy\",\"value\":\"every\",\"displayValue\":\"every\",\"displayField\":\"\",\"scriptActive\":false,\"children\":[],\"parameter\":{\"type\":\"choice\",\"name\":\"trigger_strategy\",\"label\":\"Run Trigger\"}}]",
+        "trigger_outputs": "",
+        "trigger_type": "record_update"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_action_instance_v2",
+      "sysId": "9a2dc56ebcf3aefb9568222e41c1bd16",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "9a2dc56ebcf3aefb9568222e41c1bd16",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_action_instance_v2_9a2dc56ebcf3aefb9568222e41c1bd16",
+        "action_type": "43400a1587003300663ca1bb36cb0b4b",
+        "action_type_parent": "43400a1587003300663ca1bb36cb0b4b",
+        "active": "true",
+        "comment": "",
+        "display_text": "",
+        "flow": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "generation_source": "",
+        "order": "2",
+        "parent_ui_id": "",
+        "sys_class_name": "sys_hub_action_instance_v2",
+        "ui_id": "9a2dc56e-bcf3-aefb-9568-222e41c1bd16",
+        "updation_source": "",
+        "values": "[{\"name\":\"conditions\",\"value\":\"rfc={{Updated_1.current.sys_id}}\",\"displayValue\":\"rfc={{Updated_1.current.sys_id}}\",\"scriptActive\":false,\"parameter\":{\"type\":\"conditions\"}},{\"name\":\"table\",\"value\":\"problem\",\"displayValue\":\"problem\",\"scriptActive\":false,\"parameter\":{\"type\":\"table_name\"}},{\"name\":\"sort_type\",\"value\":\"sort_asc\",\"displayValue\":\"sort_asc\",\"scriptActive\":false,\"parameter\":{\"type\":\"choice\"}},{\"name\":\"max_results\",\"value\":1000,\"displayValue\":1000,\"scriptActive\":false,\"parameter\":{\"type\":\"integer\"}}]"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_action_instance_v2",
+      "sysId": "cf2498b9b424c93a1a6b50ab3db6f1d4",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "cf2498b9b424c93a1a6b50ab3db6f1d4",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_action_instance_v2_cf2498b9b424c93a1a6b50ab3db6f1d4",
+        "action_type": "9daf2a72c75100105312134c95c26073",
+        "action_type_parent": "9daf2a72c75100105312134c95c26073",
+        "active": "true",
+        "comment": "The failed change keeps the problem as its Parent",
+        "display_text": "",
+        "flow": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "generation_source": "",
+        "order": "5",
+        "parent_ui_id": "2aeaf39b-02f3-0fb4-5509-c54cfa407024",
+        "sys_class_name": "sys_hub_action_instance_v2",
+        "ui_id": "cf2498b9-b424-c93a-1a6b-50ab3db6f1d4",
+        "updation_source": "",
+        "values": "[{\"name\":\"table_name\",\"value\":\"change_request\",\"displayValue\":\"change_request\",\"scriptActive\":false,\"parameter\":{\"type\":\"table_name\"}},{\"name\":\"conditions\",\"value\":\"sys_id={{Updated_1.current.sys_id}}^parentISEMPTY\",\"displayValue\":\"sys_id={{Updated_1.current.sys_id}}^parentISEMPTY\",\"scriptActive\":false,\"parameter\":{\"type\":\"conditions\"}},{\"name\":\"sort_type\",\"value\":\"sort_asc\",\"displayValue\":\"sort_asc\",\"scriptActive\":false,\"parameter\":{\"type\":\"choice\"}},{\"name\":\"field_values\",\"value\":\"parent={{86bfff1a-2395-631b-b309-2b62fb4b7d20.item.sys_id}}^EQ\",\"displayValue\":\"parent={{86bfff1a-2395-631b-b309-2b62fb4b7d20.item.sys_id}}^EQ\",\"scriptActive\":false,\"parameter\":{\"type\":\"template_value\"}}]"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_action_instance_v2",
+      "sysId": "ff8c4fbb0ccd5adef04d62f4b69fab70",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "ff8c4fbb0ccd5adef04d62f4b69fab70",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_action_instance_v2_ff8c4fbb0ccd5adef04d62f4b69fab70",
+        "action_type": "f9d01dd2c31332002841b63b12d3aea1",
+        "action_type_parent": "f9d01dd2c31332002841b63b12d3aea1",
+        "active": "true",
+        "comment": "",
+        "display_text": "",
+        "flow": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "generation_source": "",
+        "order": "7",
+        "parent_ui_id": "a24cfa15-d66d-9fc0-8994-6214f3a70bd8",
+        "sys_class_name": "sys_hub_action_instance_v2",
+        "ui_id": "ff8c4fbb-0ccd-5ade-f04d-62f4b69fab70",
+        "updation_source": "",
+        "values": "[{\"name\":\"table_name\",\"value\":\"problem\",\"displayValue\":\"problem\",\"scriptActive\":false,\"parameter\":{\"type\":\"table_name\"}},{\"name\":\"record\",\"value\":\"{{86bfff1a-2395-631b-b309-2b62fb4b7d20.item.sys_id}}\",\"displayValue\":\"{{86bfff1a-2395-631b-b309-2b62fb4b7d20.item.sys_id}}\",\"scriptActive\":false,\"parameter\":{\"type\":\"document_id\"}},{\"name\":\"values\",\"value\":\"follow_up={{flow_variable.now}}^work_notes={{flow_variable.happened}} {{flow_variable.resolved}} {{flow_variable.cleared}}^rfc=^EQ\",\"displayValue\":\"follow_up={{flow_variable.now}}^work_notes={{flow_variable.happened}} {{flow_variable.resolved}} {{flow_variable.cleared}}^rfc=^EQ\",\"scriptActive\":false,\"parameter\":{\"type\":\"template_value\"}}]"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_action_instance_v2",
+      "sysId": "8439b30d2be2d888cceb8d04b2d04c9d",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "8439b30d2be2d888cceb8d04b2d04c9d",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_action_instance_v2_8439b30d2be2d888cceb8d04b2d04c9d",
+        "action_type": "f9d01dd2c31332002841b63b12d3aea1",
+        "action_type_parent": "f9d01dd2c31332002841b63b12d3aea1",
+        "active": "true",
+        "comment": "",
+        "display_text": "",
+        "flow": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "generation_source": "",
+        "order": "9",
+        "parent_ui_id": "9fb6449b-a93b-e6f9-234c-ff1f0bf10f8c",
+        "sys_class_name": "sys_hub_action_instance_v2",
+        "ui_id": "8439b30d-2be2-d888-cceb-8d04b2d04c9d",
+        "updation_source": "",
+        "values": "[{\"name\":\"table_name\",\"value\":\"problem\",\"displayValue\":\"problem\",\"scriptActive\":false,\"parameter\":{\"type\":\"table_name\"}},{\"name\":\"record\",\"value\":\"{{86bfff1a-2395-631b-b309-2b62fb4b7d20.item.sys_id}}\",\"displayValue\":\"{{86bfff1a-2395-631b-b309-2b62fb4b7d20.item.sys_id}}\",\"scriptActive\":false,\"parameter\":{\"type\":\"document_id\"}},{\"name\":\"values\",\"value\":\"work_notes={{flow_variable.happened}} {{flow_variable.cleared}}^rfc=^EQ\",\"displayValue\":\"work_notes={{flow_variable.happened}} {{flow_variable.cleared}}^rfc=^EQ\",\"scriptActive\":false,\"parameter\":{\"type\":\"template_value\"}}]"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_action_instance_v2",
+      "sysId": "57f40604deca66336b7e573fd94cc626",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "57f40604deca66336b7e573fd94cc626",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_action_instance_v2_57f40604deca66336b7e573fd94cc626",
+        "action_type": "5bc1bcc6531003003bf1d9109ec587d4",
+        "action_type_parent": "5bc1bcc6531003003bf1d9109ec587d4",
+        "active": "true",
+        "comment": "",
+        "display_text": "",
+        "flow": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "generation_source": "",
+        "order": "11",
+        "parent_ui_id": "c2facc28-10e1-47fc-97aa-b8836c5db9f1",
+        "sys_class_name": "sys_hub_action_instance_v2",
+        "ui_id": "57f40604-deca-6633-6b7e-573fd94cc626",
+        "updation_source": "",
+        "values": "[{\"name\":\"log_level\",\"value\":\"error\",\"displayValue\":\"error\",\"scriptActive\":false,\"parameter\":{\"type\":\"choice\"}},{\"name\":\"log_message\",\"value\":\"ACC problem: fix change failed: {{86bfff1a-2395-631b-b309-2b62fb4b7d20.item.number}} was not warned that its fix change {{Updated_1.current.number}} failed or was canceled: ServiceNow refused the update of the problem.\",\"displayValue\":\"ACC problem: fix change failed: {{86bfff1a-2395-631b-b309-2b62fb4b7d20.item.number}} was not warned that its fix change {{Updated_1.current.number}} failed or was canceled: ServiceNow refused the update of the problem.\",\"scriptActive\":false,\"parameter\":{\"type\":\"string\"}}]"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_alias_mapping",
+      "sysId": "",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {},
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_alias_mapping",
+      "sysId": "",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {},
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_alias_mapping",
+      "sysId": "",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {},
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_alias_mapping",
+      "sysId": "",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {},
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_alias_mapping",
+      "sysId": "",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {},
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_flow_logic_instance_v2",
+      "sysId": "694ef41a5e4aa5370f937d21c83664a1",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "694ef41a5e4aa5370f937d21c83664a1",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_flow_logic_instance_v2_694ef41a5e4aa5370f937d21c83664a1",
+        "comment": "",
+        "flow": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "flow_variables_assigned": "now,happened,resolved,cleared",
+        "logic_definition": "4f787d1e0f9b0010ecf0cc52ff767ea0",
+        "order": "1",
+        "ui_id": "694ef41a-5e4a-a537-0f93-7d21c83664a1",
+        "values": "{\"outputsToAssign\":[],\"variables\":[{\"id\":\"584046cf503443968e595a1c79994d93\",\"name\":\"now\",\"value\":\"\",\"displayValue\":\"\",\"children\":[],\"scriptActive\":true,\"script\":{\"now\":{\"scriptActive\":true,\"script\":\"return new GlideDateTime().getDisplayValueInternal();\"}}},{\"id\":\"99076d1e8e36423da2d8622ad15d132e\",\"name\":\"happened\",\"value\":\"\",\"displayValue\":\"\",\"children\":[],\"scriptActive\":true,\"script\":{\"happened\":{\"scriptActive\":true,\"script\":\"var change = fd_data.trigger.current;\\nvar number = [String(change.number)];\\nif (String(change.state) === '4')\\n    return gs.getMessage('The fix change {0} was canceled. If the problem still needs a fix, plan another one.', number);\\nreturn gs.getMessage('The fix change {0} closed Unsuccessful: the fix did not work. Plan another fix, or take the problem back to Root Cause Analysis.', number);\"}}},{\"id\":\"12dff0fc302a41fa9fdaa6aa195330ec\",\"name\":\"resolved\",\"value\":\"\",\"displayValue\":\"\",\"children\":[],\"scriptActive\":true,\"script\":{\"resolved\":{\"scriptActive\":true,\"script\":\"return gs.getMessage('Its Follow up is set, so the problem does not close by itself: Re-analyze it, or Complete it if it was fixed another way.');\"}}},{\"id\":\"77cbf8ce15684ea18a907569f28662c5\",\"name\":\"cleared\",\"value\":\"\",\"displayValue\":\"\",\"children\":[],\"scriptActive\":true,\"script\":{\"cleared\":{\"scriptActive\":true,\"script\":\"return gs.getMessage('Its Change request is cleared: the next change created from the problem becomes its fix change.');\"}}}],\"decisionTableInputs\":[],\"dynamicInputs\":[],\"workflowInputs\":[],\"inputs\":[{\"id\":\"584046cf503443968e595a1c79994d93\",\"name\":\"now\",\"value\":\"\",\"displayValue\":\"\",\"children\":[],\"scriptActive\":true,\"script\":{\"now\":{\"scriptActive\":true,\"script\":\"return new GlideDateTime().getDisplayValueInternal();\"}}},{\"id\":\"99076d1e8e36423da2d8622ad15d132e\",\"name\":\"happened\",\"value\":\"\",\"displayValue\":\"\",\"children\":[],\"scriptActive\":true,\"script\":{\"happened\":{\"scriptActive\":true,\"script\":\"var change = fd_data.trigger.current;\\nvar number = [String(change.number)];\\nif (String(change.state) === '4')\\n    return gs.getMessage('The fix change {0} was canceled. If the problem still needs a fix, plan another one.', number);\\nreturn gs.getMessage('The fix change {0} closed Unsuccessful: the fix did not work. Plan another fix, or take the problem back to Root Cause Analysis.', number);\"}}},{\"id\":\"12dff0fc302a41fa9fdaa6aa195330ec\",\"name\":\"resolved\",\"value\":\"\",\"displayValue\":\"\",\"children\":[],\"scriptActive\":true,\"script\":{\"resolved\":{\"scriptActive\":true,\"script\":\"return gs.getMessage('Its Follow up is set, so the problem does not close by itself: Re-analyze it, or Complete it if it was fixed another way.');\"}}},{\"id\":\"77cbf8ce15684ea18a907569f28662c5\",\"name\":\"cleared\",\"value\":\"\",\"displayValue\":\"\",\"children\":[],\"scriptActive\":true,\"script\":{\"cleared\":{\"scriptActive\":true,\"script\":\"return gs.getMessage('Its Change request is cleared: the next change created from the problem becomes its fix change.');\"}}}]}"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_flow_logic_instance_v2",
+      "sysId": "86bfff1a2395631bb3092b62fb4b7d20",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "86bfff1a2395631bb3092b62fb4b7d20",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_flow_logic_instance_v2_86bfff1a2395631bb3092b62fb4b7d20",
+        "comment": "Each problem whose fix change it is",
+        "flow": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "logic_definition": "098e1dc5c3e232002841b63b12d3ae33",
+        "order": "3",
+        "ui_id": "86bfff1a-2395-631b-b309-2b62fb4b7d20",
+        "values": "{\"outputsToAssign\":[],\"variables\":[],\"decisionTableInputs\":[],\"dynamicInputs\":[],\"workflowInputs\":[],\"inputs\":[{\"id\":\"\",\"name\":\"items\",\"value\":\"{{9a2dc56e-bcf3-aefb-9568-222e41c1bd16.Records}}\",\"displayValue\":\"{{9a2dc56e-bcf3-aefb-9568-222e41c1bd16.Records}}\"}]}"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_flow_logic_instance_v2",
+      "sysId": "2aeaf39b02f30fb45509c54cfa407024",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "2aeaf39b02f30fb45509c54cfa407024",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_flow_logic_instance_v2_2aeaf39b02f30fb45509c54cfa407024",
+        "comment": "One problem ServiceNow refuses to update does not keep the others from their warning",
+        "flow": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "logic_definition": "07223332de022010ec58424b73829721",
+        "order": "4",
+        "parent_ui_id": "86bfff1a-2395-631b-b309-2b62fb4b7d20",
+        "ui_id": "2aeaf39b-02f3-0fb4-5509-c54cfa407024",
+        "values": "{\"outputsToAssign\":[],\"variables\":[],\"decisionTableInputs\":[],\"dynamicInputs\":[],\"workflowInputs\":[],\"inputs\":[]}"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_flow_logic_instance_v2",
+      "sysId": "a24cfa15d66d9fc089946214f3a70bd8",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "a24cfa15d66d9fc089946214f3a70bd8",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_flow_logic_instance_v2_a24cfa15d66d9fc089946214f3a70bd8",
+        "comment": "Already Resolved with Fix applied: a person decides, the daily check does not",
+        "flow": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "logic_definition": "af4e1945c3e232002841b63b12d3ae3e",
+        "order": "6",
+        "parent_ui_id": "2aeaf39b-02f3-0fb4-5509-c54cfa407024",
+        "ui_id": "a24cfa15-d66d-9fc0-8994-6214f3a70bd8",
+        "values": "{\"outputsToAssign\":[],\"variables\":[],\"decisionTableInputs\":[],\"dynamicInputs\":[],\"workflowInputs\":[],\"inputs\":[{\"id\":\"\",\"name\":\"condition\",\"value\":\"{{86bfff1a-2395-631b-b309-2b62fb4b7d20.item.state}}=106^{{86bfff1a-2395-631b-b309-2b62fb4b7d20.item.resolution_code}}=fix_applied\",\"displayValue\":\"{{86bfff1a-2395-631b-b309-2b62fb4b7d20.item.state}}=106^{{86bfff1a-2395-631b-b309-2b62fb4b7d20.item.resolution_code}}=fix_applied\",\"children\":[],\"parameter\":{},\"scriptActive\":false}]}"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_flow_logic_instance_v2",
+      "sysId": "9fb6449ba93be6f9234cff1f0bf10f8c",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "9fb6449ba93be6f9234cff1f0bf10f8c",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_flow_logic_instance_v2_9fb6449ba93be6f9234cff1f0bf10f8c",
+        "comment": "Any other problem",
+        "flow": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "logic_definition": "1f781bf3c32232002841b63b12d3aee6",
+        "order": "8",
+        "parent_ui_id": "2aeaf39b-02f3-0fb4-5509-c54cfa407024",
+        "ui_id": "9fb6449b-a93b-e6f9-234c-ff1f0bf10f8c",
+        "values": "{\"outputsToAssign\":[],\"variables\":[],\"decisionTableInputs\":[],\"dynamicInputs\":[],\"workflowInputs\":[],\"inputs\":[]}"
+      },
+      "referenceNames": {}
+    },
+    {
+      "table": "sys_hub_flow_logic_instance_v2",
+      "sysId": "c2facc2810e147fc97aab8836c5db9f1",
+      "action": "INSERT_OR_UPDATE",
+      "fields": {
+        "sys_id": "c2facc2810e147fc97aab8836c5db9f1",
+        "sys_scope": "global",
+        "sys_update_name": "sys_hub_flow_logic_instance_v2_c2facc2810e147fc97aab8836c5db9f1",
+        "connected_to": "2aeaf39b-02f3-0fb4-5509-c54cfa407024",
+        "flow": "f3e0a3c8668cdadf30b9edea4578e53c",
+        "logic_definition": "35d60003e6022010a5e40cdd1254dd21",
+        "order": "10",
+        "parent_ui_id": "86bfff1a-2395-631b-b309-2b62fb4b7d20",
+        "ui_id": "c2facc28-10e1-47fc-97aa-b8836c5db9f1",
+        "values": "{\"inputs\":[],\"outputsToAssign\":[],\"variables\":[],\"decisionTableInputs\":[],\"dynamicInputs\":[],\"workflowInputs\":[]}"
+      },
+      "referenceNames": {}
+    }
+  ]
+}

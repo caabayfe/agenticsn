@@ -1,4 +1,5 @@
 import type { BuiltUnit, Fields, UnitRecord } from "../../metadata/domain/unit";
+import { addedCatchInput } from "./catch-inputs";
 import { normalizeVariableDescriptors } from "./compiled-variable-defaults";
 import { normalizeContractInput } from "./native-parameter-input";
 import type { NativeTriggerContract } from "./native-trigger-capture";
@@ -73,7 +74,8 @@ function array(
       return true;
     const matching = definitions.filter((definition) => definition["element"] === entry["name"]);
     const definition = matching[0];
-    return matching.length !== 1 || definition === undefined || !optional(entry, definition, owner);
+    if (matching.length !== 1 || definition === undefined) return true;
+    return !optional(entry, definition, owner) && !addedCatchInput(entry, definition, owner);
   });
   return kept.map((entry, index) => normalizeContractInput(wanted[index], entry, definitions));
 }

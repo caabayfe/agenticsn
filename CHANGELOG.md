@@ -15,6 +15,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Changed
 
+- SN-MNT-020 accepts a settings job that writes `sys_cs_context_profile_skill`: the skills an
+  assistant such as the Otto panel offers, a configuration row each (it extends sys_metadata). The
+  ai pack's job puts ServiceNow's change quality check on the panel, only where it is not there. The
+  install already accepted it, from the instance; now the offline check does too.
 - Dependencies: MCP SDK 1.32.3, noble hashes 2.5.1 and keyring 2.1.3 (#442).
 
 ## [2.41.0] - 2026-12-26

@@ -4,6 +4,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- A flow with a Try and a Catch can be delivered. ServiceNow adds an empty Error Status and
+  an "enabled" switch to each Catch when it publishes the flow; every push reported the flow as
+  "not applied as built" and the next plan loaded it again. They are accepted only while the status
+  is empty and the Catch is on.
+
 ## [2.41.0] - 2026-12-26
 
 ### Added

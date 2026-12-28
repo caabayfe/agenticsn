@@ -27,7 +27,7 @@ function run(...args: string[]): { code: number; json: Record<string, unknown> }
     env: { ...process.env, NO_TELEMETRY: "1" },
   });
   const text = result.stdout.toString();
-  return { code: result.exitCode, json: text.trim() === "" ? {} : JSON.parse(text) };
+  return { code: result.exitCode ?? 1, json: text.trim() === "" ? {} : JSON.parse(text) };
 }
 
 function git(...args: string[]): string {

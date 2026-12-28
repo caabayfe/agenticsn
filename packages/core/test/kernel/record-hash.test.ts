@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { HASH_EXCLUDED_FIELDS, recordHash } from "@snagentic/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 interface Vector {
   readonly name: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { sheetPath, summaryOf } from "../../src/accelerators/guide/domain/sheet";
 
 describe("a sheet's summary (ADR-0073)", () => {

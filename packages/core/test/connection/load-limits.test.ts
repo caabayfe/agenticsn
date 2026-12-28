@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { defaultLoadLimits, effectiveLoadLimits } from "../../src/connection/domain/load-limits";
 import { INSTANCE_KINDS } from "../../src/kernel/instance-kind";
 

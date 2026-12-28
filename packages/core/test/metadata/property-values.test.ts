@@ -6,7 +6,7 @@ import {
   propertyValueVerdict,
   type Row,
 } from "@snagentic/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 const catalog = new Catalog({
   parents: { sys_metadata: null, sys_properties: "sys_metadata" },

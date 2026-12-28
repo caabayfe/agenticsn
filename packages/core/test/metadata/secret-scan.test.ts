@@ -6,7 +6,7 @@ import {
   scanSecrets,
   sortSecretRedactions,
 } from "@snagentic/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 describe("secret scan (ADR-0035)", () => {
   it.each([

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { fromYamlStrings, toYaml } from "../../../src/adapters/yaml/own-style";
 import { scanRecord } from "../../../src/adapters/yaml/record-scan";
 

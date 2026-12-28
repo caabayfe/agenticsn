@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { type WrittenBlock, withDiagrams } from "../../src/accelerators/guide/domain/sheet";
 import {
   DIAGRAM_LIMITS,

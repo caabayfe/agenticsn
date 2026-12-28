@@ -11,7 +11,8 @@ export function timedRun(command: readonly string[]): TimedRun {
   const result = Bun.spawnSync([...command], { stdout: "pipe", stderr: "pipe" });
   return {
     milliseconds: performance.now() - started,
-    exitCode: result.exitCode,
+    // Null when a signal ended the process: a failure.
+    exitCode: result.exitCode ?? 1,
     stdout: result.stdout.toString(),
   };
 }

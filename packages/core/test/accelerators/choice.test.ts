@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { type Manifest, parseManifest, type Selection, selectCapabilities } from "@snagentic/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 // What a person picks, and the modules it comes to (ADR-0084).
 const module = (process: string | null, dependsOn: readonly string[] = [], more: object = {}) => ({

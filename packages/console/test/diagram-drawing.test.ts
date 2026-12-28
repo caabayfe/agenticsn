@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import type { Diagram } from "../src/api";
 import { type Drawing, drawn, layout, type Rect } from "../src/diagram-drawing";
 import type { Sizes } from "../src/diagram-layers";

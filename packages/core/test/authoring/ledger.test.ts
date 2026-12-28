@@ -8,7 +8,7 @@ import {
   unitDigest,
   withEntries,
 } from "@snagentic/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { record, revocationList, unit } from "./units";
 
 const PATH = "source/x_2222332_s11/snagentic.ledger.yaml";

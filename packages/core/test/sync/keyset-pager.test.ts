@@ -9,7 +9,7 @@ import {
   TableName,
   type TableQuery,
 } from "@snagentic/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 const LIVE = new AbortController().signal;
 const STATS: ConnectionStats = {

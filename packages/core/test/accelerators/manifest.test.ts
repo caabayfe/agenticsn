@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { dataOrder, type Manifest, parseManifest, selectCapabilities } from "@snagentic/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 // The ITSM pack's shape (spec 005 plan, section 4.3), small, as packDocument assembles it from
 // accelerator.yaml and each modules/<module>/module.yaml (format 2, ADR-0038).

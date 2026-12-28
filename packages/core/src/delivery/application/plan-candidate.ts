@@ -1,9 +1,11 @@
-import type { BuiltUnit, InstanceCopy, LedgerEntry, SourceProject } from "../../authoring/index";
+import type { LedgerEntry, SourceProject } from "../../authoring/index";
 import { ledgerEntryOf, pendingDecision, pendingFor, planUnit } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
-import { type PlannedUnit, plannedOrProblem, type UnitProblem } from "../domain/unit-plan";
+import type { BuiltUnit, InstanceCopy } from "../../metadata/domain/unit";
+import type { PlannedUnit, UnitProblem } from "../domain/unit-plan";
 import type { CaptureDecoder, PendingDelivery } from "../ports";
 import type { DraftSchemaCache } from "./draft-flow-graph";
+import { plannedOrProblem } from "./planned-unit";
 import { reconcilePending, recoveryDecision } from "./reconcile-pending";
 
 const COMPILED = new Set(["sys_hub_flow", "sys_hub_action_type_definition"]);

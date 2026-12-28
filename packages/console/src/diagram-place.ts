@@ -84,11 +84,12 @@ function parts(all: readonly Item[]): Item[][] {
   return Array.from({ length: count }, (_, at) => all.filter((it) => part.get(it) === at));
 }
 
-// How far a part can move up before it meets one that is placed.
-function slack(mine: readonly Item[], placed: readonly Item[]): number {
+// How far a part can move up before it meets another: one placed, or one still to be placed that
+// has an item above it.
+function slack(mine: readonly Item[], others: readonly Item[], placed: readonly Item[]): number {
   let least = Number.POSITIVE_INFINITY;
   for (const it of mine) {
-    for (const other of placed) {
+    for (const other of others) {
       if (other.rank !== it.rank || other.c >= it.c) continue;
       least = Math.min(least, it.c - it.across / 2 - (other.c + other.across / 2) - APART);
     }
@@ -101,7 +102,8 @@ function slack(mine: readonly Item[], placed: readonly Item[]): number {
 function gathered(all: readonly Item[]): void {
   const placed: Item[] = [];
   for (const mine of parts(all).sort((p, q) => top(p) - top(q))) {
-    const up = slack(mine, placed);
+    const others = all.filter((it) => !mine.includes(it));
+    const up = slack(mine, others, placed);
     if (up > 0) for (const it of mine) it.c -= up;
     placed.push(...mine);
   }

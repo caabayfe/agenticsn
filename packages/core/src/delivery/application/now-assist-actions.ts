@@ -1,4 +1,5 @@
 import { TableName } from "../../kernel/table-name";
+import { fieldOf } from "../../kernel/untyped";
 import { AssistantRefusedError } from "../domain/errors";
 import { PLATFORM_ACTIONS_SET } from "./development-settings";
 import type { InstanceSession } from "./push-steps";
@@ -147,9 +148,6 @@ export async function checkAssistant(session: InstanceSession, name: string): Pr
   return item(name, "applies", id);
 }
 
-const field = (value: unknown, name: string): unknown =>
-  typeof value === "object" && value !== null ? Reflect.get(value, name) : undefined;
-
 // Now Assist in Virtual Agent's toggle flips the state, so it is called only right after the
 // deployment was read off. ServiceNow refuses an assistant that is not set up, and says why.
 export async function switchOnAssistant(
@@ -175,8 +173,8 @@ export async function switchOnAssistant(
       body: "{}",
     },
   );
-  if (field(answer, "validation") === "failure") {
-    throw new AssistantRefusedError(target.name, String(field(answer, "error") ?? ""));
+  if (fieldOf(answer, "validation") === "failure") {
+    throw new AssistantRefusedError(target.name, String(fieldOf(answer, "error") ?? ""));
   }
 }
 

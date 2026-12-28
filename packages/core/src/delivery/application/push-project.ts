@@ -1,6 +1,5 @@
-import { readUnits } from "../../authoring/application/read-units";
-import type { InstanceCopy } from "../../authoring/domain/unit";
-import { unitSpec } from "../../authoring/index";
+import { readUnits, unitSpec } from "../../authoring/index";
+import type { InstanceCopy } from "../../metadata/domain/unit";
 import { GLOBAL } from "../domain/batch";
 import { RecordChangedOnInstanceError } from "../domain/errors";
 import { FluentLoadRefusedError } from "../domain/fluent-errors";

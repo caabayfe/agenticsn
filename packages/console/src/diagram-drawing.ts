@@ -12,7 +12,7 @@ export interface Rect {
   readonly h: number;
 }
 
-export interface DrawnLine {
+interface DrawnLine {
   // Its place among the diagram's lines.
   readonly line: number;
   // Its path, in SVG's words.
@@ -33,7 +33,7 @@ export interface Drawing {
 }
 
 // Measures the flow's steps set at one width, and its lines' texts at most at another.
-export type Measure = (stepWidth: number, saidWidth: number) => Sizes;
+type Measure = (stepWidth: number, saidWidth: number) => Sizes;
 
 interface Point {
   // Along the flow, and across it.

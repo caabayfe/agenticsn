@@ -1,4 +1,4 @@
-import type { UnitRecord } from "./unit";
+import type { UnitRecord } from "../../metadata/domain/unit";
 
 // How built values compare with the instance's.
 

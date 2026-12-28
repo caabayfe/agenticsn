@@ -29,6 +29,9 @@ function compile(source: string): Promise<string> {
   if (done === undefined) {
     done = compileInto(join(tmpdir(), `snagentic-fake-program-${key}`), source);
     compiled.set(key, done);
+    // A failure is not remembered: a build killed with a test that ran out of time would
+    // otherwise fail every later test of the run.
+    done.catch(() => compiled.delete(key));
   }
   return done;
 }
@@ -51,6 +54,15 @@ async function compileInto(dir: string, source: string): Promise<string> {
   if (exitCode !== 0) throw new Error(`could not compile a fake program: ${stderr}`);
   await rename(output, program).catch(() => rm(output, { force: true }));
   return program;
+}
+
+// Compiling and first starting a stand-in takes seconds where the OS scans new executables.
+export const COMPILE_TIMEOUT = 60_000;
+
+// Compiles what `fakeProgram` needs on Windows. For `beforeAll`, with COMPILE_TIMEOUT: a slow
+// machine then spends the time there, not within the limit of the first test.
+export async function prepareFakePrograms(): Promise<void> {
+  if (process.platform === "win32") await compile(LAUNCHER);
 }
 
 // A program named `name` in `dir` that runs `behaviour` (TypeScript; its arguments are

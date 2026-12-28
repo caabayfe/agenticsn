@@ -1,4 +1,4 @@
-import type { BuiltUnit } from "../../authoring/domain/unit";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 
 // A Fluent project in the workspace (ADR-0028 as amended): a folder under source/ with a
 // now.config.json.
@@ -37,7 +37,7 @@ export type FluentBuild =
 export const KEYS_FILE = "src/fluent/generated/keys.ts";
 
 // A Fluent rule's hit; the application adds the rule's title, why and remediation.
-export interface FluentHit {
+interface FluentHit {
   readonly ruleId: string;
   // Relative to the workspace.
   readonly path: string;

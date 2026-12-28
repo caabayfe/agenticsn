@@ -18,7 +18,7 @@ import {
 import type { KeyedSpill } from "../ports";
 import type { PullDependencies } from "./pull-dependencies";
 
-export interface ChildrenOutcome {
+interface ChildrenOutcome {
   readonly childRows: number;
   readonly orphanChildRows: number;
   readonly unreadable: readonly string[];
@@ -76,12 +76,12 @@ async function addTableNames(
 // The keys a child row's parent field may hold, and the record each belongs to: records, table
 // names and rows of nested tables' parents in memory; every other child row's sys_id on disk,
 // for the table owned through child rows (null when that table is not listed with them).
-export interface ChildRowKeys {
+interface ChildRowKeys {
   readonly owners: Map<string, string>;
   readonly through: KeyedSpill<ThroughEntry> | null;
 }
 
-export interface ListedChildren {
+interface ListedChildren {
   // Owner base -> its rows, in listing order.
   readonly spill: KeyedSpill<SpilledChildRow>;
   readonly orphans: number;

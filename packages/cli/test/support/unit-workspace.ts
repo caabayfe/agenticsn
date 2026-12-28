@@ -164,5 +164,5 @@ export async function unitWorkspace(options: {
 
 // A test that plans against this workspace builds, validates and reads a real git repository;
 // the first in a run also loads the toolchain. Over 5 s on a loaded machine, about 5 s on a CI
-// runner (#102), so such tests get 15 s.
-export const PLAN_TIMEOUT = 15_000;
+// runner (#102), and over 15 s beside other builds (2026-12-24), so such tests get 45 s.
+export const PLAN_TIMEOUT = 45_000;

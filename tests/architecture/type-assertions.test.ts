@@ -19,10 +19,6 @@ const ALLOWED: Readonly<
     types: ["ScopeName"],
     why: "the validating factory is where a brand is applied",
   },
-  "packages/core/src/sync/application/concurrently.ts": {
-    types: ["T"],
-    why: "the loop bounds the index, and T itself may include undefined",
-  },
   "packages/core/src/environment/application/run-instance-checks.ts": {
     types: ["Check"],
     why: 'Row is a string record, so `"status" in` can\'t narrow Row | Check',

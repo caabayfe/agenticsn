@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { MaterializedFile } from "@snagentic/core";
-import { childEnvironment } from "../child-environment";
+import { runGit } from "../git/run-git";
 
 // git with extra environment and an optional stdin, for plumbing on a private index.
 export type Plumbing = (
@@ -13,20 +13,9 @@ export type Plumbing = (
 ) => Promise<string>;
 
 export const plumbing: Plumbing = async (cwd, args, env, input) => {
-  const child = Bun.spawn(["git", ...args], {
-    cwd,
-    stdin: input === undefined ? "ignore" : new TextEncoder().encode(input),
-    stdout: "pipe",
-    stderr: "pipe",
-    env: childEnvironment({ GIT_TERMINAL_PROMPT: "0", ...env }),
-  });
-  const [out, err, code] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  if (code !== 0) throw new Error(`git ${args[0]} failed: ${err.trim()}`);
-  return out.trim();
+  const { exitCode, stdout, stderr } = await runGit(args, cwd, env, input);
+  if (exitCode !== 0) throw new Error(`git ${args[0]} failed: ${stderr.trim()}`);
+  return stdout.trim();
 };
 
 const lines = (text: string) => text.split("\n").filter(Boolean);

@@ -1,3 +1,4 @@
+import { rawTimestamp } from "../../kernel/raw-timestamp";
 import { Catalog } from "../../metadata/domain/catalog";
 import { type SecretRedaction, sortSecretRedactions } from "../../metadata/domain/secret-scan";
 import { classesToPull } from "../domain/pull-scope";
@@ -6,7 +7,7 @@ import type { PullCheckpoint, SyncState } from "../ports";
 import { fetchFingerprints } from "./fetch-fingerprints";
 import { pullApplications } from "./pull-applications";
 import { pullChildren } from "./pull-children";
-import { type PullDependencies, type PullProgress, rawTimestamp } from "./pull-dependencies";
+import type { PullDependencies, PullProgress } from "./pull-dependencies";
 import { inventorySignatures, pullOperational } from "./pull-operational";
 import { pullRecords } from "./pull-records";
 import { migrateExistingSecrets, SECRET_SCAN_VERSION } from "./secret-migration";

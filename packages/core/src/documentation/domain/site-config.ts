@@ -11,7 +11,7 @@ export interface Surface {
 }
 
 // A group of employee pages for one thing employees want to do (ADR-0037).
-export interface EmployeeTask {
+interface EmployeeTask {
   readonly title: string;
   readonly summary: string;
   // <process>/<topic> of Use or Understand pages.

@@ -7,6 +7,7 @@ import type {
   InstallSteps,
   InstanceSettings,
   ListState,
+  SavedRecord,
   SectionState,
 } from "@snagentic/core";
 
@@ -23,6 +24,8 @@ export function fakeSteps(
     changedDeletions?: Record<string, string[]>;
     // Deletions each module's plan left pending, as its approved plan does not list them.
     withheld?: Record<string, string[]>;
+    // Records changed on the instance since the workspace delivered them.
+    savedSince?: readonly SavedRecord[];
     customized?: string[];
     absent?: string[];
     layout?: ListState;
@@ -77,6 +80,7 @@ export function fakeSteps(
     refresh: async () => {
       calls.push("refresh");
     },
+    savedSince: async () => options.savedSince ?? [],
     developmentSettings: async (values, _signal, purpose) => {
       if (purpose === "demo") {
         calls.push("demo settings");
@@ -111,6 +115,10 @@ export function fakeSteps(
         absent,
       };
     },
+    changedThere: async (records) => {
+      calls.push(`changed ${records.length}`);
+      return records.filter((r) => (options.customized ?? []).includes(r.sysId));
+    },
     planPush: async (label, _signal, own, scope) => {
       calls.push(`plan ${label}`);
       owned.push(...own);
@@ -125,6 +133,7 @@ export function fakeSteps(
         ready: !nothing,
         units: nothing ? 0 : 5,
         problems: [],
+        stop: "other",
         changedDeletions,
         withheld,
       };

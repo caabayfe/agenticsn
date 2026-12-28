@@ -7,7 +7,7 @@ import {
 
 const REPOSITORY = "caabayfe/agenticsn";
 
-export interface GitHubReleasesOptions {
+interface GitHubReleasesOptions {
   readonly api?: string;
   readonly downloads?: string;
   readonly userAgent: string;

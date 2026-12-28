@@ -1,5 +1,5 @@
 import type { Row } from "../../kernel/row";
-import type { SyncStateStore } from "../../sync/ports";
+import type { SyncStateStore } from "../../sync/index";
 import type { InventoryReader } from "../ports";
 
 export interface Plugin {

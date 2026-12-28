@@ -24,7 +24,7 @@ const MAX_DAYS = 366;
 const SCOPED_PATH = /^source\/[^/*?]+\/.+$/;
 
 // Index -1: about the file, not one entry.
-export const UNCOMMITTED_WAIVERS: WaiverProblem = {
+const UNCOMMITTED_WAIVERS: WaiverProblem = {
   index: -1,
   reason: "waivers.yaml has uncommitted changes; only committed waivers apply",
 };

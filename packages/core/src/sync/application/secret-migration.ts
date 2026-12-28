@@ -8,7 +8,7 @@ import {
   scanSecrets,
   sortSecretRedactions,
 } from "../../metadata/domain/secret-scan";
-import { PULL_FOLDER } from "../domain/pull-state";
+import { PULL_FOLDER } from "../../workspace/index";
 import type { ExistingMirrorFile } from "../ports";
 
 // 2: values of credential headers and parameters (spec 014, SEC2-02).

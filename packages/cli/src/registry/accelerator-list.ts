@@ -6,12 +6,12 @@ import { HELP_GROUPS } from "./use-case-help";
 
 export const acceleratorList = defineUseCase({
   help: {
-    summary: "List packs, modules and profiles",
+    summary: "List packs, processes and modules",
     section: "Additional workflows",
     group: HELP_GROUPS.accelerator,
     details:
       "Discover bundled accelerator packs and packs configured in the workspace. Lists their " +
-      "modules and installation profiles. A pack that is not valid is named with what is wrong " +
+      "processes and modules. A pack that is not valid is named with what is wrong " +
       "with it, after the others, and the command exits 1.",
     effects: "Reads local pack definitions; does not call the instance.",
     examples: [["accelerator", "list"]],
@@ -20,7 +20,7 @@ export const acceleratorList = defineUseCase({
   name: "list",
   description:
     "List the accelerator packs snagentic ships and those under the workspace's pack paths " +
-    "(snagentic.yaml accelerators.paths), with their modules and profiles (ADR-0026, ADR-0038). " +
+    "(snagentic.yaml accelerators.paths), with their processes and modules (ADR-0026, ADR-0038, ADR-0084). " +
     "A pack that is not valid is named with its problems and does not hide the others.",
   input: z.object({}),
   output: z.object({
@@ -41,7 +41,7 @@ export const acceleratorList = defineUseCase({
       ...output.packs.flatMap((p) => [
         `${p.id} ${p.version}`,
         ...p.modules.map((m) => `  module   ${m.id}  ${m.label}`),
-        ...Object.entries(p.profiles).map(([id, ms]) => `  profile  ${id}: ${ms.join(", ")}`),
+        ...p.processes.map((g) => `  process  ${g.id} (${g.label}): ${g.modules.join(", ")}`),
       ]),
       ...output.invalid.flatMap((p) => [
         `${p.id}: not valid`,

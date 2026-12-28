@@ -16,7 +16,7 @@ describe("the page: every instance (ADR-0071, phase 2)", () => {
 
   it("lists each instance with its address, its user, where it is and its folder", () => {
     const { main } = view(listed);
-    expect(main).toContain("Your instances");
+    expect(main).toContain("<h1>Instances</h1>");
     expect(main).toContain("https://dev12345.service-now.com");
     expect(main).toContain("as ana.ruiz");
     expect(main).toContain("Connected");
@@ -54,10 +54,7 @@ describe("the page: every instance (ADR-0071, phase 2)", () => {
   });
 
   it("offers every instance from anywhere, and connecting one from the list", () => {
-    const board = view(onBoard()).head;
-    expect(board).toMatch(/<button id="all-instances" data-do="all-instances">/);
-    const home = view(listed);
-    expect(home.head).toMatch(/<button id="add-instance" data-do="add-instance">/);
-    expect(home.main).toContain('data-do="add-instance"');
+    expect(button(view(onBoard()).nav, "all-instances", "")).not.toContain("disabled");
+    expect(view(listed).main).toMatch(/<button class="primary" data-do="add-instance">/);
   });
 });

@@ -1,4 +1,4 @@
-import type { TableStatistics } from "../../connection/ports";
+import type { TableStatistics } from "../../connection/index";
 import { AccessDeniedError, InstanceError } from "../../index-errors";
 import type { Row } from "../../kernel/row";
 import { TableName } from "../../kernel/table-name";
@@ -11,7 +11,7 @@ import {
 import { INVENTORY, type InventorySource, inventorySignature } from "../domain/inventory";
 import type { PullDependencies } from "./pull-dependencies";
 
-export interface OperationalOutcome {
+interface OperationalOutcome {
   readonly operationalRows: number;
   readonly unreadable: readonly string[];
   readonly secretRedactions: readonly SecretRedaction[];

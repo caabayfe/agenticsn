@@ -8,7 +8,12 @@ import { FAKE_CONTEXT } from "../support/fakes";
 // What an admin watches while an install runs: where it is, and how much is left.
 describe("install progress", () => {
   it("says how many modules a run has, and on a resume how many are left", () => {
-    const begin = { kind: "begin" as const, planId: "p1", title: "itsm 0.11.1 on pdi4" };
+    const begin = {
+      kind: "begin" as const,
+      planId: "p1",
+      title: "itsm 0.11.1 on pdi4",
+      components: 0,
+    };
     expect(installProgress({ ...begin, modules: 13, finished: 0 }).message).toBe(
       "installing itsm 0.11.1 on pdi4: 13 module(s), plan p1",
     );
@@ -40,6 +45,20 @@ describe("install progress", () => {
       depth: 1,
       outcome: "done",
     });
+  });
+
+  it("says it rests, that it waits for the instance, and how far the whole run is (ADR-0079)", () => {
+    const far = { done: 14, total: 52, secondsLeft: 5400 };
+    expect(installProgress({ kind: "rest", seconds: 60 }, far)).toEqual({
+      message: "letting the instance rest for 1 min",
+      depth: 1,
+      overall: far,
+    });
+    const waiting = (minutes: number) => installProgress({ kind: "waiting", minutes }).message;
+    expect(waiting(0)).toBe("the instance stopped answering: waiting for it");
+    expect(waiting(3)).toBe("still waiting for the instance, 3 min so far");
+    const none = { done: 0, total: 0, secondsLeft: 0 };
+    expect(installProgress({ kind: "rest", seconds: 60 }, none)).not.toHaveProperty("overall");
   });
 
   it("shows each use case an install calls as a sub-step, in plain words", async () => {

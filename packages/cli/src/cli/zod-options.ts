@@ -33,7 +33,7 @@ function fieldExtras(field: z.core.$ZodType, defaultValue: unknown): string[] {
   return range === "" ? defaults : [...defaults, range];
 }
 
-export function fieldDescription(original: z.core.$ZodType, fallback: string): string {
+function fieldDescription(original: z.core.$ZodType, fallback: string): string {
   const { field, defaultValue } = unwrap(original);
   const extras = fieldExtras(field, defaultValue);
   return `${fallback}${extras.length === 0 ? "" : ` (${extras.join("; ")})`}`;
@@ -79,6 +79,10 @@ function typedOption(
     return new Option(`--${flag} <${flag}...>`, description).argParser(
       (value: string, previous: number[] | undefined) => [...(previous ?? []), Number(value)],
     );
+  }
+  if (field instanceof z.ZodArray && field.element instanceof z.ZodEnum) {
+    const choices = field.element.options.map(String);
+    return new Option(`--${flag} <${flag}...>`, description).choices(choices);
   }
   if (field instanceof z.ZodEnum) {
     return new Option(`--${flag} <${flag}>`, description).choices(field.options.map(String));

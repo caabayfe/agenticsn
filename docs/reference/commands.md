@@ -41,7 +41,7 @@ snagentic workspaces [options]
 
 List your workspaces and their instances
 
-List every workspace kept in your workspaces folder (~/snagentic, or the folder SNAGENTIC_WORKSPACES_DIR names), with its instances and where each one is: connected, or what is left of connecting it. Run in a workspace kept elsewhere, it lists that one too.
+List every workspace kept in your workspaces folder (~/snagentic, unless snagentic settings save or SNAGENTIC_WORKSPACES_DIR names another), with its instances and where each one is: connected, or what is left of connecting it. Run in a workspace kept elsewhere, it lists that one too.
 
 **Effects:** Reads workspace files and local git; does not call an instance.
 
@@ -50,6 +50,57 @@ MCP tool: none.
 Examples:
 
 - `snagentic workspaces`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
+### `settings show`
+
+```
+snagentic settings show [options]
+```
+
+Show what this computer remembers for you
+
+Show the saved settings: the folder your workspaces are kept in, the folder that holds accelerators, the folder with the clients' own data, and the licences you answered for each instance. No password is ever among them: those are in the keychain.
+
+**Effects:** Reads this computer only; does not call an instance.
+
+MCP tool: none.
+
+Examples:
+
+- `snagentic settings show`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
+### `settings save`
+
+```
+snagentic settings save [options]
+```
+
+Save folders and licences for next time
+
+Save where you keep things and what you answered, on this computer: the folder your workspaces are kept in, the folder that holds accelerators, the folder with the clients' own data, a client's licences on an instance, and the steps of its set-up that are done. What is not named stays as it is.
+
+**Effects:** Writes your settings file; does not call an instance and moves no file.
+
+MCP tool: none.
+
+Options:
+
+- `--workspaces <workspaces>`: the folder your workspaces are kept in; empty goes back to ~/snagentic
+- `--accelerators <accelerators>`: the folder that holds accelerator packs, for every workspace; empty forgets it
+- `--data <data>`: the folder with the clients' own data templates; empty forgets it
+- `--instance <instance>`: the instance the licences or the steps are for
+- `--pack <pack>`: the accelerator the licences or the steps are for
+- `--licences <licences...>`: the client's licences on that instance, of those the accelerator names
+- `--done <done...>`: every step of its accelerator checklist that is done, by id; the others are not
+
+Examples:
+
+- `snagentic settings save --accelerators "~/accelerators/packs"`
+- `snagentic settings save --instance dev --pack itsm --licences itsm-pro`
 
 All commands also take `--format agent|json|text` and `--workspace <path>`.
 
@@ -862,9 +913,9 @@ All commands also take `--format agent|json|text` and `--workspace <path>`.
 snagentic accelerator list [options]
 ```
 
-List packs, modules and profiles
+List packs, processes and modules
 
-Discover bundled accelerator packs and packs configured in the workspace. Lists their modules and installation profiles. A pack that is not valid is named with what is wrong with it, after the others, and the command exits 1.
+Discover bundled accelerator packs and packs configured in the workspace. Lists their processes and modules. A pack that is not valid is named with what is wrong with it, after the others, and the command exits 1.
 
 **Effects:** Reads local pack definitions; does not call the instance.
 
@@ -893,12 +944,32 @@ MCP tool: `accelerator`.
 Options:
 
 - `--instance <instance>`: check against this instance's mirrored components
-- `--profile <profile>`: install this profile's modules
+- `--processes <processes...>`: the modules of these processes (accelerator status names them)
 - `--modules <modules...>`: install these modules (with what they need)
 
 Examples:
 
 - `snagentic accelerator check itsm --instance dev`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
+### `accelerator checklist`
+
+```
+snagentic accelerator checklist <pack> <instance> [options]
+```
+
+List what is left to do after an install
+
+For the modules an instance has, check the settings they need and the plugins they use, and list what they leave to a person: jobs to run once and the client steps of each module's sheet. Mark a step done with settings save --done.
+
+**Effects:** Reads the pack, the mirrored inventory, the committed install reports and, on the instance, the settings the modules name; changes nothing.
+
+MCP tool: none.
+
+Examples:
+
+- `snagentic accelerator checklist itsm dev`
 
 All commands also take `--format agent|json|text` and `--workspace <path>`.
 
@@ -910,7 +981,7 @@ snagentic accelerator status <pack> <instance> [options]
 
 Show a pack's modules on an instance
 
-Show each module of a pack on an instance: installed, ready, or what it lacks. With a profile or modules, also say what their install needs from you first: a sign-in, the client's licences, a data source, a domain. Names an install that has not finished.
+Show each module of a pack on an instance: installed, ready, or what it lacks. With processes or modules, also say what their install needs from you first: a sign-in, the client's licences, a data source, a domain. Names an install that has not finished.
 
 **Effects:** Reads pack definitions, the mirrored inventory, the committed install reports and the keychain (to say whether a sign-in is stored); does not call the instance.
 
@@ -918,9 +989,10 @@ MCP tool: none.
 
 Options:
 
-- `--profile <profile>`: say what installing this profile's modules needs
+- `--processes <processes...>`: say what installing these processes needs
 - `--modules <modules...>`: say what installing these modules (with what they need) needs
 - `--licences <licences...>`: the client's licences, once known: they are then not asked for
+- `--without <without...>`: modules to leave out of the processes, with what needs them
 
 Examples:
 
@@ -965,7 +1037,7 @@ MCP tool: none.
 
 Options:
 
-- `--profile <profile>`: install this profile's modules
+- `--processes <processes...>`: the modules of these processes (accelerator status names them)
 - `--modules <modules...>`: install these modules (with what they need)
 - `--demo`: add the pack's demo modules too; without it they are left out and named
 
@@ -994,7 +1066,7 @@ Options:
 - `--data <data>`: the directory with the templates, outside the workspace
 - `--demo`: use the pack's fictional demo data
 - `--domain <domain>`: the domain the data goes into, on an instance that separates data by domain
-- `--profile <profile>`: install this profile's modules
+- `--processes <processes...>`: the modules of these processes (accelerator status names them)
 - `--modules <modules...>`: install these modules (with what they need)
 
 Examples:
@@ -1011,7 +1083,7 @@ snagentic accelerator install <pack> <instance> [options]
 
 Plan and install a pack on development
 
-Without --confirm, create a local installation plan for review; with --sync, pull and integrate first, so it is planned from the instance as it is now. With --confirm PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data loads. Rerun the same command to resume a stopped installation. --data or --demo names the data; a selection whose modules load no data needs neither.
+Without --confirm, create a local installation plan for review; with --sync, pull and integrate first, so it is planned from the instance as it is now. With --confirm PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data loads. With --allow, plan and run in one go when the plan does no more than what is named; otherwise change nothing and say what needs approval. Rerun the same command to resume a stopped installation. --data or --demo names the data; a selection whose modules load no data needs neither.
 
 **Effects:** Writes a local plan; confirmed execution changes the development instance and commits an installation report.
 
@@ -1019,14 +1091,16 @@ MCP tool: none.
 
 Options:
 
-- `--profile <profile>`: install this profile's modules
+- `--processes <processes...>`: the modules of these processes (accelerator status names them)
 - `--modules <modules...>`: install these modules (with what they need)
 - `--data <data>`: the directory with the templates, outside the workspace
 - `--demo`: use the pack's fictional demo data
 - `--domain <domain>`: the domain the data goes into, on an instance that separates data by domain
 - `--licences <licences...>`: the client's licences: install only the modules they cover (ADR-0059)
 - `--sync`: pull and integrate before planning, so the plan reads the instance as it is now
+- `--allow <allow...>`: run the plan without a second approval when it does no more than this: plugins turns on those the modules need (they cannot be turned off again), store-apps installs or upgrades applications, settings sets those nobody changed (ADR-0082) (one of: plugins, store-apps, settings)
 - `--confirm <confirm>`: the plan id the admin approved
+- `--pace <pace>`: gentle rests between modules and waits for an instance that stops answering; steady goes straight on (default: gentle on a developer instance, ADR-0079) (one of: gentle, steady)
 
 Examples:
 
@@ -1053,7 +1127,7 @@ Options:
 - `--data <data>`: the directory with the templates, outside the workspace
 - `--demo`: use the pack's fictional demo data
 - `--domain <domain>`: the domain the data goes into, on an instance that separates data by domain
-- `--profile <profile>`: install this profile's modules
+- `--processes <processes...>`: the modules of these processes (accelerator status names them)
 - `--modules <modules...>`: install these modules (with what they need)
 - `--confirm`: confirm that this writes records
 
@@ -1381,8 +1455,8 @@ when the workspace has a development instance, and can only name those (ADR-0012
   - `instance` (string, required)
   - `id` (string, required): the plugin id, such as com.snc.incident_ai
   - `confirm` (boolean, optional): confirm that this changes the instance
-- `accelerator`: Accelerator packs (ADR-0026, ADR-0038): without a pack, list them; with one, the modules a profile or a list installs and, with an instance, whether they can be installed there: each module's state (ready, needs-components, not-entitled, blocked) and the exact commands that fix it. Reads the mirror only, never the instance.
+- `accelerator`: Accelerator packs (ADR-0026, ADR-0038): without a pack, list them; with one, the modules a choice of processes or modules installs and, with an instance, whether they can be installed there: each module's state (ready, needs-components, not-entitled, blocked) and the exact commands that fix it. Reads the mirror only, never the instance.
   - `pack` (string, optional): the pack id; omit to list the packs
   - `instance` (string, optional): check against this instance's mirrored components
-  - `profile` (string, optional): install this profile's modules
+  - `processes` (array, optional): the modules of these processes (accelerator status names them)
   - `modules` (array, optional): install these modules (with what they need)

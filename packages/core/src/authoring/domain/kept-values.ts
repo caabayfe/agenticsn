@@ -1,5 +1,5 @@
 import { DEFAULT_REDACTION, propertyValueVerdict } from "../../metadata/domain/redaction";
-import type { BuiltUnit } from "./unit";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 
 // A redacted property value a refresh leaves as source holds it (ADR-0063 item 2).
 export interface KeptValue {

@@ -1,10 +1,5 @@
-import {
-  agreedEntry,
-  type BuiltUnit,
-  compiledCopyDifferences,
-  isDeletion,
-  unitSpec,
-} from "../../authoring/index";
+import { agreedEntry, compiledCopyDifferences, unitSpec } from "../../authoring/index";
+import { type BuiltUnit, isDeletion } from "../../metadata/domain/unit";
 import { carrierOf } from "../domain/carried";
 import type { PlannedUnit } from "../domain/unit-plan";
 import { type CaptureEvidence, captureEvidence } from "./capture-evidence";

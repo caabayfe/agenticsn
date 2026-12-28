@@ -7,7 +7,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 // node_modules with "/" on every platform (ADR-0028 as amended, item 6).
 export type TypeFiles = ReadonlyMap<string, string>;
 
-export const FLUENT_TYPE_PACKAGES = [
+const FLUENT_TYPE_PACKAGES = [
   "@servicenow/sdk",
   "@servicenow/sdk-core",
   "@servicenow/sdk-build-plugins",

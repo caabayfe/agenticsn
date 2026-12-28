@@ -116,8 +116,8 @@ export const workspaces = defineUseCase({
     summary: "List your workspaces and their instances",
     section: "Manage",
     details:
-      "List every workspace kept in your workspaces folder (~/snagentic, or the folder " +
-      "SNAGENTIC_WORKSPACES_DIR names), with its instances and where each one is: connected, " +
+      "List every workspace kept in your workspaces folder (~/snagentic, unless snagentic " +
+      "settings save or SNAGENTIC_WORKSPACES_DIR names another), with its instances and where each one is: connected, " +
       "or what is left of connecting it. Run in a workspace kept elsewhere, it lists that one too.",
     effects: "Reads workspace files and local git; does not call an instance.",
     examples: [["workspaces"]],
@@ -133,7 +133,7 @@ export const workspaces = defineUseCase({
   flags: { readOnly: true, destructive: false, requiresDevelopmentInstance: false },
   mcp: false,
   async handle(_input, context) {
-    const folder = workspacesFolder(context.host);
+    const folder = await workspacesFolder(context);
     // The workspace the command is in; one it cannot read is not added, and is not an error.
     const here = await workspaceIfAny(context).catch(() => null);
     const listed: Workspace[] = [];

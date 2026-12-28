@@ -61,6 +61,14 @@ describe("a settings job writes configuration only (SN-MNT-020, ADR-0066)", () =
     expect(settings(source)).toEqual([]);
   });
 
+  it("allows putting a skill on an assistant's list, as AI Agent Studio's panel switch does", () => {
+    const source = [
+      "var row = new GlideRecord('sys_cs_context_profile_skill');",
+      "row.initialize(); row.setValue('context_profile', 'p'); row.setValue('skill_id', 's'); row.insert();",
+    ].join("\n");
+    expect(settings(source)).toEqual([]);
+  });
+
   it("allows only the trigger switch from AI Agent Studio's application", () => {
     expect(settings("sn_aia.WorkerDAO.activateAIWorker('w');")).toEqual([1]);
   });

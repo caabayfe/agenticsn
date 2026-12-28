@@ -120,6 +120,13 @@ describe("the SDK worker", () => {
     });
   });
 
+  it("says that the disk is full, which is the person's to free", async () => {
+    await expect(fake().build(project({ mode: "full" }))).rejects.toMatchObject({
+      code: "disk-full",
+      message: "no space",
+    });
+  });
+
   it("fails when the worker stops before answering", async () => {
     await expect(fake().build(project({ mode: "crash" }))).rejects.toThrow(/exit 7/);
   });

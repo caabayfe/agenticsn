@@ -91,8 +91,12 @@ const deps = () => ({
   schema: { ready: async () => true, fieldsOf: async () => [], refresh: () => {} },
 });
 
-const plan = (licences?: readonly string[]) =>
-  planInstall(deps(), { ...QUERY, ...(licences === undefined ? {} : { licences }) });
+const plan = (licences?: readonly string[], modules?: readonly string[]) =>
+  planInstall(deps(), {
+    ...QUERY,
+    ...(licences === undefined ? {} : { licences }),
+    ...(modules === undefined ? {} : { modules }),
+  });
 
 describe("an install states the client's licences (ADR-0059)", () => {
   it("leaves out a module no stated licence covers, and the modules that depend on it", async () => {
@@ -109,6 +113,22 @@ describe("an install states the client's licences (ADR-0059)", () => {
         reason: "depends on analytics, which the stated licences leave out",
       },
     ]);
+  });
+
+  it("refuses a plan that would install none of the modules asked for, only what they need", async () => {
+    const none = await plan([], ["analytics", "analytics-reports"]);
+    expect(none.modules.map((m) => m.id)).toEqual(["foundation"]);
+    expect(none.problems).toEqual([
+      "none of the 2 modules asked for would be installed, only modules they need: see the skipped modules",
+    ]);
+    expect((await plan([], ["analytics"])).problems).toEqual([
+      "analytics would not be installed, only modules it needs: see the skipped modules",
+    ]);
+  });
+
+  it("goes on when one of the modules asked for is installed, or none was asked for by name", async () => {
+    expect((await plan(["itsm-std"], ["analytics", "problem"])).problems).toEqual([]);
+    expect((await plan([])).problems).toEqual([]);
   });
 
   it("covers a licensed component that names no licence by its own id", async () => {
@@ -128,9 +148,10 @@ describe("an install states the client's licences (ADR-0059)", () => {
   it("installs as before without --licences, naming the licences the selection needs", async () => {
     const planned = await plan();
     expect(planned.skipped).toEqual([]);
-    expect(planned.warnings).toContain(
-      "the selected modules need these licences: com.snc.assist, itsm-pro (ITSM Professional), itsm-std (ITSM Standard); state the client's with --licences to install only what they cover",
-    );
+    expect(planned.warnings).toContainEqual({
+      kind: "licences",
+      text: "the selected modules need these licences: com.snc.assist, itsm-pro (ITSM Professional), itsm-std (ITSM Standard); state the client's with --licences to install only what they cover",
+    });
   });
 
   it("makes the stated licences part of the plan id and of the approval command", async () => {

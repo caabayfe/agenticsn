@@ -1,4 +1,4 @@
-import type { InstanceReader } from "../../connection/ports";
+import type { InstanceReader } from "../../connection/index";
 import { InvalidInputError } from "../../kernel/errors";
 import { CredentialsMissingError, ProfileNotTrustedError } from "../domain/errors";
 import { credentialVariables, type InstanceProfile, secretName } from "../domain/profile";

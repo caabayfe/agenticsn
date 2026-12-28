@@ -1,5 +1,5 @@
-import { forEachConcurrently } from "../../sync/application/concurrently";
-import { chunks } from "../../sync/domain/record-changes";
+import { chunks } from "../../kernel/chunks";
+import { forEachConcurrently } from "../../kernel/concurrently";
 import { indexedRecord } from "../domain/indexed-record";
 import { baseOfFile } from "../domain/paths";
 import type { IndexedDocument, KnowledgeStore, MirrorFiles } from "../ports";

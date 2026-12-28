@@ -1,10 +1,9 @@
 import { SnagenticError } from "@snagentic/core";
-import { childEnvironment } from "../child-environment";
-import { runGit, runGitOrThrow } from "./run-git";
+import { revParse, runGit, runGitOrThrow } from "./run-git";
 
 // Another pull committed the mirror branch after this one started: committing on top of it
 // would drop that pull's commit, so this one stops.
-export class MirrorMovedError extends SnagenticError {
+class MirrorMovedError extends SnagenticError {
   constructor(instance: string) {
     super(
       "mirror-moved",
@@ -13,11 +12,6 @@ export class MirrorMovedError extends SnagenticError {
       `run snagentic pull ${instance} again: it continues from the mirror the other pull left`,
     );
   }
-}
-
-async function tipOf(repository: string, ref: string): Promise<string | null> {
-  const result = await runGit(["rev-parse", "--verify", "--quiet", ref], repository);
-  return result.exitCode === 0 ? result.stdout.trim() : null;
 }
 
 // Moves `ref` to `commit` only while it still points at `expected` (null: does not exist yet),
@@ -32,7 +26,7 @@ export async function moveMirrorBranch(
   if (result.exitCode === 0) {
     return;
   }
-  if ((await tipOf(repository, move.ref)) !== move.expected) {
+  if ((await revParse(repository, move.ref)) !== move.expected) {
     throw new MirrorMovedError(instance);
   }
   await runGitOrThrow(args, repository);
@@ -52,15 +46,5 @@ export async function commitMirrorTree(
 ): Promise<string> {
   const { tree, parent, message } = commit;
   const args = ["commit-tree", tree, ...(parent === null ? [] : ["-p", parent]), "-m", message];
-  const child = Bun.spawn(["git", ...args], {
-    cwd: repository,
-    stdout: "pipe",
-    stderr: "pipe",
-    env: childEnvironment(IDENTITY),
-  });
-  const [out, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
-  if (code !== 0) {
-    throw new Error(`git commit-tree failed: ${await new Response(child.stderr).text()}`);
-  }
-  return out.trim();
+  return (await runGitOrThrow(args, repository, IDENTITY)).trim();
 }

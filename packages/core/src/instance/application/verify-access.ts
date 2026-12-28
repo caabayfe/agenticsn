@@ -1,4 +1,4 @@
-import type { InstanceReader } from "../../connection/ports";
+import type { InstanceReader } from "../../connection/index";
 import { SnagenticError } from "../../kernel/errors";
 import { SESSION_USER } from "../../kernel/session-user";
 import { TableName } from "../../kernel/table-name";

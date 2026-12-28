@@ -78,7 +78,7 @@ export async function builtFiles(project: string): Promise<Map<string, string>> 
 export const unitsOf = (files: ReadonlyMap<string, string>): BuiltUnit[] =>
   [...files].map(([name, xml]) => builtUnitOf(name, xml));
 
-export async function unitsIn(project: string): Promise<BuiltUnit[]> {
+async function unitsIn(project: string): Promise<BuiltUnit[]> {
   return unitsOf(await builtFiles(project));
 }
 

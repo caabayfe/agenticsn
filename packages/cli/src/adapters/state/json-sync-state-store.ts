@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { CatalogData, LocalTrust, PullCheckpoint, SyncState } from "@snagentic/core";
 import type { z } from "zod";
+import { replaceFile } from "../fs/replace-file";
 import { serialQueue } from "../serial-queue";
 import { parseStateFile } from "./state-file";
 import {
@@ -33,7 +34,6 @@ const REBUILD = "run snagentic pull --full to rebuild it";
 export class JsonSyncStateStore {
   // Pull workers checkpoint concurrently; writes are applied one at a time, in order.
   private readonly writes = serialQueue();
-  private sequence = 0;
 
   constructor(private readonly directory: string) {}
 
@@ -109,11 +109,6 @@ export class JsonSyncStateStore {
   }
 
   private async writeNow(name: string, value: unknown): Promise<void> {
-    await mkdir(this.directory, { recursive: true });
-    const path = join(this.directory, name);
-    this.sequence += 1;
-    const temporary = `${path}.${process.pid}.${this.sequence}.tmp`;
-    await writeFile(temporary, `${JSON.stringify(value)}\n`);
-    await rename(temporary, path);
+    await replaceFile(join(this.directory, name), `${JSON.stringify(value)}\n`);
   }
 }

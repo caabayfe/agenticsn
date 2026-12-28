@@ -4,7 +4,7 @@ import { parseLiveQuery } from "./query-policy";
 export const LIVE_QUERY_LOG_FILE = "live-queries.jsonl";
 
 // What the gate and the log read of an instance's profile; an InstanceProfile is one.
-export interface LiveQueryTarget {
+interface LiveQueryTarget {
   readonly name: string;
   readonly kind: string;
   readonly auth: { readonly username: string };
@@ -26,7 +26,7 @@ export interface LiveQueryEntry {
   readonly filter: readonly { readonly field: string; readonly operator: string }[];
 }
 
-export class LiveQueriesDisabledError extends SnagenticError {
+class LiveQueriesDisabledError extends SnagenticError {
   constructor(profile: LiveQueryTarget) {
     super(
       "live-queries-disabled",

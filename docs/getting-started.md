@@ -386,7 +386,7 @@ waivers:
 ### Accelerators
 
 An accelerator pack is ready-made Fluent source and data templates for one product area, in
-modules you install by profile or one by one (ADR-0026, ADR-0031, ADR-0038). snagentic never activates plugins or
+modules you install by process or one by one (ADR-0026, ADR-0031, ADR-0038, ADR-0084). snagentic never activates plugins or
 loads data on its own, and a pack's source goes through `validate`, `plan-push` and `push` like
 your own:
 
@@ -402,8 +402,8 @@ snagentic validate && snagentic plan-push  # then push as usual
 installing an application; for a module that is not ready it prints the commands that make it
 ready, and it warns when the pack was not tested on the instance's platform release. `add`
 refuses until every selected module is ready and the latest pull is integrated. Without a
-selection it takes every module; `--profile <name>` takes a profile's modules and `--modules`
-names them one by one, each with the modules it depends on. A pack's demo modules are left out
+selection it takes every module that belongs to a process; `--processes <name...>` takes the
+modules of the processes you pick (`accelerator list` names them) and `--modules` names them one by one, each with the modules it depends on. A pack's demo modules are left out
 and named unless you pass `--demo`, and naming one without it stops the add, as an install does.
 It copies the pack's Fluent source into the projects under `source/`, and lists the
 out-of-box records the pack customizes: adopt each one, then make the change its note

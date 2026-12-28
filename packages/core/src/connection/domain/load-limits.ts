@@ -1,4 +1,4 @@
-import type { InstanceKind, LoadSettings } from "../../instance/domain/profile";
+import type { InstanceKind } from "../../kernel/instance-kind";
 
 export interface LoadLimits {
   // The adaptive controller's ceiling: requests in flight to the instance at once.
@@ -24,6 +24,9 @@ const SHARED: LoadLimits = { maxConcurrency: 2, requestsPerSecond: 5, requestBud
 export function defaultLoadLimits(kind: InstanceKind): LoadLimits {
   return kind === "development" ? DEVELOPMENT : SHARED;
 }
+
+// Any subset of the limits, as an instance's profile or the environment sets them.
+type LoadSettings = Partial<LoadLimits>;
 
 const lower = (limit: number, setting: number | undefined) =>
   setting === undefined ? limit : Math.min(limit, setting);

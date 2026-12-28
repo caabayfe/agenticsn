@@ -16,14 +16,9 @@ import { removeTemporaryPacks } from "./git-pack-cleanup";
 import { existingMirrorFiles } from "./git-tree-files";
 import { MirrorIndex } from "./mirror-index";
 import { commitMirrorTree, moveMirrorBranch } from "./mirror-ref";
-import { gitLines, runGit, runGitOrThrow } from "./run-git";
+import { gitLines, revParse, runGit, runGitOrThrow } from "./run-git";
 
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
-
-async function revParse(repository: string, ref: string): Promise<string | null> {
-  const result = await runGit(["rev-parse", "--verify", "--quiet", ref], repository);
-  return result.exitCode === 0 ? result.stdout.trim() : null;
-}
 
 // Streams a pull into git (spike S8). Progress is committed to refs/snagentic/pull/<name>
 // at every checkpoint; finish() commits the final tree on servicenow-remote/<name>, and

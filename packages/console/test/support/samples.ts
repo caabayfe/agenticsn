@@ -39,7 +39,6 @@ export const BOARD: Status = {
     { id: "incident", label: "Incident management" },
   ],
   licences: [{ id: "itsm-pro", label: "ITSM Professional" }],
-  profiles: { core: ["foundation", "incident"], all: ["foundation", "incident", "on-call"] },
   pulled: true,
   modules: [
     module("foundation", { installed: true, report: REPORT, process: "shared" }),
@@ -68,6 +67,8 @@ export const BOARD: Status = {
   ],
   selected: [],
   unknown: [],
+  waiting: [],
+  choice: null,
   needs: [],
   unfinished: null,
 };
@@ -82,10 +83,9 @@ export const NEEDS: Status = {
   ],
 };
 
-// The board with a demo module in the incident family, which the profile "all" holds.
+// The board with a demo module in the incident family.
 export const DEMO_BOARD: Status = {
   ...BOARD,
-  profiles: { ...BOARD.profiles, all: ["foundation", "incident", "on-call", "tour"] },
   modules: [
     ...BOARD.modules,
     module("tour", { demo: true, process: "incident", dependsOn: ["incident"] }),
@@ -104,6 +104,8 @@ export const PLAN: Plan = {
   planPath: ".snagentic/pdi/install-plan.md",
   reportPath: null,
   problems: [],
+  outside: [],
+  setAside: [],
   warnings: [],
   modules: ["incident"],
   steps: [],
@@ -117,6 +119,11 @@ export const PLAN: Plan = {
   upgrades: [{ id: "sn_ex_sp", from: "44.2.3", to: "44.4.4", modules: ["incident"] }],
   demoOnly: ["incident-demo"],
   dataSource: "directory",
+  rows: 120,
+  existing: [],
+  pace: "gentle",
+  time: { gentle: { low: 7200, high: 16200 }, steady: { low: 3600, high: 12600 } },
+  stop: null,
   skipped: [{ id: "predictive", reason: "needs the licence ITSM Professional" }],
   missingFields: [
     {
@@ -153,6 +160,12 @@ export const STOPPED: Plan = {
   ...RAN,
   steps: [{ step: "module incident", outcome: "stopped", detail: "the gate blocks 1", seconds: 3 }],
   stopped: { step: "module incident", outcome: "stopped", detail: "the gate blocks 1", seconds: 3 },
+  stop: {
+    kind: "other",
+    says: "This step did not finish.",
+    next: "The reason is below. When it is solved, continue.",
+    action: null,
+  },
 };
 
 export const result = (output: Record<string, unknown>, text = "as text"): RunEvent => ({
@@ -250,7 +263,7 @@ export function onBoard(board: Status = BOARD, installOn: readonly string[] = ["
       type: "event",
       asked: "packs",
       event: result({
-        packs: [{ id: "itsm", version: "0.25.0", modules: [], profiles: {} }],
+        packs: [{ id: "itsm", version: "0.25.0", modules: [], processes: [] }],
         invalid: [],
       }),
     },
@@ -258,14 +271,28 @@ export function onBoard(board: Status = BOARD, installOn: readonly string[] = ["
   ]).state;
 }
 
-// The page asking what the install of `incident` needs, with status' answer.
-export function onEnable(needs: Status = NEEDS): State {
+// The panel asking what the install of `incident` needs, with status' answer.
+export function onNeeds(needs: Status = NEEDS): State {
   return play(
     [
-      { type: "tick", module: "incident", on: true },
-      { type: "enable" },
-      { type: "event", asked: "needs", event: result(needs) },
+      { type: "install", module: "incident" },
+      { type: "event", asked: "choice", event: result(needs) },
     ],
     onBoard(),
+  ).state;
+}
+
+// The panel showing the plan of that install, with the demo data.
+export function onPlan(plan: Plan = PLAN, text = "Install plan <6c3f>"): State {
+  return play(
+    [
+      {
+        type: "answer",
+        answers: { noLicences: true, data: "demo", notClient: true, domain: "TOP" },
+      },
+      { type: "pick-done" },
+      { type: "event", asked: "plan", event: result(plan, text) },
+    ],
+    onNeeds(),
   ).state;
 }

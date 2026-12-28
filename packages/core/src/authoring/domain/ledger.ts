@@ -1,5 +1,6 @@
 import { SnagenticError } from "../../kernel/errors";
-import { LOSS_DESCRIPTIONS, type LossId } from "./losses";
+import type { LossId } from "../../metadata/domain/unit";
+import { LOSS_DESCRIPTIONS } from "./losses";
 
 // What each development instance held when it last agreed with a project's source (ADR-0033
 // item 3). Committed beside the source, so every branch carries its own.

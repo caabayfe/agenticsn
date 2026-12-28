@@ -9,7 +9,7 @@ import {
 import { pullStateAt } from "../state/mirror-sync-state-store";
 import { moveMirrorBranch } from "./mirror-ref";
 import { checkMirrorCommits } from "./mirror-tree-scope";
-import { runGit } from "./run-git";
+import { revParse, runGit } from "./run-git";
 
 const firstLine = (text: string) => text.trim().split("\n")[0] ?? "";
 
@@ -26,11 +26,6 @@ function trackingOf(instance: string, remote: string): string {
 // `git fetch`, whose default refspec forces remote-tracking refs, cannot move it.
 function knownOf(instance: string, remote: string): string {
   return `refs/snagentic/shared/${remote}/${instancePaths(InstanceName.parse(instance)).remoteBranch}`;
-}
-
-async function revParse(root: string, ref: string): Promise<string | null> {
-  const result = await runGit(["rev-parse", "--verify", "--quiet", ref], root);
-  return result.exitCode === 0 ? result.stdout.trim() : null;
 }
 
 // A fetch git refused because the remote tip does not contain the known commit: the shared

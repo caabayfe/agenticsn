@@ -1,5 +1,11 @@
 import { platformWritten } from "../../metadata/domain/field-rules";
-import type { BuiltUnit, Fields, InstanceCopy, UnitRecord } from "./unit";
+import type {
+  BuiltUnit,
+  Difference,
+  Fields,
+  InstanceCopy,
+  UnitRecord,
+} from "../../metadata/domain/unit";
 import { type ChildSpec, unitSpec } from "./unit-specs";
 import { builtRows } from "./unit-version";
 import {
@@ -33,24 +39,6 @@ const IGNORED: ReadonlySet<string> = new Set([
   // The platform's own size bucket for a table (its collection entry), never authored.
   "sizeclass",
 ]);
-
-export type Difference =
-  | {
-      readonly kind: "field";
-      readonly table: string;
-      // "" for the head; a row's key within the unit otherwise.
-      readonly row: string;
-      readonly field: string;
-      readonly built: string;
-      readonly instance: string;
-    }
-  | {
-      // Rows added, removed or reordered: each side as its row keys, in order when ordered.
-      readonly kind: "rows";
-      readonly table: string;
-      readonly built: readonly string[];
-      readonly instance: readonly string[];
-    };
 
 export function isComparedField(table: string, field: string): boolean {
   return !IGNORED.has(field) && !platformWritten(table, field);

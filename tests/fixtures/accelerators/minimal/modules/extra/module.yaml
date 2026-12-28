@@ -1,4 +1,5 @@
 label: "snagentic test pack: extra"
+process: extra
 dependsOn: [base]
 components:
   - kind: plugin

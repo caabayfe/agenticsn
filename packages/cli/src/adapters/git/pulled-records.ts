@@ -1,4 +1,4 @@
-import type { IntegrationOptions, PulledRecord } from "@snagentic/core";
+import type { DeliveredRecord, IntegrationOptions, PulledRecord } from "@snagentic/core";
 import { childEnvironment } from "../child-environment";
 import { fromYamlStrings } from "../yaml/own-style";
 import { runGitOrThrow } from "./run-git";
@@ -129,6 +129,39 @@ export async function pulledRecords(
     if (!names.some((name) => text.includes(name))) continue;
     const record = stamps(text);
     if (record !== null && adopted.has(record.updateName)) records.push(record);
+  }
+  return records;
+}
+
+const RECORD_FILE = /([^/]+)\/([^/]+)--([0-9a-f]{32})\.yaml$/;
+const SYS_ID_AT_END = /_([0-9a-f]{32})$/;
+
+// The records with these update names in the mirror checked out, with their stamps: only their
+// own files are read, however many the mirror holds.
+export async function deliveredRecords(
+  root: string,
+  metadata: string,
+  updateNames: ReadonlySet<string>,
+): Promise<DeliveredRecord[]> {
+  if (updateNames.size === 0) return [];
+  const sysIds = new Set([...updateNames].map((name) => SYS_ID_AT_END.exec(name)?.[1] ?? ""));
+  // "<mode> blob <object>\t<path>", each ended by a NUL.
+  const listed = await runGitOrThrow(["ls-tree", "-r", "-z", "HEAD", "--", metadata], root);
+  const files = listed.split("\0").flatMap((line) => {
+    const [head = "", path = ""] = line.split("\t");
+    const [, table = "", name = "", sysId = ""] = RECORD_FILE.exec(path) ?? [];
+    const blob = head.split(" ")[2] ?? "";
+    return sysId !== "" && sysIds.has(sysId) ? [{ blob, table, name }] : [];
+  });
+  const records: DeliveredRecord[] = [];
+  let read = 0;
+  const blobs = files.map(({ blob }) => blob);
+  for await (const text of contents(root, blobs)) {
+    const file = files[read];
+    read += 1;
+    const record = stamps(text);
+    if (file === undefined || record === null || !updateNames.has(record.updateName)) continue;
+    records.push({ ...record, table: file.table, name: file.name });
   }
   return records;
 }

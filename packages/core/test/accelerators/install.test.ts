@@ -27,7 +27,6 @@ const PACK: PackFixture = {
     id: "itsm",
     version: "0.1.0",
     requires: { snagentic: ">=2.1.0" },
-    profiles: { core: ["foundation"] },
   },
   modules: {
     foundation: {
@@ -205,7 +204,7 @@ describe("planning an install (ADR-0038, items 2 and 3)", () => {
     expect(document).toContain("| incident | sys_ui_list | by keys: name incident |");
   });
 
-  it("names an unknown profile and every template problem as blocking", async () => {
+  it("names an unknown process and every template problem as blocking", async () => {
     const broken: PackFixture = {
       ...PACK,
       files: {
@@ -218,9 +217,9 @@ describe("planning an install (ADR-0038, items 2 and 3)", () => {
         ...deps({ "com.snc.cmdb.csdm": "active", "com.snc.incident.mim": "active" }),
         packs: memoryPacks({ itsm: packFiles(broken) }),
       },
-      { ...QUERY, profile: "nope" },
+      { ...QUERY, processes: ["nope"] },
     );
-    expect(plan.problems).toEqual(["the pack has no profile nope"]);
+    expect(plan.problems).toEqual(["the pack has no process nope"]);
     const all = await planInstall(
       {
         ...deps({ "com.snc.cmdb.csdm": "active", "com.snc.incident.mim": "active" }),
@@ -231,10 +230,10 @@ describe("planning an install (ADR-0038, items 2 and 3)", () => {
     expect(all.problems).toEqual(["data group: row 2 (Service Desk): the key repeats row 1"]);
   });
 
-  it("selects a profile's modules only", async () => {
+  it("selects the modules named only", async () => {
     const plan = await planInstall(deps({ "com.snc.cmdb.csdm": "active" }), {
       ...QUERY,
-      profile: "core",
+      modules: ["foundation"],
     });
     expect(plan.modules.map((m) => m.id)).toEqual(["foundation"]);
   });
@@ -447,6 +446,7 @@ describe("deciding what the install does with each component", () => {
     const plan = await planInstall(ready, QUERY);
     const result = await installPack(ready, { ...QUERY, confirm: plan.planId });
     expect(result.stopped?.step).toBe("module foundation");
+    expect(result.stopped?.code).toBe("changed-there");
     expect(result.stopped?.detail).toContain(
       `customized on the instance: sys_properties ${"a".repeat(32)}`,
     );
@@ -618,6 +618,7 @@ describe("running an install (ADR-0038, item 2)", () => {
       title: "itsm 0.1.0 on pdi2",
       modules: 2,
       finished: 0,
+      components: 1,
     });
     expect(events.filter((e) => e.kind === "start").map((e) => [e.step, e.place])).toEqual([
       ["activate com.snc.cmdb.csdm", null],
@@ -695,6 +696,20 @@ describe("running an install (ADR-0038, item 2)", () => {
     expect(result.steps.find((s) => s.step === "module foundation")?.outcome).toBe("skipped");
   });
 
+  // pdi18, 2026-12-25: another workspace had changed foundation, and the install said the instance
+  // held it as built.
+  it("names the records changed on the instance, instead of saying it holds what is built", async () => {
+    const changed = [{ table: "sys_script_include", name: "accimportguard" }];
+    const { steps } = fakeSteps({ nothingFor: ["foundation"], savedSince: changed });
+    const plan = await planInstall(deps(READY), QUERY);
+    const result = await installPack(deps(READY, { steps }), { ...QUERY, confirm: plan.planId });
+    const skipped = result.steps.find((s) => s.step === "module foundation")?.detail;
+    expect(skipped).toBe("nothing to deliver: its source is as this workspace last delivered it");
+    expect(result.steps.findLast((s) => s.step === "pull and integrate")?.detail).toContain(
+      "sys_script_include: accimportguard",
+    );
+  });
+
   // pdi3, 2026-11-02: two related lists were applied but recorded under other names, and the
   // install said only "2 not captured".
   it("names the records a module's update set did not capture", async () => {
@@ -742,6 +757,78 @@ describe("running an install (ADR-0038, item 2)", () => {
     ).toBe(true);
   });
 
+  // Found on pdi18, 2026-12-23: a merge conflict left the merge open, git refused the report's
+  // commit, and the page heard of that instead of the stop.
+  it("says where it stopped even when git cannot commit the report", async () => {
+    const { steps, files } = fakeSteps();
+    const merging: InstallSteps = {
+      ...steps,
+      add: async () => ({ copied: [], conflicts: ["source/x/package.json"] }),
+      commit: async () => {
+        throw new Error("fatal: cannot do a partial commit during a merge.");
+      },
+    };
+    const plan = await planInstall(deps(READY), QUERY);
+    const confirmed = { ...QUERY, confirm: plan.planId };
+    const result = await installPack(deps(READY, { steps: merging }), confirmed);
+    expect(result.stopped).toMatchObject({
+      code: "merge-conflict",
+      detail: "merge conflicts: source/x/package.json",
+    });
+    expect(result.commit).toBeNull();
+    expect(files.has(result.reportPath ?? "")).toBe(true);
+    // A finished install that cannot be recorded is not said to be installed.
+    const unrecorded = { ...steps, commit: merging.commit };
+    await expect(installPack(deps(READY, { steps: unrecorded }), confirmed)).rejects.toThrow(
+      "partial commit",
+    );
+  });
+
+  it("times its steps by the time the computer was awake, where it is told it (ADR-0079)", async () => {
+    let awake = 0;
+    const plan = await planInstall(deps(READY), QUERY);
+    const result = await installPack(
+      { ...deps(READY), elapsed: () => (awake += 1500) },
+      { ...QUERY, confirm: plan.planId },
+    );
+    expect(result.steps.length).toBeGreaterThan(1);
+    for (const step of result.steps) expect(step.seconds).toBe(1.5);
+  });
+
+  it("counts the modules that were there before when it resumes (ADR-0079)", async () => {
+    const { journal } = memoryJournal();
+    const begun: InstallProgress[] = [];
+    const plan = await planInstall(deps(READY), QUERY);
+    const approved = { ...QUERY, confirm: plan.planId };
+    const failing = fakeSteps({ notApplied: { incident: 1 } });
+    await installPack(deps(READY, { steps: failing.steps, journal }), approved);
+    const record = await journal.read();
+    if (record === null) throw new Error("the stopped install left no journal");
+    // As a journal whose first delivery refreshed a module of an earlier install.
+    await journal.write({
+      ...record,
+      steps: record.steps.map((s) =>
+        s.step === "module foundation"
+          ? { ...s, step: "modules already installed: foundation" }
+          : s,
+      ),
+    });
+    const progress = (event: InstallProgress) => begun.push(event);
+    await installPack({ ...deps(READY, { journal }), progress }, approved);
+    expect(begun[0]).toMatchObject({ kind: "begin", modules: 2, finished: 1 });
+  });
+
+  it("knows a full disk by the system's code, not its words", async () => {
+    const { steps } = fakeSteps();
+    const keys = async () => {
+      throw Object.assign(new Error("no hay espacio"), { code: "ENOSPC" });
+    };
+    const plan = await planInstall(deps(READY), QUERY);
+    const full = deps(READY, { steps: { ...steps, keys } });
+    const result = await installPack(full, { ...QUERY, confirm: plan.planId });
+    expect(result.stopped).toMatchObject({ code: "disk-full", detail: "no hay espacio" });
+  });
+
   it("stops at data rows not taken, with the platform's reason and what to do", async () => {
     const notTaken = {
       reason: "column schedule names a record service_offering.schedule does not find",
@@ -751,7 +838,7 @@ describe("running an install (ADR-0038, item 2)", () => {
     const { steps } = fakeSteps({ notTaken });
     const plan = await planInstall(deps(READY), QUERY);
     const result = await installPack(deps(READY, { steps }), { ...QUERY, confirm: plan.planId });
-    expect(result.stopped?.step).toBe("data");
+    expect(result.stopped).toMatchObject({ step: "data", code: "rows" });
     expect(result.stopped?.detail).toBe(
       `group: 2 row(s) not taken (VPN, ERP): ${notTaken.reason}; ${notTaken.action}`,
     );
@@ -801,6 +888,54 @@ describe("running an install (ADR-0038, item 2)", () => {
     expect(resumed.steps.map((s) => s.step)).not.toContain(
       "modules already installed: foundation, incident",
     );
+  });
+
+  // pdi18, 2026-12-23: change-analytics stopped and left the files it shares with
+  // incident-analytics, so the resume took incident-analytics for installed before the install.
+  it("takes no module for installed from the files a stopped module left (ADR-0079)", async () => {
+    const first = fakeSteps({ notApplied: { foundation: 1 } });
+    const { journal } = memoryJournal();
+    const plan = await planInstall(deps(READY), QUERY);
+    await installPack(deps(READY, { steps: first.steps, journal }), {
+      ...QUERY,
+      confirm: plan.planId,
+    });
+    const second = fakeSteps();
+    const resumed = await installPack(
+      {
+        ...deps(READY, { steps: second.steps, journal }),
+        // Only foundation ran, and the workspace holds a file incident ships too.
+        workspace: workspace("m1", ["source/global/src/fluent/incident.now.ts"]),
+      },
+      { ...QUERY, confirm: plan.planId },
+    );
+    expect(second.calls.filter((c) => c.startsWith("plan"))).toEqual([
+      "plan ITSM: foundation 0.1.0",
+      "plan ITSM: incident 0.1.0",
+    ]);
+    expect(resumed.steps.map((s) => s.step).filter((s) => s.includes("already"))).toEqual([]);
+  });
+
+  it("keeps to the modules the first run found installed when it resumes", async () => {
+    const holds = ["source/global/src/fluent/imports.now.ts"];
+    const first = fakeSteps({ notApplied: { incident: 1 } });
+    const { journal } = memoryJournal();
+    const before = {
+      ...deps(READY, { steps: first.steps, journal }),
+      workspace: workspace("m1", holds),
+    };
+    const plan = await planInstall(before, QUERY);
+    await installPack(before, { ...QUERY, confirm: plan.planId });
+    const second = fakeSteps();
+    const resumed = await installPack(
+      {
+        ...deps(READY, { steps: second.steps, journal }),
+        workspace: workspace("m1", [...holds, "source/global/src/fluent/incident.now.ts"]),
+      },
+      { ...QUERY, confirm: plan.planId },
+    );
+    expect(second.calls.filter((c) => c.startsWith("plan"))).toEqual(["plan ITSM: incident 0.1.0"]);
+    expect(resumed.stopped).toBeNull();
   });
 
   it("re-installs the modules already in the workspace together, under one upgrade update set", async () => {
@@ -1485,7 +1620,7 @@ describe("files an earlier version wrote that this one no longer ships (ADR-0026
     const PACKAGE = "source/sn_std_tkt/package.json";
     const ai: PackFixture = {
       ...PACK,
-      pack: { ...PACK.pack, id: "ai", profiles: { core: ["quality"] } },
+      pack: { ...PACK.pack, id: "ai" },
       modules: { quality: { label: "AI: quality", components: [] } },
       files: {
         [`modules/quality/${CONFIG}`]: "{}",

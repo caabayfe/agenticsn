@@ -1,4 +1,5 @@
-import { type BuiltUnit, type Fields, isDeletion, unitSpec } from "../../authoring/index";
+import { unitSpec } from "../../authoring/index";
+import { type BuiltUnit, type Fields, isDeletion } from "../../metadata/domain/unit";
 import { recordOf, type UnitProblem } from "../domain/unit-plan";
 
 // A Now.del by sys_id of a record the platform names by its keys (a list layout, a dictionary

@@ -1,6 +1,6 @@
+import { type BuiltUnit, isDeletion } from "../../metadata/domain/unit";
 import { unitDigest } from "../domain/digest";
 import { type KeptValue, keptValues } from "../domain/kept-values";
-import { type BuiltUnit, isDeletion } from "../domain/unit";
 import type { SourceDraft, TransformTarget } from "../ports";
 
 // Units the transform added or changed, and the units of the records asked for. A record saved

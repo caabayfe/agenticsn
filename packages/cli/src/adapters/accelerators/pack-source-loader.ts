@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { MANIFEST_FILE, type PackSource } from "@snagentic/core";
+import { fieldOf, MANIFEST_FILE, type PackSource } from "@snagentic/core";
 import { parse } from "yaml";
 import { DirectoryPackSource } from "./directory-pack-source";
 import { EmbeddedPackSource, type EmbeddedPacks } from "./embedded-pack-source";
@@ -40,14 +40,9 @@ const fromSource = async (): Promise<PackSource> =>
 const shipped = (): Promise<PackSource> =>
   typeof SNAGENTIC_EMBEDDED_PACKS === "undefined" ? fromSource() : loadEmbeddedPacks();
 
-const field = (value: unknown, key: string): unknown =>
-  typeof value === "object" && value !== null && key in value
-    ? Object.fromEntries(Object.entries(value))[key]
-    : undefined;
-
 // A workspace manifest's pack paths (`accelerators.paths`), resolved from its directory.
 function pathsIn(text: string, dir: string): string[] {
-  const paths = field(field(parse(text), "accelerators"), "paths");
+  const paths = fieldOf(fieldOf(parse(text), "accelerators"), "paths");
   return Array.isArray(paths)
     ? paths.filter((p): p is string => typeof p === "string").map((p) => resolve(dir, p))
     : [];
@@ -86,11 +81,18 @@ export class LayeredPackSource implements PackSource {
   }
 }
 
-// The packs snagentic ships, under the workspace's pack paths (ADR-0038, item 7).
-export async function loadPackSource(start: string): Promise<PackSource> {
-  const roots = await workspacePackRoots(start);
-  const own = await shipped();
-  return roots.length === 0 ? own : new LayeredPackSource([new DirectoryPackSource(roots), own]);
+// The packs snagentic ships, under the folder the person saved (ADR-0076), under the workspace's
+// pack paths (ADR-0038, item 7): what a team commits wins over what one computer remembers.
+export async function loadPackSource(
+  start: string,
+  saved: () => Promise<string | null> = async () => null,
+): Promise<PackSource> {
+  const own = await saved();
+  const roots = [...(await workspacePackRoots(start)), ...(own === null ? [] : [own])];
+  const packs = await shipped();
+  return roots.length === 0
+    ? packs
+    : new LayeredPackSource([new DirectoryPackSource(roots), packs]);
 }
 
 // A pack source loaded once, on first use.

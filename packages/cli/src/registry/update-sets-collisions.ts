@@ -1,6 +1,6 @@
 import { updateSetCollisions } from "@snagentic/core";
 import { z } from "zod";
-import { connect } from "./connect";
+import { UPDATE_SET_READ, updateSetReads } from "./update-set-reads";
 import { defineUseCase } from "./use-case";
 import { HELP_GROUPS } from "./use-case-help";
 
@@ -23,7 +23,7 @@ export const updateSetsCollisions = defineUseCase({
     effects: "Reads the instance; makes no instance changes.",
     examples: [["update-sets", "collisions", "dev"]],
   },
-  group: "update-sets",
+  ...UPDATE_SET_READ,
   name: "collisions",
   description:
     "Find records captured in more than one open update set (the last one committed wins). " +
@@ -43,12 +43,9 @@ export const updateSetsCollisions = defineUseCase({
       }),
     ),
   }),
-  flags: { readOnly: true, destructive: false, requiresDevelopmentInstance: false },
-  mcp: false,
   arguments: ["instance"],
   async handle(input, context, run) {
-    const { name, pager, reader } = await connect(context, input.instance, run.signal);
-    const deps = { pager, statistics: reader, now: context.clock };
+    const { name, deps } = await updateSetReads(context, input.instance, run.signal);
     const report = await updateSetCollisions(deps, run.signal);
     return {
       instance: name,

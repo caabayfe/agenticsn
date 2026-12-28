@@ -3,6 +3,9 @@ import { describe, expect, it } from "bun:test";
 import fc from "fast-check";
 import { MirrorIndex } from "../../../src/adapters/git/mirror-index";
 import { ReferenceMirrorIndex } from "../../support/reference-mirror-index";
+import { allowSlowGit } from "../../support/slow-git";
+
+allowSlowGit();
 
 const ROOT = "instances/pdi/metadata/";
 const RULE = `${ROOT}global/sys_script/rule--0001`;

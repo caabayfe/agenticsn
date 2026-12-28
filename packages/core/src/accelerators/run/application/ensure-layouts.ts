@@ -1,0 +1,131 @@
+import type { Adoption } from "../../add/domain/materialize";
+import {
+  type EnsureFact,
+  ensureEntryId,
+  ensureSource,
+  factStatus,
+  isFormFieldFact,
+  isListFact,
+  type ListFact,
+} from "../../layouts/domain/ensure";
+import type { InstallSteps } from "../ports";
+import { ensureForms, type FormDelivery } from "./ensure-forms";
+
+// Ensure rules at install time (ADR-0042): the layouts a module adds to are read live, after any
+// plugin activation, and its lists to add are generated as Fluent in the module's build.
+
+type EnsureSteps = Pick<
+  InstallSteps,
+  | "layouts"
+  | "sections"
+  | "project"
+  | "writeFile"
+  | "readFile"
+  | "removeFile"
+  | "listFiles"
+  | "commit"
+>;
+
+// The layouts and forms the modules add to (ADR-0042): related lists, then form fields.
+export async function ensureLayouts(
+  deps: { readonly steps: EnsureSteps },
+  pack: string,
+  facts: readonly EnsureFact[],
+  delivery: FormDelivery,
+  signal: AbortSignal,
+): Promise<{
+  readonly adoptions: Adoption[];
+  readonly written: readonly string[];
+  readonly recheckUnits: readonly string[];
+}> {
+  const lists = await ensureLists(deps, pack, facts.filter(isListFact), signal);
+  const forms = await ensureForms(deps, pack, facts.filter(isFormFieldFact), delivery, signal);
+  return {
+    adoptions: [...lists.adoptions, ...forms.adoptions],
+    written: [...lists.written, ...forms.written],
+    recheckUnits: lists.recheckUnits,
+  };
+}
+
+type ListSteps = Pick<
+  InstallSteps,
+  "layouts" | "writeFile" | "readFile" | "removeFile" | "listFiles" | "commit"
+>;
+
+// The related lists the modules add to: each fact read live after the components, so a plugin
+// that replaced a layout is found by table and view; the lists to add become a generated Fluent
+// file per module, committed. The container is never in the build: SDK 4.14 would write it with
+// the build's entries as one update that replaces the whole layout (ADR-0046).
+async function ensureLists(
+  deps: { readonly steps: ListSteps },
+  pack: string,
+  facts: readonly ListFact[],
+  signal: AbortSignal,
+): Promise<{
+  readonly adoptions: Adoption[];
+  readonly written: readonly string[];
+  readonly recheckUnits: readonly string[];
+}> {
+  const { written, recheckUnits } =
+    facts.length === 0
+      ? { written: [], recheckUnits: [] }
+      : await writeEntries(deps, pack, facts, signal);
+  const removed = await removeContainerFiles(deps);
+  if (written.length + removed.length > 0) {
+    await deps.steps.commit(
+      [...written, ...removed],
+      "chore(snagentic): the layouts the accelerator adds to",
+    );
+  }
+  return { adoptions: [], written, recheckUnits };
+}
+
+async function writeEntries(
+  deps: { readonly steps: ListSteps },
+  pack: string,
+  facts: readonly ListFact[],
+  signal: AbortSignal,
+): Promise<{ written: string[]; recheckUnits: string[] }> {
+  const states = await deps.steps.layouts(facts, signal);
+  const resolved = facts.flatMap((fact, i) => {
+    const state = states[i];
+    return state === undefined ? [] : [{ fact, state }];
+  });
+  const written: string[] = [];
+  for (const module of [...new Set(facts.map((f) => f.capability))]) {
+    const source = ensureSource(
+      pack,
+      module,
+      resolved.filter((r) => r.fact.capability === module),
+    );
+    if (source.text === "") continue;
+    const path = `${FLUENT}/ensure-${module}.now.ts`;
+    await deps.steps.writeFile(path, source.text);
+    written.push(path);
+  }
+  const recheckUnits = resolved.flatMap(({ fact, state }) => {
+    const id = ensureEntryId(pack, fact);
+    return factStatus(fact, state, id) === "missing" ? [`sys_ui_related_list_entry_${id}`] : [];
+  });
+  return { written, recheckUnits };
+}
+
+const FLUENT = "source/global/src/fluent";
+const CONTAINER_FILE = /^ensure-list-[0-9a-f]{32}\.now\.ts$/;
+
+// The container files snagentic 2.15 and earlier generated beside the entries: all of them, as
+// the workspace also holds modules this install does not deliver (pdi2, 2026-11-07). Removing one
+// deletes nothing on the instance: the plan forgets a container its built entries still name, or
+// that the platform ships.
+async function removeContainerFiles(deps: {
+  readonly steps: Pick<ListSteps, "removeFile" | "listFiles">;
+}): Promise<string[]> {
+  const removed: string[] = [];
+  for (const name of await deps.steps.listFiles(FLUENT)) {
+    if (!CONTAINER_FILE.test(name)) continue;
+    const path = `${FLUENT}/${name}`;
+    await deps.steps.removeFile(path);
+    removed.push(path);
+  }
+  return removed;
+}

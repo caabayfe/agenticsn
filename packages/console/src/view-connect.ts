@@ -4,7 +4,7 @@ import type { Instance, Onboarded } from "./api";
 import type { ConnectForm } from "./connect";
 import { flag, html, type Markup, NOTHING } from "./html";
 import type { State } from "./state";
-import { fullText } from "./view-plan";
+import { fullText } from "./view-panel-plan";
 
 // A compile error when `onboard` takes another kind of instance.
 const KINDS: Readonly<Record<Instance["kind"], string>> = {
@@ -60,7 +60,7 @@ const theWorkspace = (state: State, form: ConnectForm): Markup =>
     ${text("path", "Folder", form.path, false)}
     <p class="hint">${
       state.workspace === null
-        ? html`Leave it empty for a folder in <code>~/snagentic/</code> under the short name.`
+        ? html`Leave it empty for a folder in <code>${state.settings?.workspaces.folder ?? "~/snagentic"}</code> under the short name.`
         : "Leave it empty to use this workspace."
     }</p>`;
 
@@ -69,14 +69,14 @@ export function connectView(state: State, form: ConnectForm): Markup {
   const group = (body: Markup): Markup =>
     html`<fieldset${flag("disabled", held)}>${body}</fieldset>`;
   return html`<form data-form="connect" class="connect">
-    <h2>Connect an instance</h2>
+    <h1>Connect an instance</h1>
     <p>snagentic signs in, checks that the instance answers and reads its configuration into a workspace on this computer. It reads the instance and changes nothing on it.</p>
     ${group(theInstance(form))}
     ${group(whoSignsIn(form))}
     ${group(theWorkspace(state, form))}
     <div class="actions">
       <button type="submit" class="primary"${flag("disabled", held)}>Connect</button>
-      ${state.workspace === null || held ? NOTHING : html`<button type="button" data-do="board">Back to the board</button>`}
+      ${state.workspace === null || held ? NOTHING : html`<button type="button" data-do="board">Back to the modules</button>`}
     </div>
     <p class="hint">The first read of a large instance takes a while. If it stops, connect again with the same answers: it goes on from where it stopped.</p>
   </form>`;
@@ -132,11 +132,11 @@ export function connectedView(state: State, connected: Connected): Markup {
   const busy = state.working !== null;
   const stopped = result.stoppedAt;
   return html`<section class="result ${stopped === null ? "done" : "stopped"}">
-    <h2>${
+    <h1>${
       stopped === null
         ? `${result.instance} is connected`
         : `Connecting ${result.instance} stopped at ${named(stopped)}`
-    }</h2>
+    }</h1>
     ${reason(result)}
     <table class="steps"><tbody>${result.steps.map(stepRow)}</tbody></table>
     ${result.root === null ? NOTHING : html`<p>Workspace: <code>${result.root}</code></p>`}
@@ -144,7 +144,7 @@ export function connectedView(state: State, connected: Connected): Markup {
     <div class="actions">
       ${
         stopped === null
-          ? html`<button data-do="board" class="primary"${flag("disabled", busy)}>Go to the board</button>`
+          ? html`<button data-do="board" class="primary"${flag("disabled", busy)}>Go to its modules</button>`
           : html`<button data-do="connect" class="primary"${flag("disabled", busy)}>Connect again</button>
             <button data-do="connect-edit"${flag("disabled", busy)}>Change the answers</button>`
       }

@@ -178,6 +178,28 @@ describe("a flow, laid out (ADR-0074)", () => {
     expect(drawing.height).toBeLessThanOrEqual(3 * 40 + 2 * 22);
   });
 
+  it("does not bring a part up onto one that is placed after it", () => {
+    const wide: Readonly<Record<string, number>> = { s2: 187, s5: 120, s8: 233 };
+    const drawing = layout(
+      flow(
+        [
+          ["s0", "s2"],
+          ["s1", "s1"],
+          ["s3", "s8"],
+          ["s5", "s3"],
+        ],
+        "down",
+        Array.from({ length: 9 }, (_, at) => `s${at}`),
+      ),
+      { step: (id) => ({ w: wide[id] ?? 40, h: 20 }), said: () => ({ w: 40, h: 20 }) },
+      "down",
+    );
+    const all = boxes(drawing);
+    for (const [at, box] of all.entries()) {
+      for (const other of all.slice(at + 1)) expect(overlap(box, other)).toBe(false);
+    }
+  });
+
   it("down the page, the lines of a step leave it side by side", () => {
     const drawing = down([
       ["A", "B"],

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "bun:test";
-import { fieldIssues } from "@snagentic/core";
 import {
   activations,
   installations,
@@ -48,10 +47,12 @@ describe("missing fields in the install's text output", () => {
   });
 
   it("keeps the other warnings apart, and names only the plugins it activates", () => {
-    const fields = [check("incident-problem", "problem_id", "missing", "linked as first reported")];
-    const warnings = [...fieldIssues(fields).warnings, "tested on australia only"];
-    expect(warnings).toHaveLength(2);
-    const notes = notesOf({ fields, warnings });
+    const notes = notesOf({
+      warnings: [
+        { kind: "missing-field", text: "field incident.problem_id is not on the instance" },
+        { kind: "untested-release", text: "tested on australia only" },
+      ],
+    });
     expect(notes).toEqual(["tested on australia only"]);
     const component = (id: string, action: "activate" | "none") => ({
       kind: "plugin" as const,

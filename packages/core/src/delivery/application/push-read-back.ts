@@ -1,9 +1,6 @@
-import { readUnits } from "../../authoring/application/read-units";
-import { compareUnit } from "../../authoring/domain/compare";
-import type { LedgerEntry } from "../../authoring/domain/ledger";
-import type { BuiltUnit, InstanceCopy } from "../../authoring/domain/unit";
-import { unitSpec } from "../../authoring/domain/unit-specs";
-import { agreedEntry } from "../../authoring/index";
+import type { LedgerEntry } from "../../authoring/index";
+import { agreedEntry, compareUnit, readUnits, unitSpec } from "../../authoring/index";
+import type { BuiltUnit, InstanceCopy } from "../../metadata/domain/unit";
 import { mismatchesOf, type PlannedUnit } from "../domain/unit-plan";
 import type { ProjectLoad } from "./plan-units";
 import type { InstanceSession } from "./push-steps";

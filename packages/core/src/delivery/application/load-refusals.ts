@@ -1,8 +1,8 @@
-import type { InstanceReader } from "../../connection/ports";
+import type { InstanceReader } from "../../connection/index";
 import { OperationCancelledError, SnagenticError } from "../../kernel/errors";
 import { formatRawTimestamp } from "../../kernel/raw-timestamp";
 import { TableName } from "../../kernel/table-name";
-import { KeysetPager } from "../../sync/application/keyset-pager";
+import { KeysetPager } from "../../sync/index";
 import { refusalOf } from "../domain/load-refusals";
 
 // The instance's clock and ours differ by seconds; the window starts a little before the load.

@@ -7,7 +7,7 @@ export interface AclState {
   readonly roles: number | null;
 }
 
-export interface AclHit {
+interface AclHit {
   readonly ruleId: string;
   readonly field: string | null;
   readonly message: string;
@@ -23,7 +23,7 @@ const nameOf = (fields: AclState["fields"]) =>
   `${fields["operation"] ?? ""} ACL ${fields["name"] ?? ""}`.trim();
 
 // Whether nothing but roles could restrict this ACL. A script restricts only when advanced.
-export function opensWithoutRoles(fields: AclState["fields"]): boolean {
+function opensWithoutRoles(fields: AclState["fields"]): boolean {
   const scripted = fields["advanced"] === "true" && !blank(fields["script"]);
   return (
     active(fields) &&

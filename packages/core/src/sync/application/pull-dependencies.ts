@@ -1,5 +1,4 @@
-import type { TableStatistics } from "../../connection/ports";
-import { formatRawTimestamp } from "../../kernel/raw-timestamp";
+import type { TableStatistics } from "../../connection/index";
 import type { RedactionPolicy } from "../../metadata/domain/redaction";
 import type { MirrorWriter, PullStateStore, SpillStore } from "../ports";
 import type { KeysetPager } from "./keyset-pager";
@@ -27,9 +26,4 @@ export interface PullDependencies {
   // Classes listed at the same time (default 4, the scheduler's maximum, so the scheduler
   // and not this number governs how many requests run at once).
   readonly classConcurrency?: number;
-}
-
-// Raw UTC timestamp in ServiceNow's format.
-export function rawTimestamp(date: Date): string {
-  return formatRawTimestamp(date.getTime());
 }

@@ -14,12 +14,12 @@ export interface LiveSchema {
   readonly fields: readonly LiveField[];
   readonly complete: boolean;
 }
-export interface QueryTerm {
+interface QueryTerm {
   readonly field: string;
   readonly operator: string;
   readonly value: string;
 }
-export type QueryGroups = readonly (readonly (readonly QueryTerm[])[])[];
+type QueryGroups = readonly (readonly (readonly QueryTerm[])[])[];
 
 export function assertReadableTable(table: string): void {
   if (

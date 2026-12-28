@@ -1,4 +1,5 @@
 import { isAbsolute, resolve } from "node:path";
+import { fieldOf, fieldsOf } from "@snagentic/core";
 
 // The tool call a host hook describes. Hosts disagree on the payload: Claude Code sends
 // tool_input.file_path; Copilot CLI sends tool_input.path, or for its patch tool the patch
@@ -13,9 +14,6 @@ const PATH_KEYS = ["file_path", "path", "filePath", "notebook_path"] as const;
 const PATCH_HEADER = /^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm;
 const EDIT_TOOL = /edit|write|create|patch|replace|insert/i;
 const SHELL_TOOL = /bash|shell|terminal|powershell/i;
-
-const record = (value: unknown): Record<string, unknown> =>
-  value !== null && typeof value === "object" ? Object.fromEntries(Object.entries(value)) : {};
 
 const text = (value: unknown): string | undefined =>
   typeof value === "string" && value !== "" ? value : undefined;
@@ -40,12 +38,12 @@ function pathsOf(input: unknown): string[] {
   if (typeof input === "string") {
     return [...input.matchAll(PATCH_HEADER)].flatMap((match) => text(match[1]?.trim()) ?? []);
   }
-  const fields = record(input);
+  const fields = fieldsOf(input) ?? {};
   return PATH_KEYS.flatMap((key) => text(fields[key]) ?? []);
 }
 
 export function toolCallOf(payload: unknown): ToolCall {
-  const fields = record(payload);
+  const fields = fieldsOf(payload) ?? {};
   const input = toolInput(fields);
   const cwd = text(fields["cwd"]);
   const absolute = (path: string) =>
@@ -53,7 +51,7 @@ export function toolCallOf(payload: unknown): ToolCall {
   return {
     toolName: text(fields["tool_name"]) ?? text(fields["toolName"]),
     paths: [...new Set(pathsOf(input).map(absolute))],
-    command: text(record(input)["command"]),
+    command: text(fieldOf(input, "command")),
   };
 }
 

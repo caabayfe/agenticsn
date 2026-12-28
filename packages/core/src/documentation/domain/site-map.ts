@@ -1,4 +1,4 @@
-import { employeePage, explained } from "./employee-guide";
+import { explained } from "./employee-guide";
 import { escapeHtml } from "./html";
 import { iconSvg } from "./icons";
 import type { Process } from "./process";
@@ -12,7 +12,7 @@ import {
 } from "./site-context";
 import { coverageText } from "./site-features";
 import { EMPLOYEES_HOME, IT_HOME, layout, pageFile, prefixOf, sectionHome } from "./site-layout";
-import { navFor } from "./site-nav";
+import { guideLinks, navFor } from "./site-nav";
 import { openQuestionCount } from "./site-questions";
 
 interface Card {
@@ -30,24 +30,18 @@ function cardHtml(prefix: string, card: Card): string {
   return `<div class="card"><h3>${iconSvg(card.icon)}${title}</h3>${card.summary === "" ? "" : `<p class="mute">${escapeHtml(card.summary)}</p>`}<ul>${items.join("")}</ul></div>`;
 }
 
-const pagesFor = (b: Built, targets: readonly string[]) =>
-  targets.flatMap((target) => {
-    const page = employeePage(target, b.input.pages);
-    return page === undefined ? [] : [{ href: pageFile(page, "user"), text: page.title }];
-  });
-
 function employeeCards(b: Built, processes: readonly Process[]): readonly Card[] {
   const guide = b.input.config.employees;
   if (guide === undefined) {
     return [];
   }
   return [
-    { icon: "home", title: "Start here", summary: guide.intro, links: pagesFor(b, guide.start) },
+    { icon: "home", title: "Start here", summary: guide.intro, links: guideLinks(b, guide.start) },
     ...guide.tasks.map((task) => ({
       icon: task.icon,
       title: task.title,
       summary: task.summary,
-      links: pagesFor(b, task.pages),
+      links: guideLinks(b, task.pages),
     })),
     ...(explained(guide, processes).length === 0
       ? []

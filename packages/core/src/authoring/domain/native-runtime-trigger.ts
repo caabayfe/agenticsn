@@ -1,4 +1,4 @@
-import type { BuiltUnit, UnitRecord } from "./unit";
+import type { BuiltUnit, UnitRecord } from "../../metadata/domain/unit";
 
 function catalogFields(trigger: UnitRecord) {
   try {

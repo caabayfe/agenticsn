@@ -6,10 +6,10 @@ import { INSTRUCTIONS, PROMPTS, RESULT_NOTE } from "@snagentic/agent-packs";
 import {
   documentationLookup,
   exitCodeFor,
-  InstanceName,
   instancePaths,
   LOCAL_STATE_DIR,
   noticeAllowed,
+  readSettings,
   runtimeOptionsRefusal,
   updateNotice,
   usernameResolvingProfiles,
@@ -26,8 +26,8 @@ import { LayeredCredentialStore } from "./adapters/credentials/layered-credentia
 import { GhPullRequests } from "./adapters/delivery/gh-pull-requests";
 import { GitDeliveryWorkspace } from "./adapters/delivery/git-delivery-workspace";
 import { bunMarkdown } from "./adapters/documentation/bun-markdown";
+import { docsMirror } from "./adapters/documentation/docs-mirror";
 import { FsDocumentationSources } from "./adapters/documentation/fs-documentation-sources";
-import { FsMirrorRecords } from "./adapters/documentation/fs-mirror-records";
 import { FsSiteOutput } from "./adapters/documentation/fs-site-output";
 import { GitDocumentationHistory } from "./adapters/documentation/git-documentation-history";
 import { mediaTools } from "./adapters/documentation/media-tools";
@@ -53,6 +53,8 @@ import { gitSharedMirror } from "./adapters/git/git-shared-mirror";
 import { gitProbe } from "./adapters/git-probe";
 import { EslintScriptChecker } from "./adapters/governance/eslint-script-checker";
 import { GitMirrorState } from "./adapters/governance/git-mirror-state";
+import { awakeTime } from "./adapters/host/awake-time";
+import { keepAwake } from "./adapters/host/keep-awake";
 import { keychainProbe } from "./adapters/keychain-probe";
 import { GitMirrorFiles } from "./adapters/knowledge/git-mirror-files";
 import { SqliteKnowledgeStore } from "./adapters/knowledge/sqlite-knowledge-store";
@@ -62,6 +64,8 @@ import { searchIndexProbe } from "./adapters/search-index-probe";
 import { fetchTransport } from "./adapters/servicenow/fetch-transport";
 import { SYSTEM_CLOCK } from "./adapters/servicenow/http-types";
 import { InstanceConnections } from "./adapters/servicenow/instance-connections";
+import { folderProbe } from "./adapters/settings/folder-probe";
+import { JsonSettingsStore, settingsFile } from "./adapters/settings/json-settings-store";
 import { FileWorkspaceLock } from "./adapters/state/file-workspace-lock";
 import { JsonInstallJournal } from "./adapters/state/json-install-journal";
 import { JsonPushJournalStore } from "./adapters/state/json-push-journal-store";
@@ -92,12 +96,6 @@ if (refusal !== null) {
 // anything else is set up. It never reads a credential.
 if (process.argv[2] === FLUENT_WORKER_COMMAND) await runFluentWorker(loadInProcessRuntime);
 
-// The mirror documentation pages are verified against, read only (ADR-0036).
-const docsMirror = (root: string) => (instance: string) => {
-  const metadata = instancePaths(InstanceName.parse(instance)).metadata;
-  return new FsMirrorRecords(join(root, metadata), () => new GitMirrorFiles(root, metadata).head());
-};
-
 // First Ctrl-C cancels the running operation cleanly; a second one exits immediately.
 const cancellation = new AbortController();
 process.on("SIGINT", () => {
@@ -110,7 +108,9 @@ process.on("SIGINT", () => {
 const workspaceOverride = process.env["SNAGENTIC_WORKSPACE"];
 const workspacesDir = process.env["SNAGENTIC_WORKSPACES_DIR"];
 // The packs of the workspace that holds a folder, read at their first use.
-const packsIn = (start: string) => new LazyPackSource(() => loadPackSource(start));
+const settings = new JsonSettingsStore(settingsFile(process.env, homedir(), process.platform));
+const savedPacks = async () => (await readSettings(settings)).folders.accelerators;
+const packsIn = (start: string) => new LazyPackSource(() => loadPackSource(start, savedPacks));
 const identities = new KeychainIdentityStore();
 const releases = new GitHubReleases({ userAgent: `snagentic/${VERSION}` });
 const context: UseCaseContext = {
@@ -128,6 +128,7 @@ const context: UseCaseContext = {
     clone: identities,
   }),
   identities,
+  settings: { store: settings, probe: folderProbe },
   credentials: new LayeredCredentialStore(
     new EnvironmentCredentialStore(process.env),
     new KeychainCredentialStore(),
@@ -215,6 +216,8 @@ const context: UseCaseContext = {
     ),
   clock: () => new Date(),
   sleep: SYSTEM_CLOCK.sleep,
+  keepAwake,
+  awakeTime,
   upgrade: {
     releases,
     binary: new ExecutableBinary(installedPath(process.execPath)),

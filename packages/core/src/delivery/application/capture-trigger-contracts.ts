@@ -1,12 +1,13 @@
 import {
-  type BuiltUnit,
-  NATIVE_TRIGGER_TYPES,
   type NativeTriggerContract,
+  nativeTriggers,
   TRIGGER_OUTPUT_FIELDS,
 } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
-import { TableName } from "../../kernel/table-name";
-import { KeysetPager } from "../../sync/index";
+import { chunks } from "../../kernel/chunks";
+import type { Row } from "../../kernel/row";
+import type { BuiltUnit } from "../../metadata/domain/unit";
+import { KeysetPager, readRows } from "../../sync/index";
 
 const ID = /^[a-f0-9]{32}$/;
 const PARAMETER_FIELDS = [
@@ -38,15 +39,10 @@ async function read(
   extra = "",
 ) {
   const pager = new KeysetPager(reader);
-  const rows: Readonly<Record<string, string>>[] = [];
-  for (let offset = 0; offset < ids.length; offset += 100) {
-    const listing = {
-      kind: "snapshot" as const,
-      table: TableName.parse(table),
-      base: `${key}IN${ids.slice(offset, offset + 100).join(",")}${extra}`,
-      fields,
-    };
-    for await (const row of pager.rows(listing, signal)) rows.push(row);
+  const rows: Row[] = [];
+  for (const batch of chunks(ids, 100)) {
+    const base = `${key}IN${batch.join(",")}${extra}`;
+    rows.push(...(await readRows(pager, { table, base, fields }, signal)));
   }
   return rows;
 }
@@ -67,17 +63,10 @@ function references(built: BuiltUnit, table: string, field: string): string[] {
 function triggerDefinitions(built: BuiltUnit): string[] {
   return [
     ...new Set(
-      built.children
-        .filter(
-          (row) =>
-            row.table === "sys_hub_trigger_instance_v2" &&
-            row.sysId !== "" &&
-            NATIVE_TRIGGER_TYPES.includes(row.fields["trigger_type"] ?? ""),
-        )
-        .flatMap((row) => {
-          const id = row.fields["trigger_definition"];
-          return id !== undefined && ID.test(id) ? [id] : [];
-        }),
+      nativeTriggers(built).flatMap((row) => {
+        const id = row.fields["trigger_definition"];
+        return id !== undefined && ID.test(id) ? [id] : [];
+      }),
     ),
   ];
 }

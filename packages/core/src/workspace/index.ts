@@ -38,6 +38,9 @@ export {
   instancePaths,
   LOCAL_STATE_DIR,
   metadataPath,
+  PULL_CATALOG_FILE,
+  PULL_FOLDER,
+  PULL_STATE_FILE,
 } from "./domain/layout";
 export {
   checkLayout,
@@ -46,7 +49,7 @@ export {
   manifestFor,
   type WorkspaceManifest,
 } from "./domain/manifest";
-export { withMcpServer } from "./domain/mcp-config";
+export { mcpServerEnvironment, withMcpServer } from "./domain/mcp-config";
 export {
   hasMirrorAttributes,
   MIRROR_ATTRIBUTES_RULE,

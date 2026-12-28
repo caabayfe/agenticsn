@@ -1,7 +1,8 @@
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import type { InstallJournal, InstallRecord } from "@snagentic/core";
+import { INSTALL_LIMITS, type InstallJournal, type InstallRecord } from "@snagentic/core";
 import { z } from "zod";
+import { replaceFile } from "../fs/replace-file";
 import { parseStateFile, readStateText } from "./state-file";
 
 // Fields it doesn't know are kept, for a journal a newer version wrote.
@@ -15,6 +16,7 @@ const InstallFile: z.ZodType<InstallRecord> = z.looseObject({
       detail: z.string(),
       seconds: z.number(),
       progressId: z.string().exactOptional(),
+      code: z.string().exactOptional(),
     }),
   ),
   // Absent from journals written by 2.19 and earlier: the install then refuses to resume them
@@ -29,8 +31,8 @@ const InstallFile: z.ZodType<InstallRecord> = z.looseObject({
     .exactOptional(),
   // Absent from journals written by 2.36 and earlier (ADR-0071).
   request: z
-    .object({
-      profile: z.string().exactOptional(),
+    .looseObject({
+      processes: z.array(z.string()).exactOptional(),
       modules: z.array(z.string()).exactOptional(),
       source: z.union([
         z.object({ kind: z.enum(["demo", "none"]) }),
@@ -40,34 +42,44 @@ const InstallFile: z.ZodType<InstallRecord> = z.looseObject({
       licences: z.array(z.string()).exactOptional(),
     })
     .exactOptional(),
+  // Only for a plan its limits approved (ADR-0082).
+  limits: z
+    .object({ allow: z.array(z.enum(INSTALL_LIMITS)), by: z.string(), at: z.string() })
+    .exactOptional(),
 });
+
+// A journal written before profiles went (ADR-0084) may hold one. Read without it, the request would
+// say "every module", so the whole request is left out: the person asks for the install again.
+const askedByProfile = ({ request }: InstallRecord): boolean =>
+  request !== undefined && "profile" in request;
+
+function withoutRequest({ request: _, ...record }: InstallRecord): InstallRecord {
+  return record;
+}
 
 // .snagentic/<name>/install.json, replaced atomically like the push journal (ADR-0038, item
 // 2.5). The workspace lock keeps two installs from running on one instance at once.
 export class JsonInstallJournal implements InstallJournal {
   private readonly path: string;
 
-  constructor(private readonly directory: string) {
+  constructor(directory: string) {
     this.path = join(directory, "install.json");
   }
 
   async read(): Promise<InstallRecord | null> {
     const text = await readStateText(this.path);
-    return text === null
-      ? null
-      : parseStateFile(
-          this.path,
-          text,
-          InstallFile,
-          `delete ${this.path}, then install again: the install starts over from a new plan`,
-        );
+    if (text === null) return null;
+    const record = parseStateFile(
+      this.path,
+      text,
+      InstallFile,
+      `delete ${this.path}, then install again: the install starts over from a new plan`,
+    );
+    return askedByProfile(record) ? withoutRequest(record) : record;
   }
 
   async write(record: InstallRecord): Promise<void> {
-    await mkdir(this.directory, { recursive: true });
-    const temporary = `${this.path}.tmp`;
-    await writeFile(temporary, `${JSON.stringify(record, null, 2)}\n`);
-    await rename(temporary, this.path);
+    await replaceFile(this.path, `${JSON.stringify(record, null, 2)}\n`);
   }
 
   async clear(): Promise<void> {

@@ -14,9 +14,9 @@ import { gitIntegrator } from "../../../src/adapters/git/git-integrator";
 import { GitMirror } from "../../../src/adapters/git/git-mirror";
 import { runGitOrThrow } from "../../../src/adapters/git/run-git";
 import { FsWorkspaceStore } from "../../../src/adapters/workspace/fs-workspace-store";
-import { allowSlowGitOnWindows } from "../../support/slow-git";
+import { allowSlowGit } from "../../support/slow-git";
 
-allowSlowGitOnWindows();
+allowSlowGit();
 
 const temporary: string[] = [];
 afterEach(async () => {

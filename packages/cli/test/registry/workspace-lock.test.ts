@@ -256,6 +256,8 @@ describe("the workspace lock taken by every write command (REL-03)", () => {
       "plugins activate": "instance:instance",
       pull: "instance:instance",
       push: "instance:instance",
+      // The person's own file, outside every workspace: replaced whole, in one move.
+      "settings save": "none",
       "take-over": "instance:instance",
       upgrade: "workspace",
     });

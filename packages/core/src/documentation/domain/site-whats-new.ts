@@ -32,7 +32,7 @@ function releaseHtml(b: Built, page: NotesPage, file: string, release: Release) 
   return `<section class="release"><h2>${escapeHtml(release.title)}</h2><p class="mute">${escapeHtml(release.date)}</p>${intro}<ul>${items}</ul></section>`;
 }
 
-export function whatsNewHtml(b: Built, page: NotesPage, file: string): string {
+function whatsNewHtml(b: Built, page: NotesPage, file: string): string {
   const lead =
     page === "employees"
       ? "What changed in how you get help from IT, newest first."

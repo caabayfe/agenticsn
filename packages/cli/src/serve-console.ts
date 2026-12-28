@@ -10,7 +10,7 @@ import { createConsole } from "./console/console-handler";
 import type { UseCase, UseCaseContext } from "./registry/use-case";
 import { workspaceIfAny } from "./registry/workspace-root";
 
-export interface ConsoleHost {
+interface ConsoleHost {
   readonly version: string;
   // Aborted on Ctrl-C: the console stops, and what it was running is cancelled first.
   readonly signal: AbortSignal;

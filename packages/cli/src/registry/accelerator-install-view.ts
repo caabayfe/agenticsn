@@ -1,10 +1,28 @@
-import { fieldIssues, type InstallPlan, settingRows, setupJobs } from "@snagentic/core";
+import { type InstallPlan, PACES, STOP_KINDS, settingRows, setupJobs } from "@snagentic/core";
 import { z } from "zod";
+import { ExistingOutput } from "./accelerator-install-existing";
 
 // The plan's facts the text output shows in sections: the plugins it activates, and the missing
 // platform fields grouped by field (several modules can read one).
 
+const Range = z.object({ low: z.number(), high: z.number() });
+
 export const InstallViewOutput = {
+  rows: z.number().describe("the rows of data the install loads"),
+  existing: ExistingOutput,
+  pace: z.enum(PACES).describe("the pace it runs at (ADR-0079)"),
+  time: z
+    .object({ gentle: Range, steady: Range })
+    .describe("about how long it takes, in seconds, at each pace"),
+  stop: z
+    .object({
+      kind: z.enum(STOP_KINDS),
+      says: z.string(),
+      next: z.string(),
+      action: z.enum(["sign-in", "read-again"]).nullable(),
+    })
+    .nullable()
+    .describe("what the stop means and what to do about it (ADR-0079); null for a run that ended"),
   pack: z.string(),
   version: z.string(),
   instance: z.string(),
@@ -138,10 +156,8 @@ export const upgrades = (components: InstallPlan["components"]) =>
     }));
 
 // The warnings other than missing fields, which the output shows in their own section.
-export function notesOf(plan: Pick<InstallPlan, "fields" | "warnings">): string[] {
-  const fieldWarnings = new Set(fieldIssues(plan.fields).warnings);
-  return plan.warnings.filter((w) => !fieldWarnings.has(w));
-}
+export const notesOf = (plan: Pick<InstallPlan, "warnings">): string[] =>
+  plan.warnings.filter((w) => w.kind !== "missing-field").map((w) => w.text);
 
 export function installView(plan: InstallPlan) {
   return {
@@ -153,6 +169,8 @@ export function installView(plan: InstallPlan) {
     upgrades: upgrades(plan.components),
     demoOnly: plan.demoOnly,
     dataSource: plan.data.source,
+    rows: plan.data.entities.reduce((n, e) => n + e.rows, 0),
+    existing: plan.data.existing ?? [],
     skipped: plan.skipped,
     missingFields: missingFields(plan.fields),
     notes: notesOf(plan),

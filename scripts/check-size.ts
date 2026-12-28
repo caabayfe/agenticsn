@@ -1,4 +1,5 @@
-// File size gate (v1.0 plan, section 6): no product file over 300 lines.
+// No product file over 300 lines (v1.0 plan, section 6), so each holds one thing. How much code an
+// area or the product has is not limited (ADR-0086).
 import { join } from "node:path";
 
 export const MAX_PRODUCT_FILE_LINES = 300;
@@ -27,7 +28,10 @@ export function oversizedFiles(files: readonly FileSize[], limit: number): FileS
 export async function productFileSizes(root: string): Promise<FileSize[]> {
   const sizes: FileSize[] = [];
   for await (const path of new Bun.Glob(PRODUCT_FILES).scan({ cwd: root })) {
-    sizes.push({ path, lineCount: countLines(await Bun.file(join(root, path)).text()) });
+    sizes.push({
+      path: path.replaceAll("\\", "/"),
+      lineCount: countLines(await Bun.file(join(root, path)).text()),
+    });
   }
   return sizes;
 }

@@ -1,10 +1,5 @@
-import { type BehaviorItem, describeTable } from "../../knowledge/application/describe-table";
-import { freshness } from "../../knowledge/application/freshness";
-import type {
-  Freshness,
-  KnowledgeDependencies,
-  NextCall,
-} from "../../knowledge/application/knowledge-dependencies";
+import type { Freshness, KnowledgeDependencies, NextCall } from "../../knowledge/index";
+import { type BehaviorItem, describeTable, freshness } from "../../knowledge/index";
 import { type Guidance, guidanceFor, type WorkPhase } from "../domain/guidance";
 import type { Customization, Intent, Option } from "../domain/intents";
 import { recognise } from "../domain/intents";

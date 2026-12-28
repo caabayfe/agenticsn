@@ -1,6 +1,6 @@
 import { ts } from "ts-morph";
 
-export interface Repeated {
+interface Repeated {
   readonly property: string;
   // 1-based, in file order.
   readonly lines: readonly number[];

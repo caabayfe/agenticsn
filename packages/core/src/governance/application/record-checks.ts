@@ -5,8 +5,8 @@ import {
   type ScriptKind,
   scriptFieldsOf,
 } from "../../advice/index";
-import type { BuiltUnit } from "../../authoring/domain/unit";
 import { BEHAVIOR_CLASSES } from "../../knowledge/index";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 import { type AclState, aclHits } from "../domain/acl-checks";
 import { serializedObjectHits } from "../domain/built-values";
 import { evidenceOf, type Finding } from "../domain/findings";
@@ -191,52 +191,31 @@ export function aclFindings(
     unit.head.action === "DELETE"
       ? null
       : { fields: unit.head.fields, roles: rolesOf(builds.now, unit.head.sysId) };
-  return aclHits(before, now).flatMap((hit) =>
-    withRule(hit.ruleId, {
-      path,
-      field: hit.field,
-      line: null,
-      message: hit.message,
-      evidence: "",
-    }),
-  );
+  return hitsAsFindings(aclHits(before, now), path);
 }
+
+type RecordHit = {
+  readonly ruleId: string;
+  readonly field: string | null;
+  readonly message: string;
+};
+
+const hitsAsFindings = (hits: readonly RecordHit[], path: string): Finding[] =>
+  hits.flatMap(({ ruleId, field, message }) =>
+    withRule(ruleId, { path, field, line: null, message, evidence: "" }),
+  );
 
 // What a change to a flow does to whether it can run.
 export function flowFindings(changed: ChangedUnit, path: string): Finding[] {
-  return flowTriggerHits(changed.unit).flatMap((hit) =>
-    withRule(hit.ruleId, {
-      path,
-      field: hit.field,
-      line: null,
-      message: hit.message,
-      evidence: "",
-    }),
-  );
+  return hitsAsFindings(flowTriggerHits(changed.unit), path);
 }
 
 // What a change to roles does to who holds the privileged roles.
 export function roleFindings(changed: ChangedUnit, path: string): Finding[] {
-  return roleHits(changed.unit).flatMap((hit) =>
-    withRule(hit.ruleId, {
-      path,
-      field: hit.field,
-      line: null,
-      message: hit.message,
-      evidence: "",
-    }),
-  );
+  return hitsAsFindings(roleHits(changed.unit), path);
 }
 
 // Values the build wrote that can't be what the source meant.
 export function builtValueFindings(changed: ChangedUnit, path: string): Finding[] {
-  return serializedObjectHits(changed.unit).flatMap((hit) =>
-    withRule(hit.ruleId, {
-      path,
-      field: hit.field,
-      line: null,
-      message: hit.message,
-      evidence: "",
-    }),
-  );
+  return hitsAsFindings(serializedObjectHits(changed.unit), path);
 }

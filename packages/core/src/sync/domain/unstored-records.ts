@@ -39,7 +39,7 @@ export interface UnstoredRecords {
   readonly records: readonly UnstoredRecord[];
 }
 
-export const UNSTORED_SHOWN = 20;
+const UNSTORED_SHOWN = 20;
 
 // Left out, because the pull reports them another way or never mirrors them: classes it does not
 // pull, classes it could not read (named as unreadable), rows it received and skipped (counted

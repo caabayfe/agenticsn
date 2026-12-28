@@ -61,7 +61,7 @@ describe("a module's settings (ADR-0064)", () => {
         }),
       ),
     ).toEqual([
-      "module a: settings is a list of { property, table, by, default, shipped, note }",
+      "module a: settings is a list of { property, table, by, default, shipped, own, note }",
       "module b: setting 1 needs property, the system property it sets",
       "module b: setting 2 needs property, the system property it sets",
       "module c: setting 1 needs table, the table of the record it names",

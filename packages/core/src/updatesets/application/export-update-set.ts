@@ -1,6 +1,6 @@
+import { rawTimestamp } from "../../kernel/raw-timestamp";
 import type { Row } from "../../kernel/row";
 import { TableName } from "../../kernel/table-name";
-import { rawTimestamp } from "../../sync/application/pull-dependencies";
 import { UpdateSetNotFoundError } from "../domain/errors";
 import {
   type Application,

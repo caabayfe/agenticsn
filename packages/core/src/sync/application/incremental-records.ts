@@ -1,14 +1,15 @@
 import { AccessDeniedError, InvalidIdentifierError } from "../../index-errors";
+import { chunks } from "../../kernel/chunks";
+import { forEachConcurrently } from "../../kernel/concurrently";
 import type { Row } from "../../kernel/row";
 import { TableName } from "../../kernel/table-name";
 import type { Catalog } from "../../metadata/domain/catalog";
 import { propertyValueVerdict } from "../../metadata/domain/redaction";
 import { type SecretRedaction, sortSecretRedactions } from "../../metadata/domain/secret-scan";
 import { classesToPull } from "../domain/pull-scope";
-import { chunks, type RecordChanges } from "../domain/record-changes";
+import type { RecordChanges } from "../domain/record-changes";
 import { type UnreturnedRecord, unreturnedRecords } from "../domain/unstored-records";
 import { readCapturedDeletes } from "./captured-deletes";
-import { forEachConcurrently } from "./concurrently";
 import type { IncrementalDependencies } from "./incremental-dependencies";
 import { replaceRecord } from "./replace-record";
 import { removeReplaced } from "./replaced-records";

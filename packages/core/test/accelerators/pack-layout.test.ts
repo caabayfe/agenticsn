@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { demoPath, isPackOnly, moduleOf, packDocument, workspacePathOf } from "@snagentic/core";
 
 const parse = (text: string): unknown => JSON.parse(text);
-const HEAD = { id: "minimal", version: "1.0.0", profiles: { core: ["base"] } };
+const HEAD = { id: "minimal", version: "1.0.0", processes: { core: "Core" } };
 
 describe("pack layout, format 2 (ADR-0038)", () => {
   it("assembles accelerator.yaml with each module.yaml under modules", () => {

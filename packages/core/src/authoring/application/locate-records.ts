@@ -1,35 +1,23 @@
-import type { InstanceReader } from "../../connection/ports";
-import type { Row } from "../../kernel/row";
-import { TableName } from "../../kernel/table-name";
-import { KeysetPager } from "../../sync/application/keyset-pager";
+import type { InstanceReader } from "../../connection/index";
+import { KeysetPager, readRows } from "../../sync/index";
 import { AdoptRecordsNotFoundError, AdoptStoreApplicationError } from "../domain/adopt-errors";
 import { sourceScopeName } from "../domain/source-scope";
 import type { TransformTarget } from "../ports";
 
 // Where records live on the instance before adopt converts them: their class and application.
 
-export interface Located {
+interface Located {
   readonly target: TransformTarget;
   readonly scope: { readonly name: string; readonly sysId: string };
 }
 
-async function rows(
+const rows = (
   pager: KeysetPager,
   table: string,
   ids: readonly string[],
   fields: string[],
   signal: AbortSignal,
-) {
-  const found: Row[] = [];
-  const listing = {
-    kind: "snapshot" as const,
-    table: TableName.parse(table),
-    base: `sys_idIN${ids.join(",")}`,
-    fields,
-  };
-  for await (const row of pager.rows(listing, signal)) found.push(row);
-  return found;
-}
+) => readRows(pager, { table, base: `sys_idIN${ids.join(",")}`, fields }, signal);
 
 // Each record's class and application, as the instance holds them now.
 export async function locate(

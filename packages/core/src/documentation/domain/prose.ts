@@ -71,7 +71,7 @@ function animationHtml(
   );
 }
 
-export interface ProseContext {
+interface ProseContext {
   // Evidence ids listed on this page; other citations link to `citeTarget`.
   readonly evidence: ReadonlySet<string>;
   readonly citeTarget: string | null;

@@ -142,7 +142,12 @@ async function uncommittedSource(deps: UnitPlanDependencies): Promise<UnitProble
   const files = await deps.workspace.uncommittedSource();
   return files.length === 0
     ? []
-    : [problem("source", "build", `commit the source first: ${files.slice(0, 5).join(", ")}`)];
+    : [
+        {
+          ...problem("source", "build", `commit the source first: ${files.slice(0, 5).join(", ")}`),
+          cause: "uncommitted-source",
+        },
+      ];
 }
 
 // Each project's ledger commit, where it last agreed with the instance (adopt or push): the

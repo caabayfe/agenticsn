@@ -1,8 +1,8 @@
 import { isAbsolute, join, resolve } from "node:path";
-import { AGENT_HOSTS, initWorkspace } from "@snagentic/core";
+import { AGENT_HOSTS, initWorkspace, readSettings } from "@snagentic/core";
 import { z } from "zod";
 import { installAgentIntegration } from "./install-agent-integration";
-import { defineUseCase, type HostEnvironment } from "./use-case";
+import { defineUseCase, type HostEnvironment, type UseCaseContext } from "./use-case";
 
 export function resolvePath(path: string, host: HostEnvironment): string {
   if (path === "~" || path.startsWith("~/")) {
@@ -11,19 +11,32 @@ export function resolvePath(path: string, host: HostEnvironment): string {
   return isAbsolute(path) ? path : resolve(host.cwd, path);
 }
 
-// The folder that holds a person's workspaces (ADR-0071, item 7): the one
-// SNAGENTIC_WORKSPACES_DIR names, else ~/snagentic.
-export const workspacesFolder = (host: HostEnvironment): string =>
-  resolvePath(host.workspacesDir ?? "~/snagentic", host);
+type Kept = Pick<UseCaseContext, "host" | "settings">;
+
+// The folder that holds a person's workspaces, and what says so: SNAGENTIC_WORKSPACES_DIR, the
+// saved settings (ADR-0076), else ~/snagentic (ADR-0071, item 7).
+export async function workspacesPlace(context: Kept) {
+  const { host, settings } = context;
+  if (host.workspacesDir !== undefined) {
+    return { folder: resolvePath(host.workspacesDir, host), from: "environment" } as const;
+  }
+  const saved = (await readSettings(settings.store)).folders.workspaces;
+  return saved === null
+    ? ({ folder: resolvePath("~/snagentic", host), from: "default" } as const)
+    : ({ folder: saved, from: "settings" } as const);
+}
+
+export const workspacesFolder = async (context: Kept): Promise<string> =>
+  (await workspacesPlace(context)).folder;
 
 // Where a workspace goes: the folder given, else one named after it among the person's.
-export const workspacePath = (
+export const workspacePath = async (
   given: { readonly path?: string | undefined; readonly name: string },
-  host: HostEnvironment,
-): string =>
+  context: Kept,
+): Promise<string> =>
   given.path === undefined
-    ? join(workspacesFolder(host), given.name)
-    : resolvePath(given.path, host);
+    ? join(await workspacesFolder(context), given.name)
+    : resolvePath(given.path, context.host);
 
 export const init = defineUseCase({
   help: {
@@ -62,7 +75,7 @@ export const init = defineUseCase({
   mcp: false,
   arguments: ["path"],
   async handle(input, context) {
-    const root = workspacePath(input, context.host);
+    const root = await workspacePath(input, context);
     // Global changes have a project from the start (ADR-0031); a scope gets one when its first
     // record is adopted.
     const scaffold = () =>

@@ -1,10 +1,8 @@
 import {
   type AuthoringWorkspace,
   agreedWithoutRows,
-  type BuiltUnit,
   builtRows,
   type FluentToolchain,
-  isDeletion,
   type Ledger,
   type LedgerEntry,
   pendingFor,
@@ -14,6 +12,7 @@ import {
   unitSpec,
 } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
+import { type BuiltUnit, isDeletion } from "../../metadata/domain/unit";
 import type { PlannedUnit, UnitProblem } from "../domain/unit-plan";
 import type { CaptureDecoder, PendingDelivery } from "../ports";
 import { planCandidate } from "./plan-candidate";

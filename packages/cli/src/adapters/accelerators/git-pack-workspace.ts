@@ -1,7 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  differsOnlyInSdk,
   type InstalledModule,
+  InstallStopError,
   InstanceName,
   instancePaths,
   type MaterializedFile,
@@ -9,13 +11,13 @@ import {
   type PackMerge,
   type PackWorkspace,
   type PreviousAdd,
-  pushLedgerSubject,
   type RepeatedProperty,
 } from "@snagentic/core";
 import { repeatedProperties } from "../fluent/repeated-properties";
-import { runGit, runGitOrThrow } from "../git/run-git";
+import { GitCommandFailedError, runGit, runGitOrThrow } from "../git/run-git";
 import { fromYamlStrings } from "../yaml/own-style";
 import { type Plumbing, packTree, plumbing } from "./pack-tree";
+import { pendingSource } from "./pending-source";
 
 // Pack commits are snagentic's, as mirror commits are (ADR-0007).
 const IDENTITY = {
@@ -120,26 +122,8 @@ export class GitPackWorkspace implements PackWorkspace {
     return { written: trailer(WRITTEN), kept: trailer(KEPT) };
   }
 
-  // Fluent source changed since the last push to this instance committed its ledgers; all of it
-  // before the first. Generated keys build no record of their own.
-  async pendingSource(): Promise<readonly string[]> {
-    const subject = `^${pushLedgerSubject("[0-9a-f]*", this.instance)}$`;
-    const pushed = await runGitOrThrow(
-      ["log", "-1", "--format=%H", `--grep=${subject}`, "--", "source/*/snagentic.ledger.yaml"],
-      this.root,
-    );
-    const since = pushed.trim();
-    const listed =
-      since === ""
-        ? await runGitOrThrow(["ls-files", "--", "source"], this.root)
-        : await runGitOrThrow(
-            ["diff", "--name-only", "--no-renames", since, "HEAD", "--", "source"],
-            this.root,
-          );
-    return listed
-      .split("\n")
-      .filter((path) => /^source\/[^/]+\/src\//.test(path) && !path.includes("/generated/"))
-      .sort();
+  pendingSource(): Promise<readonly string[]> {
+    return pendingSource(this.root, this.instance);
   }
 
   async commit(
@@ -198,11 +182,14 @@ export class GitPackWorkspace implements PackWorkspace {
       const unmerged = await runGitOrThrow(["diff", "--name-only", "--diff-filter=U"], this.root);
       const conflicts = unmerged.split("\n").filter(Boolean);
       if (conflicts.length === 0) {
-        throw new Error(
-          `git merge ${branch} failed: ${merged.stderr.trim() || merged.stdout.trim()}`,
-        );
+        const said = merged.stderr.trim() || merged.stdout.trim();
+        // git's words are in the user's language: whether files are edited says it in any.
+        const edited = await runGitOrThrow(["diff", "--name-only", "HEAD"], this.root);
+        if (edited.trim() === "") throw new GitCommandFailedError(["merge", branch], said);
+        throw new InstallStopError("local-changes", `git merge ${branch} failed: ${said}`);
       }
-      return { branch, conflicts, repeated: [] };
+      const left = await this.withoutSdkConflicts(conflicts);
+      if (left.length > 0) return { branch, conflicts: left, repeated: [] };
     }
     // Nothing to merge: the same version again.
     const open = await runGit(["rev-parse", "-q", "--verify", "MERGE_HEAD"], this.root);
@@ -214,6 +201,29 @@ export class GitPackWorkspace implements PackWorkspace {
       await runGitOrThrow(["commit", "--no-edit", "--no-verify", "-q"], this.root);
     }
     return { branch, conflicts: [], repeated };
+  }
+
+  // The conflicts a person must resolve. A project snagentic made for a form section before a
+  // module shipped it conflicts on the SDK version alone: the pack's copy is taken.
+  private async withoutSdkConflicts(conflicts: readonly string[]): Promise<string[]> {
+    const left: string[] = [];
+    for (const path of conflicts) {
+      const [ours, theirs] = await Promise.all(
+        [2, 3].map((stage) => runGit(["show", `:${stage}:${path}`], this.root)),
+      );
+      const settled =
+        /^source\/[^/]+\/package\.json$/.test(path) &&
+        ours?.exitCode === 0 &&
+        theirs?.exitCode === 0 &&
+        differsOnlyInSdk(ours.stdout, theirs.stdout);
+      if (!settled) {
+        left.push(path);
+        continue;
+      }
+      await runGitOrThrow(["checkout", "--quiet", "--theirs", "--", path], this.root);
+      await runGitOrThrow(["add", "--", path], this.root);
+    }
+    return left;
   }
 
   // The properties the merge being made set twice, in the TypeScript files it changes.

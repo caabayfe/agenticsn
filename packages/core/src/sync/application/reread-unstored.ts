@@ -1,7 +1,8 @@
+import { chunks } from "../../kernel/chunks";
 import { TableName } from "../../kernel/table-name";
 import type { Catalog } from "../../metadata/domain/catalog";
 import { classesToPull } from "../domain/pull-scope";
-import { chunks, type RecordChanges } from "../domain/record-changes";
+import type { RecordChanges } from "../domain/record-changes";
 import {
   type ExplainedRecord,
   explainReread,

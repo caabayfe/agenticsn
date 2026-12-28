@@ -9,7 +9,6 @@ const ITSM = {
   version: "1.0.0",
   requires: { snagentic: ">=1.8.0" },
   platform: { tested: ["Australia", "zurich"] },
-  profiles: { core: ["incident"], everything: ["on_call", "foundation"] },
   modules: {
     foundation: {
       label: "ITSM accelerator: foundation",
@@ -56,20 +55,15 @@ const problems = (document: unknown): readonly string[] => {
   return outcome.ok ? [] : outcome.problems;
 };
 const withModules = (modules: Record<string, unknown>) => {
-  const { profiles: _, ...rest } = ITSM;
-  return { ...rest, modules };
+  return { ...ITSM, modules };
 };
 
 describe("accelerator manifest (ADR-0026, ADR-0038)", () => {
-  it("reads a pack's identity, tested platforms, profiles and modules, with their components and data", () => {
+  it("reads a pack's identity, tested platforms and modules, with their components and data", () => {
     const manifest = parsed(ITSM);
     expect(manifest).toMatchObject({ id: "itsm", version: "1.0.0" });
     expect(manifest.requires).toEqual({ snagentic: ">=1.8.0" });
     expect(manifest.tested).toEqual(["australia", "zurich"]);
-    expect(manifest.profiles).toEqual({
-      core: ["incident"],
-      everything: ["on_call", "foundation"],
-    });
     expect(manifest.capabilities.map((c) => c.id)).toEqual(["foundation", "incident", "on_call"]);
     expect(manifest.capabilities[2]).toEqual({
       id: "on_call",
@@ -168,9 +162,9 @@ describe("accelerator manifest (ADR-0026, ADR-0038)", () => {
     expect(parsed(withModules({ base: {} })).capabilities[0]?.label).toBe("itsm/base");
   });
 
-  it("records no tested platform and no profile when the pack names none", () => {
+  it("records no tested platform and no process when the pack names none", () => {
     const { platform: _, ...untested } = withModules({ base: {} });
-    expect(parsed(untested)).toMatchObject({ tested: [], profiles: {} });
+    expect(parsed(untested)).toMatchObject({ tested: [], processes: [] });
   });
 
   it("says what is missing or malformed, field by field", () => {
@@ -189,17 +183,9 @@ describe("accelerator manifest (ADR-0026, ADR-0038)", () => {
     ]);
   });
 
-  it("rejects a profile naming a module the pack does not have, or none", () => {
-    expect(
-      problems({
-        ...ITSM,
-        profiles: { core: ["incident", "problem"], empty: [], Bad: ["incident"] },
-      }),
-    ).toEqual([
-      "profile core names problem, which the pack does not have",
-      "profile empty: names no module",
-      "profile Bad: lowercase letters, digits, - or _",
-    ]);
+  // The packs released before ADR-0084 name profiles: they still load, by their modules and processes.
+  it("does not read the profiles of a pack released with them", () => {
+    expect(parsed({ ...ITSM, profiles: { core: ["incident", "gone"] } })).toEqual(parsed(ITSM));
   });
 
   it("rejects a dependency on a module the pack does not have", () => {
@@ -255,35 +241,11 @@ describe("accelerator manifest (ADR-0026, ADR-0038)", () => {
 describe("selecting modules", () => {
   const manifest = parsed(ITSM);
 
-  it("selects a profile's modules with the modules they depend on, dependencies first", () => {
-    expect(selectCapabilities(manifest, { profile: "core" })).toEqual({
-      capabilities: ["foundation", "incident"],
-      unknown: [],
-    });
-    expect(selectCapabilities(manifest, { profile: "everything" }).capabilities).toEqual([
-      "foundation",
-      "incident",
-      "on_call",
-    ]);
-  });
-
-  it("reports a profile the pack does not have, and selects nothing for it", () => {
-    expect(selectCapabilities(manifest, { profile: "full" })).toEqual({
-      capabilities: [],
-      unknown: ["profile full"],
-    });
-  });
-
-  it("adds named modules to a profile's", () => {
-    expect(
-      selectCapabilities(manifest, { profile: "core", modules: ["on_call"] }).capabilities,
-    ).toEqual(["foundation", "incident", "on_call"]);
-  });
-
   it("selects named modules with what they depend on, and reports names it does not know", () => {
     expect(selectCapabilities(manifest, { modules: ["incident", "problem"] })).toEqual({
       capabilities: ["foundation", "incident"],
       unknown: ["problem"],
+      waiting: [],
     });
   });
 
@@ -296,7 +258,7 @@ describe("selecting modules", () => {
   });
 
   it("orders data entities so each loads after the ones it names, with its module", () => {
-    const selected = selectCapabilities(manifest, { profile: "core" }).capabilities;
+    const selected = selectCapabilities(manifest, { modules: ["incident"] }).capabilities;
     expect(dataOrder(manifest, selected).map((e) => [e.entity, e.module])).toEqual([
       ["company", "foundation"],
       ["location", "foundation"],

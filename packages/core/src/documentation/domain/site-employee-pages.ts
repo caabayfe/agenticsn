@@ -1,10 +1,18 @@
-import { employeePage, guideEntries } from "./employee-guide";
+import { guideEntries } from "./employee-guide";
 import { escapeHtml } from "./html";
 import type { DocPage } from "./page";
 import type { Process } from "./process";
 import { type Built, bodyHtml, guideCrumbs, staleOf } from "./site-context";
-import { type Crumb, layout, pageFile, prefixOf, sectionHome, staleNotice } from "./site-layout";
-import { navFor } from "./site-nav";
+import {
+  type Crumb,
+  layout,
+  pageFile,
+  pagerSide,
+  prefixOf,
+  sectionHome,
+  staleNotice,
+} from "./site-layout";
+import { guideLinks, navFor } from "./site-nav";
 
 // An employee's page (ADR-0037): the steps and the explanation, without the apparatus that is for
 // IT (evidence tables, citations, review labels, open questions, step numbers by process). The
@@ -20,10 +28,7 @@ function crumbs(b: Built, process: Process): readonly Crumb[] {
 // The page before and after `file` in the employee guide's order, when the page is in it.
 function nearInGuide(b: Built, file: string) {
   const guide = b.input.config.employees;
-  const files = (guide === undefined ? [] : guideEntries(guide)).flatMap((target) => {
-    const page = employeePage(target, b.input.pages);
-    return page === undefined ? [] : [{ href: pageFile(page, "user"), text: page.title }];
-  });
+  const files = guide === undefined ? [] : guideLinks(b, guideEntries(guide));
   const index = files.findIndex((item) => item.href === file);
   return index < 0
     ? { previous: undefined, next: undefined }
@@ -31,11 +36,7 @@ function nearInGuide(b: Built, file: string) {
 }
 
 function pager(prefix: string, near: ReturnType<typeof nearInGuide>): string {
-  const side = (item: { href: string; text: string } | undefined, rel: "prev" | "next") =>
-    item === undefined
-      ? "<span></span>"
-      : `<a rel="${rel}" href="${prefix}${item.href}">${rel === "prev" ? "← " : ""}${escapeHtml(item.text)}${rel === "next" ? " →" : ""}</a>`;
-  return `<nav class="pager" aria-label="Previous and next">${side(near.previous, "prev")}${side(near.next, "next")}</nav>`;
+  return `<nav class="pager" aria-label="Previous and next">${pagerSide(prefix, near.previous, "prev")}${pagerSide(prefix, near.next, "next")}</nav>`;
 }
 
 export function employeePageHtml(b: Built, process: Process, page: DocPage): string {

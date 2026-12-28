@@ -73,6 +73,26 @@ describe("generated CLI", () => {
     expect((await run(["waves", "--waves", "0", "1"], [waves])).out).toBe("0+1\n");
   });
 
+  it("takes a list of fixed choices, and refuses another value", async () => {
+    const allow = defineUseCase({
+      name: "allow",
+      description: "Echoes what is allowed.",
+      input: z.object({ allow: z.array(z.enum(["plugins", "settings"])).optional() }),
+      output: z.object({ allow: z.array(z.string()) }),
+      flags: { readOnly: true, destructive: false, requiresDevelopmentInstance: false },
+      mcp: false,
+      async handle(input) {
+        return { allow: input.allow ?? [] };
+      },
+      render: (output) => output.allow.join("+"),
+      exitCode: () => 0,
+    });
+    const given = await run(["allow", "--allow", "plugins", "settings"], [allow]);
+    expect(given.out).toBe("plugins+settings\n");
+    const wrong = await run(["allow", "--allow", "everything"], [allow]);
+    expect(wrong.err).toContain("Allowed choices are plugins, settings");
+  });
+
   it("offers --no-<flag> for a boolean that defaults to true", async () => {
     const toggle = defineUseCase({
       ...echoUseCase(),

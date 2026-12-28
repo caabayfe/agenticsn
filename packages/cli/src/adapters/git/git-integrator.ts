@@ -9,7 +9,7 @@ import {
   SnagenticError,
 } from "@snagentic/core";
 import { checkMirrorCommits } from "./mirror-tree-scope";
-import { pulledRecords } from "./pulled-records";
+import { deliveredRecords, pulledRecords } from "./pulled-records";
 import { runGit, runGitOrThrow } from "./run-git";
 
 class IntegrationBlockedError extends SnagenticError {
@@ -188,4 +188,8 @@ async function integrate(
   return merge(root, instance, mirror, head.stdout.trim(), options);
 }
 
-export const gitIntegrator: MirrorIntegrator = { integrate };
+export const gitIntegrator: MirrorIntegrator = {
+  integrate,
+  delivered: (root, instance, updateNames) =>
+    deliveredRecords(root, instancePaths(InstanceName.parse(instance)).metadata, updateNames),
+};

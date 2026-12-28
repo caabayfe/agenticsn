@@ -1,8 +1,8 @@
-import type { InstanceReader } from "../../connection/ports";
+import type { InstanceReader } from "../../connection/index";
 import { TableName } from "../../kernel/table-name";
 import { Catalog, type CatalogData } from "../../metadata/domain/catalog";
-import { KeysetPager } from "../../sync/application/keyset-pager";
-import type { BuiltUnit } from "../domain/unit";
+import type { BuiltUnit } from "../../metadata/domain/unit";
+import { KeysetPager } from "../../sync/index";
 
 // Tables per request when reading their dictionary types.
 const TABLE_BATCH = 50;

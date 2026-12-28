@@ -18,12 +18,12 @@ export type FluentBuildOutcome =
   | { readonly success: true; readonly records: readonly string[] }
   | { readonly success: false; readonly errors: readonly FluentBuildError[] };
 
-export interface TransformRecord {
+interface TransformRecord {
   readonly table: string;
   readonly sysId: string;
 }
 
-export type FluentTransformOutcome =
+type FluentTransformOutcome =
   | { readonly success: true; readonly files: readonly string[] }
   | { readonly success: false; readonly message: string };
 

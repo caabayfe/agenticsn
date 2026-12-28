@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import type { EnvironmentProbe } from "@snagentic/core";
 import { failedCheck, okCheck } from "./check-results";
 
-export type OpenDatabase = () => Database;
+type OpenDatabase = () => Database;
 
 const NAME = "search-index";
 

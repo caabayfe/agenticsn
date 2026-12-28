@@ -97,13 +97,19 @@ the developer's own project.
   rows above; the fixes are new majors (`glob` 14.0.6, `minimatch` 11.0.8). The flaws are a missing
   brace-expansion limit on `ignore` patterns and an `escape()` that does not match its literal;
   snagentic serves no files and every pattern is the tools' own or set in code.
-- **Three more on 2026-12-05**, published after 2.27.0, with no compatible fix:
-  - `glob` 13.0.6 (GHSA-c6wh-w8c3-cv3g; 10.5.0 too until SDK 4.15.0): an absolute `ignore`
-    pattern is skipped when the root path holds braces. The same SDK tooling as above; snagentic
-    passes no pattern.
+- **Two more on 2026-12-05**, published after 2.27.0, with no compatible fix (a third, `glob`'s
+  GHSA-c6wh-w8c3-cv3g, is no longer reported since 2026-12-25):
   - `tar` 7.5.22 (GHSA-9239-v992-p74f): memory exhaustion while extracting; gone with SDK 4.15.0.
   - `minimatch` 11.0.9 (GHSA-3924-r96c-gp9w, low): a crafted pattern can skew the matcher cache. It
     comes with ESLint's config matching, fed only the rule pack's own file patterns.
+- **`hono` 4.13.28** (2026-12-25) overrides 4.13.18 (GHSA-fchq-xxfc-3c5m, low: the AWS Lambda
+  adapter trusts the `Host` header). snagentic serves MCP over stdio only; the fix is compatible.
+- **`domutils` 3.2.2** (2026-12-25, six advisories) comes with the SDK's `htmlparser2` 8, which
+  requires it with `require` and accepts `^3`; the only fix is 4.1, a major published as an ES module.
+  The flaws are slow or failed work on deeply nested HTML. The SDK reads HTML in two places: a UI
+  page of the project while it is built, in the sandboxed worker, and the answer of a background
+  script, which snagentic never runs. The worst case is a build that is slow or stops on the
+  developer's own computer.
 
 ## Register
 
@@ -117,5 +123,10 @@ the developer's own project.
 | GHSA-g3hv-75wg-m249 | minimatch | 9.0.9, 10.2.6 | `@servicenow/sdk`, `@servicenow/sdk-api`, `@servicenow/sdk-build-core`, `ts-morph` | moderate | accepted | Slow expansion of a hostile pattern; 9.x and 10.x come with ts-morph, ESLint and glob, the only fix is a new major; every pattern is the tools' own or set in code; the CLI declares the SDK's own ts-morph (2026-12-04) only for its TypeScript parser, which takes no pattern | 2027-02-01 |
 | GHSA-qxr8-q827-836c | glob | 13.0.6 | `@servicenow/sdk`, `@servicenow/sdk-api` | moderate | accepted | Ignore patterns lack the brace-expansion limit; 13.x comes with the SDK's static file server, the fix is a new major; snagentic serves no files and passes no pattern | 2027-03-04 |
 | GHSA-c859-jr93-m5j4 | minimatch | 9.0.9, 10.2.6 | `@servicenow/sdk`, `@servicenow/sdk-api`, `@servicenow/sdk-build-core`, `ts-morph` | moderate | accepted | escape() output matches more or less than its literal; 9.x and 10.x come with ts-morph and glob, the fix is a new major; every pattern is the tools' own or set in code; the CLI declares the SDK's own ts-morph (2026-12-04) only for its TypeScript parser | 2027-03-04 |
-| GHSA-c6wh-w8c3-cv3g | glob | 13.0.6 | `@servicenow/sdk`, `@servicenow/sdk-api` | moderate | accepted | An absolute ignore pattern is bypassed when the root path contains braces; 13.x comes with the SDK's static file server, the fix is a new major; snagentic passes no pattern | 2027-03-05 |
 | GHSA-3924-r96c-gp9w | minimatch | 11.0.9 | `eslint` | low | accepted | A proto key bypasses the matcher cache's key weighting; it comes with ESLint's config matching, which sees only the rule pack's own file patterns; no fixed 11.x is published | 2027-03-05 |
+| GHSA-42h4-gpjh-8xhf | domutils | 3.2.2 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Excessive CPU in removeSubsets(), which nothing here calls; the only fix is a new major the SDK's htmlparser2 cannot load; see above | 2027-03-25 |
+| GHSA-67qx-9g9r-35qr | domutils | 3.2.2 | `@servicenow/sdk`, `@servicenow/sdk-api` | high | accepted | Nested feed items multiply in getFeed(), which nothing here calls: no feed is read; same fix | 2027-03-25 |
+| GHSA-qx47-vpjg-465w | domutils | 3.2.2 | `@servicenow/sdk`, `@servicenow/sdk-api` | moderate | accepted | Slow find() on deeply nested HTML: a UI page of the developer's own project, at build; same fix | 2027-03-25 |
+| GHSA-f3vc-4w2g-4762 | domutils | 3.2.2 | `@servicenow/sdk`, `@servicenow/sdk-api` | moderate | accepted | Stack overflow in text extraction, used only on a background script's answer, which snagentic never runs; same fix | 2027-03-25 |
+| GHSA-5pwf-qwq7-cwxj | domutils | 3.2.2 | `@servicenow/sdk`, `@servicenow/sdk-api` | moderate | accepted | Stack overflow in findOne(), used only on a background script's answer, which snagentic never runs; same fix | 2027-03-25 |
+| GHSA-pvqx-4ghw-x6gp | domutils | 3.2.2 | `@servicenow/sdk`, `@servicenow/sdk-api` | moderate | accepted | Slow comparison of nested nodes' positions, which nothing here calls; same fix | 2027-03-25 |

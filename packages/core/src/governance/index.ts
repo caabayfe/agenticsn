@@ -21,7 +21,6 @@ export { FluentKeysUnstagedError, UnknownBaseError } from "./domain/errors";
 export {
   evidenceOf,
   type Finding,
-  type FindingSeverity,
   introduced,
   ordered,
 } from "./domain/findings";

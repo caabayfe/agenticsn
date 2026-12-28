@@ -95,7 +95,7 @@ const TREE_BLOB = /^[0-7]+ blob ([0-9a-f]+)\t(.*)$/;
 // Blobs are asked for by object id, not "<ref>:<path>": git resolves a path by scanning each
 // folder on the way, and a mirror folder can hold 200,000 files (everis2's sys_dictionary, where
 // reading by path took 4 ms a file against 0.08 ms by id).
-export async function* gitTreeTexts(
+async function* gitTreeTexts(
   repository: string,
   ref: string,
   root: string,

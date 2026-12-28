@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { checkArchitecture, readBaseline } from "../../scripts/arch";
+import { checkArchitecture } from "../../scripts/arch";
 
 const FIXTURES = "tests/fixtures/arch/packages";
 
@@ -81,38 +81,26 @@ describe("architecture boundaries", () => {
     expect(await rulesBrokenBy("core/src/sync/application/uses-own-domain.ts")).toEqual([]);
   });
 
+  it("forbids the domain code of an accelerators part from importing Bun built-ins", async () => {
+    expect(await rulesBrokenBy("core/src/accelerators/pack/domain/uses-bun.ts")).toContain(
+      "kernel-and-domain-are-pure",
+    );
+  });
+
+  it("lets a part of accelerators use only itself and the parts before it (ADR-0083)", async () => {
+    expect(await rulesBrokenBy("core/src/accelerators/pack/domain/reaches-up.ts")).toEqual([
+      "accelerators-pack-uses-no-later-part",
+    ]);
+    expect(await rulesBrokenBy("core/src/accelerators/run/application/uses-pack.ts")).toEqual([]);
+  });
+
   it("accepts kernel code that only depends on itself", async () => {
     expect(await rulesBrokenBy("core/src/kernel/clean.ts")).toEqual([]);
   });
 
-  it("analyses the real packages and finds no violations beyond the baseline", async () => {
-    const report = await checkArchitecture(["packages"], await readBaseline());
+  it("analyses the real packages and finds no violations", async () => {
+    const report = await checkArchitecture(["packages"]);
     expect(report.modulesCruised).toBeGreaterThan(0);
     expect(report.violations).toEqual([]);
-  });
-});
-
-// The baseline records the cross-context reach-ins that existed when the rule was added
-// (spec 014, QUAL2-02). It may only shrink: lower the ceiling when you remove entries, never
-// raise it.
-const BASELINE_CEILING = 94;
-
-describe("architecture baseline", () => {
-  const key = (violation: { from: string; to: string; rule: { name: string } }) =>
-    `${violation.rule.name}: ${violation.from} -> ${violation.to}`;
-
-  it("never grows beyond its ceiling", async () => {
-    expect((await readBaseline()).length).toBeLessThanOrEqual(BASELINE_CEILING);
-  });
-
-  it("holds only cross-context reach-ins: every other rule stays at zero", async () => {
-    const rules = new Set((await readBaseline()).map((violation) => violation.rule.name));
-    expect([...rules]).toEqual(["contexts-meet-through-their-index"]);
-  });
-
-  it("lists only reach-ins that still exist, so a fixed one must leave the baseline", async () => {
-    const current = new Set((await checkArchitecture(["packages"])).violations.map(key));
-    const stale = (await readBaseline()).map(key).filter((entry) => !current.has(entry));
-    expect(stale).toEqual([]);
   });
 });

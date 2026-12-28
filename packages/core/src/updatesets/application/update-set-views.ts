@@ -1,5 +1,5 @@
+import { rawTimestamp } from "../../kernel/raw-timestamp";
 import type { Row } from "../../kernel/row";
-import { rawTimestamp } from "../../sync/application/pull-dependencies";
 import { type CollisionReport, findCollisions } from "../domain/collisions";
 import { UpdateSetNotFoundError } from "../domain/errors";
 import {

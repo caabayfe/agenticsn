@@ -23,8 +23,8 @@ without showing it and keeps it in the OS keychain, checks that the instance ans
 `doctor`, then `pull` and `integrate`. It stops at the first problem and says what to do:
 
 `snagentic workspaces` lists the workspaces you have, with each instance and whether it is
-connected. They are kept in `~/snagentic`; set `SNAGENTIC_WORKSPACES_DIR` to keep them in
-another folder.
+connected. They are kept in `~/snagentic`; to keep them in another folder, use
+`snagentic settings save --workspaces <folder>`, or set `SNAGENTIC_WORKSPACES_DIR`.
 
 | It says | What it means | What to do |
 |---|---|---|

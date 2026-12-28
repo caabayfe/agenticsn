@@ -18,6 +18,7 @@ export {
   PLATFORM_ACTIONS_SET,
   writeApart,
 } from "./application/development-settings";
+export { type ExistingRead, findExisting } from "./application/find-existing";
 export {
   type InstallSettingRow,
   installSettings,
@@ -42,6 +43,7 @@ export {
   type UnitPlanQuery,
   type UnitPushPlan,
 } from "./application/plan-units";
+export { plannedOrProblem } from "./application/planned-unit";
 export {
   type PullRequestOutcome,
   pullRequestFor,
@@ -90,6 +92,7 @@ export {
   toPublish,
 } from "./domain/fluent-records";
 export { type GateFinding, type GateResult, gateOf } from "./domain/gate";
+export { type PushSide, pendingAfterPushes } from "./domain/joined-pushes";
 export { pushLedgerSubject } from "./domain/ledger-commit";
 export {
   type LoadRefusal,
@@ -101,7 +104,6 @@ export {
   changesOf,
   deletionFor,
   type PlannedUnit,
-  plannedOrProblem,
   type UnitOperation,
   type UnitProblem,
   type UnitProblemKind,

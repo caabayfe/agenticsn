@@ -68,8 +68,6 @@ export {
   credentialVariables,
   DEFAULT_MAX_AGE_MINUTES,
   type DevelopmentProfile,
-  INSTANCE_KINDS,
-  type InstanceKind,
   type InstanceProfile,
   instanceHost,
   instanceVariable,

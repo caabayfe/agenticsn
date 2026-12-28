@@ -19,7 +19,7 @@ const MAX_SPLITS = 3;
 // Lines wait in memory until this much is buffered, then are appended to their buckets.
 const BUFFER_BYTES = 1024 * 1024;
 
-export interface SpillLimits {
+interface SpillLimits {
   readonly bucketBytes: number;
 }
 

@@ -49,7 +49,7 @@ function hiddenFields(schema: LiveSchema, row: Row): ReadonlySet<string> {
 
 // Whether output masks the field for at least some records. Asked of a record with no values,
 // so a field the policy masks only for certain records counts as masked.
-export function maskedLiveField(schema: LiveSchema, name: string, field: LiveField): boolean {
+function maskedLiveField(schema: LiveSchema, name: string, field: LiveField): boolean {
   return sensitiveLiveField(name, field) || hiddenFields(schema, {}).has(name.toLowerCase());
 }
 

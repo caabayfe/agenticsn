@@ -10,6 +10,10 @@ export interface WorkerChannel {
   onMessage(listener: (message: unknown) => void): void;
 }
 
+const systemCode = (error: unknown) =>
+  error instanceof Error && "code" in error && typeof error.code === "string"
+    ? { code: error.code }
+    : {};
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 interface Pending {
@@ -67,7 +71,7 @@ export function serveFluentWorker(runtime: FluentRuntime, channel: WorkerChannel
       if (started) return;
       started = true;
       run(runtime, message, exchange).then(finish, (error: unknown) =>
-        finish({ kind: "failed", message: messageOf(error) }),
+        finish({ kind: "failed", message: messageOf(error), ...systemCode(error) }),
       );
     });
     channel.send({ kind: "ready" });

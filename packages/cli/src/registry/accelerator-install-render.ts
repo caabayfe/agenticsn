@@ -1,7 +1,11 @@
 // The text an admin reads from accelerator install: the plan in sections (what it installs,
 // activates and lacks, then the next command), or the run as one line per step.
 
-export interface MissingFieldView {
+import { type ExistingView, existingLines } from "./accelerator-install-existing";
+import { delivered, leftOut, leftOutLines } from "./accelerator-install-left-out";
+import { stopLines, timeLine, type UnattendedView } from "./accelerator-install-unattended-text";
+
+interface MissingFieldView {
   readonly field: string;
   // The plugin that ships it, when the pack names one.
   readonly from: string | null;
@@ -10,13 +14,13 @@ export interface MissingFieldView {
   readonly modules: readonly { readonly module: string; readonly effect: string | null }[];
 }
 
-export interface SetupJobView {
+interface SetupJobView {
   readonly job: string;
   readonly note: string;
   readonly modules: readonly string[];
 }
 
-export interface SettingView {
+interface SettingView {
   readonly property: string;
   readonly module: string;
   readonly names: string;
@@ -24,7 +28,7 @@ export interface SettingView {
   readonly onInstance: string;
 }
 
-export interface InstallView {
+interface InstallView extends UnattendedView {
   readonly pack: string;
   readonly version: string;
   readonly instance: string;
@@ -32,6 +36,9 @@ export interface InstallView {
   readonly planPath: string;
   readonly reportPath: string | null;
   readonly problems: readonly string[];
+  // What the plan does past --allow, and the modules it set aside (ADR-0082).
+  readonly outside: readonly string[];
+  readonly setAside: readonly { readonly id: string; readonly reason: string }[];
   readonly modules: readonly string[];
   readonly activates: readonly { readonly id: string; readonly modules: readonly string[] }[];
   readonly installs: readonly {
@@ -55,6 +62,7 @@ export interface InstallView {
   readonly setup: readonly SetupJobView[];
   // The ServiceNow settings the install sets after the data (ADR-0064).
   readonly settings: readonly SettingView[];
+  readonly existing: ExistingView;
   readonly steps: readonly {
     readonly step: string;
     readonly outcome: "done" | "skipped" | "stopped";
@@ -145,6 +153,7 @@ function contentSections(view: InstallView): string[] {
       `Left out (${view.skipped.length})`,
       bullets(view.skipped.map((m) => `${m.id}: ${m.reason}`)),
     ),
+    ...section("Already on the instance", existingLines(view.existing)),
     ...section(
       `After the install, run once (${view.setup.length}): Execute Now on each, in this order`,
       setupLines(view.setup),
@@ -168,6 +177,7 @@ export function renderPlan(view: InstallView): string {
   return [
     `Install plan ${view.planId}: ${view.pack} ${view.version} on ${view.instance}`,
     `  review: ${view.planPath}`,
+    timeLine(view),
     ...contentSections(view),
     ...section(`Blocked (${view.problems.length})`, [
       ...bullets(others),
@@ -179,6 +189,10 @@ export function renderPlan(view: InstallView): string {
       lacking.length === 0 ? [] : [...fieldLines(lacking), FIELD_FIX],
     ),
     ...section(`Warnings (${view.notes.length})`, bullets(view.notes)),
+    ...section(
+      `Not covered by --allow (${view.outside.length}): nothing was changed`,
+      bullets(view.outside),
+    ),
     "",
     "Next",
     ...(ready
@@ -210,28 +224,6 @@ function stepLines(step: InstallView["steps"][number], width: number): string[] 
 
 const SETTINGS_STEP = "set the ServiceNow settings";
 
-const ALREADY = "modules already installed: ";
-
-// The modules a step delivered or found delivered: its own, or those it re-installed together.
-function delivered(step: InstallView["steps"][number]): string[] {
-  if (step.outcome === "stopped") return [];
-  if (step.step.startsWith("module ")) return [step.step.slice("module ".length)];
-  if (step.step.startsWith(ALREADY)) return step.step.slice(ALREADY.length).split(", ");
-  return [];
-}
-
-const SKIP = "skip module ";
-
-// The modules the run left out because the instance refused a component they need, unless a
-// resumed run delivered them after all.
-function leftOut(view: InstallView): string[] {
-  const installed = new Set(view.steps.flatMap(delivered));
-  return view.steps
-    .filter((s) => s.step.startsWith(SKIP))
-    .map((s) => s.step.slice(SKIP.length))
-    .filter((m) => !installed.has(m));
-}
-
 // What a finished run leaves to the admin: the setup jobs of the modules it installed.
 function setupNext(view: InstallView): string[] {
   const out = new Set(leftOut(view));
@@ -244,14 +236,11 @@ function setupNext(view: InstallView): string[] {
   );
 }
 
-function leftOutLines(view: InstallView): string[] {
-  const out = leftOut(view);
-  if (out.length === 0) return [];
-  return [
-    `Left out (${out.length}), the instance refused a component they need: ${out.join(", ")}`,
-    "  run the install again once the instance is entitled",
-  ];
-}
+const asideLines = ({ setAside }: InstallView) =>
+  section(
+    `Set aside (${setAside.length}): decide which version stays, then install them`,
+    bullets(setAside.map((m) => `${m.id}: ${m.reason}`)),
+  );
 
 // How far a stopped run got, and the modules it has still to install.
 function pending(view: InstallView): string[] {
@@ -277,13 +266,16 @@ export function renderRun(view: InstallView): string {
       ? [
           `Installed in ${total} min. Report: ${view.reportPath ?? ""}`,
           ...leftOutLines(view),
+          ...asideLines(view),
           ...setupNext(view),
         ]
       : [
           `Stopped at ${view.stopped.step}, ${total} min so far.`,
           ...pending(view),
           ...leftOutLines(view),
-          "Fix it, then run the same command to resume.",
+          ...asideLines(view),
+          ...stopLines(view),
+          "Run the same command to resume.",
           `Report: ${view.reportPath ?? ""}`,
         ]),
   ].join("\n");

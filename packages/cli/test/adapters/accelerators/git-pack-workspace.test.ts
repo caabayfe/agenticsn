@@ -6,9 +6,9 @@ import type { MaterializedFile } from "@snagentic/core";
 import { GitPackWorkspace } from "../../../src/adapters/accelerators/git-pack-workspace";
 import { plumbing } from "../../../src/adapters/accelerators/pack-tree";
 import { runGitOrThrow } from "../../../src/adapters/git/run-git";
-import { allowSlowGitOnWindows } from "../../support/slow-git";
+import { allowSlowGit } from "../../support/slow-git";
 
-allowSlowGitOnWindows();
+allowSlowGit();
 
 const APP = "source/x_min/src/fluent/app.now.ts";
 const PROPERTY = "source/x_min/src/fluent/properties.now.ts";
@@ -63,6 +63,21 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(read(root, "instances/pdi/metadata/global/p--a1.yaml")).toBe("name: p\n");
   });
 
+  it("says that edited files keep the merge from starting, whatever git's words", async () => {
+    const { root, packs } = await workspace();
+    const mirror = (await packs.mirrorCommit()) ?? "";
+    await packs.commit("minimal", mirror, files("a"), "add", []);
+    await packs.merge("minimal");
+    await packs.commit("minimal", mirror, files("b"), "upgrade", []);
+    writeFileSync(join(root, APP), "edited\n");
+    await expect(packs.merge("minimal")).rejects.toMatchObject({ code: "local-changes" });
+    await git(root, "checkout", "-q", "--", APP);
+    // Any other refusal is not explained: here, a branch that is not there.
+    await expect(packs.merge("absent")).rejects.toMatchObject({
+      code: "git-command-failed",
+    });
+  });
+
   it("changes nothing when the same version is added again", async () => {
     const { root, packs } = await workspace();
     const mirror = (await packs.mirrorCommit()) ?? "";
@@ -91,6 +106,42 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
       conflicts: [APP],
       repeated: [],
     });
+  });
+
+  // pdi18, 2026-12-23: a form section made the project of sn_sow_inc, which a later module ships.
+  const PACKAGE = "source/x_min/package.json";
+  const manifest = (sdk: string, extra: object = {}) =>
+    `${JSON.stringify({ name: "x-min", ...extra, devDependencies: { "@servicenow/sdk": sdk } }, null, 4)}\n`;
+  async function madeBeforeThePack(ours: string) {
+    const { root, packs } = await workspace();
+    const mirror = (await packs.mirrorCommit()) ?? "";
+    mkdirSync(join(root, "source/x_min"), { recursive: true });
+    writeFileSync(join(root, PACKAGE), ours);
+    await git(root, "add", ".");
+    await git(root, "commit", "-qm", "the form sections the accelerator adds to");
+    await packs.commit(
+      "minimal",
+      mirror,
+      [...files("a"), file(PACKAGE, manifest("4.14.3"))],
+      "1",
+      [],
+    );
+    return { root, merged: await packs.merge("minimal") };
+  }
+
+  it("takes the pack's package.json where the workspace's differs only in the SDK it declares", async () => {
+    const { root, merged } = await madeBeforeThePack(manifest("4.15.0"));
+    expect(merged.conflicts).toEqual([]);
+    expect(read(root, PACKAGE)).toBe(manifest("4.14.3"));
+    expect(read(root, APP)).toBe("Record({ value: 'a' })\n");
+    // Committed whole: nothing is left to finish by hand.
+    expect(await git(root, "status", "--porcelain")).toBe("");
+  });
+
+  it("leaves a package.json someone added to as a conflict", async () => {
+    const mine = manifest("4.15.0", { scripts: { lint: "mine" } });
+    const { merged } = await madeBeforeThePack(mine);
+    expect(merged.conflicts).toEqual([PACKAGE]);
   });
 
   it("leaves the merge open when it sets a property twice: each side added it in a different place", async () => {
@@ -318,6 +369,45 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     writeFileSync(join(root, "source/x_min/snagentic.ledger.yaml"), "pdi: {}\npdi2: {}\n");
     await commitAll("chore(snagentic): ledger after push fedcba9876543210 to pdi2");
     expect(await packs.pendingSource()).toEqual([APP, PROPERTY]);
+  });
+
+  describe("after two installs from separate branches are joined", () => {
+    const LEDGER = "source/x_min/snagentic.ledger.yaml";
+    const push = (n: number) => `chore(snagentic): ledger after push ${n}123456789abcde to pdi`;
+
+    // Main and `other` each write their files and push them to pdi, then main merges `other`.
+    async function joined(main: Record<string, string>, other: Record<string, string>) {
+      const { root, packs } = await workspace();
+      const commit = async (files: Record<string, string>, message: string) => {
+        for (const [path, text] of Object.entries(files)) writeFileSync(join(root, path), text);
+        await git(root, "add", "-A");
+        await git(root, "commit", "-q", "-m", message);
+      };
+      mkdirSync(join(root, "source/x_min/src/fluent"), { recursive: true });
+      const ledger = (first: string, last: string) => `a: ${first}\n\n\n\n\n\nz: ${last}\n`;
+      await commit({ [APP]: "a1\n", [PROPERTY]: "p1\n", [LEDGER]: ledger("1", "1") }, push(1));
+      await git(root, "checkout", "-q", "-b", "other");
+      await commit({ ...other, [LEDGER]: ledger("1", "2") }, push(2));
+      await git(root, "checkout", "-q", "main");
+      await commit({ ...main, [LEDGER]: ledger("2", "1") }, push(3));
+      return { root, packs, commit };
+    }
+
+    it("counts both sides' deliveries as delivered, and a later change as pending", async () => {
+      const { root, packs, commit } = await joined({ [APP]: "a2\n" }, { [PROPERTY]: "p2\n" });
+      await git(root, "merge", "-q", "--no-edit", "other");
+      expect(await packs.pendingSource()).toEqual([]);
+      await commit({ [PROPERTY]: "p3\n" }, "edit");
+      expect(await packs.pendingSource()).toEqual([PROPERTY]);
+    });
+
+    it("keeps a file pending when the join brought back what one side had replaced", async () => {
+      const { root, packs } = await joined({}, { [PROPERTY]: "p2\n" });
+      await git(root, "merge", "-q", "--no-edit", "--no-commit", "other");
+      writeFileSync(join(root, PROPERTY), "p1\n");
+      await git(root, "commit", "-qam", "join");
+      expect(await packs.pendingSource()).toEqual([PROPERTY]);
+    });
   });
 
   it("parses an adopt file as YAML", async () => {

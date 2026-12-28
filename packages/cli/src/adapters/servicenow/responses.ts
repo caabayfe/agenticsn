@@ -30,7 +30,7 @@ export const GroupedStats = z.array(StatsResult);
 
 // Error bodies: the Table API's { error: { message, detail } }; the Fluent endpoints'
 // { result: { error } }. Anything else has no details to show.
-export const ErrorBody = z.object({
+const ErrorBody = z.object({
   error: z.object({ message: z.unknown(), detail: z.unknown() }).partial().optional(),
   result: z.object({ error: z.unknown() }).partial().nullable().optional(),
 });

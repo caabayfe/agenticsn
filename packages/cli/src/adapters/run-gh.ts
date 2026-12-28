@@ -12,7 +12,7 @@ export const GH_NOT_INSTALLED = "the GitHub CLI (gh) is not installed";
 export const ghReason = (result: GhResult) =>
   result.stderr.trim().split("\n")[0] || `gh exited with code ${result.exitCode}`;
 
-export interface GhRun {
+interface GhRun {
   readonly executable: string;
   readonly cwd: string;
   readonly timeoutMs: number;

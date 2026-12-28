@@ -2,6 +2,7 @@ import {
   type FluentInstaller,
   FluentLoadRefusedError,
   type FluentPublishResult,
+  fieldOf,
   InstanceError,
 } from "@snagentic/core";
 
@@ -24,9 +25,6 @@ export interface ApiPoster {
   ): Promise<unknown>;
 }
 
-const field = (value: unknown, name: string): unknown =>
-  typeof value === "object" && value !== null ? Reflect.get(value, name) : undefined;
-
 // The XML files as multipart "files" parts, as the SDK's installConfigurations sends them.
 function multipart(files: readonly { readonly name: string; readonly content: string }[]) {
   const boundary = `snagentic-${crypto.randomUUID()}`;
@@ -39,14 +37,14 @@ function multipart(files: readonly { readonly name: string; readonly content: st
 }
 
 function publishResults(result: unknown): FluentPublishResult[] {
-  const results = field(result, "results");
+  const results = fieldOf(result, "results");
   if (!Array.isArray(results)) {
     throw new InstanceError("activate_flows: the instance answered without per-flow results");
   }
   return results.map((entry: unknown) => ({
-    sysId: String(field(entry, "sys_id") ?? ""),
-    published: field(entry, "status") === "success",
-    message: String(field(entry, "message") ?? field(entry, "error_code") ?? ""),
+    sysId: String(fieldOf(entry, "sys_id") ?? ""),
+    published: fieldOf(entry, "status") === "success",
+    message: String(fieldOf(entry, "message") ?? fieldOf(entry, "error_code") ?? ""),
   }));
 }
 
@@ -70,12 +68,12 @@ export class ApiFluentInstaller implements FluentInstaller {
       contentType,
       answers: [400],
     });
-    const error = field(result, "error");
-    const refusal = typeof error === "string" ? error : field(error, "message");
+    const error = fieldOf(result, "error");
+    const refusal = typeof error === "string" ? error : fieldOf(error, "message");
     if (typeof refusal === "string") throw new FluentLoadRefusedError(refusal);
-    if (field(result, "targetUpdateSetId") !== updateSet) {
+    if (fieldOf(result, "targetUpdateSetId") !== updateSet) {
       throw new InstanceError(
-        `fluent load: the instance loaded into ${String(field(result, "targetUpdateSetId"))}, not the batch's update set ${updateSet}`,
+        `fluent load: the instance loaded into ${String(fieldOf(result, "targetUpdateSetId"))}, not the batch's update set ${updateSet}`,
       );
     }
   }

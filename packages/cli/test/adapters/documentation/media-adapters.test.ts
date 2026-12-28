@@ -76,19 +76,29 @@ describe.skipIf(!HAS_FFMPEG)("ffmpeg", () => {
     expect(await new FsAudioAssets(join(dir, "none"), codec).bed(signal)).toBeNull();
   });
 
-  it.skipIf(!HAS_SAY)("speaks with the operating system's voice", async () => {
-    const voice = new SystemVoice(codec);
-    expect(await voice.available()).toBe(true);
-    expect((await voice.speak("Hello.", signal)).length).toBeGreaterThan(SAMPLE_RATE * 0.2);
-  });
+  it.skipIf(!HAS_SAY)(
+    "speaks with the operating system's voice",
+    async () => {
+      const voice = new SystemVoice(codec);
+      expect(await voice.available()).toBe(true);
+      expect((await voice.speak("Hello.", signal)).length).toBeGreaterThan(SAMPLE_RATE * 0.2);
+    },
+    // It starts the system's speech program: slow while other tests run.
+    30_000,
+  );
 
-  it.skipIf(PIPER.model === undefined)("speaks with Piper", async () => {
-    const voice = new PiperVoice(codec, PIPER.program, PIPER.model);
-    expect(await voice.available()).toBe(true);
-    expect(
-      (await voice.speak("The incident moves to in progress.", signal)).length,
-    ).toBeGreaterThan(SAMPLE_RATE);
-  });
+  it.skipIf(PIPER.model === undefined)(
+    "speaks with Piper",
+    async () => {
+      const voice = new PiperVoice(codec, PIPER.program, PIPER.model);
+      expect(await voice.available()).toBe(true);
+      expect(
+        (await voice.speak("The incident moves to in progress.", signal)).length,
+      ).toBeGreaterThan(SAMPLE_RATE);
+      // It loads a real voice model twice: slow while other tests run.
+    },
+    30_000,
+  );
 });
 
 // Stand-ins for the voice programs: write a short tone where the real one writes speech.

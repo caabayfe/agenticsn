@@ -1,11 +1,5 @@
+import type { PulledRecord } from "../../metadata/domain/pulled-record";
 import type { Ledger } from "./ledger";
-
-// A record a pull changed, as the mirror holds it: its update name and its stamp.
-export interface PulledRecord {
-  readonly updateName: string;
-  readonly modCount: string;
-  readonly updatedOn: string;
-}
 
 // Adopted units a pull shows changed on the instance since they last agreed with source
 // (ADR-0033): early notice, before plan refuses them. A unit the ledger already holds at that

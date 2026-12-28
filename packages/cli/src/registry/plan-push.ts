@@ -95,6 +95,10 @@ export const PlanOutput = z.object({
         updateName: z.string(),
         kind: z.enum(["drift", "not-adopted", "unsafe", "removed", "build"]),
         reason: z.string(),
+        cause: z
+          .enum(["unfinished-delivery", "uncommitted-source"])
+          .optional()
+          .describe("why, where the kind alone does not say"),
       }),
     )
     .readonly(),

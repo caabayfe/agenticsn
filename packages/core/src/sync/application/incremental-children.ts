@@ -1,4 +1,5 @@
 import { AccessDeniedError } from "../../index-errors";
+import { chunks } from "../../kernel/chunks";
 import type { Row } from "../../kernel/row";
 import { TableName } from "../../kernel/table-name";
 import type { Catalog } from "../../metadata/domain/catalog";
@@ -12,7 +13,6 @@ import {
 } from "../../metadata/domain/secret-scan";
 import type { FingerprintChange } from "../domain/fingerprint";
 import { CHILD_TABLES, type ChildTable } from "../domain/pull-scope";
-import { chunks } from "../domain/record-changes";
 import { familiesToRelist } from "../domain/relist-families";
 import { withUnlistedRows } from "../domain/unlisted-rows";
 import { type ChildOwners, childOwners, ownersWithOtherCounts } from "./child-owners";

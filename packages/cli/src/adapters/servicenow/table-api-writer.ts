@@ -1,7 +1,7 @@
 import { InstanceError, type InstanceWriter } from "@snagentic/core";
 
 // The connection the writer talks through (ServiceNowClient).
-export interface JsonSender {
+interface JsonSender {
   sendJson(
     method: "POST" | "PATCH",
     path: string,

@@ -31,7 +31,7 @@ function isRuntime(value: unknown): value is FluentRuntime {
   );
 }
 
-export type ImportModule = (specifier: string) => Promise<unknown>;
+type ImportModule = (specifier: string) => Promise<unknown>;
 
 const importModule: ImportModule = (specifier) => import(specifier);
 

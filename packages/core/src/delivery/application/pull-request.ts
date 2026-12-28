@@ -11,7 +11,7 @@ export type PullRequestOutcome =
   | { readonly status: "none" }
   | { readonly status: "unavailable"; readonly reason: string };
 
-export interface PullRequestDependencies {
+interface PullRequestDependencies {
   readonly workspace: DeliveryWorkspace;
   readonly pullRequests: PullRequests;
   // The instance's base URL, linked from a draft pull request.
@@ -19,7 +19,7 @@ export interface PullRequestDependencies {
   readonly signal: AbortSignal;
 }
 
-export interface PullRequestRequest {
+interface PullRequestRequest {
   readonly label: string;
   readonly pr?: string;
   readonly draftPr?: boolean;

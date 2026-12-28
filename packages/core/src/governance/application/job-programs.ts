@@ -1,5 +1,5 @@
 import { ruleById } from "../../advice/index";
-import type { BuiltUnit } from "../../authoring/index";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 import { evidenceOf, type Finding } from "../domain/findings";
 import type { JobKind, RecordVersion, ScriptChecker } from "../ports";
 import { finding, JOB_RULES, type RecordFacts } from "./record-checks";

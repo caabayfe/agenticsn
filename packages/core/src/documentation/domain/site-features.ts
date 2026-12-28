@@ -16,7 +16,7 @@ const STATUS: Readonly<Record<FeatureStatus, { readonly text: string; readonly l
   "out-of-scope": { text: "Out of scope", label: "changed" },
 };
 
-export const featuresOf = (b: Built, process: Process): ProcessFeatures | undefined =>
+const featuresOf = (b: Built, process: Process): ProcessFeatures | undefined =>
   b.input.features?.find((item) => item.process === process.id);
 
 // "4 of 12 features documented", or nothing for a process without features.yaml.

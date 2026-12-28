@@ -1,4 +1,4 @@
-import { protectedReason } from "../../workspace/domain/protected-paths";
+import { protectedReason } from "../../workspace/index";
 
 export interface CheckQuery {
   // Files, relative to the workspace root.

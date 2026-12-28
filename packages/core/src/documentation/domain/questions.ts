@@ -8,14 +8,14 @@ import { proseOf } from "./page";
 
 export const QUESTION_KINDS = ["decide", "check", "hidden"] as const;
 export type QuestionKind = (typeof QUESTION_KINDS)[number];
-export const QUESTION_STATUSES = ["open", "answered", "dropped"] as const;
+const QUESTION_STATUSES = ["open", "answered", "dropped"] as const;
 export type QuestionStatus = (typeof QUESTION_STATUSES)[number];
 // Who answers, besides a role of the process.
 export const QUESTION_ASKEES = ["owner", "platform"] as const;
 // documentation/questions.yaml: questions about the instance that several processes depend on,
 // cited as shared/Q01 (ADR-0041, item 7).
 export const SHARED = "shared";
-export const SHARED_PATH = "questions.yaml";
+const SHARED_PATH = "questions.yaml";
 
 export interface Question {
   readonly id: string;
@@ -46,7 +46,7 @@ export interface ProcessQuestions {
 const ID = /^Q\d+$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // A citation in a page: [Q03] or [on-call/Q03].
-export const QUESTION_CITE = /\[((?:[a-z][a-z0-9-]*\/)?Q\d+)\]/g;
+const QUESTION_CITE = /\[((?:[a-z][a-z0-9-]*\/)?Q\d+)\]/g;
 export const QUESTION_REF = /^(?:[a-z][a-z0-9-]*\/)?Q\d+$/;
 
 const oneOf = <T extends string>(list: readonly T[], value: string | undefined): value is T =>
@@ -117,7 +117,7 @@ function questionOf(path: string, raw: unknown): Question {
   };
 }
 
-export const processOfQuestions = (path: string): string =>
+const processOfQuestions = (path: string): string =>
   path === SHARED_PATH ? SHARED : (path.split("/")[1] ?? "");
 
 // `path` is processes/<id>/questions.yaml, or questions.yaml for the shared ones.
@@ -138,7 +138,7 @@ export function questionCitationsOf(body: string): readonly string[] {
   return [...new Set(found)];
 }
 
-export interface QuestionRef {
+interface QuestionRef {
   readonly process: string;
   readonly id: string;
 }

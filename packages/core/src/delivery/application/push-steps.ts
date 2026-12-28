@@ -1,4 +1,4 @@
-import type { InstanceReader } from "../../connection/ports";
+import type { InstanceReader } from "../../connection/index";
 import { SESSION_USER } from "../../kernel/session-user";
 import { TableName } from "../../kernel/table-name";
 import { batchDescription, batchName, GLOBAL, updateSetName } from "../domain/batch";
@@ -17,13 +17,14 @@ const OPEN = "in progress";
 // with it: putting the user's preferences back would never reach the instance (REL2-02). The
 // cleanup gets a signal of its own with a short deadline instead, and still goes through the
 // scheduler.
-export const RESTORE_DEADLINE_MS = 30_000;
+const RESTORE_DEADLINE_MS = 30_000;
 
 export function restoring(session: InstanceSession): InstanceSession {
   return { ...session, signal: AbortSignal.timeout(RESTORE_DEADLINE_MS) };
 }
 
-async function first(
+// The first row a query finds, or null.
+export async function first(
   session: InstanceSession,
   table: string,
   query: string,

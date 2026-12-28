@@ -27,7 +27,7 @@ export interface AgentPack {
   >;
 }
 
-export interface McpConfig {
+interface McpConfig {
   readonly name?: string;
   readonly legacy?: Readonly<Record<string, unknown>>;
   readonly path: string;

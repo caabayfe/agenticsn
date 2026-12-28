@@ -19,7 +19,15 @@ import {
   verification,
 } from "./site-context";
 import { employeePageHtml } from "./site-employee-pages";
-import { type Crumb, layout, pageFile, prefixOf, sectionHome, staleNotice } from "./site-layout";
+import {
+  type Crumb,
+  layout,
+  pageFile,
+  pagerSide,
+  prefixOf,
+  sectionHome,
+  staleNotice,
+} from "./site-layout";
 import { navFor } from "./site-nav";
 import { capabilityAudience } from "./structure";
 import type { View } from "./views";
@@ -55,11 +63,7 @@ function pager(
   middle: string,
   next: { href: string; text: string } | undefined,
 ): string {
-  const side = (item: { href: string; text: string } | undefined, rel: "prev" | "next") =>
-    item === undefined
-      ? "<span></span>"
-      : `<a rel="${rel}" href="${prefix}${item.href}">${rel === "prev" ? "← " : ""}${escapeHtml(item.text)}${rel === "next" ? " →" : ""}</a>`;
-  return `<nav class="pager" aria-label="Previous and next">${side(previous, "prev")}${middle}${side(next, "next")}</nav>`;
+  return `<nav class="pager" aria-label="Previous and next">${pagerSide(prefix, previous, "prev")}${middle}${pagerSide(prefix, next, "next")}</nav>`;
 }
 
 function counterpartHtml(

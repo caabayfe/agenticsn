@@ -1,5 +1,5 @@
+import type { BuiltUnit, InstanceCopy } from "../../metadata/domain/unit";
 import type { LedgerEntry } from "./ledger";
-import type { BuiltUnit, InstanceCopy } from "./unit";
 import { unitSpec } from "./unit-specs";
 import { stamp } from "./unit-version";
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { beforeAll, describe, expect, it } from "bun:test";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,7 +9,7 @@ import {
   startBrowser,
 } from "../../../src/adapters/documentation/chrome-video-renderer";
 import { DevToolsClient, field } from "../../../src/adapters/documentation/devtools-client";
-import { fakeProgram } from "../../support/fake-program";
+import { COMPILE_TIMEOUT, fakeProgram, prepareFakePrograms } from "../../support/fake-program";
 import { mediaTestsRun } from "../../support/media-tests";
 
 // Runs where Chrome and ffmpeg are installed; SNAGENTIC_TEST_MEDIA moves it to the media CI job,
@@ -21,6 +21,8 @@ const RUN = mediaTestsRun(
 );
 
 describe("the browser", () => {
+  beforeAll(prepareFakePrograms, COMPILE_TIMEOUT);
+
   it("is found from SNAGENTIC_CHROME first", () => {
     expect(chromeProgram({ SNAGENTIC_CHROME: "/x/chrome" })).toBe("/x/chrome");
   });

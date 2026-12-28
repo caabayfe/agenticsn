@@ -1,10 +1,8 @@
 import { InvalidInputError } from "../../kernel/errors";
+import type { InstanceKind } from "../../kernel/instance-kind";
 import type { InstanceName } from "../../kernel/instance-name";
 import { ReadOnlyAcknowledgementRequiredError } from "./errors";
 import { normalizeInstanceUrl } from "./instance-url";
-
-export const INSTANCE_KINDS = ["development", "test", "production"] as const;
-export type InstanceKind = (typeof INSTANCE_KINDS)[number];
 
 export interface BasicAuth {
   readonly method: "basic";

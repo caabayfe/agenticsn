@@ -1,4 +1,4 @@
-import type { BuiltUnit } from "../../authoring/domain/unit";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 
 // The update that carries a unit when the platform records none of its own: a label
 // (sys_documentation) is created with its field or table's dictionary entry, so loading the same

@@ -187,6 +187,12 @@ descriptions and captions beside them.
   removed only against the subflow's own native input definitions, read with one more indexed,
   bounded request, made only for a changed flow that calls a subflow.
 
+The recorded pdi15 flow with a Try and a Catch (SDK 4.15.0, 2026-12-27, fixture
+`pdi15-catch-step-2026-12-27`) adds one shape. The build writes a Catch with no inputs;
+publication adds its Error Status with every field empty and its `enabled` switch on, both
+described by that step's native definitions. They are removed only in that state: an error value,
+a script, an unknown field or a Catch switched off is a mismatch.
+
 Missing native evidence, a changed value, script, assignment or description, and an input the
 definition does not have remain refused by the recorded negative cases.
 

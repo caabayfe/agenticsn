@@ -1,10 +1,10 @@
+import type { BuiltUnit, Fields, InstanceCopy, UnitRecord } from "../../metadata/domain/unit";
 import { instanceFields, recordAgrees, recordDifferences, rowLabel } from "./capture-record";
 import { compareUnit, isComparedField } from "./compare";
 import { authoredCaptureRows } from "./compiled-graph";
 import { normalizeEmptySlaInputs } from "./empty-sla-input";
 import { normalizeNativeDefaults } from "./native-input-defaults";
 import { type NativeTriggerContract, withNativeTriggerInputs } from "./native-trigger-capture";
-import type { BuiltUnit, Fields, InstanceCopy, UnitRecord } from "./unit";
 import { unitSpec } from "./unit-specs";
 import { builtRows } from "./unit-version";
 import { comparedValue, sameValue } from "./values";

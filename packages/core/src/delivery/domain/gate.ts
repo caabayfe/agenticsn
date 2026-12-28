@@ -1,9 +1,9 @@
-import type { Finding, FindingSeverity } from "../../governance/domain/findings";
+import type { Severity } from "../../kernel/severity";
 import { type Waiver, type WaiverProblem, waiverFor } from "./waivers";
 
 export interface GateFinding {
   readonly ruleId: string;
-  readonly severity: FindingSeverity;
+  readonly severity: Severity;
   readonly path: string;
   readonly line: number | null;
   readonly message: string;
@@ -23,7 +23,10 @@ export interface GateResult {
   readonly inherited?: readonly GateFinding[];
 }
 
-export const brief = (finding: Finding): GateFinding => ({
+// A finding as governance reports it. Its path is relative to the workspace when `root` says so.
+type LocatedFinding = GateFinding & { readonly root?: "workspace" };
+
+export const brief = (finding: GateFinding): GateFinding => ({
   ruleId: finding.ruleId,
   severity: finding.severity,
   path: finding.path,
@@ -34,7 +37,7 @@ export const brief = (finding: Finding): GateFinding => ({
 // The gate over the change's introduced findings. Waiver globs are relative to the workspace,
 // finding paths to the instance's metadata folder (`prefix` joins them).
 export function gateOf(
-  findings: readonly Finding[],
+  findings: readonly LocatedFinding[],
   waivers: readonly Waiver[],
   waiverProblems: readonly WaiverProblem[],
   prefix: string,

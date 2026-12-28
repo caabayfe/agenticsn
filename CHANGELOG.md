@@ -4,13 +4,92 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- An install goes on after two branches that each installed on the same instance are merged. It
+  looked only at the newest push, took the other branch's delivered files for source nobody had
+  delivered, and stopped. A file the merge brought back at an older version than one branch
+  delivered is still named, which it was not before.
+
+## [2.41.1] - 2026-12-27
+
+### Fixed
+
+- A flow with a Try and a Catch can be delivered. ServiceNow adds an empty Error Status and
+  an "enabled" switch to each Catch when it publishes the flow; every push reported the flow as
+  "not applied as built" and the next plan loaded it again. They are accepted only while the status
+  is empty and the Catch is on.
+
+### Changed
+
+- SN-MNT-020 accepts a settings job that writes `sys_cs_context_profile_skill`: the skills an
+  assistant such as the Otto panel offers, a configuration row each (it extends sys_metadata). The
+  ai pack's job puts ServiceNow's change quality check on the panel, only where it is not there. The
+  install already accepted it, from the instance; now the offline check does too.
+- Dependencies: MCP SDK 1.32.3, noble hashes 2.5.1 and keyring 2.1.3 (#442).
+
+## [2.41.0] - 2026-12-26
+
 ### Added
 
+- An install can be approved before there is a plan (ADR-0082). `accelerator install --allow
+  plugins store-apps settings` names what it may do; when the plan does no more than that, it runs
+  at once, and the report says who allowed what. Anything else changes nothing and says what needs
+  approval: a job that changes records, a module left out, an untested release. A new module that
+  changes a shipped record someone changed on the instance is set aside, and the rest is installed.
+- The console asks an install in one form (ADR-0082): the sign-in, the licences, the processes, the
+  data, and what it may do without asking again. With something ticked there it installs at once,
+  and shows the plan for approval only when the plan does more. With nothing ticked it shows the
+  plan first, as before. One module opens the same form. The result lists the modules set aside
+  because someone changed a record they change too.
+- The size of an area and of the console's page is no longer limited (ADR-0086). A test finds code
+  written twice instead, and what it found is now shared.
+- `accelerator status` with processes also says, under `choice`, what their install needs from the
+  person.
+- The install plan says what a client's rows find on the instance before anything is approved
+  (ADR-0087): for each of people, teams, places, companies and services, how many are the client's
+  and kept as they are, how many an earlier load created, and how many are new. It points to a row
+  whose name several records have. Only for `--data`, and only for the entities a pack marks
+  `ownOnly: true`.
+- A client chooses the values of an accelerator's own properties at install (ADR-0085). A module
+  marks a setting `own: true` when it ships the property itself; a row of the client's
+  `settings.csv` sets it, and without one the module's value, or the instance's, stays.
+
+### Fixed
+
+- An upgrade on Windows tries again while Windows still holds the new program. When it can't put it
+  in place, it puts the installed one back and says why. Before, it could leave no `snagentic`.
+- An install no longer says the instance holds a module as built when it only knows that the
+  module's source did not change. Its last step now names the records this workspace delivered that
+  were saved on the instance since, by a person or by an install from another workspace.
+
+## [2.40.0] - 2026-12-25
+
+### Added
+
+- What to install is chosen by process in the terminal too (ADR-0084): `accelerator install
+  --processes incident-basic request`, several at once, alone or with `--modules`. A pack's process
+  can say when to pick it, and can follow the others: picked, it adds only the modules whose needs
+  are picked or installed, and the plan names those it leaves out and what each waits for.
+  `accelerator status` lists the processes. A module that names no process, in a pack that has
+  some, is now installed only by name.
+- The console asks the same place what a choice comes to (ADR-0084), so the page and the terminal
+  install the same modules. Each process says when to pick it. A process that follows the others
+  says which modules it leaves out and why, in place of *Only for the processes ticked*. The
+  buttons that selected a profile are gone.
+- An install ends in a checklist (ADR-0081). `snagentic accelerator checklist` and the console's
+  **Checklist** say what is left to do for the modules an instance has: the settings that are not
+  set, read on the instance; the plugins that are not active; the jobs to run once; and the client
+  steps of each module's sheet, to tick when done (`settings save --done`).
+- What to install is chosen by process in the console (ADR-0080). **Choose what to install** asks
+  the client's licences, then lists the accelerator's processes to tick, each with its modules to
+  leave out one by one. It says what a process brings along and which one needs it, and how many
+  modules the choice comes to.
 - The console lists every instance (ADR-0071, phase 2). `snagentic ui`, started from any
-  folder, opens on **Your instances**: each instance of each workspace, with its address, the
+  folder, opens on **Instances**: each instance of each workspace, with its address, the
   user it signs in as, the folder it is kept in and whether it is connected. **Open** moves the
   page to that instance; **Continue connecting** goes on with one whose connection stopped,
-  with the answers its profile holds; **All instances** brings the list back from anywhere.
+  with the answers its profile holds; **Instances**, at the side, brings the list back from anywhere.
 - `snagentic workspaces` lists the same in a terminal. It reads this computer only: no
   instance and no git remote is called, and no file of a mirror is read.
 - `SNAGENTIC_WORKSPACES_DIR` names the folder that holds your workspaces when it is not
@@ -22,6 +101,84 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   flow as a list* says it in words. `accelerator describe --format json` gives the flow as a
   `diagram` block: its steps and lines. A diagram that is not a plain Mermaid flowchart is
   shown as its source, as before.
+- A module's page (ADR-0075). **About** on a module now opens with **How it works**, its flow
+  first, then **What it is made of**, **What it needs**, **Settings**, **See it work** and
+  **Tests and troubleshooting**: the sections of the module's sheet, each whole and under the
+  title it has there, in the order a person asks. The headings stay at the top of the page and
+  each is a jump. `accelerator describe --format json` gives the sheet's `sections`, each with
+  the part of the module it is about. The accelerator's own sheet is shown as written.
+- One **Install** button for each module (ADR-0077), on its line and on its page, and one panel
+  for the whole install: what comes with it and why, only the questions it raises, **Check the
+  install**, one confirm, the steps and the result. The page behind it stays where it was.
+  **Install all** does it for a process; **Select several** brings back the ticks and the
+  profiles. Demo data is still asked for and never chosen.
+- Settings are saved (ADR-0076). `snagentic settings save` and the console's **Settings** page
+  keep, on your computer: the folder your workspaces are in, the folder that holds accelerators
+  (for every workspace, so no `snagentic.yaml` is edited), the folder with the clients' data, and
+  the licences you answered for each instance. An install starts from them and still shows them.
+  Never a password. `snagentic settings show` prints them.
+- An install that would leave out every module you asked for by name is refused, instead of
+  installing only the modules those need (ADR-0078). In the console, the licences are a question
+  to answer: tick them, **Tick them all**, or *The client has none of these*. The check and the
+  result open with the modules you chose that are left out, and why.
+- An install can be left alone (ADR-0079). `accelerator install --pace gentle` rests between
+  modules and waits, up to 30 minutes, for an instance that stops answering, then goes on by
+  itself; `--pace steady` goes straight on. Every install keeps the computer awake (macOS and
+  Linux). The plan says about how long it takes, and a stop says what it means and what to do.
+- **Install the accelerator** in the console: every module the instance can take, from one button,
+  with the totals before the detail, how far the run is and how long is left. A reload finds the
+  running install again, and the end lists what is there by process.
+- Every everyday command from the console (ADR-0071, phase 3). **Update sets** (with export),
+  **Plugins**, **Search** and **Health check** are at the side and show tables; **All tasks** lists
+  the rest, each a form made from the command's own options. What changes something says what it
+  does and asks first; what would bring demo data also asks whose instance it is.
+- A module's page says where the module stands on the instance, what it lacks, what it needs and
+  what needs it.
+
+### Changed
+
+- `accelerator install --confirm` on a developer instance (`devNNNNN.service-now.com`) now rests
+  between modules unless `--pace steady` is given (ADR-0079).
+- The console has a new look and a frame (ADR-0077): the instances, the instance being worked on
+  in the colour of its kind, the accelerator and the pages at the side; light or dark as the
+  computer is set. The **Modules** page is one line for each process until one is opened, with a
+  search over every process.
+
+### Fixed
+
+- `hono` is 4.13.28 (GHSA-fchq-xxfc-3c5m). Six new advisories of `domutils`, which the ServiceNow SDK
+  brings, are recorded with their reason in `docs/security/advisories.md`: no compatible fix exists.
+- An install plan warns when the accelerator was not tested on the instance's release, as ADR-0038
+  asks. The check existed, but nothing read the instance's release for it. It is one small read,
+  and only when the pack names the releases it was tested on.
+- An install deletes the records its plan lists by their keys on every table. It left those of a
+  table whose key fields snagentic does not know, such as a test's place in a suite, and said the
+  plan did not list them.
+- The console tells the person to keep the computer plugged in during an install, and the time an
+  install took leaves out the hours the computer slept.
+- An install that stops says so in one plain sentence, with snagentic's own words folded under
+  *Details*. A merge conflict is named as one, and no longer hidden by git refusing to commit the
+  report while the merge is open.
+- An install that resumes counts the modules that were there before it in how far it is.
+- An install no longer stops at a module because another one, which the instance cannot take, ships
+  the same record: `change-analytics` stopped for `problem-analytics` (SN-MNT-012).
+- An install that resumes no longer takes a module for already installed because the module that
+  stopped left a file both ship. It keeps to the modules its first run found.
+- An install no longer stops at a merge conflict in a project's `package.json` when only the SDK
+  version differs (`incident-sla` after `incident-quality`): the accelerator's copy is taken. A
+  `package.json` with any other change is still left for you to resolve.
+- A keychain that was not allowed to give the password no longer reads as a missing one only: the
+  hint says to run again and choose *Always Allow* before it says to log in.
+- A jump to a section of a sheet no longer replaces the workspace in the page's address, so a
+  reload still finds the workspace; and the section stops under the page's header, not behind
+  it, where the header is taller than one line.
+
+### Removed
+
+- Profiles are gone (ADR-0084): `--profile`, a pack's `profiles` key and the `profiles` in the output of
+  `accelerator list` and `status`. Pick processes instead (`--processes`); `accelerator list` names
+  each with its modules. A pack released with profiles still loads, without them. An install asked by
+  profile that stopped before this version is not continued: ask for it again.
 
 ## [2.39.0] - 2026-12-20
 

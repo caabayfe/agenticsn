@@ -1,6 +1,6 @@
 import { canonicalJson } from "../../kernel/canonical-json";
 import { sha256Hex } from "../../kernel/sha256";
-import type { BuiltUnit, Fields, InstanceCopy } from "./unit";
+import type { BuiltUnit, Fields, InstanceCopy } from "../../metadata/domain/unit";
 
 // The fields that say whether anyone saved a record since.
 export const VERSION_FIELDS = ["sys_id", "sys_mod_count", "sys_updated_on"] as const;

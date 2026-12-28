@@ -249,7 +249,7 @@ snagentic accelerator install itsm dev --data ../client-data --confirm <planId> 
 loads the pack's fictional demo data, its demo modules and the demo data of the store applications
 that have some ([ADR-0048](../adr/0048-store-application-demo-data-on-request.md)): for a demo instance of your own, never for
 a client's instance. Demo is never a default: an install takes one of the two, and without `--demo`
-a profile's demo modules are left out and named.
+the demo modules of what you pick are left out and named.
 
 The plan lists components to activate, each module's update set, the out-of-box records changed, the
 data to load and the risks. Read it, hand it to the platform admin, and confirm only what they approved.

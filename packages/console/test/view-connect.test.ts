@@ -46,7 +46,7 @@ const after = (output: Onboarded, text = "as the terminal prints it"): State =>
 describe("the page: connecting an instance (ADR-0071, phase 2)", () => {
   it("asks for the instance, who signs in and the folder, where there is no workspace", () => {
     const markup = main(outside());
-    expect(markup).toContain("<h2>Connect an instance</h2>");
+    expect(markup).toContain("<h1>Connect an instance</h1>");
     expect(markup).toContain('<form data-form="connect"');
     for (const id of ["connect-url", "connect-name", "connect-username"]) {
       expect(fieldOf(markup, id)).toContain("required");
@@ -54,7 +54,7 @@ describe("the page: connecting an instance (ADR-0071, phase 2)", () => {
     expect(fieldOf(markup, "connect-path")).not.toContain("required");
     expect(fieldOf(markup, "connect-client")).not.toContain("required");
     expect(markup).toContain("changes nothing on it");
-    expect(markup).toContain("<code>~/snagentic/</code> under the short name");
+    expect(markup).toContain("<code>~/snagentic</code> under the short name");
     // There is no board to go back to.
     expect(buttonOf(markup, "board")).toBe("");
   });
@@ -103,12 +103,12 @@ describe("the page: connecting an instance (ADR-0071, phase 2)", () => {
       { type: "event", asked: "connect", event: refused },
     );
     expect(main(state)).toContain("needs the read-only acknowledgement");
-    expect(main(state)).toContain("<h2>Connect an instance</h2>");
+    expect(main(state)).toContain("<h1>Connect an instance</h1>");
   });
 
   it("shows each step, the workspace and the way to the board once it is connected", () => {
     const markup = main(after(DONE));
-    expect(markup).toContain("<h2>dev is connected</h2>");
+    expect(markup).toContain("<h1>dev is connected</h1>");
     expect(markup).toContain("<code>/home/ana/snagentic/dev</code>");
     expect(markup).toContain("already there");
     expect(markup.match(/<tr class="done">/g)).toHaveLength(6);
@@ -129,7 +129,7 @@ describe("the page: connecting an instance (ADR-0071, phase 2)", () => {
       },
     };
     const markup = main(after(asleep));
-    expect(markup).toContain("<h2>Connecting dev stopped at the sign-in</h2>");
+    expect(markup).toContain("<h1>Connecting dev stopped at the sign-in</h1>");
     expect(markup).toContain("the instance is hibernating");
     expect(markup).toContain("wake it at developer.servicenow.com");
     expect(buttonOf(markup, "connect")).toContain('class="primary"');
@@ -155,14 +155,9 @@ describe("the page: connecting an instance (ADR-0071, phase 2)", () => {
 });
 
 describe("the page: where it works (ADR-0071, phase 2)", () => {
-  it("names the workspace it serves, and offers to connect an instance from the board", () => {
-    const { head } = view(onBoard());
-    expect(head).toContain(`<code>${WORKSPACE}</code>`);
-    expect(buttonOf(head, "add-instance")).not.toContain("disabled");
-    expect(
-      buttonOf(view(play([{ type: "add-instance" }], onBoard()).state).head, "add-instance"),
-    ).toContain("disabled");
-    expect(view(outside()).head).not.toContain("Workspace");
+  it("names the workspace it serves, once it serves one", () => {
+    expect(view(onBoard()).nav).toContain(`<code>${WORKSPACE}</code>`);
+    expect(view(outside()).nav).not.toContain("Workspace");
   });
 
   it("offers to connect an instance in a workspace that has none", () => {

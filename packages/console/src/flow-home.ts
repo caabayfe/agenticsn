@@ -33,8 +33,9 @@ function home(state: State): Step {
     workspace: null,
     instance: null,
     pack: null,
-    instances: [],
-    packs: [],
+    // Not read, which is not the same as none.
+    instances: null,
+    packs: null,
     invalid: [],
     board: null,
     ticked: [],

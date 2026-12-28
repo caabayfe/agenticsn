@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -87,8 +87,11 @@ async function approvedFor(input: Record<string, unknown>): Promise<InstallAppro
 
 // A pack with one module and one demo module, on a workspace that records the files an add
 // commits.
-async function installingTour() {
-  const installed = await installing();
+async function installingTour(
+  data: Parameters<typeof installing>[0] = {},
+  more: readonly (readonly [string, string])[] = [],
+) {
+  const installed = await installing(data);
   const files = new Map([
     [
       "accelerator.yaml",
@@ -96,16 +99,26 @@ async function installingTour() {
         id: "tour",
         version: "0.1.0",
         requires: { snagentic: ">=2.0.0" },
-        profiles: { all: ["base", "tour-demo"] },
+        processes: { all: "All" },
       }),
     ],
-    ["modules/base/module.yaml", JSON.stringify({ label: "Tour: base", components: [] })],
+    [
+      "modules/base/module.yaml",
+      JSON.stringify({ label: "Tour: base", process: "all", components: [] }),
+    ],
     ["modules/base/source/global/src/fluent/base.now.ts", "// base"],
     [
       "modules/tour-demo/module.yaml",
-      JSON.stringify({ label: "Tour: demo", demo: true, dependsOn: ["base"], components: [] }),
+      JSON.stringify({
+        label: "Tour: demo",
+        process: "all",
+        demo: true,
+        dependsOn: ["base"],
+        components: [],
+      }),
     ],
     ["modules/tour-demo/source/global/src/fluent/tour-demo.now.ts", "// demo"],
+    ...more,
   ]);
   const added: string[] = [];
   const workspace = installed.context.packWorkspace();
@@ -128,6 +141,46 @@ async function installingTour() {
   return { context, added };
 }
 
+describe("an install left alone (ADR-0079)", () => {
+  const input = { pack: "minimal", instance: "pdi", processes: ["core"], demo: true };
+
+  it("plans how long it takes at each pace, and keeps nothing awake", async () => {
+    const { context } = await installing();
+    const held: string[] = [];
+    const keepAwake = () => {
+      held.push("held");
+      return { held: true, release: () => {} };
+    };
+    const { output } = await executeUseCase(acceleratorInstall, input, { ...context, keepAwake });
+    expect(output).toMatchObject({ rows: expect.any(Number), stop: null });
+    const { time } = output as { time: Record<"gentle" | "steady", { low: number }> };
+    expect(time.gentle.low).toBeGreaterThanOrEqual(time.steady.low);
+    expect(held).toEqual([]);
+  });
+
+  it("keeps the computer awake while it runs, says when it cannot, and what a stop means", async () => {
+    const installed = await installing();
+    const seen: string[] = [];
+    const context = {
+      ...installed.context,
+      workspaceFiles: fsWorkspaceFiles,
+      keepAwake: () => ({ held: false, release: () => seen.push("released") }),
+    };
+    const { output: plan } = await executeUseCase(acceleratorInstall, input, context);
+    const { planId } = plan as { planId: string };
+    const { output } = await executeUseCase(
+      acceleratorInstall,
+      { ...input, confirm: planId, pace: "steady" },
+      context,
+      { signal: new AbortController().signal, progress: (e) => seen.push(e.message) },
+    );
+    expect(seen[0]).toContain("cannot keep this computer awake");
+    expect(seen.at(-1)).toBe("released");
+    const { stopped, stop } = output as { stopped: object | null; stop: { says: string } | null };
+    expect(stop === null).toBe(stopped === null);
+  });
+});
+
 describe("accelerator install (ADR-0038)", () => {
   it("pulls and integrates before it plans with --sync, and refuses --sync with --confirm", async () => {
     const { context } = await installing();
@@ -136,7 +189,13 @@ describe("accelerator install (ADR-0038)", () => {
       signal: new AbortController().signal,
       progress: (event: { message: string }) => said.push(event.message),
     };
-    const input = { pack: "minimal", instance: "pdi", profile: "all", demo: true, sync: true };
+    const input = {
+      pack: "minimal",
+      instance: "pdi",
+      processes: ["extra"],
+      demo: true,
+      sync: true,
+    };
     const { output } = await executeUseCase(acceleratorInstall, input, context, run);
     expect(said[0]).toBe("pull and integrate before planning");
     expect(said).toContain("pulling the instance into the mirror");
@@ -152,7 +211,7 @@ describe("accelerator install (ADR-0038)", () => {
     const { context, written } = await installing();
     const { output } = await executeUseCase(
       acceleratorInstall,
-      { pack: "minimal", instance: "pdi", profile: "all", demo: true },
+      { pack: "minimal", instance: "pdi", processes: ["extra"], demo: true },
       context,
     );
     expect(output).toMatchObject({
@@ -170,11 +229,83 @@ describe("accelerator install (ADR-0038)", () => {
     expect(text).toContain(`--confirm ${planId}`);
   });
 
+  it("runs a plan that stays inside --allow, and asks for one that does not (ADR-0082)", async () => {
+    const { context, added } = await installingTour();
+    const input = { pack: "tour", instance: "pdi", modules: ["base"], demo: true };
+    const inside = await executeUseCase(acceleratorInstall, { ...input, allow: [] }, context);
+    expect(inside.output).toMatchObject({ outside: [], stopped: null });
+    expect(added).toContain("source/global/src/fluent/base.now.ts");
+
+    const inactive = {
+      ...context,
+      inventory: {
+        read: async () => [{ id: "com.snc.pa", active: "inactive", version: "1.0.0" }],
+      },
+      packs: {
+        ids: async () => ["tour"],
+        parse: (text: string) => JSON.parse(text),
+        files: async () =>
+          new Map([
+            [
+              "accelerator.yaml",
+              JSON.stringify({ id: "tour", version: "0.1.0", requires: { snagentic: ">=2.0.0" } }),
+            ],
+            [
+              "modules/base/module.yaml",
+              JSON.stringify({
+                label: "Tour: base",
+                components: [{ kind: "plugin", id: "com.snc.pa" }],
+              }),
+            ],
+            ["modules/base/source/global/src/fluent/base.now.ts", "// base"],
+          ]),
+      },
+    };
+    const { output } = await executeUseCase(
+      acceleratorInstall,
+      { ...input, allow: ["settings"] },
+      inactive,
+    );
+    const asks = output as Parameters<typeof acceleratorInstall.render>[0];
+    expect(asks).toMatchObject({ reportPath: null, steps: [], problems: [] });
+    expect(acceleratorInstall.exitCode?.(asks)).toBe(1);
+    const text = acceleratorInstall.render(asks, "text");
+    expect(text).toContain("Not covered by --allow (1): nothing was changed");
+    expect(text).toContain("com.snc.pa");
+    expect(text).toContain(`--confirm ${asks.planId}`);
+  });
+
+  it("sets aside a module that changes a record someone changed on the instance (ADR-0082)", async () => {
+    const changed = "c".repeat(32);
+    const { context, added } = await installingTour(
+      {
+        sys_script: [{ sys_id: changed, sys_update_name: `sys_script_${changed}` }],
+        sys_update_xml: [{ sys_id: "d".repeat(32), name: `sys_script_${changed}` }],
+      },
+      [
+        [
+          "modules/base/adopt.yaml",
+          JSON.stringify([{ table: "sys_script", sys_id: changed, note: "turns it off" }]),
+        ],
+      ],
+    );
+    const { output } = await executeUseCase(
+      acceleratorInstall,
+      { pack: "tour", instance: "pdi", modules: ["base"], demo: true, allow: [] },
+      context,
+    );
+    expect(output).toMatchObject({
+      outside: [],
+      setAside: [{ id: "base", reason: expect.stringContaining(`sys_script ${changed}`) }],
+    });
+    expect(added).toEqual([]);
+  });
+
   it("names the setup jobs the modules declare in module.yaml, to run once after the install (ADR-0062)", async () => {
     const { context } = await installing();
     const { output } = await executeUseCase(
       acceleratorInstall,
-      { pack: "minimal", instance: "pdi", profile: "all", demo: true },
+      { pack: "minimal", instance: "pdi", processes: ["extra"], demo: true },
       context,
     );
     expect(output).toMatchObject({
@@ -215,6 +346,51 @@ describe("accelerator install (ADR-0038)", () => {
     expect((output as { problems: string[] }).problems).toContain(
       "pull pdi first: the mirror holds no tables, so the fields the modules read cannot be checked",
     );
+  });
+
+  it("reads on the instance which of the client's rows find a record of theirs (ADR-0087)", async () => {
+    const { context } = await installing({
+      sys_user_group: [{ sys_id: "a".repeat(32), name: "Service Desk" }],
+    });
+    const files = new Map([
+      [
+        "accelerator.yaml",
+        JSON.stringify({ id: "teams", version: "0.1.0", requires: { snagentic: ">=2.0.0" } }),
+      ],
+      [
+        "modules/base/module.yaml",
+        JSON.stringify({
+          label: "Teams: base",
+          components: [],
+          data: [
+            {
+              entity: "group",
+              table: "u_acc_imp_group",
+              target: "sys_user_group",
+              key: ["name"],
+              ownOnly: true,
+              columns: { name: { required: true, field: "name" } },
+            },
+          ],
+        }),
+      ],
+      ["modules/base/source/global/src/fluent/base.now.ts", "// base"],
+    ]);
+    const packs = {
+      ids: async () => ["teams"],
+      files: async () => files,
+      parse: (text: string) => JSON.parse(text),
+    };
+    const directory = mkdtempSync(join(tmpdir(), "client-rows-"));
+    writeFileSync(join(directory, "group.csv"), "name\nService Desk\nNew team\n");
+    const { output } = await executeUseCase(
+      acceleratorInstall,
+      { pack: "teams", instance: "pdi", data: directory },
+      { ...context, packs },
+    );
+    expect(output).toMatchObject({
+      existing: [{ entity: "group", rows: 2, kept: 1, loaded: 0, several: [], unread: [] }],
+    });
   });
 
   it("installs a pack whose modules load no data without --data or --demo", async () => {
@@ -258,7 +434,7 @@ describe("accelerator install (ADR-0038)", () => {
   // ("demo-on-call is a demo module: install it with --demo, or leave it out").
   it("writes the demo modules of an install made with --demo into the workspace", async () => {
     const { context, added } = await installingTour();
-    const input = { pack: "tour", instance: "pdi", profile: "all", demo: true };
+    const input = { pack: "tour", instance: "pdi", processes: ["all"], demo: true };
     const { output: plan } = await executeUseCase(acceleratorInstall, input, context);
     expect(plan).toMatchObject({ modules: ["base", "tour-demo"], problems: [] });
     const planId = (plan as { planId: string }).planId;
@@ -272,11 +448,11 @@ describe("accelerator install (ADR-0038)", () => {
     expect(added).toContain("source/global/src/fluent/tour-demo.now.ts");
   });
 
-  it("writes none of a profile's demo modules into the workspace without --demo", async () => {
+  it("writes none of a process's demo modules into the workspace without --demo", async () => {
     const { context, added } = await installingTour();
-    // The client's own data: a profile that holds a demo module needs a data source named.
+    // The client's own data: a process that holds a demo module needs a data source named.
     const data = mkdtempSync(join(tmpdir(), "snagentic-client-data-"));
-    const input = { pack: "tour", instance: "pdi", profile: "all", data };
+    const input = { pack: "tour", instance: "pdi", processes: ["all"], data };
     const { output: plan } = await executeUseCase(acceleratorInstall, input, context);
     expect(plan).toMatchObject({ modules: ["base"], demoOnly: ["tour-demo"], problems: [] });
     const planId = (plan as { planId: string }).planId;
@@ -313,7 +489,7 @@ describe("accelerator install (ADR-0038)", () => {
     // The run commits its plan and report: they must be on disk.
     const context = { ...installed.context, workspaceFiles: fsWorkspaceFiles };
     const { instance } = installed;
-    const input = { pack: "minimal", instance: "pdi", profile: "core", demo: true };
+    const input = { pack: "minimal", instance: "pdi", processes: ["core"], demo: true };
     const { output: plan } = await executeUseCase(acceleratorInstall, input, context);
     const planId = (plan as { planId: string }).planId;
     const { output } = await executeUseCase(
@@ -336,7 +512,7 @@ describe("accelerator install (ADR-0038)", () => {
 
   it("reads the outcome an earlier run lost from the instance's progress, not by asking again (spec 011, I3 c)", async () => {
     const installed = await installing();
-    const input = { pack: "minimal", instance: "pdi", profile: "core", demo: true };
+    const input = { pack: "minimal", instance: "pdi", processes: ["core"], demo: true };
     const { output: plan } = await executeUseCase(acceleratorInstall, input, installed.context);
     const planId = (plan as { planId: string }).planId;
     const lost = {
@@ -453,7 +629,7 @@ describe("accelerator install (ADR-0038)", () => {
       {
         pack: "minimal",
         instance: "pdi",
-        profile: "core",
+        processes: ["core"],
         demo: true,
         confirm: "0000000000000000",
       },
@@ -464,6 +640,11 @@ describe("accelerator install (ADR-0038)", () => {
 
   // The plan pdi3 gave on 2026-10-24, shortened.
   const VIEW = {
+    rows: 0,
+    existing: [],
+    pace: "gentle" as const,
+    time: { gentle: { low: 7200, high: 16200 }, steady: { low: 3600, high: 12600 } },
+    stop: null,
     pack: "itsm",
     version: "0.8.1",
     instance: "pdi3",
@@ -471,6 +652,8 @@ describe("accelerator install (ADR-0038)", () => {
     planPath: "accelerators/installs/pdi3/itsm-adc383e455869b0c/plan.md",
     reportPath: null,
     problems: [],
+    outside: [],
+    setAside: [],
     warnings: [],
     modules: [
       "foundation",
@@ -514,6 +697,7 @@ describe("accelerator install (ADR-0038)", () => {
     expect(acceleratorInstall.render(VIEW, "text").split("\n")).toEqual([
       "Install plan adc383e455869b0c: itsm 0.8.1 on pdi3",
       "  review: accelerators/installs/pdi3/itsm-adc383e455869b0c/plan.md",
+      "  time: about 2 h to 4.5 h, resting between modules (--pace steady goes straight on)",
       "",
       "Modules (5)",
       "  foundation, incident-core, incident-problem, incident-analytics, major-incident",
@@ -764,11 +948,52 @@ describe("accelerator install (ADR-0038)", () => {
       "Stopped at module base, 1 min so far.",
       "0 of 5 module(s) installed; still to install (5):",
       "  foundation, incident-core, incident-problem, incident-analytics, major-incident",
-      "Fix it, then run the same command to resume.",
+      "Run the same command to resume.",
       "Report: report.md",
     ]);
     expect(acceleratorInstall.exitCode(run)).toBe(1);
     expect(acceleratorInstall.exitCode({ ...run, stopped: null })).toBe(0);
+  });
+
+  it("says what a stop means and what to do, before the command that goes on (ADR-0079)", () => {
+    const stopped = { step: "module base", outcome: "stopped" as const, detail: "d", seconds: 3 };
+    const stop = {
+      kind: "asleep" as const,
+      says: "The instance is asleep.",
+      next: "Wake it.",
+      action: null,
+    };
+    const run = { ...VIEW, reportPath: "report.md", steps: [stopped], stopped, stop, commit: "c" };
+    expect(acceleratorInstall.render(run, "text").split("\n").slice(-4)).toEqual([
+      "The instance is asleep.",
+      "Wake it.",
+      "Run the same command to resume.",
+      "Report: report.md",
+    ]);
+  });
+
+  it("names the modules set aside, and why, apart from those left to install (ADR-0082)", () => {
+    const step = (name: string, outcome: "done" | "skipped") => ({
+      step: name,
+      outcome,
+      detail: "d",
+      seconds: 60,
+    });
+    const run = {
+      ...VIEW,
+      reportPath: "report.md",
+      steps: [
+        step("set aside module major-incident", "skipped"),
+        step("module foundation", "done"),
+      ],
+      setAside: [{ id: "major-incident", reason: "someone changed on the instance sys_script x" }],
+      stopped: null,
+      commit: "c",
+    };
+    const text = acceleratorInstall.render(run, "text");
+    expect(text).toContain("Set aside (1): decide which version stays, then install them");
+    expect(text).toContain("  - major-incident: someone changed on the instance sys_script x");
+    expect(text).not.toContain("the instance refused a component");
   });
 
   it("names the modules left out because the instance refused a component, apart from those left to install", () => {

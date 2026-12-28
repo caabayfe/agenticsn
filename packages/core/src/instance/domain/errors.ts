@@ -60,8 +60,9 @@ export class CredentialsMissingError extends SnagenticError {
     super(
       "credentials-missing",
       "precondition",
-      `no credentials stored for instance "${name}"`,
-      `run: snagentic auth login ${name} (in CI, set ${variable})`,
+      `no credentials could be read for instance "${name}"`,
+      // A keychain that refuses reads the same as one that holds nothing, so the hint names both.
+      `if the keychain asked for access and was not allowed, run it again and choose Always Allow; otherwise run: snagentic auth login ${name} (in CI, set ${variable})`,
     );
   }
 }

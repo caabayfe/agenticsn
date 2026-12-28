@@ -10,7 +10,7 @@ beforeAll(prepareFakePrograms, COMPILE_TIMEOUT);
 
 const cleanups: string[] = [];
 afterEach(async () => {
-  await Promise.all(cleanups.splice(0).map((dir) => removeTestTree(dir, [])));
+  await Promise.all(cleanups.splice(0).map((dir) => removeTestTree(dir)));
 });
 
 const signal = new AbortController().signal;

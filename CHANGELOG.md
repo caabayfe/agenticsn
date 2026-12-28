@@ -4,6 +4,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- snagentic no longer uses git's file watcher (`core.fsmonitor`), which it turned on in every
+  workspace on macOS and Windows. When the watcher stopped answering, an install or a pull waited
+  for ever. The first `pull` or `integrate` turns it off in a workspace that has it. On a very
+  large mirror `git status` takes a few seconds more.
+
 ## [2.41.2] - 2026-12-28
 
 ### Fixed

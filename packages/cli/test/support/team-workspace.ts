@@ -115,7 +115,7 @@ export async function team(data: Record<string, Row[]>) {
     origin,
     instance,
     member,
-    cleanup: () => removeTestTree(base, roots),
+    cleanup: () => removeTestTree(base),
   };
 }
 

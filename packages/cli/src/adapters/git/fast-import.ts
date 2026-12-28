@@ -1,5 +1,5 @@
 import type { Subprocess } from "bun";
-import { childEnvironment } from "../child-environment";
+import { gitEnvironment } from "./git-environment";
 
 const encoder = new TextEncoder();
 const FLUSH_BYTES = 8 * 1024 * 1024;
@@ -31,7 +31,7 @@ export class FastImport {
       stdin: "pipe",
       stdout: "pipe",
       stderr: "pipe",
-      env: childEnvironment({ GIT_TERMINAL_PROMPT: "0" }),
+      env: gitEnvironment(),
     });
     return new FastImport(child);
   }

@@ -15,13 +15,14 @@ export async function checkRepositoryTuning(
   }
   const missing = missingSettings(settings);
   if (missing.length === 0) {
-    const detail = settings.map(({ key, current }) => `${key}=${current}`).join(", ");
+    const set = settings.filter(({ current }) => current !== null);
+    const detail = set.map(({ key, current }) => `${key}=${current}`).join(", ");
     return { name: NAME, status: "ok", detail, hint: null };
   }
   return {
     name: NAME,
     status: "warn",
-    detail: `this clone lacks ${missing.map((setting) => setting.key).join(", ")}`,
+    detail: `this clone needs ${missing.map(({ key, value }) => `${key}=${value}`).join(", ")}`,
     hint:
       "snagentic integrate or pull sets them in this repository's config; or run " +
       tuningCommands(missing),

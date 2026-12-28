@@ -4,12 +4,20 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.41.2] - 2026-12-28
+
 ### Fixed
 
 - An install goes on after two branches that each installed on the same instance are merged. It
   looked only at the newest push, took the other branch's delivered files for source nobody had
   delivered, and stopped. A file the merge brought back at an older version than one branch
   delivered is still named, which it was not before.
+
+### Security
+
+- Every dependency is at the newest version that ServiceNow's SDK, the MCP SDK and ESLint accept.
+  This clears 11 of the 19 published advisories on them. The other eight have no compatible fix;
+  `docs/security/advisories.md` says why each cannot hurt snagentic.
 
 ## [2.41.1] - 2026-12-27
 

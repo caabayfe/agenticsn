@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.42.0] - 2026-12-29
+
 ### Added
 
 - A pack says what a licence includes (ADR-0089): `includes` in a licence's long form. A client on

@@ -1,6 +1,6 @@
 # 0090. The console runs in the background, one per person
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-29
 - Requirements: G1, ASR-08
 - Amends: 0071 (decision 4: how the console is started, found again and stopped)

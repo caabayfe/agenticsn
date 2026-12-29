@@ -102,7 +102,26 @@ The console was walked on 2026-12-29 as a consultant who does not know the accel
    Nobody types a folder. Rows pasted from a client's sheet are matched by its own headings, and
    the person corrects the match before the rows are taken. The data can be loaded again later without an install.
 
-8. **One module can be installed alone**, from one search over all the packs. It shows what it
+8. **A client's data comes and goes as one Excel workbook** (asked for by the product owner,
+   2026-12-29).
+   - **Download:** an `.xlsx` with one sheet for each list, its columns, its drop-downs, and the rows
+     given so far, or empty. It is made from the pack's `workshop.yaml` at that moment and never
+     stored, so it cannot be out of date. It says the pack's version it was made from.
+   - **Import:** the page shows, for each sheet, the list it goes to, how its columns match, and how
+     many rows are new, changed or the same. The person corrects it, then takes the rows.
+   - A workbook of an older version, and a client's own file, work the same way: sheets and columns
+     are matched by name. What the file lacks is said, and keeps what the page has.
+   - The rules stay in one place. The workbook helps with drop-downs; the page checks every row.
+     That is what 0091 refused in the earlier sheet, which held rules of its own.
+   - Only `.xlsx`. Values are read, formulas by their last result, and nothing in the file is run.
+     The file's size, its unpacked size and its rows are limited, because it comes from outside.
+   - It holds names and email addresses, so it is kept like the answers: outside git (0091).
+   - Reading and writing `.xlsx` is an adapter's work, on a small unzip library and the XML reader
+     we already have. The two known Excel libraries are not taken: the npm release of `xlsx` has
+     open security advisories, and `exceljs` brings nine more packages.
+   - The terminal has the same two: `workshop export` and `workshop import`.
+
+9. **One module can be installed alone**, from one search over all the packs. It shows what it
    brings along and the answer of decision 3, and goes through the same check and approval.
 
 ## Consequences
@@ -122,7 +141,7 @@ The console was walked on 2026-12-29 as a consultant who does not know the accel
 2. That load on an existing instance, then the same load again: the second adds nothing.
 3. A licence on a module, `needs`, and the three answers.
 4. The five choices in both packs, and an install that covers both.
-5. The steps on the page, and *Add AI to what they have*.
+5. The steps on the page, the Excel workbook, and *Add AI to what they have*.
 6. One module alone.
 7. A colleague who does not know the accelerators does it, while we only watch.
 

@@ -133,7 +133,18 @@ describe("updateStoreApps (ADR-0088)", () => {
     ]);
   });
 
-  it("fails when no application was updated", async () => {
+  it("does not fail when the instance refuses every one of them, each with its reason", async () => {
+    const { deps } = batches(progress("failed", "2 of 2 failed"), [
+      item("id-a", "Failed", "Not entitled"),
+      item("id-b", "Failed", "Not entitled"),
+    ]);
+    expect(await updateStoreApps(deps, UPDATES, "n", LIVE)).toMatchObject({
+      updated: 0,
+      refused: [{ scope: "sn_a" }, { scope: "sn_b" }],
+    });
+  });
+
+  it("fails when the batch reports no application", async () => {
     const { deps } = batches(progress("failed", "store unreachable"), []);
     await expect(updateStoreApps(deps, UPDATES, "n", LIVE)).rejects.toMatchObject({
       code: "store-app-update-failed",

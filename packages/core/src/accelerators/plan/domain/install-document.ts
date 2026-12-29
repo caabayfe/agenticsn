@@ -17,7 +17,7 @@ import {
 import { outsideSection } from "./install-limits";
 import type { InstallPlan, PlannedComponent } from "./install-plan";
 import { settingsSection, settingsSummary } from "./install-settings-section";
-import { updatesSection } from "./planned-updates";
+import { broughtLine, updatesSection } from "./planned-updates";
 import { setupJobs, setupSection, setupSummary } from "./setup-jobs";
 
 // The install plan as Markdown, written for the platform admin who approves the
@@ -77,6 +77,7 @@ function components(plan: InstallPlan): string[] {
     `Installed through the platform's own installer, one at a time, waiting for each to finish. Activating a plugin usually cannot be undone; ${demoDataLine(plan)}.`,
     "",
     ...updatesSection(plan.updates),
+    ...(plan.keepApps === true ? [] : broughtLine(plan.components)),
     ...componentNotes(plan),
     ...table(
       ["Component", "Kind", "Needed by", "On the instance", "The install will"],

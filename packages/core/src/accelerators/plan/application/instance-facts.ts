@@ -1,4 +1,4 @@
-import { type AppUpdate, updatesOf } from "../../../kernel/app-updates";
+import type { InstalledStoreApp } from "../../../kernel/app-updates";
 import type { StoreFacts } from "../../pack/application/check-pack";
 import type { Manifest } from "../../pack/domain/manifest-types";
 import { releaseFamily } from "../domain/release-family";
@@ -18,15 +18,16 @@ async function instanceRelease(
   return releaseFamily((await deps.settings.property(BUILD, signal))?.value ?? "");
 }
 
-// What the store offers for the selected modules' applications, and the updates waiting for every
-// installed one: asked only on a development instance, where the install may update them (ADR-0088).
+// What the store offers for the selected modules' applications, and every installed one with the
+// store's version: asked only on a development instance, where the install may update them
+// (ADR-0088).
 async function storeFacts(
   deps: Pick<InstallPlanDependencies, "catalog">,
   scopes: readonly string[],
   query: InstallQuery,
-): Promise<Pick<StoreFacts, "available"> & { readonly updates: readonly AppUpdate[] }> {
+): Promise<Pick<StoreFacts, "available"> & { readonly installed: readonly InstalledStoreApp[] }> {
   const offers = scopes.length === 0 ? [] : await deps.catalog.available(scopes, query.signal);
-  if (query.instance.kind !== "development") return { available: offers, updates: [] };
+  if (query.instance.kind !== "development") return { available: offers, installed: [] };
   const installed = await deps.catalog.installed(query.signal);
   const there = new Map(installed.map((a) => [a.scope, a]));
   return {
@@ -39,7 +40,7 @@ async function storeFacts(
         return [{ scope, version: latest || version, installed: version, blocked: false }];
       }),
     ],
-    updates: updatesOf(installed),
+    installed,
   };
 }
 
@@ -49,7 +50,7 @@ export async function instanceFacts(
   manifest: Manifest,
   chosen: readonly string[],
   query: InstallQuery,
-): Promise<StoreFacts & { readonly updates: readonly AppUpdate[] }> {
+): Promise<StoreFacts & { readonly installed: readonly InstalledStoreApp[] }> {
   const scopes = manifest.capabilities
     .filter((c) => chosen.includes(c.id))
     .flatMap((c) => c.components.filter((r) => r.kind === "app").map((r) => r.id));

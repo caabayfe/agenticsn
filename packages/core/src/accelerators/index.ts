@@ -188,10 +188,7 @@ export { installPlanDocument } from "./plan/domain/install-document";
 export { PACES, type Pace, paceFor } from "./plan/domain/install-pace";
 export {
   type ComponentAction,
-  type InstallApproval,
   type InstallPlan,
-  type InstallRecord,
-  type InstallStepRecord,
   installPlanId,
   type PlannedComponent,
   type PlannedEntity,
@@ -199,6 +196,11 @@ export {
   type PlannedModule,
   plannedComponents,
 } from "./plan/domain/install-plan";
+export type {
+  InstallApproval,
+  InstallRecord,
+  InstallStepRecord,
+} from "./plan/domain/install-record";
 export { installReportDocument } from "./plan/domain/install-report";
 export {
   INSTALL_LIMITS,

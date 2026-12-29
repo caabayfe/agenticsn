@@ -6,7 +6,7 @@ import type { ListFact, ListState } from "../layouts/domain/ensure";
 import type { FormFieldFact, SectionState } from "../layouts/domain/ensure-form";
 import type { PlatformAction } from "../pack/domain/manifest-types";
 import type { OpenSet } from "../plan/domain/earlier-sets";
-import type { InstallRecord } from "../plan/domain/install-plan";
+import type { InstallRecord } from "../plan/domain/install-record";
 import type { PlannedDeletion } from "../plan/domain/module-deletions";
 import type { AffectedCounter, SettingRow } from "../plan/ports";
 import type { StopKind } from "./domain/install-stop";

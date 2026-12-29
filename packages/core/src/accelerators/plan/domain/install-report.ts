@@ -1,6 +1,7 @@
 import { requirementsSection, table } from "./install-document-sections";
 import { approvalLines } from "./install-limits";
-import type { InstallPlan, InstallRecord, InstallStepRecord } from "./install-plan";
+import type { InstallPlan } from "./install-plan";
+import type { InstallRecord, InstallStepRecord } from "./install-record";
 import { installedResult, leftOutModules } from "./left-out";
 import { UPDATE_STEP, updatedSection } from "./planned-updates";
 import { setupJobs, setupNext } from "./setup-jobs";

@@ -1,10 +1,7 @@
 import { canonicalJson } from "../../../kernel/canonical-json";
 import { sha256Hex } from "../../../kernel/sha256";
-import {
-  type InstallApproval,
-  type InstallPlan,
-  selectionContent,
-} from "../../plan/domain/install-plan";
+import { type InstallPlan, selectionContent } from "../../plan/domain/install-plan";
+import type { InstallApproval } from "../../plan/domain/install-record";
 import { updateKey } from "../../plan/domain/planned-updates";
 
 // What the admin approved, apart from the instance (spec 014, F7). The plan id also hashes the

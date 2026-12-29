@@ -244,7 +244,8 @@ snagentic pull dev
 
 Read the release notes of the major versions in Application Manager first: an update can change what
 people see. ServiceNow can roll the whole batch back for some days. `accelerator install` does this
-first by itself; `--keep-apps` leaves the applications as they are
+first by itself, and again for what its new applications bring; `--keep-apps` leaves the
+applications as they are
 ([ADR-0088](../adr/0088-store-applications-at-their-latest-version.md)).
 
 ### An accelerator pack

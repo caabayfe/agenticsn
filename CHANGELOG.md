@@ -9,7 +9,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 - `snagentic apps update <instance>` lists every installed store application with a newer version and,
   with `--confirm`, updates them all in one ServiceNow batch, which ServiceNow can roll back together
   for some days. `accelerator install` does it before anything else on a development instance, as part
-  of the plan the admin approves; `--keep-apps` leaves the applications as they are, except those a
+  of the plan the admin approves, and then brings what its new applications add to the latest version
+  too; `--keep-apps` leaves the applications as they are, except those a
   module needs newer. The report lists the versions, for test and production to take (ADR-0088).
 
 ### Removed

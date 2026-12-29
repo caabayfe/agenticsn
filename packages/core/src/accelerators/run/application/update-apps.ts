@@ -1,6 +1,8 @@
+import { updatesOf } from "../../../kernel/app-updates";
 import { StoreAppInstallFailedError, type StoreUpdateOutcome } from "../../../plugins/index";
-import type { InstallPlan, InstallRecord } from "../../plan/domain/install-plan";
-import { UPDATE_STEP, updateKey } from "../../plan/domain/planned-updates";
+import type { InstallPlan } from "../../plan/domain/install-plan";
+import type { InstallRecord } from "../../plan/domain/install-record";
+import { BROUGHT_STEP, UPDATE_STEP, updateKey } from "../../plan/domain/planned-updates";
 import type { RefusedComponent } from "../../plan/domain/refused-components";
 import { InstallStopError } from "../domain/install-stop";
 import { type InstallRunDependencies, step } from "./install-step";
@@ -57,4 +59,31 @@ export async function updates(
   });
   await deps.rest?.("component", signal);
   return refused;
+}
+
+// What came with the applications the run installed or updated, to its latest version: the
+// applications that were not there when the plan was approved (ADR-0088). Says whether it ran.
+export async function updateBrought(
+  deps: InstallRunDependencies,
+  record: { current: InstallRecord },
+  signal: AbortSignal,
+): Promise<boolean> {
+  const { apps, steps } = record.current;
+  if (apps === undefined) return false;
+  if (steps.some((s) => s.step === BROUGHT_STEP && s.outcome === "done")) return false;
+  await step(deps, record, BROUGHT_STEP, async () => {
+    const there = new Set(apps);
+    const fresh = (await deps.catalog.installed(signal)).filter((a) => !there.has(a.scope));
+    const waiting = updatesOf(fresh);
+    const did =
+      waiting.length === 0
+        ? "none to update"
+        : detailOf(await deps.steps.updateApps(waiting, signal));
+    const unnamed = fresh.filter((a) => a.latest === "").map((a) => a.scope);
+    const unknown =
+      unnamed.length === 0 ? "" : `; the store names no version yet for: ${unnamed.join(", ")}`;
+    return { outcome: "done", detail: `${fresh.length} new application(s): ${did}${unknown}` };
+  });
+  await deps.rest?.("component", signal);
+  return true;
 }

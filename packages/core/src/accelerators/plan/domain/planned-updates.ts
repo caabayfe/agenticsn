@@ -1,4 +1,9 @@
-import { type AppUpdate, isMajor } from "../../../kernel/app-updates";
+import {
+  type AppUpdate,
+  type InstalledStoreApp,
+  isMajor,
+  updatesOf,
+} from "../../../kernel/app-updates";
 import type { ComponentAction } from "./component-actions";
 import { table } from "./markdown-table";
 
@@ -6,21 +11,31 @@ import { table } from "./markdown-table";
 // Pure.
 
 export const UPDATE_STEP = "update the store applications";
+// What comes with a new application has the versions it was built with, not the store's latest.
+export const BROUGHT_STEP = "update what the new applications brought";
 
 // The application and the version a person approved.
 export const updateKey = (u: Pick<AppUpdate, "scope" | "to">) => `${u.scope} ${u.to}`;
 
 // Every update waiting; with --keep-apps, only those a module needs.
 export function plannedUpdates(
-  waiting: readonly AppUpdate[],
+  installed: readonly InstalledStoreApp[],
   components: readonly { readonly id: string; readonly action: ComponentAction }[],
   keepApps: boolean,
-): { readonly updates?: readonly AppUpdate[]; readonly keepApps?: true } {
+): {
+  readonly updates?: readonly AppUpdate[];
+  readonly keepApps?: true;
+  readonly apps?: readonly string[];
+} {
+  const waiting = updatesOf(installed);
   const needed = new Set(components.filter((c) => c.action === "upgrade").map((c) => c.id));
   const updates = keepApps ? waiting.filter((u) => needed.has(u.scope)) : waiting;
+  // An update can bring new applications too, as what it depends on.
+  const adds = updates.length > 0 || components.some((c) => c.action === "install");
   return {
     ...(updates.length === 0 ? {} : { updates }),
     ...(keepApps ? { keepApps: true } : {}),
+    ...(adds && !keepApps ? { apps: installed.map((a) => a.scope) } : {}),
   };
 }
 
@@ -29,6 +44,14 @@ const rows = (updates: readonly AppUpdate[]) =>
     ["Application", "Name", "From", "To", "Major version"],
     updates.map((u) => [`\`${u.scope}\``, u.name, u.from, u.to, isMajor(u) ? "**yes**" : ""]),
   );
+
+export function broughtLine(components: readonly { readonly action: ComponentAction }[]): string[] {
+  if (!components.some((c) => c.action === "install")) return [];
+  return [
+    "**What the new applications bring with them is then updated to its latest version as well**, in a second batch. ServiceNow decides what comes, so neither this list nor the time estimate names it (ADR-0088).",
+    "",
+  ];
+}
 
 export function updatesSection(updates: readonly AppUpdate[] = []): string[] {
   if (updates.length === 0) return [];

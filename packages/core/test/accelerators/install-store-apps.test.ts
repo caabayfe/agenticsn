@@ -313,6 +313,106 @@ describe("an install brings store applications to their latest version first (AD
   });
 });
 
+// What a new application brings comes at the versions it was built with, not the store's latest: the
+// ITSM Advanced app brought 45 to pdi15 (2026-12-29), 39 of them outdated.
+const NOTHING_WAITING = [store("sn_aia", "8.3.6", "8.3.6")];
+const BROUGHT = [
+  ...NOTHING_WAITING,
+  store("sn_ztsd", "3.3.3", "3.3.3"),
+  store("sn_zt_admin", "3.4.0", "3.5.0"),
+];
+// The list of installed applications: the first when planned, the second once one was installed.
+function broughtDeps(steps: InstallSteps, calls: readonly string[], journal?: InstallJournal) {
+  const made = deps({ steps, ...(journal === undefined ? {} : { journal }) });
+  const installed = async () =>
+    calls.some((c) => c.startsWith("install ")) ? BROUGHT : NOTHING_WAITING;
+  return { ...made, catalog: { ...made.catalog, installed } };
+}
+
+describe("what the new applications bring ends at its latest version too (ADR-0088)", () => {
+  const stoppedInstall = async (extra: Parameters<typeof fakeSteps>[0]) => {
+    const { steps, calls } = fakeSteps(extra);
+    const { journal } = memoryJournal();
+    const plan = await planInstall(broughtDeps(steps, calls), QUERY);
+    const query = { ...QUERY, confirm: plan.planId };
+    const run = () => installPack(broughtDeps(steps, calls, journal), query);
+    return { plan, calls, run };
+  };
+
+  it("updates it once the applications are installed, before the pull", async () => {
+    const { calls, run } = await stoppedInstall({});
+    const result = await run();
+    expect(result.stopped).toBeNull();
+    expect(calls.slice(0, 3)).toEqual([
+      "install sn_ztsd 3.3.3",
+      "update sn_zt_admin 3.5.0",
+      "refresh",
+    ]);
+    expect(result.steps[1]).toMatchObject({
+      step: "update what the new applications brought",
+      outcome: "done",
+      detail: "2 new application(s): 1 updated after 4 s",
+    });
+  });
+
+  it("says so when everything that came is at its latest version", async () => {
+    const { steps, calls } = fakeSteps();
+    const made = deps({ steps });
+    const installed = async () =>
+      calls.length === 0 ? NOTHING_WAITING : [...NOTHING_WAITING, store("sn_ztsd", "3.3.3", "")];
+    const run = { ...made, catalog: { ...made.catalog, installed } };
+    const plan = await planInstall(run, QUERY);
+    const result = await installPack(run, { ...QUERY, confirm: plan.planId });
+    expect(calls.some((c) => c.startsWith("update "))).toBe(false);
+    expect(result.steps[1]?.detail).toBe(
+      "1 new application(s): none to update; the store names no version yet for: sn_ztsd",
+    );
+  });
+
+  it("goes on when the instance refuses one of them, and names it", async () => {
+    const refused = [{ scope: "sn_zt_admin", reason: "No licence" }];
+    const { run } = await stoppedInstall({ updatesRefused: refused });
+    const result = await run();
+    expect(result.stopped).toBeNull();
+    expect(result.steps[1]?.detail).toContain("not updated: sn_zt_admin: No licence");
+  });
+
+  it("leaves it with --keep-apps", async () => {
+    const { steps, calls } = fakeSteps();
+    const made = broughtDeps(steps, calls);
+    const plan = await planInstall(made, { ...QUERY, keepApps: true });
+    await installPack(made, { ...QUERY, keepApps: true, confirm: plan.planId });
+    expect(calls.some((c) => c.startsWith("update "))).toBe(false);
+  });
+
+  it("does it when a stopped install goes on, without asking for another approval", async () => {
+    const { steps, calls } = fakeSteps();
+    const plan = await planInstall(broughtDeps(steps, []), QUERY);
+    const { journal } = memoryJournal({
+      planId: plan.planId,
+      approved: installApproval(plan),
+      startedAt: "2026-12-29T10:00:00.000Z",
+      apps: ["sn_aia"],
+      steps: [{ step: "install sn_ztsd 3.3.3", outcome: "done", detail: "", seconds: 4 }],
+    });
+    const resumed = deps({
+      steps,
+      journal,
+      installed: BROUGHT,
+      apps: [...INSTALLED_APPS, { scope: "sn_ztsd", active: "true", version: "3.3.3" }],
+    });
+    const result = await installPack(resumed, { ...QUERY, confirm: plan.planId });
+    expect(result.stopped).toBeNull();
+    expect(calls.slice(0, 2)).toEqual(["update sn_zt_admin 3.5.0", "refresh"]);
+  });
+
+  it("tells the admin before the approval", async () => {
+    expect(installPlanDocument(await planInstall(deps(), QUERY))).toContain(
+      "What the new applications bring with them is then updated to its latest version as well",
+    );
+  });
+});
+
 // DEX: an application that brings its demo data, and a demo module (ADR-0048).
 const DEMO_PACK: PackFixture = {
   ...PACK,

@@ -40,13 +40,19 @@ Agent). Everything else waits for an administrator.
    they are part of its id: a version published after the approval needs a new approval. They run
    before the plugins, the new applications and the modules, so everything after them is delivered
    to, and tested on, the latest versions.
+   **What the new applications bring is updated in a second batch**, right after they are installed.
+   It cannot be in the first one: it is not on the instance yet, and it comes at the versions its
+   parent was built with. The ITSM Advanced app brought 45 applications to pdi15, 39 of them outdated.
+   Only applications that were not there when the plan was approved are touched, so approving the new
+   application approves this; the plan says so and the report counts them.
 4. **`--keep-apps` leaves the applications as they are**, except the ones a chosen module needs newer.
    It is for a client who controls the updates, and for a small fix that should not move anything
    else.
 5. **An approval by limits needs its own limit, `app-updates`** (ADR-0082). `store-apps` stays what it
    was: the applications the modules need. Nobody who allowed that allowed the other 340.
-6. **An application the instance refuses does not stop the rest.** The report names it with the
-   instance's reason. Modules that need its new version are left out if it is licensed; otherwise the
+6. **An application the instance refuses does not stop the rest**, nor does a batch that refuses all
+   of them: one a client may never update would otherwise stop every later install. The report names
+   it with the instance's reason. Modules that need its new version are left out if it is licensed; otherwise the
    install stops, as for any other component.
 7. **The report lists every version, from and to, and the name of the batch to undo.** Test and
    production take the versions proven on development, never "the latest" of another day. Installing

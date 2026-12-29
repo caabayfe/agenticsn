@@ -175,7 +175,7 @@ export async function planInstall(
 ): Promise<InstallPlan> {
   const manifest = await manifestOf(deps.packs, query.pack);
   const files = await deps.packs.files(query.pack);
-  const { selection, choice, licensed, leftOut, chosen, report, updates, ...picked } =
+  const { selection, choice, licensed, leftOut, chosen, report, installed, ...picked } =
     await plannedSelection(deps, query, manifest);
   const { skipped, selected, kept } = keptModules(report, chosen);
   const built = plannedModules(manifest, selected, files, (t) => deps.packs.parse(t));
@@ -210,7 +210,7 @@ export async function planInstall(
     demoSettings: demo.settings,
     ...(named.settings.length === 0 ? {} : { settings: named.settings }),
     ...(await plannedAffected(deps, built.modules, query.instance, query.signal)),
-    ...plannedUpdates(updates, components, query.keepApps === true),
+    ...plannedUpdates(installed, components, query.keepApps === true),
     components: demo.components,
     fields: required.fields,
     earlierSets: await plannedEarlierSets(deps, manifest, query.signal),

@@ -2,7 +2,7 @@ import { SnagenticError } from "../../../kernel/errors";
 import { UnknownOutcomeError } from "../../../plugins/index";
 import type { InstallPlanDependencies } from "../../plan/application/plan-install";
 import type { Worked } from "../../plan/domain/install-pace";
-import type { InstallRecord, InstallStepRecord } from "../../plan/domain/install-plan";
+import type { InstallRecord, InstallStepRecord } from "../../plan/domain/install-record";
 import { UPGRADE_STEP } from "../../plan/domain/install-requirements";
 import { InstallStepStoppedError } from "../domain/errors";
 import type { InstallJournal, InstallSteps, PlatformActions } from "../ports";

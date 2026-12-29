@@ -3,7 +3,8 @@ import {
   StoreAppInstallFailedError,
   StoreAppNotOfferedError,
 } from "../../../plugins/index";
-import type { InstallPlan, InstallRecord, PlannedComponent } from "../../plan/domain/install-plan";
+import type { InstallPlan, PlannedComponent } from "../../plan/domain/install-plan";
+import type { InstallRecord } from "../../plan/domain/install-record";
 import { skipStep } from "../../plan/domain/left-out";
 import { type RefusedComponent, withoutRefused } from "../../plan/domain/refused-components";
 import { InstallStopError } from "../domain/install-stop";
@@ -11,7 +12,7 @@ import type { InstallSteps } from "../ports";
 import { type InstallRunDependencies, recordLeftOut, step } from "./install-step";
 import { recheckFields } from "./recheck-fields";
 import { resumeLost } from "./resume-components";
-import { updates } from "./update-apps";
+import { updateBrought, updates } from "./update-apps";
 
 // The platform said no to the change, as opposed to an answer the run lost (which it follows on
 // the next run) or a failure of snagentic's own.
@@ -72,8 +73,7 @@ function changeOf(
 const ORDER: readonly PlannedComponent["action"][] = ["activate", "install"];
 
 // The store applications brought to their latest version (ADR-0088), the plugins the plan
-// activates and the store applications it installs, then a
-// pull, then the fields that waited for them (spec 011, §15 and I3). A resumed run first reads the
+// activates, the store applications it installs and what those bring, then a pull, then the fields that waited for them (spec 011, §15 and I3). A resumed run first reads the
 // outcomes the earlier run lost, and requests nothing a journaled step already did; it asks again
 // for a refused one. Returns the plan the rest of the run follows: without the modules of refused
 // components.
@@ -98,7 +98,8 @@ export async function components(
     );
     await deps.rest?.("component", signal);
   }
-  if (changes.length > 0 || plan.updates !== undefined) {
+  const brought = await updateBrought(deps, record, signal);
+  if (changes.length > 0 || plan.updates !== undefined || brought) {
     await step(deps, record, "pull and integrate", async () => {
       await deps.steps.refresh(signal);
       return { outcome: "done", detail: "the mirror holds the new components" };

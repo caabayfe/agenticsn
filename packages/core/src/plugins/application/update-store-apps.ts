@@ -92,11 +92,13 @@ export async function updateStoreApps(
   const about = { what: "its result", progressId, pollMs, signal, unknown };
   const results = () => deps.batches.results(first.resultsId, signal);
   const items = await readOutcome(deps, results, about);
-  const refused = refusalsOf(updates, items);
-  if (refused.length === updates.length) {
-    const reason = final.error || final.message || refused[0]?.reason || final.status;
+  // A batch that names no application did nothing. One that refuses them all, each with its reason,
+  // did its work: the application a client may not update must not stop every later install.
+  if (items.length === 0) {
+    const reason = final.error || final.message || final.status;
     throw new StoreAppUpdateFailedError(updates.length, progressId, reason);
   }
+  const refused = refusalsOf(updates, items);
   const seconds = Math.round((deps.now().getTime() - started) / 1000);
   return { updated: updates.length - refused.length, refused, progressId, seconds };
 }

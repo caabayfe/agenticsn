@@ -145,6 +145,8 @@ export interface PackProcess {
   readonly when?: string;
   // Picked, it adds only the modules whose needs are met: it never brings another process.
   readonly follows?: true;
+  // Why nobody should pick it yet, in one line: only its modules' names install it (ADR-0089).
+  readonly notReady?: string;
 }
 
 export interface Capability {
@@ -180,6 +182,8 @@ export interface Manifest {
   readonly tested: readonly string[];
   // The licences its licensed components name, by id, with the subscription each stands for (ADR-0059).
   readonly licences: Readonly<Record<string, string>>;
+  // The licences each one includes, by id, for those that include any (ADR-0089).
+  readonly licenceIncludes: Readonly<Record<string, readonly string[]>>;
   // Its processes, in the order it lists them (ADR-0072); none when it lists none.
   readonly processes: readonly PackProcess[];
   // By id.

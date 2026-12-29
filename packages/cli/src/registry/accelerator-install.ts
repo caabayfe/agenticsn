@@ -118,7 +118,9 @@ const Input = z.object({
   licences: z
     .array(z.string())
     .optional()
-    .describe("the client's licences: install only the modules they cover (ADR-0059)"),
+    .describe(
+      "the client's licences: install only the modules they cover, with what each includes (ADR-0089)",
+    ),
   sync: z
     .boolean()
     .default(false)

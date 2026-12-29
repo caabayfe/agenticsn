@@ -10,7 +10,9 @@ const Module = z.object({
   dependsOn: z.array(z.string()).readonly(),
   installed: z.boolean().describe("as the install reports committed in this workspace show"),
   report: z.string().nullable().describe("the report that shows it installed"),
-  state: z.enum(["ready", "needs-components", "not-entitled", "blocked", "unknown"]),
+  state: z
+    .enum(["ready", "needs-components", "not-entitled", "blocked", "unknown", "not-ready"])
+    .describe("not-ready: its process is still being finished (ADR-0089)"),
   installable: z.boolean(),
   components: Components.describe("its components that are not active on the instance"),
   waitsOn: z.array(z.string()).readonly(),
@@ -27,14 +29,26 @@ const Module = z.object({
   summary: z.string().nullable().describe("what it provides: the opening of its sheet"),
 });
 
-const Licence = z.object({ id: z.string(), label: z.string() });
+const Named = z.object({ id: z.string(), label: z.string() });
 
-const Process = Licence.extend({
+const Licence = Named.extend({
+  includes: z
+    .array(z.string())
+    .readonly()
+    .optional()
+    .describe("every licence it includes: stating it states them (ADR-0089)"),
+});
+
+const Process = Named.extend({
   when: z.string().optional().describe("when a client picks it, in one line"),
   follows: z
     .literal(true)
     .optional()
     .describe("it adds only the modules whose needs are picked or installed (ADR-0084)"),
+  notReady: z
+    .string()
+    .optional()
+    .describe("why nobody should pick it yet: only its modules' names install it (ADR-0089)"),
 });
 
 const Need = z.object({

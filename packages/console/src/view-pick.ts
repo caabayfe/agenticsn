@@ -61,11 +61,11 @@ function moduleTick(module: Row["modules"][number], without: Picks["without"], n
 }
 
 function processRow(process: Process, row: Row, picks: Picks, names: Names): Markup {
-  const { id, label, when } = process;
+  const { id, label, when, notReady } = process;
   const on = picks.processes.includes(id) && row.modules.length > 0;
   const open = picks.open === id;
   return html`<li class="pick-row">
-    <div class="pick-line"><label class="choice"><input type="checkbox" id="pick-${id}" data-set="pick" value="${id}"${flag("checked", on)}${flag("disabled", row.modules.length === 0)}> <span><b>${label}</b>${when === undefined ? NOTHING : html`<span class="hint">${when}</span>`}<span class="hint">${said(row, on, names)}</span></span></label>
+    <div class="pick-line"><label class="choice"><input type="checkbox" id="pick-${id}" data-set="pick" value="${id}"${flag("checked", on)}${flag("disabled", row.modules.length === 0)}> <span><b>${label}</b>${when === undefined ? NOTHING : html`<span class="hint">${when}</span>`}<span class="hint">${notReady === undefined ? said(row, on, names) : `Not ready yet: ${notReady}`}</span></span></label>
     ${on ? html`<button type="button" id="open-${id}" class="quiet pick-open" data-do="pick-open" data-value="${id}" aria-expanded="${String(open)}" aria-label="Choose the modules of ${label}">${open ? "Hide" : "Choose modules"}</button>` : NOTHING}</div>
     ${on ? around(row, names) : NOTHING}
     ${on && open ? html`<ul class="pick-modules">${row.modules.map((m) => moduleTick(m, picks.without, names))}</ul>` : NOTHING}

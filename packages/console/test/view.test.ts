@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { clicked } from "../src/dom-actions";
 import { INITIAL, type State } from "../src/state";
 import { tint, view } from "../src/view";
 import { BOARD, onBoard, onPlan, play, result } from "./support/samples";
@@ -13,9 +14,51 @@ describe("the page before the board", () => {
     expect(main({ ...INITIAL, instances: [], packs: [] })).toContain("no instance yet");
     const instances = onBoard().instances;
     expect(main({ ...INITIAL, instances, packs: [] })).toContain("no accelerator");
-    expect(main({ ...INITIAL, instances, packs: onBoard().packs })).toContain(
-      "Choose an instance and an accelerator",
-    );
+    const packs = onBoard().packs;
+    expect(main({ ...INITIAL, instances, packs })).toContain("Choose an instance, at the side");
+  });
+
+  it("shows the accelerators to choose from, each with what it provides", () => {
+    const named = (id: string, summary: string | null) => ({
+      id,
+      version: "1.0.0",
+      summary,
+      modules: [],
+      processes: [],
+    });
+    const { instances, instance } = onBoard();
+    const state = {
+      ...INITIAL,
+      instances,
+      instance,
+      packs: [named("itsm", "Incident, problem and <change>."), named("ai", null)],
+    };
+    const markup = main(state);
+    expect(markup).toContain("<h1>Choose an accelerator</h1>");
+    expect(markup).toContain("Incident, problem and &lt;change&gt;.");
+    expect(buttonOf(markup, "open-pack")).toContain('data-value="itsm"');
+    const opened = clicked("open-pack", "ai");
+    expect(opened).toEqual({ type: "choose", pack: "ai" });
+    expect(play([opened ?? { type: "clear" }], state).last).toMatchObject({
+      asked: "board",
+      input: { pack: "ai" },
+    });
+  });
+
+  // Known by its code and never by its words: what a person meets first is said plainly.
+  it("says a failure it knows in plain words with what solves it, and keeps the rest folded", () => {
+    const failing = (code: string) =>
+      main({
+        ...onBoard(),
+        failure: { type: "error", code, message: "no secret", hint: "set X_PASSWORD", exitCode: 3 },
+      });
+    const signIn = failing("credentials-missing");
+    expect(signIn).toContain("<h2>You are not signed in to this instance</h2>");
+    expect(signIn).toContain('class="primary" data-do="sign-in"');
+    expect(signIn).toMatch(/<details class="reason">.*set X_PASSWORD.*credentials-missing/s);
+    expect(failing("nothing-pulled")).toContain('class="primary" data-do="refresh"');
+    expect(failing("instance-hibernating")).toContain("The instance is asleep");
+    expect(failing("constructor")).toContain("<h2>no secret</h2>");
   });
 
   it("names an accelerator that is not valid, and still shows the others", () => {

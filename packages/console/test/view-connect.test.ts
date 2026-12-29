@@ -55,6 +55,10 @@ describe("the page: connecting an instance (ADR-0071, phase 2)", () => {
     expect(fieldOf(markup, "connect-client")).not.toContain("required");
     expect(markup).toContain("changes nothing on it");
     expect(markup).toContain("<code>~/snagentic</code> under the short name");
+    // What few people need is folded, and open once it is used.
+    expect(markup).toMatch(/<details id="connect-more"><summary>More options/);
+    const oauth = main(outside({ type: "connect-answer", answers: { clientId: "abc" } }));
+    expect(oauth).toContain('<details id="connect-more" open>');
     // There is no board to go back to.
     expect(buttonOf(markup, "board")).toBe("");
   });

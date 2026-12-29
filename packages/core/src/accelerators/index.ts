@@ -40,7 +40,6 @@ export { describePack, type Sheet, type SheetQuery } from "./guide/application/d
 export {
   type ModuleStatus,
   type PackChoice,
-  type PackLicence,
   type PackStatus,
   packStatus,
   type StatusDependencies,
@@ -55,12 +54,10 @@ export {
   setupChecklist,
 } from "./guide/application/setup-checklist";
 export type { ChoiceRows } from "./guide/domain/choice-rows";
-export {
-  type SheetBlock,
-  type SheetSpan,
-  sheetPath,
-  summaryOf,
-  type WrittenBlock,
+export type {
+  SheetBlock,
+  SheetSpan,
+  WrittenBlock,
 } from "./guide/domain/sheet";
 export type { DiagramLine, DiagramStep, SheetDiagram } from "./guide/domain/sheet-diagram";
 export type { SheetPart, SheetSection } from "./guide/domain/sheet-sections";
@@ -125,6 +122,7 @@ export {
   ModuleNotFoundError,
   PackNotFoundError,
 } from "./pack/domain/errors";
+export type { PackLicence } from "./pack/domain/licences";
 export { type ManifestOutcome, parseManifest } from "./pack/domain/manifest";
 export type {
   AffectedRecords,
@@ -166,6 +164,7 @@ export {
   fieldIssues,
   requiredFields,
 } from "./pack/domain/required-fields";
+export { sheetPath, summaryOf } from "./pack/domain/sheet-summary";
 export type { PackSource, SchemaReader } from "./pack/ports";
 export {
   type InstallPlanDependencies,

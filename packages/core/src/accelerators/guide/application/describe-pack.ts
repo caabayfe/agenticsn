@@ -1,7 +1,8 @@
 import { manifestOf } from "../../pack/application/check-pack";
 import { ModuleNotFoundError } from "../../pack/domain/errors";
+import { sheetPath, summaryOf } from "../../pack/domain/sheet-summary";
 import type { PackSource } from "../../pack/ports";
-import { type SheetBlock, sheetPath, summaryOf, withDiagrams } from "../domain/sheet";
+import { type SheetBlock, withDiagrams } from "../domain/sheet";
 import { type SheetSection, sectionsOf } from "../domain/sheet-sections";
 import type { SheetReader } from "../ports";
 

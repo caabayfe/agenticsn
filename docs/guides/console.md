@@ -105,14 +105,14 @@ and changes nothing on it. It is in snagentic 2.39.0 and later.
    `https://` address. A short name to call it by, such as `dev`. What it is: only a
    development instance can be changed; for a test or a production instance you also tick that
    your user can only read it, and snagentic checks that it is so.
-2. **Who signs in.** Your own user on the instance. An OAuth client id only when the instance
-   signs in with one.
-3. **Where it is kept.** Leave **Folder** empty: in a workspace, the instance is added to it;
-   outside one, snagentic makes the workspace in your workspaces folder, in a folder with the short
-   name. Name a folder to put the workspace somewhere else.
-4. **Connect.** The page asks for the password, then shows each step as it runs: the
+2. **Who signs in.** Your own user on the instance.
+3. **Connect.** The page asks for the password, then shows each step as it runs: the
    workspace, the profile, the sign-in, the checks, and the read of the instance's
    configuration. The first read of a large instance takes a while.
+
+The instance is added to the workspace you are in. Outside one, snagentic makes a workspace in your
+workspaces folder, in a folder with the short name. **More options** holds what few people need: a
+folder of its own for the workspace, and an OAuth client id when the instance signs in with one.
 
 When it is done, the page works in the instance's workspace and **Go to its modules** opens it.
 
@@ -128,7 +128,8 @@ At the side: **Instances**, the instance you work on in the colour of its kind (
 development, amber for test, red for production, always with the word), the **Accelerator**, and
 **Modules**. The page follows your computer's light or dark setting.
 
-Choose the accelerator. The page says how many of its modules the instance has, then shows one
+Choose the accelerator: where there are several, the page lists them with what each one provides.
+The page then says how many of its modules the instance has, then shows one
 line for each process the accelerator names: incident, change, request. Each line says how many
 of its modules are installed and how many can be. Click a line to open it; **Open all** opens
 every one.
@@ -147,6 +148,7 @@ end of its line, one of:
 | Installed | An install report committed in this workspace shows it. |
 | Needs *a licence* | The instance does not have a licensed product the module needs. |
 | Blocked | Something else is missing: the module's page says what. |
+| Not ready yet | Whoever keeps the accelerator is still finishing its process. It is not offered. |
 | Not read yet | Use **Read the instance again**. |
 | Not installed | The instance is a test or a production one: the page only reads it. |
 
@@ -173,7 +175,9 @@ Press **Install**. A panel opens over the page and everything happens in it:
    Modules the instance already has are brought up to this version with it. **How it works**
    shows a module's flow beside the panel.
 2. **What the install lacks.** Only what this one needs: a sign-in, the client's licences, where
-   the data comes from, a domain. Tick every licence the client has, the smaller ones too: a
+   the data comes from, a domain. Tick the licence the client bought: what it includes is ticked
+   with it, where the accelerator says so
+   ([ADR-0089](../adr/0089-a-pack-says-what-a-licence-includes-and-what-is-not-ready.md)). A
    module whose licence is not ticked is left out. For a client without any, tick *The client has
    none of these*.
 3. **Check the install.** The page reads the instance as it is now and shows what would change,
@@ -198,7 +202,8 @@ page, opens one form that asks everything (ADR-0080,
 
 1. Tick the client's licences. They decide what you can pick.
 2. Tick the processes you want, or **Pick all**. Each line says how many modules that is, what it
-   brings from another process, and which process needs it.
+   brings from another process, and which process needs it. A process that is *not ready yet* says
+   why, and **Pick all** leaves it out.
 3. **Choose modules** opens a process, to leave single modules out. What needs one of them is left
    out too, and says why. A process that follows the others, such as the
    reports, adds only what fits them, and says what the rest waits for.
@@ -263,7 +268,8 @@ there once a module is installed, and a finished install leads to it. It is the 
   The plugins are as of the last read of the instance.
 - It cannot check a job or a module's notes. Tick **Done** yourself. The ticks are kept on this
   computer, with your [settings](#settings): a colleague does not see them.
-- When the instance cannot be read, the page says why and still lists the rest.
+- When the instance cannot be read, the page says why, with **Sign in** where that solves it, and
+  still lists the rest.
 
 ## Update sets, plugins, search and health check
 

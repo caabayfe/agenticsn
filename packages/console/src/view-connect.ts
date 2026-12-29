@@ -45,24 +45,26 @@ const whoSignsIn = (form: ConnectForm): Markup =>
   html`<legend>Who signs in</legend>
     ${text("username", "Your user on the instance", form.username, true)}
     <p class="hint">The password is asked next, on this page. It goes to this computer's keychain once the instance has accepted it, and nowhere else.</p>
-    ${text("client", "OAuth client id, when the instance signs in with one", form.clientId, false)}
-    <p class="hint">Leave it empty to sign in with a password. With one, the user is the OAuth application's user and its client secret is asked instead.</p>`;
+`;
 
-// Where the configuration is kept. `onboard` decides it; the page says what it does with an
-// empty answer in each case.
-const theWorkspace = (state: State, form: ConnectForm): Markup =>
-  html`<legend>Where it is kept on this computer</legend>
-    ${
-      state.workspace === null
-        ? html`<p>snagentic makes a workspace for the instance: a folder that holds a copy of its configuration.</p>`
-        : html`<p>The instance is added to this workspace: <code>${state.workspace}</code>. Name a folder only to give it a workspace of its own.</p>`
-    }
+// What few people need: folded, so nobody stops at it, and open once something is in it. Where
+// the configuration is kept is `onboard`'s to decide; the page says what an empty answer means.
+const moreOptions = (state: State, form: ConnectForm): Markup =>
+  html`<details id="connect-more"${flag("open", form.clientId !== "" || form.path !== "")}><summary>More options: OAuth, and another folder</summary>
+    ${text("client", "OAuth client id, when the instance signs in with one", form.clientId, false)}
+    <p class="hint">Leave it empty to sign in with a password. With one, the user is the OAuth application's user and its client secret is asked instead.</p>
     ${text("path", "Folder", form.path, false)}
     <p class="hint">${
       state.workspace === null
         ? html`Leave it empty for a folder in <code>${state.settings?.workspaces.folder ?? "~/snagentic"}</code> under the short name.`
-        : "Leave it empty to use this workspace."
-    }</p>`;
+        : "Name one only to give the instance a workspace of its own. Leave it empty to use this workspace."
+    }</p></details>`;
+
+// Where its configuration goes, said without a question.
+const theWorkspace = (state: State): Markup =>
+  state.workspace === null
+    ? html`<p class="hint">snagentic makes a workspace for the instance: a folder on this computer that holds a copy of its configuration.</p>`
+    : html`<p>The instance is added to this workspace: <code>${state.workspace}</code>.</p>`;
 
 export function connectView(state: State, form: ConnectForm): Markup {
   const held = state.working !== null;
@@ -73,7 +75,8 @@ export function connectView(state: State, form: ConnectForm): Markup {
     <p>snagentic signs in, checks that the instance answers and reads its configuration into a workspace on this computer. It reads the instance and changes nothing on it.</p>
     ${group(theInstance(form))}
     ${group(whoSignsIn(form))}
-    ${group(theWorkspace(state, form))}
+    ${theWorkspace(state)}
+    ${group(moreOptions(state, form))}
     <div class="actions">
       <button type="submit" class="primary"${flag("disabled", held)}>Connect</button>
       ${state.workspace === null || held ? NOTHING : html`<button type="button" data-do="board">Back to the modules</button>`}

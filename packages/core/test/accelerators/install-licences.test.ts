@@ -131,6 +131,27 @@ describe("an install states the client's licences (ADR-0059)", () => {
     expect((await plan([])).problems).toEqual([]);
   });
 
+  // ADR-0089: a client states the tier it bought, not every tier under it.
+  it("covers what a stated licence includes, through every tier under it", async () => {
+    const tiers = {
+      ...PACK,
+      pack: {
+        ...PACK.pack,
+        licences: {
+          "itsm-std": "ITSM Standard",
+          "itsm-pro": { label: "ITSM Professional", includes: ["itsm-std"] },
+          "itsm-max": { label: "ITSM Max", includes: ["itsm-pro"] },
+        },
+      },
+    };
+    const planned = await planInstall(
+      { ...deps(), packs: memoryPacks({ zt: packFiles(tiers) }) },
+      { ...QUERY, licences: ["itsm-max"] },
+    );
+    expect(planned.problems).toEqual([]);
+    expect(planned.skipped.map((m) => m.id)).toEqual(["assist"]);
+  });
+
   it("covers a licensed component that names no licence by its own id", async () => {
     const planned = await plan(["itsm-std", "itsm-pro"]);
     expect(planned.skipped.map((m) => m.id)).toEqual(["assist"]);
@@ -184,6 +205,46 @@ describe("a pack's licences in its manifest (ADR-0059)", () => {
     const outcome = manifest({ entitlement: "licensed", licence: "itsm-pro" });
     expect(outcome.ok && outcome.manifest.licences).toEqual({ "itsm-pro": "ITSM Professional" });
     expect(outcome.ok && outcome.manifest.capabilities[0]?.components[0]?.licence).toBe("itsm-pro");
+  });
+
+  // ADR-0089: ServiceNow's tiers each include the one before.
+  it("reads what a licence includes, and refuses one the pack does not declare", () => {
+    const tiers = (includes: unknown) =>
+      parseManifest({
+        id: "zt",
+        version: "0.1.0",
+        requires: { snagentic: ">=2.1.0" },
+        licences: { basic: "Basic", pro: { label: "Pro", includes } },
+        modules: { analytics: { label: "A" } },
+      });
+    const outcome = tiers(["basic"]);
+    expect(outcome.ok && outcome.manifest.licences).toEqual({ basic: "Basic", pro: "Pro" });
+    expect(outcome.ok && outcome.manifest.licenceIncludes).toEqual({ pro: ["basic"] });
+    expect(tiers(["prime"])).toEqual({
+      ok: false,
+      problems: ["licence pro: includes prime, which is not one of the pack's licences"],
+    });
+    expect(tiers("basic")).toEqual({
+      ok: false,
+      problems: ["licence pro: includes is a list of the pack's licences"],
+    });
+  });
+
+  it("refuses a licence without a label, or with a key it does not read", () => {
+    const outcome = parseManifest({
+      id: "zt",
+      version: "0.1.0",
+      requires: { snagentic: ">=2.1.0" },
+      licences: { pro: { covers: [] } },
+      modules: { analytics: { label: "A" } },
+    });
+    expect(outcome).toEqual({
+      ok: false,
+      problems: [
+        "licence pro: covers is not one of label, includes",
+        "licence pro: needs a label, the subscription a person reads",
+      ],
+    });
   });
 
   it("refuses a licence the pack does not declare, and a licence on a free component", () => {

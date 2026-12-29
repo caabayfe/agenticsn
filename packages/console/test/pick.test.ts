@@ -255,6 +255,38 @@ describe("choosing what to install by process (ADR-0080)", () => {
     expect(tickOf(again, `licence-${PRO}`)).toContain("checked");
   });
 
+  // ADR-0089: the console says what a licence includes; the page shows it ticked with it.
+  it("shows a licence that another one includes as ticked with it", () => {
+    const tiers = [
+      { id: "base", label: "Foundation: incident" },
+      { id: PRO, label: "Professional: change", includes: ["base"] },
+    ];
+    const asked = play(
+      [{ type: "choose-install" }, said(NOTHING_PICKED)],
+      onBoard({ ...PROCESSES, licences: tiers }),
+    ).state;
+    expect(words(panel(asked))).toContain("Tick what the client bought.");
+    expect(tickOf(asked, "licence-base")).not.toContain("checked");
+    const { state, last } = play([pro], asked);
+    expect(last).toMatchObject({ input: { licences: [PRO] } });
+    expect(tickOf(state, "licence-base")).toContain("checked disabled");
+    expect(words(panel(state))).toContain("Included in Professional");
+  });
+
+  it("says why a process is not ready, and offers nothing of it", () => {
+    const processes = PROCESSES.processes.map((p) =>
+      p.id === "change" ? { ...p, notReady: "It is still being tested" } : p,
+    );
+    const modules = PROCESSES.modules.map((m) =>
+      m.id === "risk" ? { ...m, state: "not-ready" as const, installable: false } : m,
+    );
+    const board = onBoard({ ...PROCESSES, processes, modules });
+    expect(view(board).main).toContain("<b>1</b> not ready yet");
+    const { state } = play([{ type: "choose-install" }, said(NOTHING_PICKED)], board);
+    expect(rowOf(state, "change")).toContain("Not ready yet: It is still being tested");
+    expect(tickOf(state, "pick-change")).toContain("disabled");
+  });
+
   it("reads its ticks and buttons from the page", () => {
     const tick = (name: string, value: string) => changed({ name, value, checked: true });
     expect(tick("pick", "major")).toEqual(pick("major"));

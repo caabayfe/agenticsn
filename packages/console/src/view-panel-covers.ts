@@ -82,6 +82,7 @@ const REASONS: Readonly<Record<Module["state"], string>> = {
   "not-entitled": "Need a licensed product the instance does not have",
   blocked: "Need something the install cannot bring",
   unknown: "Not read yet: read the instance again",
+  "not-ready": "Still being finished: the accelerator does not offer them yet",
   ready: BY_NAME,
   "needs-components": BY_NAME,
 };

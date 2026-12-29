@@ -40,7 +40,7 @@ const ChecklistOutput = z.object({
     )
     .readonly(),
   unread: z
-    .object({ message: z.string(), hint: z.string() })
+    .object({ code: z.string(), message: z.string(), hint: z.string() })
     .nullable()
     .describe("why the instance's settings could not be read"),
   components: z

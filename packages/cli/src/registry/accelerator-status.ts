@@ -25,7 +25,8 @@ function processLines(processes: Status["processes"]): string[] {
   return [
     "processes, to install by with --processes:",
     ...processes.map(
-      (p) => `  ${p.id.padEnd(ids)}  ${p.label}${p.when === undefined ? "" : `. ${p.when}`}`,
+      (p) =>
+        `  ${p.id.padEnd(ids)}  ${p.label}${p.when === undefined ? "" : `. ${p.when}`}${p.notReady === undefined ? "" : ` (not ready: ${p.notReady})`}`,
     ),
   ];
 }

@@ -97,6 +97,7 @@ when the table is stale.
 | [0085](0085-a-client-sets-a-modules-own-property-at-install.md) | A client sets a module's own property at install | Accepted |
 | [0086](0086-structure-is-limited-not-size.md) | Structure is limited, not size | Accepted |
 | [0087](0087-the-plan-says-what-is-already-there.md) | The plan says what a client's rows find on the instance | Accepted |
+| [0089](0089-a-pack-says-what-a-licence-includes-and-what-is-not-ready.md) | A pack says what a licence includes, and which process is not ready | Proposed |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

@@ -198,6 +198,44 @@ describe("accelerator status", () => {
     ]);
   });
 
+  // ADR-0089: what a licence includes is said, so nobody ticks every tier by hand.
+  it("says every licence a licence includes, through the ones between them", async () => {
+    const licences = {
+      foundation: "ITSM Foundation",
+      advanced: { label: "ITSM Advanced", includes: ["foundation"] },
+      teams: { label: "Teams", includes: ["advanced"] },
+    };
+    const pack = { ...TIERED, pack: { ...TIERED.pack, licences } };
+    const status = await packStatus(world({ pack }).deps, { ...QUERY, pack: "tiered" });
+    expect(status.licences.slice(0, 3)).toEqual([
+      { id: "foundation", label: "ITSM Foundation" },
+      { id: "advanced", label: "ITSM Advanced", includes: ["foundation"] },
+      { id: "teams", label: "Teams", includes: ["foundation", "advanced"] },
+    ]);
+  });
+
+  it("shows a module of a process that is not ready, and does not offer it (ADR-0089)", async () => {
+    const problem = { label: "Problem", notReady: "It is still being tested" };
+    const pack = {
+      ...TIERED,
+      pack: { ...TIERED.pack, processes: { shared: "Shared", incident: "Incident", problem } },
+      modules: { base: TIERED.modules["base"] ?? {}, fix: { label: "Fix", process: "problem" } },
+    };
+    const status = await packStatus(world({ pack }).deps, {
+      ...QUERY,
+      pack: "tiered",
+      processes: ["shared", "problem"],
+    });
+    expect(status.processes.at(-1)).toEqual({ id: "problem", ...problem });
+    expect(moduleOf(status, "fix")).toMatchObject({ state: "not-ready", installable: false });
+    expect(status.selected).toEqual(["base"]);
+    expect(status.waiting).toEqual([
+      { id: "fix", reason: "Problem is not ready: It is still being tested" },
+    ]);
+    expect(status.choice).toMatchObject({ modules: ["base"], total: 1 });
+    expect(status.choice?.processes.find((p) => p.id === "problem")?.modules).toEqual([]);
+  });
+
   it("says the licences a module needs: its own and those of what it depends on", async () => {
     const status = await tiered();
     expect(moduleOf(status, "base")?.licences).toEqual([]);

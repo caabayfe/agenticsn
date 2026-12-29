@@ -13,6 +13,7 @@ import {
   installOne,
   toggled,
 } from "./flow-ask";
+import { checklistStep } from "./flow-checklist";
 import { heldBack } from "./flow-form";
 import { askedAgain } from "./flow-rejoin";
 import type { Panel } from "./panel";
@@ -246,5 +247,9 @@ export const howSaid = (state: State, output: Output): Step =>
 export function signedIn(state: State): Step {
   const { panel } = state;
   const next: State = { ...state, working: null };
-  return panel?.kind === "form" ? askChoice(next, panel.answers) : readBoard(next);
+  if (panel?.kind === "form") return askChoice(next, panel.answers);
+  // Signed in to have the checklist's settings read: they are.
+  return state.screen.kind === "checklist"
+    ? checklistStep(next, { type: "checklist" })
+    : readBoard(next);
 }

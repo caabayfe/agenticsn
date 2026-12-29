@@ -263,7 +263,7 @@ export function onBoard(board: Status = BOARD, installOn: readonly string[] = ["
       type: "event",
       asked: "packs",
       event: result({
-        packs: [{ id: "itsm", version: "0.25.0", modules: [], processes: [] }],
+        packs: [{ id: "itsm", version: "0.25.0", summary: null, modules: [], processes: [] }],
         invalid: [],
       }),
     },

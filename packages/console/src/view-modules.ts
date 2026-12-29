@@ -30,6 +30,7 @@ export function standing(state: State, board: Status, module: Module): Markup {
     return said(icon("lock", 14), `Needs ${licenceOf(board, module)}`, "not-entitled");
   }
   if (module.state === "blocked") return said(icon("alert", 14), "Blocked", "blocked");
+  if (module.state === "not-ready") return said(NOTHING, "Not ready yet", "unknown");
   if (module.state === "unknown") return said(NOTHING, "Not read yet", "unknown");
   return said(NOTHING, canInstall(state) ? "Can be installed" : "Not installed", "ready");
 }

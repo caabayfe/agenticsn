@@ -69,15 +69,17 @@ describe("what a group holds", () => {
       ...BOARD.modules,
       module("dex", { state: "not-entitled", installable: false }),
       module("unread", { state: "unknown", installable: false }),
+      module("draft", { state: "not-ready", installable: false }),
       // Installed counts as installed, whatever the instance says of it now.
       module("old", { installed: true, state: "blocked" }),
     ];
     expect(tally(modules)).toEqual({
-      total: 7,
+      total: 8,
       installed: 2,
       ready: 2,
       licensed: 1,
       blocked: 1,
+      unfinished: 1,
       unread: 1,
     });
   });

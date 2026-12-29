@@ -169,7 +169,7 @@ describe("the checklist of a set-up (ADR-0081)", () => {
     });
     const { list } = await checklist(failing(new InvalidInputError("asleep")));
     expect(list.settings.map((s) => s.fact)).toEqual(["unread", "unread", "unread", "unread"]);
-    expect(list.unread?.message).toBe("asleep");
+    expect(list.unread).toMatchObject({ code: "invalid-input", message: "asleep" });
     expect(list.jobs).toHaveLength(1);
     expect(checklist(failing(new OperationCancelledError()))).rejects.toThrow();
     expect(checklist(failing(new TypeError("a fault")))).rejects.toThrow("a fault");

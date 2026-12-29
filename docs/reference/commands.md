@@ -1096,7 +1096,7 @@ Options:
 - `--data <data>`: the directory with the templates, outside the workspace
 - `--demo`: use the pack's fictional demo data
 - `--domain <domain>`: the domain the data goes into, on an instance that separates data by domain
-- `--licences <licences...>`: the client's licences: install only the modules they cover (ADR-0059)
+- `--licences <licences...>`: the client's licences: install only the modules they cover, with what each includes (ADR-0089)
 - `--sync`: pull and integrate before planning, so the plan reads the instance as it is now
 - `--allow <allow...>`: run the plan without a second approval when it does no more than this: plugins turns on those the modules need (they cannot be turned off again), store-apps installs or upgrades applications, settings sets those nobody changed (ADR-0082) (one of: plugins, store-apps, settings)
 - `--confirm <confirm>`: the plan id the admin approved

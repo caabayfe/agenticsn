@@ -89,6 +89,7 @@ export const waitingLines = (waiting: z.output<typeof Waiting>) =>
 export const PackSummary = z.object({
   id: z.string(),
   version: z.string(),
+  summary: z.string().nullable().describe("what the pack provides: the opening of its sheet"),
   modules: z.array(z.object({ id: z.string(), label: z.string() })).readonly(),
   processes: z
     .array(z.object({ id: z.string(), label: z.string(), modules: z.array(z.string()).readonly() }))

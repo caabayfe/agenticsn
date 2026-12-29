@@ -41,10 +41,30 @@ describe("a pack's processes", () => {
     expect(processes.at(-1)).toEqual({ id: "analytics", ...analytics, follows: true });
   });
 
+  // ADR-0089: a process still being finished is shown, and not offered.
+  it("keeps why a process is not ready", () => {
+    const request = { label: "Request", notReady: "It is still being tested" };
+    const { processes } = parsed({ ...PACK, processes: { ...PACK.processes, request } });
+    expect(processes.at(-1)).toEqual({ id: "request", ...request });
+    const bad = { ...PACK.processes, request: { label: "Request", notReady: true } };
+    expect(problems({ ...PACK, processes: bad })).toEqual([
+      "process request: notReady is one line saying why",
+    ]);
+  });
+
+  it("refuses a module that brings one of a process that is not ready", () => {
+    const processes = { ...PACK.processes, shared: { label: "Shared", notReady: "Not tested" } };
+    expect(problems({ ...PACK, processes })).toEqual([
+      "module incident: needs foundation, of process shared, which is not ready",
+    ]);
+    const incident = { label: "Incident", follows: true };
+    expect(problems({ ...PACK, processes: { ...processes, incident } })).toEqual([]);
+  });
+
   it("refuses a process written with a key or a value it does not read", () => {
     const processes = { ...PACK.processes, extra: { when: " ", follows: "yes", profile: "x" } };
     expect(problems({ ...PACK, processes })).toEqual([
-      "process extra: profile is not one of label, when, follows",
+      "process extra: profile is not one of label, when, follows, notReady",
       "process extra: when is one line of text",
       "process extra: follows is true or false",
       "process extra: needs a label, the name a person reads",

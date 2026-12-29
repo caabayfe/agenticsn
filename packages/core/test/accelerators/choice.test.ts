@@ -78,6 +78,37 @@ describe("choosing by process", () => {
   });
 });
 
+// A process its pack is still finishing (ADR-0089).
+describe("a process that is not ready", () => {
+  const unready: Manifest = {
+    ...manifest,
+    processes: manifest.processes.map((p) =>
+      p.id === "change" ? { ...p, notReady: "Still being tested" } : p,
+    ),
+  };
+  const of = (ask: Selection) => selectCapabilities(unready, ask, { demo: true });
+
+  it("is left out of everything, and when it is picked, with why", () => {
+    const everything = of({});
+    expect(everything.capabilities).not.toContain("change");
+    expect(everything.capabilities).toContain("overview");
+    expect(everything.waiting).toEqual([
+      { id: "change", needs: [], notReady: "Still being tested" },
+      { id: "change-tour", needs: ["change"] },
+    ]);
+    const picked = of({ processes: ["incident", "change"] });
+    expect(picked.capabilities).toEqual(["foundation", "incident", "incident-tour"]);
+    expect(picked.waiting).toEqual([
+      { id: "change", needs: [], notReady: "Still being tested" },
+      { id: "change-tour", needs: ["change"] },
+    ]);
+  });
+
+  it("still installs by name, for whoever is finishing it", () => {
+    expect(of({ modules: ["change"] }).capabilities).toEqual(["foundation", "change"]);
+  });
+});
+
 describe("a process that follows", () => {
   it("adds only the modules whose needs are picked, and says what the others wait for", () => {
     const choice = choose({ processes: ["incident", "analytics"] });

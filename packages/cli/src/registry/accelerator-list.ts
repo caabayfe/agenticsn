@@ -40,6 +40,7 @@ export const acceleratorList = defineUseCase({
     return [
       ...output.packs.flatMap((p) => [
         `${p.id} ${p.version}`,
+        ...(p.summary === null ? [] : [`  ${p.summary}`]),
         ...p.modules.map((m) => `  module   ${m.id}  ${m.label}`),
         ...p.processes.map((g) => `  process  ${g.id} (${g.label}): ${g.modules.join(", ")}`),
       ]),

@@ -1,6 +1,11 @@
 import { reach } from "../../pack/domain/capability-graph";
-import { selectCapabilities, sharedProcesses, waitingReasons } from "../../pack/domain/choice";
-import { licencesNeeded } from "../../pack/domain/licences";
+import {
+  selectCapabilities,
+  sharedProcesses,
+  unreadiness,
+  waitingReasons,
+} from "../../pack/domain/choice";
+import { licencesNeeded, withIncluded } from "../../pack/domain/licences";
 import type { Capability, Manifest, PackProcess } from "../../pack/domain/manifest-types";
 
 // A choice by process as a person reads it while they make it (ADR-0080, ADR-0084): each process
@@ -59,14 +64,18 @@ function takenOf(manifest: Manifest, picked: Picked, instance: InstanceModules) 
   const reached = new Map(capabilities.map((c) => [c.id, reach(capabilities, c.id)]));
   const reachOf = (id: string) => reached.get(id) ?? new Set<string>();
   const there = (id: string) => instance.installed.has(`${manifest.id}/${id}`);
-  const covered = (id: string) =>
-    licencesNeeded(manifest, id).every((l) => picked.licences.includes(l));
+  const held = withIncluded(manifest, picked.licences);
+  const covered = (id: string) => licencesNeeded(manifest, id).every((l) => held.has(l));
   const { installed } = instance;
   const choice = selectCapabilities(manifest, { processes: picked.processes }, { installed });
   const waits = new Map(waitingReasons(manifest, choice.waiting).map((w) => [w.id, w.reason]));
   const waitsOn = (id: string) => picked.without.filter((w) => w !== id && reachOf(id).has(w));
   const can = capabilities.filter(
-    (c) => !there(c.id) && instance.installable.has(c.id) && c.demo !== true,
+    (c) =>
+      !there(c.id) &&
+      instance.installable.has(c.id) &&
+      c.demo !== true &&
+      unreadiness(manifest, c) === undefined,
   );
   const chosen = can.filter(
     ({ id, process = "" }) =>

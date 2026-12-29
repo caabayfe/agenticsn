@@ -1,7 +1,8 @@
 import { type Fields, fieldsOf, trimmedText } from "../../../kernel/untyped";
 import { graphProblems } from "./capability-graph";
 import { actionsOf, repeatedJobs } from "./manifest-actions";
-import { processesOf, processOf } from "./manifest-processes";
+import { licencesFrom } from "./manifest-licences";
+import { processesOf, processOf, readinessProblems } from "./manifest-processes";
 import { requiresOf } from "./manifest-requires";
 import { repeatedSettings, settingsOf } from "./manifest-settings";
 import type {
@@ -219,12 +220,7 @@ function identity(fields: Fields, problems: string[]) {
     version,
     requires: { snagentic: trimmedText(requires?.["snagentic"]) },
     tested: texts(platform?.["tested"]).map((t) => t.toLowerCase()),
-    licences: Object.fromEntries(
-      Object.entries(fieldsOf(fields["licences"]) ?? {}).map(([licence, label]) => [
-        licence,
-        trimmedText(label),
-      ]),
-    ),
+    ...licencesFrom(fields["licences"], (problem) => problems.push(problem)),
     processes: processesOf(fields["processes"], (problem) => problems.push(problem)),
   };
 }
@@ -243,6 +239,7 @@ export function parseManifest(document: unknown): ManifestOutcome {
     .sort((a, b) => a.id.localeCompare(b.id));
   problems.push(
     ...demoDependencyProblems(capabilities),
+    ...readinessProblems(head.processes, capabilities),
     ...repeatedSettings(capabilities),
     ...repeatedJobs(capabilities),
   );

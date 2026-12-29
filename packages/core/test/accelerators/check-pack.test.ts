@@ -72,11 +72,14 @@ describe("accelerator list and check", () => {
     expect((await check([]))?.components[0]).toMatchObject({ kind: "app", state: "missing" });
   });
 
-  it("lists the packs with their modules and processes", async () => {
-    expect(await listPacks(memoryPacks({ minimal: packFiles(MINIMAL) }))).toEqual([
+  it("lists the packs with what they provide, their modules and processes", async () => {
+    const files = { "README.md": "# minimal\n\nWhat it gives.\n" };
+    const minimal = packFiles({ ...MINIMAL, files });
+    expect(await listPacks(memoryPacks({ minimal }))).toEqual([
       {
         id: "minimal",
         version: "1.0.0",
+        summary: "What it gives.",
         modules: [
           { id: "base", label: "base" },
           { id: "extra", label: "extra" },

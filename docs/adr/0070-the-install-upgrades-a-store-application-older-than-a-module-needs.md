@@ -1,7 +1,7 @@
 # 0070. The install upgrades a store application older than a module needs
 
-- Status: Accepted (product owner, 2026-12-13: "The pack needs to ensure that [a store
-  application] has the latest version"). ADR-0088, proposed on 2026-12-29, replaces it once accepted
+- Status: Superseded by 0088 (accepted by the product owner, 2026-12-13: "The pack needs to ensure
+  that [a store application] has the latest version")
 - Date: 2026-12-13
 - Requirements: G1, ASR-15, ASR-16
 - Amends: 0038 (section 4, and "Components the install cannot install": a store application too

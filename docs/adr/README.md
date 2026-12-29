@@ -79,7 +79,7 @@ when the table is stale.
 | [0067](0067-a-setting-may-hold-a-plain-value.md) | A module's setting may hold a plain value | Accepted (amended by 0085) |
 | [0068](0068-a-module-may-require-a-module-of-another-pack.md) | A module may require a module of another pack | Accepted |
 | [0069](0069-a-run-reuses-a-build-of-identical-project-files.md) | A run reuses a build of identical project files | Proposed |
-| [0070](0070-the-install-upgrades-a-store-application-older-than-a-module-needs.md) | The install upgrades a store application older than a module needs | Accepted |
+| [0070](0070-the-install-upgrades-a-store-application-older-than-a-module-needs.md) | The install upgrades a store application older than a module needs | Superseded by 0088 |
 | [0071](0071-a-local-console-runs-use-cases-for-people-without-a-terminal.md) | A local console runs use cases for people who don't use a terminal | Accepted (amended by 0072, 0073, 0076, 0077, 0090) |
 | [0072](0072-a-pack-names-the-process-of-each-module.md) | A pack names the process of each module; the board reads by process and by licence | Accepted (amended by 0077, 0084) |
 | [0073](0073-a-module-says-what-it-provides-in-its-sheet.md) | A module says what it provides in its sheet; the status and the console show it | Accepted (amended by 0074, 0075) |
@@ -97,7 +97,7 @@ when the table is stale.
 | [0085](0085-a-client-sets-a-modules-own-property-at-install.md) | A client sets a module's own property at install | Accepted |
 | [0086](0086-structure-is-limited-not-size.md) | Structure is limited, not size | Accepted |
 | [0087](0087-the-plan-says-what-is-already-there.md) | The plan says what a client's rows find on the instance | Accepted |
-| [0088](0088-store-applications-at-their-latest-version.md) | An install brings every store application to its latest version first | Proposed |
+| [0088](0088-store-applications-at-their-latest-version.md) | An install brings every store application to its latest version first | Accepted |
 | [0089](0089-a-pack-says-what-a-licence-includes-and-what-is-not-ready.md) | A pack says what a licence includes, and which process is not ready | Accepted |
 | [0090](0090-the-console-runs-in-the-background-one-per-person.md) | The console runs in the background, one per person | Accepted |
 | [0091](0091-the-console-leads-a-client-workshop.md) | The console leads a client workshop | Accepted |

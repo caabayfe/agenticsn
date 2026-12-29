@@ -1,6 +1,6 @@
 # 0088. An install brings every store application to its latest version first
 
-- Status: Proposed (asked for by the product owner, 2026-12-29: "the pack should have a step to do
+- Status: Accepted (2026-12-29, asked for by the product owner: "the pack should have a step to do
   that, so we always work with the latest version")
 - Date: 2026-12-29
 - Requirements: G1, ASR-15, ASR-16

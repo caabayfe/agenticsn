@@ -74,6 +74,7 @@ function standing(state: State, board: Status): Markup {
       ${key("can", counts.ready, canInstall(state) ? "can be installed" : "not installed")}
       ${key("no", counts.licensed, "need a licensed product the instance does not have")}
       ${key("rest", counts.blocked, "blocked")}
+      ${key("rest", counts.unfinished, "not ready yet")}
       ${key("rest", counts.unread, "not read yet")}
     </ul>
     ${wholeButton(state, board)}

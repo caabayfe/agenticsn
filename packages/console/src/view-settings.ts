@@ -1,11 +1,11 @@
 // The Settings page (ADR-0076): what `settings show` says, and the fields `settings save` takes.
 
 import type { Settings } from "./api";
-import { titled } from "./groups";
-import { flag, html, type Markup, NOTHING } from "./html";
+import { html, type Markup, NOTHING } from "./html";
 import { instanceInUse, whileWorking } from "./in-use";
 import type { SettingsForm } from "./settings-form";
 import type { State } from "./state";
+import { howToTick, licenceTicks } from "./view-licences";
 
 const folder = (name: string, label: string, value: string, hint: Markup): Markup =>
   html`<label class="field" for="settings-${name}">${label}</label>
@@ -28,10 +28,8 @@ function licences(state: State, form: SettingsForm): Markup {
   const ticked = form.licences;
   return html`<fieldset${whileWorking(state)}><legend>The client's licences on ${board.instance}</legend>
     <p>For the accelerator ${board.pack}. An install starts from these and still shows them.</p>
-    ${board.licences.map((licence) => {
-      const { title, note } = titled(licence.label);
-      return html`<label class="choice"><input type="checkbox" id="settings-licence-${licence.id}" data-set="settings-licence" value="${licence.id}"${flag("checked", ticked.includes(licence.id))}> ${title}${note === "" ? NOTHING : html` <span class="hint">${note}</span>`}</label>`;
-    })}</fieldset>`;
+    <p>${howToTick(board.licences)}</p>
+    ${licenceTicks(board.licences, ticked, "settings-licence")}</fieldset>`;
 }
 
 // What is kept for other instances, or for this one with another accelerator.

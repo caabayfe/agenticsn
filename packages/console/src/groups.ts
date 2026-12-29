@@ -24,6 +24,8 @@ export interface Tally {
   // Not installed: it needs a licensed product the instance does not have.
   readonly licensed: number;
   readonly blocked: number;
+  // Not installed: its process is still being finished (ADR-0089).
+  readonly unfinished: number;
   // Not installed, and the instance has not been read.
   readonly unread: number;
 }
@@ -102,6 +104,7 @@ export function tally(modules: readonly Module[]): Tally {
     ready: inState("ready", "needs-components"),
     licensed: inState("not-entitled"),
     blocked: inState("blocked"),
+    unfinished: inState("not-ready"),
     unread: inState("unknown"),
   };
 }

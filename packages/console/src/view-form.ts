@@ -8,6 +8,7 @@ import { counted, flag, html, type Markup, NOTHING } from "./html";
 import { INSIDE_LIMITS, LIMITS } from "./limits";
 import type { Panel } from "./panel";
 import type { State } from "./state";
+import { howToTick, licenceTicks } from "./view-licences";
 import { covers, staysOut } from "./view-panel-covers";
 import { processesView } from "./view-pick";
 
@@ -35,11 +36,8 @@ const licences = (all: Status["licences"], { answers, held }: Asking): Markup =>
     : questions(
         held,
         "The client's licences",
-        html`<p>Tick every one the client has, the smaller ones too. What needs one you do not tick is left out.</p>
-    ${all.map(
-      (l) =>
-        html`<label class="choice"><input type="checkbox" id="licence-${l.id}" data-set="licence" value="${l.id}"${flag("checked", answers.licences.includes(l.id))}> ${l.label}</label>`,
-    )}
+        html`<p>${howToTick(all)} What needs one you do not tick is left out.</p>
+    ${licenceTicks(all, answers.licences, "licence")}
     <label class="choice"><input type="checkbox" id="no-licences" data-set="no-licences"${flag("checked", answers.noLicences)}> The client has none of these</label>
     ${
       all.length < 2

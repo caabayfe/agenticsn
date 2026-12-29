@@ -6,6 +6,7 @@ import { counted, flag, html, type Markup, NOTHING } from "./html";
 import { icon } from "./icons";
 import { instanceInUse, whileWorking } from "./in-use";
 import type { State } from "./state";
+import { problemView } from "./view-failure";
 import { titles } from "./view-panel-covers";
 import { blocksView } from "./view-sheet-blocks";
 
@@ -142,7 +143,7 @@ export function checklistView(state: State, list: Checklist | null): Markup {
     ${
       list.unread === null
         ? NOTHING
-        : html`<section class="notice problem"><h2>The instance's settings could not be read</h2><p>${list.unread.message}</p><p class="hint">${list.unread.hint}</p></section>`
+        : html`${problemView(list.unread, false)}<p class="hint">Until then, the settings below are not checked. The rest of the list holds.</p>`
     }
     ${forYou(state, list)}${checked(state, list)}${tries(state, list)}${next(state)}</article>`;
 }

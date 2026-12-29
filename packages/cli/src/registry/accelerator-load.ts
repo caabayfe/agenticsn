@@ -20,7 +20,8 @@ export const acceleratorLoad = defineUseCase({
     group: HELP_GROUPS.accelerator,
     details:
       "Validate all templates, then load them through the pack's import-set tables in " +
-      "dependency order. Choose --data or --demo. Stops after failed rows and never retries " +
+      "dependency order. Choose --data or --demo. A client's own rows only add: a record that is " +
+      "there stays as it is, and loading again adds only the rows that are new. Never retries " +
       "writes automatically.",
     effects:
       "With --confirm, loads data onto the development instance; reports failed business keys " +
@@ -32,9 +33,9 @@ export const acceleratorLoad = defineUseCase({
   description:
     "Load an accelerator pack's data templates (a directory, or the pack's demo set with --demo) into a development instance through the pack's " +
     "import set tables (ADR-0026): every template is validated first and nothing loads until " +
-    "all pass; then each entity in order, one row per request, never retried, stopping after " +
-    "the first entity with rows the instance did not take. Reports counts and the business keys " +
-    "of failed rows, never other values. Test and production are loaded on the instance itself.",
+    "all pass; then each entity in order, one row per request, never retried. A client's rows " +
+    "only add (ADR-0092). Reports counts, the records added with their ids, and the business " +
+    "keys of rows left to a person or failed, never other values. Test and production are loaded on the instance itself.",
   input: z.object({
     pack: z.string(),
     instance: z.string(),
@@ -49,6 +50,14 @@ export const acceleratorLoad = defineUseCase({
         z.object({
           entity: z.string(),
           counts: Counts,
+          added: z
+            .array(z.object({ key: z.string(), sysId: z.string() }))
+            .readonly()
+            .describe("the records this load created: what a person removes to undo it"),
+          left: z
+            .array(z.object({ reason: z.string(), rows: z.array(z.string()).readonly() }))
+            .readonly()
+            .describe("rows that would change what the client has: a person decides them"),
           failed: z.array(z.string()).readonly(),
           problems: z
             .array(
@@ -63,7 +72,7 @@ export const acceleratorLoad = defineUseCase({
         }),
       )
       .readonly(),
-    stopped: z.boolean(),
+    complete: z.boolean(),
   }),
   flags: { readOnly: false, destructive: true, requiresDevelopmentInstance: true },
   mcp: false,
@@ -101,16 +110,20 @@ export const acceleratorLoad = defineUseCase({
     return [
       ...output.entities.flatMap((e) => [
         `${e.entity}: ${e.counts.inserted} inserted, ${e.counts.updated} updated, ${e.counts.ignored} unchanged, ${e.counts.skipped + e.counts.error} not taken`,
+        ...e.left.flatMap((l) => [
+          `  left to a person (${l.rows.length}): ${l.reason}`,
+          `    rows: ${l.rows.join(", ")}`,
+        ]),
         ...e.problems.flatMap((p) => [
           `  not taken (${p.rows.length}): ${p.reason}`,
           `    rows: ${p.rows.join(", ")}`,
           `    fix: ${p.action}`,
         ]),
       ]),
-      output.stopped
-        ? "stopped: fix the rows not taken (see the import set rows on the instance), then load again"
-        : `loaded into ${output.instance}`,
+      output.complete
+        ? `loaded into ${output.instance}`
+        : "not complete: fix the rows not taken (see the import set rows on the instance), then load again: only what is missing is added",
     ].join("\n");
   },
-  exitCode: (output) => (output.stopped ? 1 : 0),
+  exitCode: (output) => (output.complete ? 0 : 1),
 });

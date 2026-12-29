@@ -1,5 +1,5 @@
 import type { ActivationProgress } from "../../plugins/index";
-import type { RowProblem } from "../data/domain/row-problems";
+import type { RowProblem, RowsLeft } from "../data/domain/row-problems";
 import type { ImportStatus } from "../data/ports";
 import type { ListFact, ListState } from "../layouts/domain/ensure";
 import type { FormFieldFact, SectionState } from "../layouts/domain/ensure-form";
@@ -165,10 +165,11 @@ export interface InstallSteps extends ComponentSteps {
     readonly entities: readonly {
       readonly entity: string;
       readonly counts: Readonly<Record<ImportStatus, number>>;
+      readonly left: readonly RowsLeft[];
       readonly failed: readonly string[];
       readonly problems: readonly RowProblem[];
     }[];
-    readonly stopped: boolean;
+    readonly complete: boolean;
   }>;
   // Sets these update sets (top-level) to complete on the development instance; their scope
   // children follow (spec 011, spike S-U).

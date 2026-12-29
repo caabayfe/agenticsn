@@ -4,6 +4,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Changed
+
+- A client's own data only adds (ADR-0092). A load marks the pack's demo rows, and only those update
+  a record that is there. Rows that would change what the client has are listed for a person. A row
+  the instance refuses no longer stops the others, and `accelerator load` reports each record it
+  added with its id. Its output says `complete` where it said `stopped`.
+
 ## [2.43.0] - 2026-12-29
 
 ### Added

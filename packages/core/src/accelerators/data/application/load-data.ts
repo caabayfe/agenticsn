@@ -4,14 +4,26 @@ import type { DataEntity } from "../../pack/domain/manifest-types";
 import type { InstalledModules, PackSource } from "../../pack/ports";
 import { type DataDomain, domainRow } from "../domain/data-domain";
 import { LoadConfirmationRequiredError, TemplatesInvalidError } from "../domain/errors";
-import { type RowFailure, type RowProblem, rowProblems } from "../domain/row-problems";
-import { stagingRow, type Template } from "../domain/templates";
+import {
+  type RowFailure,
+  type RowProblem,
+  type RowsLeft,
+  rowProblems,
+  rowsLeft,
+} from "../domain/row-problems";
+import { demoRow, stagingRow, type Template } from "../domain/templates";
 import type { DataTemplates, ImportSetWriter, ImportStatus } from "../ports";
 import { type DataQuery, readTemplates, validateData } from "./validate-data";
 
 export interface EntityLoad {
   readonly entity: string;
+  // `left` counts apart from `error`: the platform calls both an error.
   readonly counts: Readonly<Record<ImportStatus, number>>;
+  // The records this load created, by business key: what a person removes to undo it, because
+  // snagentic deletes none (ADR-0092).
+  readonly added: readonly { readonly key: string; readonly sysId: string }[];
+  // Rows that would change what the client has: a person decides them, and the load goes on.
+  readonly left: readonly RowsLeft[];
   // Business keys of the rows the instance did not take: never other field values (ASR-08).
   readonly failed: readonly string[];
   // Why they were not taken, by reason, with what to do: names columns, never values.
@@ -20,8 +32,8 @@ export interface EntityLoad {
 
 export interface LoadResult {
   readonly entities: readonly EntityLoad[];
-  // The load stopped after an entity with failed rows; later entities were not loaded.
-  readonly stopped: boolean;
+  // Every row was taken or left to a person. A row the instance refused stops no other.
+  readonly complete: boolean;
 }
 
 const EMPTY: Record<ImportStatus, number> = {
@@ -36,30 +48,42 @@ async function loadEntity(
   importer: ImportSetWriter,
   entity: DataEntity,
   template: Template,
-  domain: DataDomain,
+  { domain, demo }: { readonly domain: DataDomain; readonly demo: boolean },
   signal: AbortSignal,
 ): Promise<EntityLoad> {
   const counts = { ...EMPTY };
   const failures: RowFailure[] = [];
+  const added: { key: string; sysId: string }[] = [];
   const index = (column: string) => template.columns.indexOf(column);
   for (const row of template.rows) {
     signal.throwIfAborted();
     const sent = domainRow(entity, domain, template.columns, row);
-    const values = stagingRow(entity.table, sent.columns, sent.row);
-    const { status, message = "" } = await importer.post(entity.table, values, signal);
+    const staged = stagingRow(entity.table, sent.columns, sent.row);
+    const values = demo ? demoRow(staged) : staged;
+    const { status, sysId, message = "" } = await importer.post(entity.table, values, signal);
     counts[status] += 1;
-    if (status === "error" || status === "skipped") {
-      const key = entity.key.map((k) => (row[index(k)] ?? "").trim()).join(" / ");
-      failures.push({ key, status, message });
-    }
+    const key = entity.key.map((k) => (row[index(k)] ?? "").trim()).join(" / ");
+    if (status === "inserted") added.push({ key, sysId });
+    if (status === "error" || status === "skipped") failures.push({ key, status, message });
   }
-  const failed = failures.map((f) => f.key);
-  return { entity: entity.entity, counts, failed, problems: rowProblems(entity, failures) };
+  const { left, failed } = rowsLeft(failures);
+  counts.error = failed.filter((f) => f.status === "error").length;
+  counts.skipped = failed.length - counts.error;
+  return {
+    entity: entity.entity,
+    counts,
+    added,
+    left,
+    failed: failed.map((f) => f.key),
+    problems: rowProblems(entity, failed),
+  };
 }
 
 // Loads a pack's data templates through its import set tables, on a development instance
 // (ADR-0026, item 3): validated first (nothing loads until every template passes), then each
-// entity in load order, stopping after the first entity with rows the instance did not take.
+// entity in load order. A client's own rows only add: the pack's loaders leave a record that is
+// there as it is, and only the pack's demo rows, marked here, update what the pack created
+// (ADR-0092). A row the instance refuses stops no other: loading again adds what is missing.
 export async function loadData(
   deps: {
     readonly packs: PackSource;
@@ -84,9 +108,8 @@ export async function loadData(
   for (const entity of entities) {
     const template = templates.get(entity.entity);
     if (template === undefined) continue;
-    const load = await loadEntity(deps.importer, entity, template, query.domain, query.signal);
-    loads.push(load);
-    if (load.failed.length > 0) return { entities: loads, stopped: true };
+    const origin = { domain: query.domain, demo: query.source.kind === "demo" };
+    loads.push(await loadEntity(deps.importer, entity, template, origin, query.signal));
   }
-  return { entities: loads, stopped: false };
+  return { entities: loads, complete: loads.every((l) => l.failed.length === 0) };
 }

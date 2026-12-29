@@ -1116,7 +1116,7 @@ snagentic accelerator load <pack> <instance> [options]
 
 Load validated pack data on development
 
-Validate all templates, then load them through the pack's import-set tables in dependency order. Choose --data or --demo. Stops after failed rows and never retries writes automatically.
+Validate all templates, then load them through the pack's import-set tables in dependency order. Choose --data or --demo. A client's own rows only add: a record that is there stays as it is, and loading again adds only the rows that are new. Never retries writes automatically.
 
 **Effects:** With --confirm, loads data onto the development instance; reports failed business keys without customer values.
 

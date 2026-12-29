@@ -844,6 +844,17 @@ describe("running an install (ADR-0038, item 2)", () => {
     );
   });
 
+  it("goes on past rows left to a person, and counts them in the report without naming them", async () => {
+    const leftRows = { reason: "the group is not one the pack created", rows: ["Network / ana"] };
+    const { steps } = fakeSteps({ leftRows });
+    const plan = await planInstall(deps(READY), QUERY);
+    const result = await installPack(deps(READY, { steps }), { ...QUERY, confirm: plan.planId });
+    expect(result.stopped).toBeNull();
+    const detail = result.steps.find((s) => s.step === "data")?.detail;
+    expect(detail).toContain(`left to a person: group: 1 row(s), ${leftRows.reason}`);
+    expect(detail).not.toContain("ana");
+  });
+
   it("stops at records the platform refused, naming the reason and what unblocks them", async () => {
     const action = "activate com.snc.pa.premium, then run the same command again";
     const { steps } = fakeSteps({

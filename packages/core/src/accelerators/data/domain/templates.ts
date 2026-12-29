@@ -143,3 +143,10 @@ export function stagingRow(
     (custom || column === "sys_id") && !column.startsWith("u_") ? `u_${column}` : column;
   return Object.fromEntries(columns.map((c, i) => [name(c), (row[i] ?? "").trim()]));
 }
+
+// The mark of a row of the pack's own demo set: only such a row may update a record that is there
+// (ADR-0092). A row without it is a client's.
+export const demoRow = (row: Readonly<Record<string, string>>): Record<string, string> => ({
+  ...row,
+  u_demo: "true",
+});

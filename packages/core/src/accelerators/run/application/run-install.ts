@@ -1,4 +1,4 @@
-import type { RowProblem } from "../../data/domain/row-problems";
+import type { RowProblem, RowsLeft } from "../../data/domain/row-problems";
 import { type InstallQuery, planInstall } from "../../plan/application/plan-install";
 import { installPlanDocument } from "../../plan/domain/install-document";
 import type {
@@ -79,12 +79,23 @@ async function load(
     );
     const count = (k: "inserted" | "updated" | "ignored") =>
       result.entities.reduce((n, e) => n + e.counts[k], 0);
-    if (result.stopped) throw new InstallStopError("rows", rowsNotTaken(result.entities));
+    if (!result.complete) throw new InstallStopError("rows", rowsNotTaken(result.entities));
     return {
       outcome: "done",
-      detail: `${count("inserted")} inserted, ${count("updated")} updated, ${count("ignored")} unchanged`,
+      detail: `${count("inserted")} inserted, ${count("updated")} updated, ${count("ignored")} unchanged${leftToAPerson(result.entities)}`,
     };
   });
+}
+
+// The rows the pack's loaders left to a person. The report is kept in the workspace, so it counts
+// them; a load, which only adds, names them.
+function leftToAPerson(entities: readonly { entity: string; left: readonly RowsLeft[] }[]) {
+  const left = entities.flatMap((e) =>
+    e.left.map((l) => `${e.entity}: ${l.rows.length} row(s), ${l.reason}`),
+  );
+  return left.length === 0
+    ? ""
+    : `; left to a person: ${left.join("; ")} (accelerator load names them)`;
 }
 
 // Each entity's rows not taken, by reason, with what to do about them.

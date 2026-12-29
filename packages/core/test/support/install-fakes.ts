@@ -18,6 +18,7 @@ export function fakeSteps(
     // Update names the platform did not record in the module's update set, by module.
     notCaptured?: Record<string, string[]>;
     notTaken?: { reason: string; action: string; rows: string[] };
+    leftRows?: { reason: string; rows: string[] };
     refused?: Record<string, { table: string; reason: string; records: string[]; action: string }>;
     nothingFor?: string[];
     // Records each module's plan deletes although someone changed them on the instance (ADR-0063).
@@ -170,11 +171,12 @@ export function fakeSteps(
           {
             entity: "group",
             counts: { inserted: 1, updated: 0, ignored: 0, skipped, error: 0 },
+            left: options.leftRows === undefined ? [] : [options.leftRows],
             failed: options.notTaken?.rows ?? [],
             problems,
           },
         ],
-        stopped: skipped > 0,
+        complete: skipped === 0,
       };
     },
     completeUpdateSets: async (sets) => {

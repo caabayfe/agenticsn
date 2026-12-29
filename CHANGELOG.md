@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.43.0] - 2026-12-29
+
 ### Added
 
 - The console leads a client workshop (ADR-0091): what to show in each session, what to ask, and

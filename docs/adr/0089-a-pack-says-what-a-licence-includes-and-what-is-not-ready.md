@@ -1,6 +1,6 @@
 # 0089. A pack says what a licence includes, and which process is not ready
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-29
 - Requirements: G1, ASR-08
 - Amends: 0059 (a stated licence covers only itself), 0084 (what a process may say)

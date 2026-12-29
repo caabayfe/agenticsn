@@ -4,9 +4,16 @@ import { type ApiCaller, progressOf } from "./cicd-plugin-activator";
 
 // The parts of the batch API's answers snagentic reads.
 const Started = z.object({ links: z.object({ results: z.object({ id: z.string().min(1) }) }) });
+// `item_id` is the application; `id`, which the documentation gives as the application, is the row of
+// the batch plan (read on Brazil, 2026-12-29).
 const Results = z.object({
   batch_items: z.array(
-    z.object({ id: z.string(), state: z.string(), status_message: z.string().nullish() }),
+    z.object({
+      item_id: z.string(),
+      state: z.string(),
+      status_message: z.string().nullish(),
+      reason: z.string().nullish(),
+    }),
   ),
 });
 
@@ -51,9 +58,9 @@ export class CicdAppBatches implements StoreAppBatches {
     const parsed = Results.safeParse(await this.client.callApi("GET", path, what, signal));
     if (!parsed.success) throw new InstanceError(`${what}: the response lists no applications`);
     return parsed.data.batch_items.map((i) => ({
-      id: i.id,
+      id: i.item_id,
       state: i.state,
-      message: i.status_message ?? "",
+      message: i.status_message || i.reason || "",
     }));
   }
 }

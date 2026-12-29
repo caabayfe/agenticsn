@@ -53,17 +53,32 @@ describe("CicdAppBatches (ADR-0088)", () => {
     await expect(batches.start("updates", [], LIVE)).rejects.toThrow("names no batch result");
   });
 
+  it("follows the batch by its progress id", async () => {
+    const { batches, sent } = batchesWith({ ...STARTED, status: "1", percent_complete: 40 });
+    expect(await batches.progress("p1", LIVE)).toMatchObject({ status: "running", percent: 40 });
+    expect(sent[0]).toMatchObject({ method: "GET", path: "/api/sn_cicd/progress/p1" });
+  });
+
   it("reads what became of each application", async () => {
     const { batches, sent } = batchesWith({
       batch_plan: { state: "Partial Install" },
       batch_items: [
-        { id: "a", name: "A", state: "Installed", status_message: null },
-        { id: "b", name: "B", state: "Failed", status_message: "Not entitled" },
+        {
+          id: "item-1",
+          item_id: "a",
+          name: "A",
+          state: "Installed",
+          status_message: "",
+          reason: "",
+        },
+        { id: "item-2", item_id: "b", name: "B", state: "Failed", status_message: "Not entitled" },
+        { id: "item-3", item_id: "c", name: "C", state: "Invalid", reason: "Not compatible" },
       ],
     });
     expect(await batches.results("r1", LIVE)).toEqual([
       { id: "a", state: "Installed", message: "" },
       { id: "b", state: "Failed", message: "Not entitled" },
+      { id: "c", state: "Invalid", message: "Not compatible" },
     ]);
     expect(sent[0]).toMatchObject({ method: "GET", path: "/api/sn_cicd/app/batch/results/r1" });
   });

@@ -28,12 +28,18 @@ async function instanceWith(
       : [];
   const ws = await instanceWorkspace({ sys_scope: apps, sys_user_has_role: roles }, kind);
   cleanups.push(ws.cleanup);
+  const reported: string[] = [];
   const run = async (input: { only?: string[]; confirm?: string } = {}) => {
-    const { output } = await executeUseCase(appsUpdate, { instance: "pdi", ...input }, ws.context);
+    const { output, exitCode } = await executeUseCase(
+      appsUpdate,
+      { instance: "pdi", ...input },
+      ws.context,
+      { signal: new AbortController().signal, progress: ({ message }) => reported.push(message) },
+    );
     const parsed = appsUpdate.output.parse(output);
-    return { ...parsed, text: appsUpdate.render(parsed, "text") };
+    return { ...parsed, exitCode, text: appsUpdate.render(parsed, "text") };
   };
-  return { run, installs: ws.instance.installs };
+  return { run, reported, reader: ws.instance.reader, installs: ws.instance.installs };
 }
 
 describe("apps update (ADR-0088)", () => {
@@ -68,6 +74,30 @@ describe("apps update (ADR-0088)", () => {
     expect(absent).toEqual(["sn_c"]);
     await run({ only, confirm: planId });
     expect(installs).toEqual(["id-sn_a 1.1.0"]);
+  });
+
+  it("says how the batch goes, and names what the instance refused", async () => {
+    const { run, reported, reader } = await instanceWith();
+    const shipped = reader.appBatches;
+    reader.appBatches = {
+      ...shipped,
+      start: async (...asked) => {
+        const started = await shipped.start(...asked);
+        return { ...started, progress: { ...started.progress, status: "pending" } };
+      },
+      results: async () => [
+        { id: "id-sn_b", state: "Installed", message: "" },
+        { id: "id-sn_a", state: "Failed", message: "Not entitled" },
+      ],
+    };
+    const { done, text, exitCode } = await run({ confirm: (await run()).planId });
+    expect(reported).toContain("updating 2 store application(s): pending");
+    expect(done).toMatchObject({
+      updated: 1,
+      refused: [{ scope: "sn_a", reason: "Not entitled" }],
+    });
+    expect(text).toContain("  not updated: sn_a: Not entitled");
+    expect(exitCode).toBe(1);
   });
 
   it("refuses an id that is not the one of the list as it is now", async () => {

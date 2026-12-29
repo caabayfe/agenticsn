@@ -68,6 +68,12 @@ function start(state: State, workspace: string | undefined): Step {
   return { state: named, effects: [catalogOf(named)] };
 }
 
+// In a workspace: on the run the address names, or on what the workspace holds.
+const arrive = (state: State): Step =>
+  state.following === null
+    ? readWorkspace(state)
+    : { state, effects: [{ kind: "look", run: state.following }] };
+
 // The console's first answer says where the page works: in a workspace, whose instances and
 // accelerators it then reads, or in none, and the page lists the person's instances to choose
 // from. Later answers only say what it offers there.
@@ -84,8 +90,7 @@ function catalogued(state: State, catalog: Catalog): Step {
     return start(state, undefined);
   }
   const next = { ...state, version, installOn, offers, workspace };
-  const shown =
-    workspace === null ? listing({ ...next, instances: [], packs: [] }) : readWorkspace(next);
+  const shown = workspace === null ? listing({ ...next, instances: [], packs: [] }) : arrive(next);
   return { ...shown, effects: [...shown.effects, asking(next, "settings", {})] };
 }
 

@@ -197,6 +197,29 @@ describe("a run left alone (ADR-0079)", () => {
     expect(markup).not.toContain("letting the instance rest");
   });
 
+  it("opens on the accelerator and the instance of the run its address names (ADR-0090)", () => {
+    const named = { type: "start", workspace: WORKSPACE, run: "r1" } as const;
+    const said = {
+      type: "catalog",
+      version: "2",
+      installOn: ["pdi"],
+      workspace: WORKSPACE,
+    } as const;
+    const arrived = play([named, said], INITIAL);
+    expect(arrived.effects).toContainEqual({ kind: "look", run: "r1" });
+    // Two accelerators in the workspace: the page could not know which one it was.
+    const input = { pack: "itsm", instance: "pdi" };
+    const { state, effects } = play([{ type: "found", input }], arrived.state);
+    expect(state).toMatchObject({ pack: "itsm", instance: "pdi", following: "r1" });
+    expect(effects.map((e) => e.kind === "run" && e.asked)).toEqual(["instances", "packs"]);
+    // Not an install, or no longer held: the workspace as it is.
+    const other = play([{ type: "found", input: null }], arrived.state);
+    expect(other.state).toMatchObject({ pack: null, following: null });
+    expect(other.effects).toHaveLength(2);
+    // Too late: the person is already somewhere.
+    expect(play([{ type: "found", input }], onBoard()).effects).toEqual([]);
+  });
+
   it("is found again after a reload, by the run its address keeps", () => {
     const hash = hashFor(WORKSPACE, "run 7");
     expect([workspaceIn(hash), runIn(hash)]).toEqual([WORKSPACE, "run 7"]);

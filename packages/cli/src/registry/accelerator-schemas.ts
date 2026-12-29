@@ -94,4 +94,5 @@ export const PackSummary = z.object({
   processes: z
     .array(z.object({ id: z.string(), label: z.string(), modules: z.array(z.string()).readonly() }))
     .readonly(),
+  workshop: z.boolean().describe("whether it has a client workshop (workshop show)"),
 });

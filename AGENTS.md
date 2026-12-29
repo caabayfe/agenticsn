@@ -92,10 +92,10 @@ packages/
     authoring/         adopt, Fluent projects, ledgers
     delivery/          plan-push, the gate and waivers, push, update-set batches
     investigation/     bounded live reads (`query`): query policy, redaction
-    accelerators/      seven parts, each using only itself and those before it (ADR-0083): pack/
+    accelerators/      eight parts, each using only itself and those before it (ADR-0083): pack/
                        (manifest, checks, the gate), data/ (templates, loads), layouts/ (what modules
                        add to lists and forms), add/ (a pack in the workspace), plan/, run/, guide/
-                       (sheets, checklist, status)
+                       (sheets, checklist, status), workshop/ (what a client is asked)
     documentation/     verified documentation sites
     updatesets/        list, show, collisions, export
     plugins/           plugin and store app inventory, activation

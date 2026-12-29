@@ -4,6 +4,14 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- The console leads a client workshop (ADR-0091): what to show in each session, what to ask, and
+  the client's answers, checked and kept as they are given. At the end it makes the data folder an
+  install takes, the page the client signs and the list of what is left to do by hand. A pack
+  declares its workshop in `workshop.yaml`; in a terminal it is `workshop show`, `save` and `finish`.
+- A data entity marked `defaults: true` starts a client's data from the pack's own rows (ADR-0091).
+
 ## [2.42.0] - 2026-12-29
 
 ### Added

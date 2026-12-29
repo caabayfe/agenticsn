@@ -16,6 +16,7 @@ import { runView } from "./view-run";
 import { settingsView } from "./view-settings";
 import { sheetView } from "./view-sheet";
 import { tasksView, taskView } from "./view-tasks";
+import { workshopView } from "./view-workshop";
 
 // The page's regions. Each is replaced only when its own markup changes, so a run's progress
 // never touches a form the person is filling in.
@@ -65,10 +66,11 @@ function emptyBoard(state: State): Markup {
 
 function screen(state: State): Markup {
   const { screen: shown } = state;
-  if (shown.kind === "sheet") return sheetView(state, shown.sheet);
+  if (shown.kind === "sheet") return sheetView(state, shown.sheet, shown.from);
   if (shown.kind === "connect") return connectView(state, shown.form);
   if (shown.kind === "connected") return connectedView(state, shown);
   if (shown.kind === "checklist") return checklistView(state, shown.list);
+  if (shown.kind === "workshop") return workshopView(state);
   if (shown.kind === "home") return homeView(state);
   if (shown.kind === "tasks") return tasksView(state);
   if (shown.kind === "task") {
@@ -89,8 +91,9 @@ const main = (state: State): Markup =>
 // An install whose panel was closed goes on under the page, with the way back to its panel.
 function side(state: State): Markup {
   const { working } = state;
-  // What is picked is worked out in a moment, and the panel shows it.
-  if (working === null || working.asked === "choice" || followedInPanel(state)) return NOTHING;
+  // These take a moment, and the page itself shows what they give.
+  const brief = ["choice", "workshop", "saveWorkshop", "finishWorkshop"];
+  if (working === null || brief.includes(working.asked) || followedInPanel(state)) return NOTHING;
   const back =
     working.asked === "install"
       ? html`<button data-do="show-run" class="primary">Show the install</button>`

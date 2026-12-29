@@ -2,6 +2,7 @@
 export { type CliIo, type CliOptions, runCli } from "./cli/run-cli";
 export type {
   ChecklistOutput,
+  ClientWorkshopOutput,
   InstallInput,
   InstallOutput,
   InstanceListOutput,
@@ -15,6 +16,9 @@ export type {
   StatusInput,
   StatusOutput,
   TaskOutputs,
+  WorkshopFilesOutput,
+  WorkshopOutput,
+  WorkshopSaveInput,
   WorkspacesOutput,
 } from "./console/console-types";
 export { createMcpServer } from "./mcp/create-mcp-server";

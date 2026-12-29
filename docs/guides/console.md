@@ -16,6 +16,8 @@ with the same checks. Design decision:
 - The page shows an accelerator's modules on an instance, says what each one provides, and
   installs the ones you choose: it asks only what the install lacks, shows the plan, and waits
   for your approval.
+- The page leads a workshop with a client: what to show, what to ask, and the install's files
+  from their answers.
 - Nothing changes on the instance until you approve a plan. Only development instances can be
   changed; test and production instances can be read.
 - Only your computer can open the page, and only the browser you opened it in.
@@ -286,6 +288,31 @@ there once a module is installed, and a finished install leads to it. It is the 
 - When the instance cannot be read, the page says why, with **Sign in** where that solves it, and
   still lists the rest.
 
+## The client workshop
+
+**Workshop**, at the side, leads the sessions with a client before anything is installed. It is
+there for an accelerator that brings one. Use it in the workspace of your demo instance: the page
+shows the questions, and the instance shows the process
+([ADR-0091](../adr/0091-the-console-leads-a-client-workshop.md)).
+
+1. **Start with a client.** Write their name. Their answers are kept in a folder of that name on
+   this computer, never in git. You can close the page and go on another day.
+2. **Open a session.** It says who must be there, what to show and what to ask. Leave out a session
+   the client does without.
+3. **Answer each question** with a button: **Accept** takes our answer, **Change** asks for theirs,
+   **Settle later** asks who settles it and by when. Each answer is kept at once. One that cannot be
+   used says why.
+4. **Fill the lists**, such as people and teams, a row at a time or with **Paste from a
+   spreadsheet**. The page gives the headings to send to the client. Paste them with the rows, and
+   the columns can be in any order.
+5. **Make the files** when nothing is open. The new folder holds the client's data, `decisions.md`
+   for them to sign and `hand-work.md` with what is left to do after the install. When you
+   [install](#install-a-module), choose the client's own data and give that folder.
+
+What is under *For you, not for the client* stays folded: the page is often on a shared screen.
+
+In a terminal: `snagentic workshop show`, `save` and `finish`.
+
 ## Update sets, plugins, search and health check
 
 At the side, for the instance you work on. They read and change nothing:
@@ -320,7 +347,7 @@ leads to them.
 |---|---|
 | Instances | The folder your workspaces are kept in. Empty is `~/snagentic`. Changing it moves nothing: a workspace left in the old folder is no longer listed. |
 | Accelerators | The folder that holds the accelerators, or the repository they come from. Every workspace offers them. A workspace whose `snagentic.yaml` names its own (`accelerators.paths`) uses those first. |
-| Clients' data | The folder an install starts from when you choose the client's own data. |
+| Clients' data | The folder an install starts from when you choose the client's own data, and where the [workshop](#the-client-workshop) keeps a folder for each client. Empty, the workshop uses `~/snagentic-clients`. |
 | The client's licences | For the instance and the accelerator you work on. An install saves the ones you tick, and the next one starts from them. |
 
 **Save** checks each folder first: one that holds no accelerator, for example, is refused and the

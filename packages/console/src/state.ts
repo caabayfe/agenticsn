@@ -22,15 +22,23 @@ import type { GroupBy, Show } from "./groups";
 import type { Panel } from "./panel";
 import type { SettingsForm } from "./settings-form";
 import type { Offer, Values } from "./tasks";
+import { NO_WORKSHOP, type WorkshopPlace } from "./workshop";
 
 type Screen =
   | { readonly kind: "board" }
   // Every instance of the person, in whatever workspace it is.
   | { readonly kind: "home" }
   // What a module provides, or the pack, opened from the board; the board stays as it was.
-  | { readonly kind: "sheet"; readonly sheet: Sheet }
+  | {
+      readonly kind: "sheet";
+      readonly sheet: Sheet;
+      // Where closing it goes back to.
+      readonly from: "board" | "workshop";
+    }
   // What is left to do after an install; null until it is read.
   | { readonly kind: "checklist"; readonly list: Checklist | null }
+  // Leading a client through the accelerator; where the person is in it is kept beside.
+  | { readonly kind: "workshop" }
   // Every command, and one of them as a form with what it last gave (ADR-0071, phase 3).
   | { readonly kind: "tasks" }
   | {
@@ -103,6 +111,7 @@ export interface State {
   // The install panel, over whatever screen is shown (ADR-0077), and the sheet read beside it.
   readonly panel: Panel | null;
   readonly how: Sheet | null;
+  readonly workshop: WorkshopPlace;
   readonly working: Working | null;
   // The console's run of the install that is going on: the page's address keeps it, so a reload
   // finds the install again.
@@ -134,6 +143,7 @@ export const INITIAL: State = {
   screen: { kind: "board" },
   panel: null,
   how: null,
+  workshop: NO_WORKSHOP,
   working: null,
   following: null,
   failure: null,
@@ -201,6 +211,7 @@ export function enter(state: State, workspace: string, instance: string | null):
     unfolded: [],
     panel: null,
     how: null,
+    workshop: moved ? NO_WORKSHOP : state.workshop,
     following: null,
   };
 }

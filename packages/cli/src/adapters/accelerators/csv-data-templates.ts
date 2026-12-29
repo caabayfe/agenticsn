@@ -63,6 +63,9 @@ class CsvReader {
 
 export const parseCsv = (text: string): string[][] => new CsvReader(separatorOf(text)).read(text);
 
+// A spreadsheet copies its cells with tabs between them, quoted as in a CSV file.
+export const copiedCells = (text: string): string[][] => new CsvReader("\t").read(text);
+
 // Templates as CSV files in a directory outside the workspace's tracked files.
 export class CsvDataTemplates implements DataTemplates {
   async tracked(directory: string): Promise<boolean> {

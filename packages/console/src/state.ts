@@ -151,6 +151,8 @@ export type Effect =
       // The workspace the run works in; without one, wherever the console was started.
       readonly workspace?: string;
     }
+  // What a run the address names was asked: the page has to be where that run works first.
+  | { readonly kind: "look"; readonly run: string }
   // Follow a run that is already going on, from its first event.
   | { readonly kind: "follow"; readonly asked: "install"; readonly run: string }
   | { readonly kind: "secret"; readonly asked: RunName; readonly secret: string }

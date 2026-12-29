@@ -32,6 +32,7 @@ export async function runGh(args: readonly string[], run: GhRun): Promise<GhResu
       stderr: "pipe",
       signal: run.signal,
       timeout: run.timeoutMs,
+      windowsHide: true,
       env: childEnvironment({ GH_PROMPT_DISABLED: "1", GH_NO_UPDATE_NOTIFIER: "1", NO_COLOR: "1" }),
     });
   } catch {

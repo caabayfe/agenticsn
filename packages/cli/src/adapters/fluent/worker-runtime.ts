@@ -93,6 +93,7 @@ function spawnWorker(worker: Sandboxed, scratch: string, job: Job): Promise<Atte
     };
     const child = Bun.spawn([...worker.command], {
       cwd: scratch,
+      windowsHide: true,
       env: workerEnvironment(scratch, process.env, worker.environment),
       stdin: "ignore",
       stdout: "ignore",

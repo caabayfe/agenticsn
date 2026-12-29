@@ -26,6 +26,7 @@ async function* contents(root: string, objects: readonly string[]): AsyncGenerat
     stdin: "pipe",
     stdout: "pipe",
     stderr: "pipe",
+    windowsHide: true,
     env: childEnvironment({ GIT_TERMINAL_PROMPT: "0" }),
   });
   // Written while the output is read, so neither pipe fills up and blocks the other.

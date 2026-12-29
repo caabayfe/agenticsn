@@ -15,3 +15,10 @@ export function childEnvironment(
   }
   return env;
 }
+
+// For snagentic started again as itself (the console in the background, ADR-0090): it is the same
+// program doing the same work, so it keeps the credentials this one was given.
+export const ownEnvironment = (parent: Environment = process.env): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(parent).flatMap(([name, value]) => (value === undefined ? [] : [[name, value]])),
+  );

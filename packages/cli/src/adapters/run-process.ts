@@ -29,6 +29,7 @@ export async function runForBytes(
     stdin: input === undefined ? "ignore" : new Blob([input]),
     stdout: "pipe",
     stderr: "pipe",
+    windowsHide: true,
     env: childEnvironment(env),
   });
   // Read together, so neither pipe fills up and blocks the program.

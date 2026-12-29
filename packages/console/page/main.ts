@@ -1,5 +1,7 @@
 // The page in the browser: it turns clicks into actions, runs what a step asks of the console
 // and paints the state. Everything it decides is in ../src, tested without a browser.
+
+import type { InstallInput } from "../src/api";
 import { installAsked } from "../src/asked";
 import {
   catalog,
@@ -170,6 +172,17 @@ function follow(
   };
 }
 
+// Reads what a run was asked, the first thing its events say, and stops there.
+function look(run: string): void {
+  const source = new EventSource(`/api/runs/${run}/events`);
+  const said = (input: InstallInput | null) => {
+    source.close();
+    dispatch({ type: "found", input });
+  };
+  source.addEventListener("asked", (message) => said(installAsked(String(message.data))));
+  source.onerror = () => said(null);
+}
+
 // Asks the console what it offers, in the workspace the page serves when it has one.
 async function ask(workspace: string | undefined): Promise<void> {
   const asked = workspace === undefined ? "" : `?workspace=${encodeURIComponent(workspace)}`;
@@ -195,6 +208,8 @@ async function perform(effect: Effect): Promise<void> {
       await ask(effect.workspace);
     } else if (effect.kind === "run") {
       await start(effect);
+    } else if (effect.kind === "look") {
+      look(effect.run);
     } else if (effect.kind === "follow") {
       runs.set(effect.asked, effect.run);
       follow(effect.asked, effect.run, { type: "not-followed" });

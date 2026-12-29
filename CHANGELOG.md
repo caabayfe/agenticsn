@@ -13,9 +13,16 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   Its modules still install by name.
 - The console shows a workspace's accelerators to choose from, each with what it provides, where it
   showed one line of text. `accelerator list` gives that summary too.
+- The console goes on when you close the page or the terminal (ADR-0090). `snagentic ui` starts it
+  in the background and returns; run again, it opens the console that runs, on the install that is
+  going on; `--stop` stops it, and unused for 12 hours it stops by itself.
+- The computer's own notification says when a run of a minute or more is done, stopped, or waits
+  for a password (ADR-0090).
+- `snagentic ui --shortcut` puts a shortcut to the console on the desktop (ADR-0090).
 
 ### Changed
 
+- `snagentic ui` no longer stays in the terminal. `--foreground` does, as before.
 - The console says the failures people meet first in plain words, with the button that solves them:
   not signed in, a password refused, an instance asleep, not reached, too busy or not read yet. What
   snagentic said is under *Details*. The checklist does the same, and goes on by itself after the
@@ -24,11 +31,12 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Fixed
 
+- A page opened again while an install runs finds it in a workspace with several accelerators or
+  instances too.
 - A client's data file separated by semicolons is read. Excel writes one where the comma is the
   decimal mark, as in Spanish and Portuguese.
 - Ticks made in quick succession on the console's install form are all kept. The panel slid in again
   at every answer, so the next click missed what was moving.
-
 - An install or a pull no longer waits minutes for git's file watcher when the watcher cannot
   start. It goes on without it and says so, and `snagentic doctor` reports it (`git-file-watcher`).
 

@@ -1,4 +1,7 @@
 import { describe, expect, it } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { VERSION } from "@snagentic/core";
@@ -34,6 +37,24 @@ describe("snagentic entry point (real adapters)", () => {
     expect(result.stderr).toStartWith("error[runtime-options-set]: BUN_OPTIONS is set");
     expect(result.stderr).toContain("\nhint: ");
   });
+
+  // The real process, detached: found by a second command, and gone after a third (ADR-0090).
+  it("keeps its console running in the background until told to stop", async () => {
+    const config = await mkdtemp(join(tmpdir(), "snagentic-ui-"));
+    const env = { ...process.env, XDG_CONFIG_HOME: config };
+    try {
+      const started = await run(["ui", "--no-open"], env);
+      expect(started).toMatchObject({ exitCode: 0, stderr: "" });
+      const url = /http:\/\/127\.0\.0\.1:\d+\/\?token=[\w-]{43}/.exec(started.stdout)?.[0] ?? "";
+      expect((await fetch(url, { redirect: "manual" })).status).toBe(303);
+      expect((await run(["ui", "--no-open"], env)).stderr).toStartWith("error[console-running]");
+      expect((await run(["ui", "--stop"], env)).stdout).toBe("snagentic's console has stopped\n");
+      await expect(fetch(url)).rejects.toThrow();
+    } finally {
+      await run(["ui", "--stop"], env);
+      await rm(config, { recursive: true, force: true });
+    }
+  }, 30_000);
 
   // doctor builds a test flow with the embedded SDK (ADR-0028): about 4 s on a CI runner.
   const DOCTOR_TIMEOUT = 30_000;

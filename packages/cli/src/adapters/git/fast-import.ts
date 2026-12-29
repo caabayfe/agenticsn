@@ -31,6 +31,7 @@ export class FastImport {
       stdin: "pipe",
       stdout: "pipe",
       stderr: "pipe",
+      windowsHide: true,
       env: childEnvironment({ GIT_TERMINAL_PROMPT: "0" }),
     });
     return new FastImport(child);

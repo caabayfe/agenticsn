@@ -1,6 +1,6 @@
 # 0092. One guided set-up, for a new client and for one that only adds AI
 
-- Status: Proposed (2026-12-29; the direction is the product owner's, the details wait for approval)
+- Status: Accepted (2026-12-29, by the product owner, on a working mock-up)
 - Date: 2026-12-29
 - Requirements: G1, ASR-08, ASR-10, ASR-11, ASR-16
 - Amends: 0038 (what a client's own data may change), 0059 (where a licence is named), 0068 (a
@@ -107,6 +107,11 @@ The console was walked on 2026-12-29 as a consultant who does not know the accel
    - **Download:** an `.xlsx` with one sheet for each list, its columns, its drop-downs, and the rows
      given so far, or empty. It is made from the pack's `workshop.yaml` at that moment and never
      stored, so it cannot be out of date. It says the pack's version it was made from.
+   - **One file for everything, or a smaller one:** what every process shares (people, teams,
+     services, holidays), one process with only its own lists, or one list. The file for a process
+     goes to its owner. The teams and services its drop-downs offer are on a sheet of names, which
+     an import does not read. A list two processes use, such as Categories, is in both files, and
+     is the same list on the page.
    - **Import:** the page shows, for each sheet, the list it goes to, how its columns match, and how
      many rows are new, changed or the same. The person corrects it, then takes the rows.
    - A workbook of an older version, and a client's own file, work the same way: sheets and columns

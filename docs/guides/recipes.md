@@ -248,6 +248,10 @@ first by itself, and again for what its new applications bring; `--keep-apps` le
 applications as they are
 ([ADR-0088](../adr/0088-store-applications-at-their-latest-version.md)).
 
+From Setup Hub Common 7.0.2 on, ServiceNow also installs licensed applications by itself on
+non-production instances, every 6 hours. To prevent it, an administrator deactivates the scheduled job
+*Zero Touch Install Entitled Resources* after the update.
+
 ### An accelerator pack
 
 A pack is ready-made Fluent source and data templates for one product area ([ADR-0026](../adr/0026-accelerators-as-content-packs.md),

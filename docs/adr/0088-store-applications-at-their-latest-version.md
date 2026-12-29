@@ -81,6 +81,15 @@ went with them.
   Nothing reported it. An install saw it only because it reads back every record it delivers, and one
   of them was such an item. After a large batch, look at the menu, the portal and the workspaces, and
   run the test suites, before people work on the instance.
+- **An update can make ServiceNow install more by itself.** Setup Hub Common 7.0.2 (`sn_ia_common`)
+  brings the job *Zero Touch Install Entitled Resources*. Every 6 hours, on non-production instances
+  only, it installs applications the licence includes and ServiceNow marked for it. On pdi15
+  (2026-12-29) it added Impact, Cloud Cost Management, Portfolio Planning and Strategic Planning within
+  eight hours of the update. Tests running there stood still for 27 minutes during one of them, and
+  the server had gone down during another; the cause of that is not proven. No plan of ours lists
+  these applications. ServiceNow's way out is the property `sn_ia_common.zti_completed` set to `true`, or the
+  job deactivated. snagentic changes neither: whether a client wants the applications they pay for is
+  theirs to decide, before the update.
 - Undoing is ServiceNow's, not snagentic's: the batch plan keeps a rollback for some days (10 by
   default). It takes back all the applications of that batch together. After later work on the
   instance, a follow-up fix is usually the better way.

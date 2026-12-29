@@ -76,6 +76,11 @@ went with them.
 - Every later install moves what came out since. That is the purpose; `--keep-apps` is the way out.
 - **An update can change what a client's people see.** The plan puts major versions first, for the
   administrator to read their release notes. snagentic does not show those notes.
+- **An update can bring a fault of ServiceNow's own.** Admin Center 6.5.4 (pdi15, 2026-12-29) hid
+  every item of the application menu that has no query, 2,566 of 3,590, from administrators too.
+  Nothing reported it. An install saw it only because it reads back every record it delivers, and one
+  of them was such an item. After a large batch, look at the menu, the portal and the workspaces, and
+  run the test suites, before people work on the instance.
 - Undoing is ServiceNow's, not snagentic's: the batch plan keeps a rollback for some days (10 by
   default). It takes back all the applications of that batch together. After later work on the
   instance, a follow-up fix is usually the better way.

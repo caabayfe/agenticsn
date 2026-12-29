@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
+  type InstalledStoreApp,
   type InstallJournal,
   type InstallLimit,
   InstallLimitsConfirmedError,
@@ -51,6 +52,8 @@ interface World {
   readonly clientSetting?: string;
   // Fields the instance has; asked for only once a plugin is on.
   readonly fields?: readonly string[];
+  // The store applications installed now, each with the store's version (ADR-0088).
+  readonly storeApps?: readonly InstalledStoreApp[];
 }
 
 function world(options: World = {}) {
@@ -94,6 +97,7 @@ function world(options: World = {}) {
       available: async () => [
         { scope: "sn_app", version: "1.0.0", demoData: false, blocked: false },
       ],
+      installed: async () => options.storeApps ?? [],
     },
     templates: {
       tracked: async () => false,
@@ -128,6 +132,25 @@ const asked = (allow: readonly InstallLimit[]) => ({
 const pushed = (calls: readonly string[]) => calls.filter((c) => c.startsWith("push "));
 
 describe("an install told what it may do (ADR-0082)", () => {
+  it("asks before it updates applications no module needs, even where it may install those they need", async () => {
+    const waiting = {
+      sysId: "p",
+      scope: "sn_portal",
+      name: "P",
+      version: "1.0.0",
+      latest: "2.0.0",
+    };
+    const { deps, calls } = world({ storeApps: [waiting] });
+    const all = ["plugins", "store-apps", "settings"] as const;
+    const asks = await installPack(deps, asked(all));
+    expect(asks.outside).toEqual([
+      "updates 1 store application(s) no module asks for, 1 across a major version (--keep-apps leaves them)",
+    ]);
+    expect(calls).toEqual([]);
+    expect((await installPack(deps, asked([...all, "app-updates"]))).stopped).toBeNull();
+    expect(calls[0]).toBe("update sn_portal 2.0.0");
+  });
+
   it("confirms its own plan when it stays inside, and the report says who allowed what", async () => {
     const { deps, calls, files } = world({ pack: pack(PLUGIN) });
     const result = await installPack(deps, asked(["plugins"]));

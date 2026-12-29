@@ -1,3 +1,4 @@
+import type { AppUpdate } from "../../../kernel/app-updates";
 import { canonicalJson } from "../../../kernel/canonical-json";
 import { sha256Hex } from "../../../kernel/sha256";
 import type { Adoption } from "../../add/domain/materialize";
@@ -15,6 +16,7 @@ import type { MetRequirement } from "./install-requirements";
 import type { PlannedSetting } from "./install-settings";
 import type { PlannedDeletion } from "./module-deletions";
 import type { PlanWarning } from "./plan-warning";
+import { updateKey } from "./planned-updates";
 
 // The install plan a platform admin approves by its id before anything changes (ADR-0038,
 // items 2 and 3). Pure: built from the pack, the selection and the instance's mirrored facts.
@@ -107,6 +109,10 @@ export interface InstallPlan {
   readonly settings?: readonly PlannedSetting[];
   // The records each data job would change, counted when planned; absent when none is counted.
   readonly affected?: readonly AffectedCount[];
+  // The store applications brought to their latest version first; absent when none (ADR-0088).
+  readonly updates?: readonly AppUpdate[];
+  // They are only those the modules need newer: --keep-apps.
+  readonly keepApps?: true;
   readonly components: readonly PlannedComponent[];
   // The platform fields the modules read, each with its state on the instance.
   readonly fields: readonly PlannedField[];
@@ -199,13 +205,13 @@ export function installPlanId(plan: Omit<InstallPlan, "planId">): string {
     ...(plan.settings === undefined
       ? {}
       : { settings: plan.settings.map((s) => [s.property, s.record, s.source]) }),
+    // Absent when none, so those plans keep the ids they had.
+    ...(plan.updates === undefined ? {} : { updates: plan.updates.map(updateKey) }),
     components: plan.components.map((c) => ({
       key: `${c.kind}:${c.id}`,
       state: c.state,
       version: c.version,
       action: c.action,
-      // Absent unless upgraded, so other plans keep the ids they had (ADR-0070).
-      ...(c.upgradeTo === undefined ? {} : { upgradeTo: c.upgradeTo }),
       ...(c.demoData === true ? { demoData: true } : {}),
     })),
     fields: plan.fields.map((f) => `${f.module} ${f.table}.${f.field} ${f.state}`),
@@ -289,4 +295,6 @@ export interface InstallApproval {
   readonly version: string;
   readonly modules: readonly string[];
   readonly content: string;
+  // The updates approved, as updateKey names them: a resumed run makes no other (ADR-0088).
+  readonly updates?: readonly string[];
 }

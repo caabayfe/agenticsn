@@ -29,7 +29,7 @@ export type InstallProgress =
       readonly modules: number;
       // Modules an earlier run of the same plan finished: a resumed run skips them.
       readonly finished: number;
-      // Plugins and store applications still to activate, install or upgrade.
+      // Plugins and store applications still to activate or install.
       readonly components: number;
     }
   | { readonly kind: "start"; readonly step: string; readonly place: InstallPlace | null }

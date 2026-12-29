@@ -66,7 +66,10 @@ function deps(steps: InstallSteps, journal = memoryJournal().journal) {
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
     updateSets: { open: async () => [] },
-    catalog: { available: async () => [{ scope: "sn_dex", version: "5.3.2", blocked: false }] },
+    catalog: {
+      available: async () => [{ scope: "sn_dex", version: "5.3.2", blocked: false }],
+      installed: async () => [],
+    },
     templates: {
       tracked: async () => false,
       read: async () => null,

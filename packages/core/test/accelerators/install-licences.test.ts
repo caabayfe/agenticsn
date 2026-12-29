@@ -82,7 +82,7 @@ const deps = () => ({
     merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
   },
   updateSets: { open: async () => [] },
-  catalog: { available: async () => [] },
+  catalog: { available: async () => [], installed: async () => [] },
   templates: {
     tracked: async () => false,
     read: async () => null,

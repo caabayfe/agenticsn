@@ -23,10 +23,7 @@ const reasonOf = (error: unknown) => (error instanceof Error ? error.message : S
 
 // A refusal the instance stated (rights, unknown id) is a definite answer; anything else after
 // the request was sent leaves the outcome unknown.
-export async function startOnce(
-  request: () => Promise<ActivationProgress>,
-  unknown: UnknownOutcome,
-): Promise<ActivationProgress> {
+export async function startOnce<T>(request: () => Promise<T>, unknown: UnknownOutcome): Promise<T> {
   try {
     return await request();
   } catch (error) {

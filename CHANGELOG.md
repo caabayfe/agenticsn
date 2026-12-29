@@ -4,6 +4,19 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- `snagentic apps update <instance>` lists every installed store application with a newer version and,
+  with `--confirm`, updates them all in one ServiceNow batch, which ServiceNow can roll back together
+  for some days. `accelerator install` does it before anything else on a development instance, as part
+  of the plan the admin approves; `--keep-apps` leaves the applications as they are, except those a
+  module needs newer. The report lists the versions, for test and production to take (ADR-0088).
+
+### Removed
+
+- `apps install --upgrade`, replaced by `apps update`. It could not find the new version of most
+  installed applications: ServiceNow's store list leaves them out.
+
 ### Fixed
 
 - An install or a pull no longer waits minutes for git's file watcher when the watcher cannot

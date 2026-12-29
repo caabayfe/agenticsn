@@ -139,7 +139,8 @@ describe("the size of an install, before its detail (ADR-0079)", () => {
   it("opens with the totals: modules, what stays for good, rows and time", () => {
     const markup = panel(onPlan({ ...PLAN, dataSource: "demo" }));
     expect(markup).toContain("<b>1 plugin</b> turned on for good");
-    expect(markup).toContain("<b>2 store applications</b> installed or upgraded");
+    expect(markup).toContain("<b>1 store application</b> installed");
+    expect(markup).toContain("<b>1 store application</b> brought to the latest version");
     expect(markup).toContain("<b>120 rows</b> of demo data");
     expect(markup).toContain("<b>2 h to 4.5 h</b>");
     expect(markup.indexOf('class="totals"')).toBeLessThan(markup.indexOf("What it installs"));
@@ -215,6 +216,7 @@ describe("a run left alone (ADR-0079)", () => {
       modules: ["incident"],
       licences: ["pro"],
       demo: true,
+      keepApps: true,
       domain: "global",
       confirm: "p",
       pace: "gentle" as const,

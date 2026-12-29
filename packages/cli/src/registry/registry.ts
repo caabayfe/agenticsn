@@ -11,6 +11,7 @@ import { adopt } from "./adopt";
 import { advise } from "./advise";
 import { agentInstall } from "./agent-install";
 import { appsInstall } from "./apps-install";
+import { appsUpdate } from "./apps-update";
 import { authLogin } from "./auth-login";
 import { authLogout } from "./auth-logout";
 import { check } from "./check";
@@ -94,6 +95,7 @@ export const USE_CASES: readonly UseCase[] = [
   pluginsList,
   pluginsActivate,
   appsInstall,
+  appsUpdate,
   acceleratorList,
   acceleratorCheck,
   acceleratorChecklist,

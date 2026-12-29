@@ -1,3 +1,4 @@
+import { isMajor } from "../../../kernel/app-updates";
 import { plannedActions } from "./install-actions";
 import type { InstallPlan, PlannedComponent } from "./install-plan";
 import type { AgreedLimits, InstallLimit } from "./install-request";
@@ -8,7 +9,8 @@ import type { PlanWarning } from "./plan-warning";
 
 const WORDS: Readonly<Record<InstallLimit, string>> = {
   plugins: "turn on the plugins the modules need",
-  "store-apps": "install or upgrade the store applications they need",
+  "store-apps": "install or update the store applications they need",
+  "app-updates": "bring every other store application to its latest version",
   settings: "set ServiceNow settings that nobody has changed",
 };
 
@@ -23,9 +25,21 @@ function componentOutside(c: PlannedComponent, allows: Allows): string[] {
     return [`turns on the plugin ${c.id} ${needed}: it cannot be turned off again`];
   }
   if ((c.action === "install" || c.action === "upgrade") && !allows("store-apps")) {
-    return [`${c.action}s the store application ${c.id} ${needed}`];
+    const verb = c.action === "install" ? "installs" : "updates";
+    return [`${verb} the store application ${c.id} ${needed}`];
   }
   return [];
+}
+
+// The updates no module asks for: a limit of their own, as they change what no module names.
+function updatesOutside(plan: InstallPlan, allows: Allows): string[] {
+  const needed = new Set(plan.components.map((c) => c.id));
+  const others = (plan.updates ?? []).filter((u) => !needed.has(u.scope));
+  if (others.length === 0 || allows("app-updates")) return [];
+  const majors = others.filter(isMajor).length;
+  return [
+    `updates ${others.length} store application(s) no module asks for, ${majors} across a major version (--keep-apps leaves them)`,
+  ];
 }
 
 function settingsOutside(plan: InstallPlan, allows: Allows): string[] {
@@ -64,6 +78,7 @@ export function outsideLimits(plan: InstallPlan, allow: readonly InstallLimit[])
   const allows: Allows = (limit) => allow.includes(limit);
   return [
     ...plan.components.flatMap((c) => componentOutside(c, allows)),
+    ...updatesOutside(plan, allows),
     ...settingsOutside(plan, allows),
     ...actionsOutside(plan, allows),
     ...plan.earlierSets.map((s) => `completes the update set ${s.name} of an earlier install`),

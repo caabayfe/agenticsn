@@ -81,7 +81,7 @@ Every instance profile has a kind: `development`, `test` or `production`
 | | development | test, production |
 |---|---|---|
 | Pull, status, update sets (read) | yes | yes |
-| `push`, `adopt`, `plugins activate`, `apps install`, `accelerator install` | yes, gated | **not registered**: the commands and MCP tools don't exist for these instances |
+| `push`, `adopt`, `plugins activate`, `apps install`, `apps update`, `accelerator install` | yes, gated | **not registered**: the commands and MCP tools don't exist for these instances |
 | Credential requirement | normal developer roles | must hold `snc_read_only`; checked **before every connection**, refused otherwise |
 | Adding the profile | — | needs an explicit `--acknowledge-read-only` |
 

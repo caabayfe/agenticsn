@@ -37,5 +37,6 @@ export function installAsked(data: string): InstallInput | null {
   const pace = read(input, "pace");
   if (pace === "gentle" || pace === "steady") found.pace = pace;
   if (read(input, "demo") === true) found.demo = true;
+  if (read(input, "keepApps") === true) found.keepApps = true;
   return found;
 }

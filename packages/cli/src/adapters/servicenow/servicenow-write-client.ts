@@ -6,9 +6,11 @@ import {
   type InstanceApi,
   type InstanceWriter,
   type PluginActivator,
+  type StoreAppBatches,
   type StoreAppInstaller,
 } from "@snagentic/core";
 import { authorize, type RequestSender } from "./authorization";
+import { CicdAppBatches } from "./cicd-app-batches";
 import { CicdAppInstaller } from "./cicd-app-installer";
 import { CicdPluginActivator } from "./cicd-plugin-activator";
 import { ApiFluentInstaller } from "./fluent-installer";
@@ -22,6 +24,7 @@ export class ServiceNowWriteClient extends ServiceNowClient {
   // Plugin activation through the CI/CD API, over this connection.
   readonly plugins: PluginActivator = new CicdPluginActivator(this);
   readonly apps: StoreAppInstaller = new CicdAppInstaller(this);
+  readonly appBatches: StoreAppBatches = new CicdAppBatches(this);
   // Table API writes, for push.
   readonly writer: InstanceWriter = new TableApiWriter(this);
   // Fluent builds loaded and published through the ServiceNow IDE's endpoints (ADR-0028).

@@ -61,6 +61,7 @@ export const installInputOf = (request: InstallRequest) => ({
   ...(request.source.kind === "directory" ? { data: request.source.directory } : {}),
   ...(request.domain === undefined ? {} : { domain: request.domain }),
   ...(request.licences === undefined ? {} : { licences: [...request.licences] }),
+  ...(request.keepApps === true ? { keepApps: true } : {}),
 });
 
 // The plugins and store applications a module needs, as the instance has them.

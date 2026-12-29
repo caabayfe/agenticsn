@@ -9,6 +9,7 @@ import {
   findExisting,
   INSTALL_LIMITS,
   InstanceName,
+  installedStoreApps,
   installPatiently,
   installSettings,
   installSettingWriter,
@@ -100,6 +101,7 @@ function liveFacts(connection: Connection, now: () => Date) {
     catalog: {
       available: (scopes: readonly string[], signal: AbortSignal) =>
         storeOffers(pager, scopes, signal),
+      installed: (signal: AbortSignal) => installedStoreApps(pager, signal),
     },
     settings: installSettings(reader),
     affected: affectedCounter(pager),
@@ -129,7 +131,15 @@ const Input = z.object({
     .describe(
       "run the plan without a second approval when it does no more than this: plugins turns on " +
         "those the modules need (they cannot be turned off again), store-apps installs or " +
-        "upgrades applications, settings sets those nobody changed (ADR-0082)",
+        "updates the applications they need, app-updates brings every other one to its latest " +
+        "version, settings sets those nobody changed (ADR-0082)",
+    ),
+  keepApps: z
+    .boolean()
+    .default(false)
+    .describe(
+      "leave the store applications at the versions they have, except those a module needs newer " +
+        "(ADR-0088)",
     ),
   confirm: z.string().optional().describe("the plan id the admin approved"),
   pace: z
@@ -158,6 +168,7 @@ function queryOf(
     ...(input.domain === undefined ? {} : { domain: input.domain }),
     ...(input.licences === undefined ? {} : { licences: input.licences }),
     ...(input.sync ? { sync: true } : {}),
+    keepApps: input.keepApps,
     ...(input.confirm === undefined ? {} : { confirm: input.confirm }),
     ...(input.allow === undefined
       ? {}
@@ -173,7 +184,8 @@ export const acceleratorInstall = defineUseCase({
     details:
       "Without --confirm, create a local installation plan for review; with --sync, pull and " +
       "integrate first, so it is planned from the instance as it is now. With --confirm " +
-      "PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data " +
+      "PLAN_ID, execute that exact plan: every store application to its latest version (unless " +
+      "--keep-apps), prerequisites, validated module delivery and data " +
       "loads. With --allow, plan and run in one go when the plan does no more than what is named; " +
       "otherwise change nothing and say what needs approval. Rerun the same command to resume a " +
       "stopped installation. --data or --demo names " +
@@ -187,7 +199,8 @@ export const acceleratorInstall = defineUseCase({
   name: "install",
   description:
     "Install an accelerator pack's modules on a development instance (ADR-0038). Without " +
-    "--confirm it writes the install plan for the platform admin (components to activate, " +
+    "--confirm it writes the install plan for the platform admin (store applications to update, " +
+    "components to activate, " +
     "each module's update set and source, out-of-box records changed, data to load, risks) " +
     "and changes nothing. With --confirm <plan id> it runs exactly that plan: components, then " +
     "each module through validate, plan_push and push into its own update set, then the data, " +

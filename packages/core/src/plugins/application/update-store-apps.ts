@@ -1,0 +1,100 @@
+import type { AppUpdate, InstalledStoreApp } from "../../kernel/app-updates";
+import { TableName } from "../../kernel/table-name";
+import type { KeysetPager } from "../../sync/index";
+import {
+  StoreAppUpdateFailedError,
+  StoreAppUpdateStateUnknownError,
+  StoreVersionsUnreadableError,
+} from "../domain/errors";
+import type { ActivationProgress, BatchItem, StoreAppBatches } from "../ports";
+import {
+  type ActivationLimits,
+  type FollowDependencies,
+  follow,
+  startOnce,
+  type UnknownOutcome,
+} from "./follow-progress";
+
+// The integration user may not read sys_store_app itself; its fields are read through its parent.
+const LATEST = "ref_sys_store_app.latest_version";
+const LISTING = {
+  table: TableName.parse("sys_scope"),
+  fields: ["sys_id", "scope", "name", "version", LATEST],
+  kind: "snapshot" as const,
+  base: "sys_class_name=sys_store_app^active=true",
+};
+
+// The active store applications as the instance holds them now, each with the store's version
+// (ADR-0088). An update waits where that one is newer.
+export async function installedStoreApps(
+  pager: KeysetPager,
+  signal: AbortSignal,
+): Promise<InstalledStoreApp[]> {
+  const apps: InstalledStoreApp[] = [];
+  for await (const row of pager.rows(LISTING, signal)) {
+    const latest = row[LATEST];
+    if (latest === undefined) throw new StoreVersionsUnreadableError();
+    const scope = row["scope"] ?? "";
+    const version = row["version"] ?? "";
+    apps.push({ sysId: row["sys_id"] ?? "", scope, name: row["name"] ?? scope, version, latest });
+  }
+  return apps;
+}
+
+export interface StoreUpdateDependencies extends FollowDependencies {
+  readonly batches: StoreAppBatches;
+}
+
+export interface StoreUpdateOutcome {
+  readonly updated: number;
+  // Those the instance did not update, with its reason; the others are updated.
+  readonly refused: readonly { readonly scope: string; readonly reason: string }[];
+  readonly progressId: string;
+  readonly seconds: number;
+}
+
+// Hundreds of applications in one request: longer, and asked about less often, than one install.
+const BATCH_LIMITS: ActivationLimits = { pollMs: 15_000, maxWaitMs: 8 * 60 * 60_000 };
+
+function refusalsOf(updates: readonly AppUpdate[], items: readonly BatchItem[]) {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  return updates.flatMap(({ sysId, scope }) => {
+    const item = byId.get(sysId);
+    if (item?.state === "Installed") return [];
+    const reason = item === undefined ? "the batch did not report it" : item.message || item.state;
+    return [{ scope, reason }];
+  });
+}
+
+// Updates the applications in one ServiceNow batch, which orders their dependencies and keeps one
+// rollback for all of them, and follows it to the end (ADR-0088). Never retried, never demo data.
+export async function updateStoreApps(
+  deps: StoreUpdateDependencies,
+  updates: readonly AppUpdate[],
+  name: string,
+  signal: AbortSignal,
+  report: (progress: ActivationProgress) => void = () => {},
+): Promise<StoreUpdateOutcome> {
+  const started = deps.now().getTime();
+  const unknown: UnknownOutcome = (reason, progressId) =>
+    new StoreAppUpdateStateUnknownError(updates.length, reason, progressId);
+  const packages = updates.map((u) => ({ sysId: u.sysId, version: u.to }));
+  const first = await startOnce(() => deps.batches.start(name, packages, signal), unknown);
+  const { progressId } = first.progress;
+  const final = await follow(deps, first.progress, (id) => deps.batches.progress(id, signal), {
+    limits: BATCH_LIMITS,
+    signal,
+    report,
+    unknown,
+  });
+  const items = await deps.batches.results(first.resultsId, signal).catch((error) => {
+    throw unknown(`its result could not be read: ${String(error)}`, progressId);
+  });
+  const refused = refusalsOf(updates, items);
+  if (refused.length === updates.length) {
+    const reason = final.error || final.message || refused[0]?.reason || final.status;
+    throw new StoreAppUpdateFailedError(updates.length, progressId, reason);
+  }
+  const seconds = Math.round((deps.now().getTime() - started) / 1000);
+  return { updated: updates.length - refused.length, refused, progressId, seconds };
+}

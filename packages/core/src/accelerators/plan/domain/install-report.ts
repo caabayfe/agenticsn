@@ -2,6 +2,7 @@ import { requirementsSection, table } from "./install-document-sections";
 import { approvalLines } from "./install-limits";
 import type { InstallPlan, InstallRecord, InstallStepRecord } from "./install-plan";
 import { installedResult, leftOutModules } from "./left-out";
+import { UPDATE_STEP, updatedSection } from "./planned-updates";
 import { setupJobs, setupNext } from "./setup-jobs";
 
 // What an install did, as Markdown, beside the plan it ran (ADR-0038, item 3). Pure.
@@ -21,6 +22,7 @@ export function installReportDocument(
   const total = record.steps.reduce((n, s) => n + s.seconds, 0);
   const left = new Set(leftOutModules(record));
   const setup = stopped === null ? setupJobs(plan.modules.filter((m) => !left.has(m.id))) : [];
+  const updated = record.steps.some((s) => s.step === UPDATE_STEP && s.outcome === "done");
   return [
     `# Install report: ${plan.pack} ${plan.version} on ${plan.instance.name}`,
     "",
@@ -33,6 +35,7 @@ export function installReportDocument(
       ["Step", "Outcome", "Detail", "Seconds"],
       record.steps.map((s) => [s.step, OUTCOME[s.outcome], s.detail, String(s.seconds)]),
     ),
+    ...updatedSection(updated ? plan.updates : []),
     ...requirementsSection(plan),
     "",
     ...setupNext(setup),

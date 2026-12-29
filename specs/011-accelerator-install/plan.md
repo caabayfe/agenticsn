@@ -672,6 +672,9 @@ kind of instance is a problem. The itsm pack uses it for `demo-history` and `dem
 
 ## 19. Store applications older than a module needs (ADR-0070, 2026-12-13)
 
+> ADR-0088 replaces this section: every store application goes to its latest version first, in one
+> batch.
+
 **Why.** pdi15 holds `sn_coaching` 7.0.9; the itsm pack's l1-specialist needs 9.9.3, which the
 store offers. The plan called it `too-old` ("upgrade it on the instance") and skipped the module.
 The product owner decided the pack ensures the version its modules need. This amends item 3 of

@@ -122,8 +122,8 @@ export interface PackCheck {
   readonly report: PreflightReport | null;
 }
 
-// What an install's plan read of the store, and whether it may upgrade an application older than a
-// module needs (ADR-0070): check itself reads no instance and upgrades nothing.
+// What an install's plan read of the store, and whether it may update an application older than a
+// module needs (ADR-0088): check itself reads no instance and updates nothing.
 export interface StoreFacts {
   readonly available: readonly AvailableApp[];
   readonly upgrades: boolean;

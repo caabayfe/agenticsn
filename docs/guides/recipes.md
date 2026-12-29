@@ -233,6 +233,20 @@ snagentic pull dev                                                # bring in wha
 
 Add `--demo-data` to load the application's own demo data; snagentic can't remove it.
 
+### Every store application to its latest version
+
+```sh
+snagentic apps update dev                        # what has a newer version, major versions first; changes nothing
+snagentic apps update dev --confirm <planId>     # update exactly those, in one ServiceNow batch
+snagentic apps update dev --only sn_coaching     # only some of them, to do it in rounds
+snagentic pull dev
+```
+
+Read the release notes of the major versions in Application Manager first: an update can change what
+people see. ServiceNow can roll the whole batch back for some days. `accelerator install` does this
+first by itself; `--keep-apps` leaves the applications as they are
+([ADR-0088](../adr/0088-store-applications-at-their-latest-version.md)).
+
 ### An accelerator pack
 
 A pack is ready-made Fluent source and data templates for one product area ([ADR-0026](../adr/0026-accelerators-as-content-packs.md),

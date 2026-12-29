@@ -16,14 +16,16 @@ export interface InstallTime {
 
 export interface Work {
   readonly modules: number;
-  // Plugins and store applications it activates, installs or upgrades.
+  // Plugins and store applications it activates or installs.
   readonly components: number;
+  // Store applications it brings to their latest version, in one batch (ADR-0088).
+  readonly updates: number;
   readonly data: boolean;
 }
 
 // Measured on developer instances, 2026-11 and 2026-12: used until the instance has finished
 // enough modules of its own.
-const USUAL = { module: 120, component: 180, data: 100, pull: 80 } as const;
+const USUAL = { module: 120, component: 180, update: 12, data: 100, pull: 80 } as const;
 const ENOUGH = 3;
 // Modules take longer as the workspace grows and as they hold more: up to about this much.
 const SLOWER = 2.5;
@@ -45,7 +47,8 @@ function median(all: readonly number[]): number {
 export function estimateInstall(work: Work, reports: readonly string[]): InstallTime {
   const seen = reports.flatMap(moduleSeconds);
   const module = seen.length < ENOUGH ? USUAL.module : median(seen);
-  const rest = work.components * USUAL.component + (work.data ? USUAL.data : 0) + USUAL.pull;
+  const components = work.components * USUAL.component + work.updates * USUAL.update;
+  const rest = components + (work.data ? USUAL.data : 0) + USUAL.pull;
   const steady = {
     low: Math.round(work.modules * module + rest),
     high: Math.round((work.modules * module + rest) * SLOWER),
@@ -82,13 +85,11 @@ type Seen =
     }
   | { readonly kind: "start" | "rest" | "waiting" };
 
-const COMPONENT_STEP = /^(activate|install|upgrade) /;
+const COMPONENT_STEP = /^(activate|install) /;
 
 // The plugins and store applications a plan still changes, given the steps already finished.
 export function componentsLeft(plan: InstallPlan, finished: ReadonlySet<string>): number {
-  const planned = plan.components.filter((c) =>
-    ["activate", "install", "upgrade"].includes(c.action),
-  ).length;
+  const planned = plan.components.filter((c) => ["activate", "install"].includes(c.action)).length;
   const done = [...finished].filter((name) => COMPONENT_STEP.test(name)).length;
   return Math.max(0, planned - done);
 }

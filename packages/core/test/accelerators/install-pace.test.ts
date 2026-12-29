@@ -28,7 +28,7 @@ describe("the pace of an install (ADR-0079)", () => {
 });
 
 describe("how long an install takes (ADR-0079)", () => {
-  const work = { modules: 10, components: 0, data: false };
+  const work = { modules: 10, components: 0, updates: 0, data: false };
 
   it("reads it from the modules this instance finished before, as a range", () => {
     const { steady } = estimateInstall(work, [report(100, 60), report(110)]);
@@ -38,6 +38,11 @@ describe("how long an install takes (ADR-0079)", () => {
 
   it("has a figure of its own before the instance has finished a few", () => {
     expect(estimateInstall(work, [])).toEqual(estimateInstall(work, [report(1)]));
+  });
+
+  it("counts the store applications it brings to their latest version (ADR-0088)", () => {
+    const more = estimateInstall({ ...work, updates: 100 }, []).steady;
+    expect(more.low).toBeGreaterThan(estimateInstall(work, []).steady.low);
   });
 
   it("adds the rests of a gentle pace, longer after a plugin", () => {

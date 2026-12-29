@@ -13,11 +13,11 @@ import {
   selectionText,
   storeChanges,
   table,
-  upgrades,
 } from "./install-document-sections";
 import { outsideSection } from "./install-limits";
 import type { InstallPlan, PlannedComponent } from "./install-plan";
 import { settingsSection, settingsSummary } from "./install-settings-section";
+import { updatesSection } from "./planned-updates";
 import { setupJobs, setupSection, setupSummary } from "./setup-jobs";
 
 // The install plan as Markdown, written for the platform admin who approves the
@@ -27,7 +27,7 @@ const ACTION: Readonly<Record<PlannedComponent["action"], string>> = {
   none: "nothing (already active)",
   activate: "**activate**",
   install: "**install**",
-  upgrade: "**upgrade**",
+  upgrade: "**update**",
   blocked: "**blocked**",
 };
 
@@ -76,6 +76,7 @@ function components(plan: InstallPlan): string[] {
     "",
     `Installed through the platform's own installer, one at a time, waiting for each to finish. Activating a plugin usually cannot be undone; ${demoDataLine(plan)}.`,
     "",
+    ...updatesSection(plan.updates),
     ...componentNotes(plan),
     ...table(
       ["Component", "Kind", "Needed by", "On the instance", "The install will"],
@@ -224,7 +225,7 @@ function risks(plan: InstallPlan, outside: readonly string[]): string[] {
     "",
     "- **Timeouts.** A component install that loses its answer is followed on the instance, never requested twice. A module push that times out is planned again against the instance, so nothing is loaded twice.",
     "- **Resume.** Run the same command with the same plan id: finished steps are skipped (active components, modules the instance already holds, rows unchanged). A licensed component the instance refuses while the install runs leaves out the modules that need it, named in the report, and the install goes on: run it again once the instance is entitled.",
-    `- **Cannot be undone by the install:** component activations${upgrades(plan) ? " and store application upgrades" : ""}. Records it created can be removed through a follow-up change, reviewed like any other.`,
+    `- **Cannot be undone by the install:** component activations${plan.updates === undefined ? "" : " and store application updates (ServiceNow keeps a rollback of the batch for some days)"}. Records it created can be removed through a follow-up change, reviewed like any other.`,
     ...(plan.warnings.length === 0
       ? []
       : ["", "**Warnings:**", "", ...plan.warnings.map((w) => `- ${w.text}`)]),

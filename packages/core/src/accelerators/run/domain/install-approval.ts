@@ -5,6 +5,7 @@ import {
   type InstallPlan,
   selectionContent,
 } from "../../plan/domain/install-plan";
+import { updateKey } from "../../plan/domain/planned-updates";
 
 // What the admin approved, apart from the instance (spec 014, F7). The plan id also hashes the
 // instance's state (mirror commit, component states, fields, open update sets), which a stopped
@@ -33,6 +34,7 @@ export function installApproval(plan: InstallPlan): InstallApproval {
     version: plan.version,
     modules: plan.modules.map((m) => m.id),
     content: sha256Hex(content),
+    ...(plan.updates === undefined ? {} : { updates: plan.updates.map(updateKey) }),
   };
 }
 

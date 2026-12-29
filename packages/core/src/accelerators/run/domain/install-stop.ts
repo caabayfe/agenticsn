@@ -125,6 +125,7 @@ const BY_CODE: Readonly<Record<string, StopKind>> = {
   "instance-hibernating": "asleep",
   "activation-state-unknown": "still-working",
   "store-app-install-state-unknown": "still-working",
+  "store-app-update-state-unknown": "still-working",
   "component-change-running": "still-working",
   "authentication-failed": "sign-in",
   "pending-delivery-target": "half-delivered",

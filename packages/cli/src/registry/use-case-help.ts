@@ -37,5 +37,5 @@ export const HELP_GROUPS = {
   accelerator: "Inspect and install reusable capability packs",
   docs: "Maintain documentation backed by instance evidence",
   plugins: "Inspect plugins and activate development prerequisites",
-  apps: "Install store applications on development",
+  apps: "Install and update store applications on development",
 } as const;

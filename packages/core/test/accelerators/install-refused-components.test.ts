@@ -89,6 +89,7 @@ function deps(steps: InstallSteps = fakeSteps().steps, journal = memoryJournal()
         { scope: "sn_adv", version: "8.5.0", blocked: false },
         { scope: "sn_free", version: "1.2.0", blocked: false },
       ],
+      installed: async () => [],
     },
     templates: {
       tracked: async () => false,

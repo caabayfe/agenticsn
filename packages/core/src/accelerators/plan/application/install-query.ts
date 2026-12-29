@@ -23,6 +23,8 @@ export interface InstallQuery extends Selection {
   readonly domain?: string;
   // --licences: the client's licences; the plan keeps the modules they cover (ADR-0059).
   readonly licences?: readonly string[];
+  // --keep-apps: update only the store applications a module needs newer (ADR-0088).
+  readonly keepApps?: boolean;
 }
 
 export interface InstallPlanDependencies {

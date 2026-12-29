@@ -97,6 +97,7 @@ when the table is stale.
 | [0085](0085-a-client-sets-a-modules-own-property-at-install.md) | A client sets a module's own property at install | Accepted |
 | [0086](0086-structure-is-limited-not-size.md) | Structure is limited, not size | Accepted |
 | [0087](0087-the-plan-says-what-is-already-there.md) | The plan says what a client's rows find on the instance | Accepted |
+| [0088](0088-store-applications-at-their-latest-version.md) | An install brings every store application to its latest version first | Proposed |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

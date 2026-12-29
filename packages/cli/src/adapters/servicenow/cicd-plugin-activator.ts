@@ -13,6 +13,7 @@ export interface ApiCaller {
     path: string,
     what: string,
     signal: AbortSignal,
+    post?: { readonly body: string },
   ): Promise<unknown>;
 }
 

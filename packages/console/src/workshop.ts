@@ -1,6 +1,7 @@
 // The workshop as the page holds it (ADR-0091): what the console last said of it, where the person
 // is in it, and the one answer being written. Every answer is the use case's to keep and check.
 import type { ClientWorkshop, WorkshopFiles, WorkshopGuide } from "./api";
+import { type ListsAction, type ListsPlace, NO_LISTS } from "./client-data";
 
 export type WorkshopQuestion = ClientWorkshop["sessions"][number]["questions"][number];
 export type WorkshopSession = ClientWorkshop["sessions"][number];
@@ -64,7 +65,9 @@ export interface WorkshopPlace {
   // The files last made, until an answer changes.
   readonly made: WorkshopFiles | null;
   // What the person pressed while an answer was still to keep: done once it is kept.
-  readonly after: WorkshopAction | null;
+  readonly after: WorkshopAction | ListsAction | null;
+  // The client's lists, and their way to the instance (ADR-0092).
+  readonly lists: ListsPlace;
 }
 
 export const NO_WORKSHOP: WorkshopPlace = {
@@ -76,6 +79,7 @@ export const NO_WORKSHOP: WorkshopPlace = {
   takeDefaults: false,
   made: null,
   after: null,
+  lists: NO_LISTS,
 };
 
 export const questionIn = (client: ClientWorkshop, id: string): WorkshopQuestion | undefined =>

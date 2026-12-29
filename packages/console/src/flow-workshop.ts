@@ -3,6 +3,7 @@
 // files an install takes.
 
 import { outputOf, type WorkshopSaveInput } from "./api";
+import { listsStep, readRows } from "./flow-lists";
 import { only, run, type State, type Step } from "./state";
 import {
   type AnswerWord,
@@ -118,7 +119,10 @@ function pressed(state: State, replace: boolean): Step {
   const { draft } = place(state);
   if (draft?.kind === "paste") {
     if (draft.text.trim() === "") return only(state);
-    return save(state, { list: draft.list, rows: draft.text, replace });
+    // Rows that are added are read first, for the person to match their columns.
+    return replace
+      ? save(state, { list: draft.list, rows: draft.text, replace })
+      : readRows(state, { kind: "rows", list: draft.list, text: draft.text });
   }
   const change = kept(state);
   if (change === null) return only(at(state, { draft: null }));
@@ -221,7 +225,8 @@ export function workshopSaved(state: State, output: Output): Step {
   const client = outputOf("saveWorkshop", output);
   const done = { client, draft: null, name: "", after: null };
   const next = at({ ...state, working: null }, done);
-  return after === null ? only(next) : workshopStep(next, after);
+  if (after === null) return only(next);
+  return isWorkshopAction(after) ? workshopStep(next, after) : listsStep(next, after);
 }
 
 export const workshopMade = (state: State, output: Output): Step =>

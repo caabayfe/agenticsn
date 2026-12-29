@@ -5,6 +5,7 @@ import { listed, marked } from "./flow-checklist";
 import { connected } from "./flow-connect";
 import { placed } from "./flow-home";
 import { howSaid, installed, planned, pulled, signedIn } from "./flow-install";
+import { listsCompared, listsLoaded, listsMade, listsRead, listsTaken } from "./flow-lists";
 import { chosen } from "./flow-pick";
 import { rejoined } from "./flow-rejoin";
 import { settingsRead, settingsSaved, usedBefore } from "./flow-settings";
@@ -78,5 +79,10 @@ export const RESULTS: Readonly<Record<RunName, Result>> = {
   workshop: workshopSaid,
   saveWorkshop: workshopSaved,
   finishWorkshop: workshopMade,
+  exportLists: listsMade,
+  readLists: listsRead,
+  takeLists: listsTaken,
+  compareLists: listsCompared,
+  loadLists: listsLoaded,
   task: taskDone,
 };

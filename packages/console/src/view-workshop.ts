@@ -37,8 +37,10 @@ function howToLead(guide: WorkshopGuide): Markup {
 
 function clients(state: State, guide: WorkshopGuide, name: string): Markup {
   const held = whileWorking(state);
-  return html`<article class="workshop"><h1>${guide.title}</h1>
-    <p class="bridge">Show a client each process as it works, ask what must be different, and keep what they decide. At the end the page makes the files an install takes.</p>
+  // The same clients, on the way to their data.
+  const data = state.screen.kind === "lists";
+  return html`<article class="workshop"><h1>${data ? "A client's data" : guide.title}</h1>
+    <p class="bridge">${data ? "Take a client's people, teams and services from Excel, compare them with their ServiceNow, and add only what is new." : "Show a client each process as it works, ask what must be different, and keep what they decide. At the end the page makes the files an install takes."}</p>
     ${
       guide.clients.length === 0
         ? NOTHING
@@ -52,7 +54,7 @@ function clients(state: State, guide: WorkshopGuide, name: string): Markup {
       <input type="text" id="ws-name" data-set="workshop-name" value="${name}" autocomplete="off" spellcheck="false">
       <p class="hint">Their answers are kept in a folder of that name, on this computer, in <code>${guide.folder}</code>. You choose where in Settings, under Clients' data.</p>
       <div class="actions"><button type="submit" class="primary"${held}>Start</button></div></form>
-    ${howToLead(guide)}</article>`;
+    ${data ? NOTHING : howToLead(guide)}</article>`;
 }
 
 function sessionRow(state: State, session: WorkshopSession): Markup {
@@ -123,6 +125,8 @@ function overview(state: State, guide: WorkshopGuide, place: WorkshopPlace): Mar
     <p class="bridge">${guide.title}. <b>${client.decided} of ${client.asked} decided.</b></p>
     ${progress(client.decided, client.asked)}
     <ul class="bare ws-sessions">${client.sessions.map((session) => sessionRow(state, session))}</ul>
+    <section class="part"><h2>Their lists</h2><p>People, teams, services and the rest: fill them here or in Excel, and add them to their instance.</p>
+      <div class="actions"><button id="ws-lists" data-do="lists"${whileWorking(state)}>Open their data</button></div></section>
     ${stillOpen(place)}${finish(state, place)}${howToLead(guide)}
     <p class="hint">Every answer is kept as you give it, in <code>${client.file}</code></p></article>`;
 }

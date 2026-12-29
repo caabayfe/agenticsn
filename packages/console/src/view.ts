@@ -10,6 +10,7 @@ import { connectedView, connectView } from "./view-connect";
 import { failureView } from "./view-failure";
 import { kindOf, navigator, topbar } from "./view-frame";
 import { homeView } from "./view-home";
+import { listsView } from "./view-lists";
 import { packsView } from "./view-packs";
 import { followedInPanel, panelView } from "./view-panel";
 import { runView } from "./view-run";
@@ -71,6 +72,7 @@ function screen(state: State): Markup {
   if (shown.kind === "connected") return connectedView(state, shown);
   if (shown.kind === "checklist") return checklistView(state, shown.list);
   if (shown.kind === "workshop") return workshopView(state);
+  if (shown.kind === "lists") return listsView(state);
   if (shown.kind === "home") return homeView(state);
   if (shown.kind === "tasks") return tasksView(state);
   if (shown.kind === "task") {
@@ -92,7 +94,15 @@ const main = (state: State): Markup =>
 function side(state: State): Markup {
   const { working } = state;
   // These take a moment, and the page itself shows what they give.
-  const brief = ["choice", "workshop", "saveWorkshop", "finishWorkshop"];
+  const brief = [
+    "choice",
+    "workshop",
+    "saveWorkshop",
+    "finishWorkshop",
+    "exportLists",
+    "readLists",
+    "takeLists",
+  ];
   if (working === null || brief.includes(working.asked) || followedInPanel(state)) return NOTHING;
   const back =
     working.asked === "install"

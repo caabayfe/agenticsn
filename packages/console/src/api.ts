@@ -15,7 +15,11 @@ import type {
   SheetOutput,
   StatusOutput,
   TaskOutputs,
+  WorkshopCompareOutput,
+  WorkshopExportOutput,
   WorkshopFilesOutput,
+  WorkshopImportOutput,
+  WorkshopLoadOutput,
   WorkshopOutput,
   WorkshopSaveInput,
   WorkspacesOutput,
@@ -42,6 +46,10 @@ export type Checklist = ChecklistOutput;
 export type WorkshopGuide = WorkshopOutput;
 export type ClientWorkshop = ClientWorkshopOutput;
 export type WorkshopFiles = WorkshopFilesOutput;
+// A client's lists (ADR-0092): what a file would change, what their instance has, what was added.
+export type MatchedLists = WorkshopImportOutput;
+export type ComparedLists = WorkshopCompareOutput;
+export type LoadedLists = WorkshopLoadOutput;
 // A pack's or a module's sheet (ADR-0073), as blocks.
 export type Sheet = SheetOutput;
 export type SheetBlock = Sheet["blocks"][number];
@@ -90,6 +98,12 @@ export interface Asked extends TaskOutputs {
   readonly workshop: WorkshopGuide;
   readonly saveWorkshop: ClientWorkshop;
   readonly finishWorkshop: WorkshopFiles;
+  // A client's lists as an Excel file, and rows read from one, before and as they are taken.
+  readonly exportLists: WorkshopExportOutput;
+  readonly readLists: MatchedLists;
+  readonly takeLists: MatchedLists;
+  readonly compareLists: ComparedLists;
+  readonly loadLists: LoadedLists;
   // Any command, from the form its options make.
   readonly task: Record<string, unknown>;
 }
@@ -120,6 +134,11 @@ export const USE_CASE: Readonly<Record<Exclude<RunName, "task">, string>> = {
   workshop: "workshop show",
   saveWorkshop: "workshop save",
   finishWorkshop: "workshop finish",
+  exportLists: "workshop export",
+  readLists: "workshop import",
+  takeLists: "workshop import",
+  compareLists: "workshop compare",
+  loadLists: "workshop load",
 };
 
 // A run's output as the output of the use case that was asked. The console checked it against

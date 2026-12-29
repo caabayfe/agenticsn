@@ -26,6 +26,11 @@ const TITLES: Readonly<Record<RunName, string>> = {
   workshop: "Reading the workshop",
   saveWorkshop: "Keeping the answer",
   finishWorkshop: "Making the files",
+  exportLists: "Making the Excel file",
+  readLists: "Reading the rows",
+  takeLists: "Taking the rows",
+  compareLists: "Comparing with the instance",
+  loadLists: "Adding what is new",
   task: "Running",
 };
 

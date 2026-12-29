@@ -3,6 +3,7 @@
 
 import type { InstallInput } from "../src/api";
 import { installAsked } from "../src/asked";
+import { LARGEST_FILE } from "../src/client-data";
 import {
   catalog,
   changed,
@@ -208,12 +209,40 @@ async function start(effect: Extract<Effect, { kind: "run" }>): Promise<void> {
   follow(asked, id);
 }
 
+// Gives the person a file, as if they had pressed a link to it.
+function download(name: string, content: string): void {
+  const bytes = Uint8Array.from(atob(content), (letter) => letter.charCodeAt(0));
+  const address = URL.createObjectURL(new Blob([bytes]));
+  const link = Object.assign(document.createElement("a"), { href: address, download: name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(address), 10_000);
+}
+
+// Reads the file a person chose, for the console to say what is in it.
+function chosen(field: HTMLInputElement): void {
+  const file = field.files?.[0];
+  if (file === undefined) return;
+  const { name } = file;
+  if (file.size > LARGEST_FILE) {
+    dispatch({ type: "lists-file", name, content: null });
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const [, content = ""] = String(reader.result).split(",");
+    dispatch({ type: "lists-file", name, content });
+  };
+  reader.readAsDataURL(file);
+}
+
 async function perform(effect: Effect): Promise<void> {
   try {
     if (effect.kind === "catalog") {
       await ask(effect.workspace);
     } else if (effect.kind === "run") {
       await start(effect);
+    } else if (effect.kind === "download") {
+      download(effect.name, effect.content);
     } else if (effect.kind === "look") {
       look(effect.run);
     } else if (effect.kind === "follow") {
@@ -250,6 +279,10 @@ document.addEventListener("change", (event) => {
   const known = control instanceof HTMLInputElement || control instanceof HTMLSelectElement;
   if (!known || control.type === "text" || control.type === "password") return;
   takeTyped();
+  if (control instanceof HTMLInputElement && control.type === "file") {
+    chosen(control);
+    return;
+  }
   const action = changed({
     name: control.dataset["set"] ?? "",
     value: control.value,

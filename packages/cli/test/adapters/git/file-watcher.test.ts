@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { watcherOptions, watcherState } from "../../../src/adapters/git/file-watcher";
+import { WATCHER_GIT, watcherOptions, watcherState } from "../../../src/adapters/git/file-watcher";
 import { runGit } from "../../../src/adapters/git/run-git";
 
 // A git whose watcher is turned on (or not) and whose daemon commands succeed as given.
@@ -50,6 +50,11 @@ describe("git's file watcher", () => {
     expect(await watcherOptions(["status"], "/w", fails)).toEqual(["-c", "core.fsmonitor=false"]);
     expect(await watcherOptions(["status"], "/w", answers)).toEqual([]);
     expect(await watcherOptions(["rev-parse", "HEAD"], "/w", fails)).toEqual([]);
+  });
+
+  it("is asked through git, by whether the command succeeded", async () => {
+    expect(await WATCHER_GIT.succeeds(["--version"], tmpdir())).toBe(true);
+    expect(await WATCHER_GIT.succeeds(["no-such-command"], tmpdir())).toBe(false);
   });
 
   it("is never started by a test, even in a repository that turns it on", async () => {

@@ -31,7 +31,7 @@ const READS_FILES = new Set([
   "status",
 ]);
 
-const GIT: WatcherGit = {
+export const WATCHER_GIT: WatcherGit = {
   setting: async (cwd) => {
     const command = ["git", "config", "--type=bool", "--get", "core.fsmonitor"];
     return (await runProcess(command, { cwd })).stdout.trim();
@@ -48,7 +48,10 @@ const GIT: WatcherGit = {
   },
 };
 
-export async function watcherState(cwd: string, git: WatcherGit = GIT): Promise<FileWatcherState> {
+export async function watcherState(
+  cwd: string,
+  git: WatcherGit = WATCHER_GIT,
+): Promise<FileWatcherState> {
   if ((await git.setting(cwd)) !== "true") return "off";
   const watching = () => git.succeeds(["fsmonitor--daemon", "status"], cwd);
   if (await watching()) return "answers";

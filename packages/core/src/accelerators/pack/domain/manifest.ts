@@ -107,6 +107,7 @@ function entity(value: unknown): DataEntity | null {
     ...(fields?.["ownOnly"] === true && fields["idsFrom"] === undefined
       ? { ownOnly: true as const }
       : {}),
+    ...(fields?.["defaults"] === true ? { defaults: true as const } : {}),
     from: trimmedText(fields?.["from"]) || null,
   };
 }

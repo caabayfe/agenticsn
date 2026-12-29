@@ -88,6 +88,7 @@ describe("accelerator list and check", () => {
           { id: "core", label: "Core", modules: ["base"] },
           { id: "extra", label: "Extra", modules: ["extra"] },
         ],
+        workshop: false,
       },
     ]);
   });

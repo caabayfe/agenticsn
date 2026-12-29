@@ -2,6 +2,7 @@
 //
 //   accelerator.yaml                          the pack: id, version, requires, tested, processes
 //   README.md                                 the pack's map (not installed)
+//   workshop.yaml                             what to ask a client (ADR-0091, not installed)
 //   modules/<module>/module.yaml              the module: label, dependsOn, components, data
 //   modules/<module>/README.md                the module sheet (not installed)
 //   modules/<module>/source/<scope>/...       Fluent projects, copied to source/<scope>/...
@@ -10,6 +11,7 @@
 //   modules/<module>/data/demo/<entity>.csv   fictional demo data
 
 export const PACK_MANIFEST = "accelerator.yaml";
+export const WORKSHOP_FILE = "workshop.yaml";
 const MODULE_FILE = /^modules\/([^/]+)\/module\.yaml$/;
 const ADOPT_FILE = /^modules\/([^/]+)\/adopt\.yaml$/;
 const ENSURE_FILE = /^modules\/([^/]+)\/ensure\.yaml$/;
@@ -41,7 +43,7 @@ export function workspacePathOf(path: string): string | null {
 
 // Pack files that are documentation, the manifests or data: never copied to the workspace.
 export function isPackOnly(path: string): boolean {
-  if (path === PACK_MANIFEST || path.endsWith(".md")) return true;
+  if ([PACK_MANIFEST, WORKSHOP_FILE].includes(path) || path.endsWith(".md")) return true;
   const [top, , folder] = parts(path);
   return top === "modules" && (folder === "module.yaml" || folder === "data");
 }

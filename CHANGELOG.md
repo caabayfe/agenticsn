@@ -6,12 +6,22 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Added
 
+- The console leads a client workshop (ADR-0091): what to show in each session, what to ask, and
+  the client's answers, checked and kept as they are given. At the end it makes the data folder an
+  install takes, the page the client signs and the list of what is left to do by hand. A pack
+  declares its workshop in `workshop.yaml`; in a terminal it is `workshop show`, `save` and `finish`.
+- A data entity marked `defaults: true` starts a client's data from the pack's own rows (ADR-0091).
 - `snagentic apps update <instance>` lists every installed store application with a newer version and,
   with `--confirm`, updates them all in one ServiceNow batch, which ServiceNow can roll back together
   for some days. `accelerator install` does it before anything else on a development instance, as part
   of the plan the admin approves, and then brings what its new applications add to the latest version
   too; `--keep-apps` leaves the applications as they are, except those a
   module needs newer. The report lists the versions, for test and production to take (ADR-0088).
+
+### Removed
+
+- `apps install --upgrade`, replaced by `apps update`. It could not find the new version of most
+  installed applications: ServiceNow's store list leaves them out.
 
 ## [2.42.0] - 2026-12-29
 
@@ -39,11 +49,6 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   snagentic said is under *Details*. The checklist does the same, and goes on by itself after the
   sign-in.
 - Connecting an instance asks four things. The OAuth client and the folder are under *More options*.
-
-### Removed
-
-- `apps install --upgrade`, replaced by `apps update`. It could not find the new version of most
-  installed applications: ServiceNow's store list leaves them out.
 
 ### Fixed
 

@@ -47,8 +47,8 @@ export const counted = (count: number, word: string, many = `${word}s`): string 
   `${count} ${count === 1 ? word : many}`;
 
 // A boolean attribute, with its leading space: ` disabled`, or nothing.
-export const flag = (name: "disabled" | "checked" | "selected" | "open", on: boolean): string =>
-  on ? ` ${name}` : "";
+type Flag = "autofocus" | "checked" | "disabled" | "open" | "selected";
+export const flag = (name: Flag, on: boolean): string => (on ? ` ${name}` : "");
 
 // A titled list, left out when it has nothing to show.
 export function listed(title: string, items: readonly Markup[], ordered = false): Markup {

@@ -23,6 +23,9 @@ const TITLES: Readonly<Record<RunName, string>> = {
   keepLicences: "Saving the licences",
   checklist: "Checking what is left to do",
   saveDone: "Saving your ticks",
+  workshop: "Reading the workshop",
+  saveWorkshop: "Keeping the answer",
+  finishWorkshop: "Making the files",
   task: "Running",
 };
 

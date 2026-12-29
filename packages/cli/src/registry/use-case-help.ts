@@ -35,6 +35,7 @@ export const HELP_GROUPS = {
   agent: "Install coding-agent instructions, skills and hooks",
   updateSets: "Inspect collisions and export update sets",
   accelerator: "Inspect and install reusable capability packs",
+  workshop: "Lead a client through an accelerator and keep their answers",
   docs: "Maintain documentation backed by instance evidence",
   plugins: "Inspect plugins and activate development prerequisites",
   apps: "Install and update store applications on development",

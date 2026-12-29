@@ -2,6 +2,7 @@
 // decision 3). Types only: nothing of the product is in the page's bundle.
 import type {
   ChecklistOutput,
+  ClientWorkshopOutput,
   InstallInput,
   InstallOutput,
   InstanceListOutput,
@@ -14,10 +15,13 @@ import type {
   SheetOutput,
   StatusOutput,
   TaskOutputs,
+  WorkshopFilesOutput,
+  WorkshopOutput,
+  WorkshopSaveInput,
   WorkspacesOutput,
 } from "@snagentic/cli";
 
-export type { InstallInput, OnboardInput, RunEvent, SettingsInput, TaskOutputs };
+export type { InstallInput, OnboardInput, RunEvent, SettingsInput, TaskOutputs, WorkshopSaveInput };
 // What this computer remembers for the person (ADR-0076).
 export type Settings = SettingsOutput;
 // What connecting an instance came to (`onboard`, ADR-0056): its steps, and where it stopped.
@@ -33,6 +37,11 @@ export type InvalidPack = PackListOutput["invalid"][number];
 export type Status = StatusOutput;
 // What is left to do after an install (ADR-0081).
 export type Checklist = ChecklistOutput;
+// An accelerator's client workshop (ADR-0091): what to show and ask, a client's answers, and the
+// files they make.
+export type WorkshopGuide = WorkshopOutput;
+export type ClientWorkshop = ClientWorkshopOutput;
+export type WorkshopFiles = WorkshopFilesOutput;
 // A pack's or a module's sheet (ADR-0073), as blocks.
 export type Sheet = SheetOutput;
 export type SheetBlock = Sheet["blocks"][number];
@@ -77,6 +86,10 @@ export interface Asked extends TaskOutputs {
   readonly checklist: Checklist;
   // The steps of the checklist a person ticked.
   readonly saveDone: Settings;
+  // The workshop, with a client's answers when one is named.
+  readonly workshop: WorkshopGuide;
+  readonly saveWorkshop: ClientWorkshop;
+  readonly finishWorkshop: WorkshopFiles;
   // Any command, from the form its options make.
   readonly task: Record<string, unknown>;
 }
@@ -104,6 +117,9 @@ export const USE_CASE: Readonly<Record<Exclude<RunName, "task">, string>> = {
   keepLicences: "settings save",
   checklist: "accelerator checklist",
   saveDone: "settings save",
+  workshop: "workshop show",
+  saveWorkshop: "workshop save",
+  finishWorkshop: "workshop finish",
 };
 
 // A run's output as the output of the use case that was asked. The console checked it against

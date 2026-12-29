@@ -7,6 +7,8 @@ import { arranged, moduleView } from "./view-module";
 import { blocksView, text } from "./view-sheet-blocks";
 import { standingOn } from "./view-standing";
 
+type From = Extract<State["screen"], { readonly kind: "sheet" }>["from"];
+
 type Section = Sheet["sections"][number];
 
 const under = (title: Markup): Markup => html`<h4>${title}</h4>`;
@@ -42,7 +44,10 @@ function written(sheet: Sheet): Markup {
 const where = (sheet: Sheet): string =>
   sheet.module === null ? "README.md" : `modules/${sheet.module}/README.md`;
 
-function filled(sheet: Sheet, what: string, standing: Markup): Markup {
+const back = (from: From): string =>
+  from === "workshop" ? "← Back to the workshop" : "← Back to the modules";
+
+function filled(sheet: Sheet, from: From, what: string, standing: Markup): Markup {
   const page = arranged(sheet);
   return html`${page ? moduleView(sheet, standing) : html`${standing}${written(sheet)}`}
     <p class="hint">${
@@ -50,14 +55,14 @@ function filled(sheet: Sheet, what: string, standing: Markup): Markup {
         ? html`This page is the sheet the pack keeps for this module (<code>${where(sheet)}</code>): each section as its authors wrote it, under the page's own headings.`
         : html`This is the sheet the pack keeps for this ${what} (<code>${where(sheet)}</code>), as its authors wrote it.`
     }</p>
-    <p><button data-do="close" class="quiet">← Back to the modules</button></p>`;
+    <p><button data-do="close" class="quiet">${back(from)}</button></p>`;
 }
 
-export function sheetView(state: State, sheet: Sheet): Markup {
+export function sheetView(state: State, sheet: Sheet, from: From = "board"): Markup {
   const what = sheet.module === null ? "accelerator" : "module";
   const standing = standingOn(state, sheet.module);
   return html`<article class="sheet">
-    <p><button id="close-sheet" data-do="close" class="quiet" autofocus>← Back to the modules</button></p>
+    <p><button id="close-sheet" data-do="close" class="quiet" autofocus>${back(from)}</button></p>
     <h1>${sheet.label}</h1>
     <p class="who">${
       sheet.module === null
@@ -67,7 +72,7 @@ export function sheetView(state: State, sheet: Sheet): Markup {
     ${
       sheet.blocks.length === 0
         ? html`<p class="notice">Nothing says what this ${what} provides yet: its pack has no <code>${where(sheet)}</code>. Whoever keeps the pack writes it there.</p>${standing}`
-        : filled(sheet, what, standing)
+        : filled(sheet, from, what, standing)
     }
   </article>`;
 }

@@ -54,6 +54,9 @@ import { updateSetsTool } from "./update-sets-tool";
 import { upgrade } from "./upgrade";
 import type { UseCase } from "./use-case";
 import { validate } from "./validate";
+import { workshopFinish } from "./workshop-finish";
+import { workshopSave } from "./workshop-save";
+import { workshopShow } from "./workshop-show";
 import { workspaces } from "./workspaces";
 
 // Every operation snagentic offers. Adding one here adds its CLI command and, when marked
@@ -105,6 +108,9 @@ export const USE_CASES: readonly UseCase[] = [
   acceleratorValidateData,
   acceleratorInstall,
   acceleratorLoad,
+  workshopShow,
+  workshopSave,
+  workshopFinish,
   docsCensus,
   docsCheck,
   docsQuestions,

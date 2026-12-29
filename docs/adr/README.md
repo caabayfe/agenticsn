@@ -20,7 +20,7 @@ when the table is stale.
 | [0007](0007-disk-format-and-hash-contract.md) | Keep the v1 disk format, mirror branch and hash contract | Accepted (amended by 0014, 0015, 0017) |
 | [0008](0008-commercial-boundary.md) | Open core with a sealed premium engine behind the `Validator` port | Proposed |
 | [0009](0009-engineering-practices.md) | Engineering practices: TDD, strict typing, enforced boundaries | Accepted |
-| [0010](0010-v1-scope.md) | v1 scope and explicit exclusions | Accepted (amended by 0011, 0012, 0013, 0024, 0026, 0036, 0039, 0056, 0057, 0071, 0073) |
+| [0010](0010-v1-scope.md) | v1 scope and explicit exclusions | Accepted (amended by 0011, 0012, 0013, 0024, 0026, 0036, 0039, 0056, 0057, 0071, 0073, 0091) |
 | [0011](0011-enforcement-layers.md) | Enforcement layers | Accepted (amended by 0019) |
 | [0012](0012-production-read-only-by-construction.md) | Production access is read-only by construction | Accepted, pending the read-only role spike (amended by 0013, 0020, 0021, 0038, 0066) |
 | [0013](0013-v1.0-release-scope.md) | v1.0 release scope | Accepted (amended by 0018) |
@@ -92,7 +92,7 @@ when the table is stale.
 | [0080](0080-what-to-install-is-chosen-by-process.md) | What to install is chosen by process | Proposed (amended by 0084) |
 | [0081](0081-an-install-ends-in-a-checklist.md) | An install ends in a checklist | Proposed |
 | [0082](0082-a-set-up-is-asked-and-approved-once.md) | A set-up is asked and approved once | Accepted |
-| [0083](0083-the-code-stays-small-enough-to-maintain.md) | The code stays small enough to maintain | Accepted (amended by 0086) |
+| [0083](0083-the-code-stays-small-enough-to-maintain.md) | The code stays small enough to maintain | Accepted (amended by 0086, 0091) |
 | [0084](0084-a-choice-is-made-by-process-everywhere.md) | What to install is chosen by process everywhere, and profiles go | Accepted (amended by 0089) |
 | [0085](0085-a-client-sets-a-modules-own-property-at-install.md) | A client sets a module's own property at install | Accepted |
 | [0086](0086-structure-is-limited-not-size.md) | Structure is limited, not size | Accepted |
@@ -100,6 +100,7 @@ when the table is stale.
 | [0088](0088-store-applications-at-their-latest-version.md) | An install brings every store application to its latest version first | Proposed |
 | [0089](0089-a-pack-says-what-a-licence-includes-and-what-is-not-ready.md) | A pack says what a licence includes, and which process is not ready | Accepted |
 | [0090](0090-the-console-runs-in-the-background-one-per-person.md) | The console runs in the background, one per person | Accepted |
+| [0091](0091-the-console-leads-a-client-workshop.md) | The console leads a client workshop | Accepted |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

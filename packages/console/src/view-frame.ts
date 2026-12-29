@@ -104,6 +104,20 @@ const checklist = (state: State, locked: boolean): Markup =>
       )
     : NOTHING;
 
+// The client workshop, where the accelerator has one.
+const workshop = (state: State, locked: boolean): Markup =>
+  state.packs?.find((p) => p.id === state.pack)?.workshop === true
+    ? item(
+        {
+          action: "workshop",
+          icon: "people",
+          title: "Workshop",
+          here: state.screen.kind === "workshop",
+        },
+        locked,
+      )
+    : NOTHING;
+
 // A command the navigator names by itself is not also shown as one of all the tasks.
 const inTasks = ({ screen }: State): boolean =>
   screen.kind === "tasks" ||
@@ -119,7 +133,7 @@ export function navigator(state: State): Markup {
       state.workspace === null
         ? NOTHING
         : html`${instanceCard(state)}<div class="choices">${choices(state, locked)}</div>
-          <div class="places">${item({ action: "board", icon: "modules", title: "Modules", here: modules }, locked)}${checklist(state, locked)}${everyday(state, locked)}</div>
+          <div class="places">${item({ action: "board", icon: "modules", title: "Modules", here: modules }, locked)}${workshop(state, locked)}${checklist(state, locked)}${everyday(state, locked)}</div>
 `
     }
     <div class="foot">${state.offers.length === 0 ? NOTHING : item({ action: "tasks", icon: "tasks", title: "All tasks", here: inTasks(state) }, locked)}${item({ action: "open-settings", icon: "settings", title: "Settings", here: kind === "settings" }, locked)}
@@ -131,6 +145,7 @@ const TITLES: Readonly<Record<State["screen"]["kind"], string>> = {
   board: "Modules",
   sheet: "Modules",
   checklist: "Checklist",
+  workshop: "Workshop",
   settings: "Settings",
   tasks: "All tasks",
   task: "All tasks",

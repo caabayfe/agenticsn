@@ -1163,6 +1163,85 @@ Examples:
 
 All commands also take `--format agent|json|text` and `--workspace <path>`.
 
+### `workshop show`
+
+```
+snagentic workshop show <pack> [client] [options]
+```
+
+Show a client workshop and what is still open
+
+An accelerator's workshop says what to show a client in each session, what to ask, and our own answer to it. With a client's name, list what they decided and what is open.
+
+**Effects:** Reads the pack and the client's answers on this computer; does not call an instance.
+
+MCP tool: none.
+
+Examples:
+
+- `snagentic workshop show itsm`
+- `snagentic workshop show itsm Acme`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
+### `workshop save`
+
+```
+snagentic workshop save <pack> <client> [options]
+```
+
+Keep a client's answer from a workshop
+
+Start a workshop with a client, or keep one answer, rows of a list or a session the client does without. An incomplete answer is kept too, and shows as open. The answers are in the clients' data folder (settings save --data), else in ~/snagentic-clients.
+
+**Effects:** Writes the client's answers on this computer, outside git; does not call an instance.
+
+MCP tool: none.
+
+Options:
+
+- `--question <question>`: the question answered, by its id
+- `--answer <answer>`: the answer, of those the question takes (one of: yes, no, accept, change, provided, none, discuss)
+- `--value <value>`: the client's own value, with change or provided
+- `--comment <comment>`: what they said; with discuss, who settles it and when
+- `--list <list>`: the list the rows are for, by its name
+- `--rows <rows>`: rows copied from a spreadsheet, with or without the list's headings
+- `--row <row>`: the row the rows take the place of, from 1; no rows removes it (range: 0–9007199254740991)
+- `--replace`: the rows take the place of the whole list
+- `--leave-out <leave-out>`: a session this client does without, by its id
+- `--bring-back <bring-back>`: a session left out before, by its id
+
+Examples:
+
+- `snagentic workshop save itsm Acme`
+- `snagentic workshop save itsm Acme --question I4 --answer change --value 10`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
+### `workshop finish`
+
+```
+snagentic workshop finish <pack> <client> [options]
+```
+
+Make an install's files from a client's answers
+
+Once nothing is open, write the client's data as an install takes it, with decisions.md for the client to sign and hand-work.md for what is left to a person.
+
+**Effects:** Writes a new folder beside the client's answers on this computer, never over another; does not call an instance.
+
+MCP tool: none.
+
+Options:
+
+- `--accept-defaults`: take our defaults nobody answered, after the date agreed with the client
+
+Examples:
+
+- `snagentic workshop finish itsm Acme`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
 ### `docs census`
 
 ```

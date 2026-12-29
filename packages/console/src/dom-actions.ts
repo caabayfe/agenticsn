@@ -7,6 +7,7 @@ import type { Action } from "./flow";
 import { isLimit } from "./limits";
 import { read } from "./read";
 import { offersIn, type Values } from "./tasks";
+import { leading, noting } from "./workshop-actions";
 
 interface Touched {
   // The control's data-set name.
@@ -63,6 +64,7 @@ export function changed(touched: Touched): Action | null {
   if (name.startsWith("connect-")) return connecting(touched);
   if (name.startsWith("settings-")) return remembering(touched);
   if (name.startsWith("task")) return filling(touched);
+  if (name.startsWith("workshop-")) return noting(touched);
   switch (name) {
     case "instance":
       return value === "" ? null : { type: "choose", instance: value };
@@ -208,6 +210,7 @@ export function clicked(name: string, value: string): Action | null {
     installing(name, value) ??
     picking(name, value) ??
     placed(name, value) ??
+    leading(name, value) ??
     opening(name, value);
   if (arranged !== null) return arranged;
   const known = BUTTONS.find((button) => button === name);

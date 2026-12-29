@@ -4,15 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
-## [2.43.0] - 2026-12-29
-
 ### Added
 
-- The console leads a client workshop (ADR-0091): what to show in each session, what to ask, and
-  the client's answers, checked and kept as they are given. At the end it makes the data folder an
-  install takes, the page the client signs and the list of what is left to do by hand. A pack
-  declares its workshop in `workshop.yaml`; in a terminal it is `workshop show`, `save` and `finish`.
-- A data entity marked `defaults: true` starts a client's data from the pack's own rows (ADR-0091).
 - `snagentic apps update <instance>` lists every installed store application with a newer version and,
   with `--confirm`, updates them all in one ServiceNow batch, which ServiceNow can roll back together
   for some days. `accelerator install` does it before anything else on a development instance, as part
@@ -24,6 +17,16 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 - `apps install --upgrade`, replaced by `apps update`. It could not find the new version of most
   installed applications: ServiceNow's store list leaves them out.
+
+## [2.43.0] - 2026-12-29
+
+### Added
+
+- The console leads a client workshop (ADR-0091): what to show in each session, what to ask, and
+  the client's answers, checked and kept as they are given. At the end it makes the data folder an
+  install takes, the page the client signs and the list of what is left to do by hand. A pack
+  declares its workshop in `workshop.yaml`; in a terminal it is `workshop show`, `save` and `finish`.
+- A data entity marked `defaults: true` starts a client's data from the pack's own rows (ADR-0091).
 
 ## [2.42.0] - 2026-12-29
 

@@ -13,9 +13,10 @@ const ITSELF = "packages/cli/src/adapters/console/background-console.ts";
 const SPAWN = /Bun\.spawn(?:Sync)?\(|from "node:child_process"/g;
 
 function productFiles(): string[] {
-  return [...new Glob("packages/*/src/**/*.ts").scanSync(ROOT)].filter(
-    (path) => !path.endsWith(".test.ts"),
-  );
+  // Windows gives its own separators.
+  return [...new Glob("packages/*/src/**/*.ts").scanSync(ROOT)]
+    .map((path) => path.replaceAll("\\", "/"))
+    .filter((path) => !path.endsWith(".test.ts"));
 }
 
 describe("child processes never get instance credentials", () => {

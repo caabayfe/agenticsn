@@ -4,7 +4,8 @@ import { qualifiedName, type UseCase, type UseCaseContext } from "../registry/us
 import { isInternal } from "../registry/use-case-help";
 import { inWorkspace, workspaceIfAny } from "../registry/workspace-root";
 import { type ConsoleAccess, guard } from "./guard";
-import { type AskedOfRun, createRuns, type RunEvent, type Runs } from "./runs";
+import type { Notice } from "./notices";
+import { type AskedOfRun, createRuns, type RunEvent, type Runs, type WorkingRun } from "./runs";
 
 // The local console's server side (ADR-0071, decision 2): the registry and nothing else. It lists
 // the use cases, runs one and lets a page follow the run. It knows no use case by name, so every
@@ -18,6 +19,7 @@ interface ConsoleOptions {
   readonly assets: Readonly<Record<string, string>>;
   readonly version: string;
   readonly newId: () => string;
+  readonly notify?: (notice: Notice) => void;
 }
 
 const TYPES: Readonly<Record<string, string>> = {
@@ -157,6 +159,8 @@ function runRoute(request: Request, runs: Runs, path: string): Promise<Response>
 
 export interface Console {
   handle(request: Request): Promise<Response>;
+  // What it is running now.
+  working(): readonly WorkingRun[];
   // Cancels what is running and waits for it: the console is stopping.
   stop(): Promise<void>;
 }
@@ -167,7 +171,11 @@ export function createConsole(
   options: ConsoleOptions,
 ): Console {
   const forPeople = useCases.filter((u) => u.cli !== false && !isInternal(u.help));
-  const runs = createRuns(forPeople, context, { newId: options.newId });
+  const { newId, notify } = options;
+  const runs = createRuns(forPeople, context, {
+    newId,
+    ...(notify === undefined ? {} : { notify }),
+  });
   const contextOf = (workspace: string | null | undefined): UseCaseContext =>
     workspace === null || workspace === undefined ? context : inWorkspace(context, workspace);
   // Read at each request: an instance added while the console runs is offered at once.
@@ -184,7 +192,7 @@ export function createConsole(
     const inContext = contextOf(body.workspace);
     const names = (await offered(inContext)).map(({ useCase }) => qualifiedName(useCase));
     const id = names.includes(body.useCase)
-      ? runs.start(body.useCase, body.input, inContext)
+      ? runs.start(body.useCase, body.input, inContext, await servedBy(inContext))
       : null;
     return id === null ? empty(404) : json({ id }, 201);
   };
@@ -203,6 +211,7 @@ export function createConsole(
       if (checked.kind !== "allowed") return checked.response;
       return routes(request, new URL(request.url));
     },
+    working: () => runs.working(),
     stop: () => runs.stop(),
   };
 }

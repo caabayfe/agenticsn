@@ -215,9 +215,16 @@ describe("generated CLI", () => {
     expect(await runCli(["ui"], [], FAKE_CONTEXT, captureIo(), options)).toBe(0);
     const argv = ["--workspace", "/w", "ui", "--port", "4170", "--no-open"];
     expect(await runCli(argv, [], FAKE_CONTEXT, captureIo(), options)).toBe(0);
+    expect(await runCli(["ui", "--stop"], [], FAKE_CONTEXT, captureIo(), options)).toBe(0);
+    expect(await runCli(["ui", "--foreground"], [], FAKE_CONTEXT, captureIo(), options)).toBe(0);
+    expect(await runCli(["ui", "--shortcut"], [], FAKE_CONTEXT, captureIo(), options)).toBe(0);
+    const plain = { port: 0, open: true, foreground: false, stop: false, shortcut: false };
     expect(served).toEqual([
-      [{ port: 0, open: true }, undefined],
-      [{ port: 4170, open: false }, "/w"],
+      [plain, undefined],
+      [{ ...plain, port: 4170, open: false }, "/w"],
+      [{ ...plain, stop: true }, undefined],
+      [{ ...plain, foreground: true }, undefined],
+      [{ ...plain, shortcut: true }, undefined],
     ]);
   });
 

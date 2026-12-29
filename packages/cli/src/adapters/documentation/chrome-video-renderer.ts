@@ -61,7 +61,13 @@ const launch = (program: string, profile: string, signal: AbortSignal) =>
       "--no-default-browser-check",
       "about:blank",
     ],
-    { stdout: "ignore", stderr: "ignore", env: childEnvironment(), signal },
+    {
+      stdout: "ignore",
+      stderr: "ignore",
+      windowsHide: true,
+      env: childEnvironment(),
+      signal,
+    },
   );
 
 // Starts the browser and waits for its DevTools endpoint. A start that gives none (seen on CI,

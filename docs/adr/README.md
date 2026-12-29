@@ -98,6 +98,7 @@ when the table is stale.
 | [0086](0086-structure-is-limited-not-size.md) | Structure is limited, not size | Accepted |
 | [0087](0087-the-plan-says-what-is-already-there.md) | The plan says what a client's rows find on the instance | Accepted |
 | [0089](0089-a-pack-says-what-a-licence-includes-and-what-is-not-ready.md) | A pack says what a licence includes, and which process is not ready | Proposed |
+| [0090](0090-the-console-runs-in-the-background-one-per-person.md) | The console runs in the background, one per person | Proposed |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

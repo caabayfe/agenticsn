@@ -16,6 +16,7 @@ export const runOpener = (command: string[]): Promise<number> =>
     stdin: "ignore",
     stdout: "ignore",
     stderr: "ignore",
+    windowsHide: true,
     env: childEnvironment(),
   }).exited;
 

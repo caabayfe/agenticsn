@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { z } from "zod";
+import type { Notice } from "../../src/console/notices";
 import { createRuns, type RunEvent, type Runs } from "../../src/console/runs";
 import { defineUseCase, type UseCase } from "../../src/registry/use-case";
 import { echoUseCase, FAKE_CONTEXT, progressUseCase, waitForCancelUseCase } from "../support/fakes";
@@ -205,5 +206,88 @@ describe("the console's runs (ADR-0071)", () => {
     expect(runs.follow("run-4")).not.toBeNull();
     expect(runs.follow("run-1")).not.toBeNull();
     runs.cancel("run-1");
+  });
+});
+
+describe("what a run tells the person who looked away (ADR-0090)", () => {
+  // Runs whose clock the test moves, and the notices they showed.
+  function watched(...useCases: UseCase[]) {
+    let now = 0;
+    const notices: Notice[] = [];
+    const context = { ...FAKE_CONTEXT, clock: () => new Date(now) };
+    const runs = createRuns(useCases, context, {
+      newId: () => "run-1",
+      notify: (notice) => notices.push(notice),
+    });
+    return { runs, notices, after: (seconds: number) => (now += seconds * 1000) };
+  }
+
+  it("says that a long run is done", async () => {
+    const gate = Promise.withResolvers<void>();
+    const slow = echoUseCase({
+      handle: async () => {
+        await gate.promise;
+        return { echoed: "x" };
+      },
+    });
+    const { runs, notices, after } = watched(slow);
+    runs.start("echo-text", { message: "x" });
+    after(61);
+    gate.resolve();
+    await all(runs, "run-1");
+    expect(notices).toHaveLength(1);
+    expect(notices[0]?.title).toBe("snagentic");
+    expect(notices[0]?.text).toEndWith(" is done.");
+  });
+
+  it("says that it needs a password, or that it stopped, naming the instance", async () => {
+    const gate = Promise.withResolvers<void>();
+    const { runs, notices, after } = watched(secretUseCase(() => gate.promise));
+    runs.start("auth login", { instance: "dev" });
+    after(61);
+    gate.resolve();
+    await Bun.sleep(0);
+    runs.answer("run-1", "pw");
+    await all(runs, "run-1");
+    expect(notices.map((n) => n.text)).toEqual([
+      "“auth login” (dev) needs your password. Open the page to go on.",
+      "“auth login” (dev) is done.",
+    ]);
+    const gone = Promise.withResolvers<void>();
+    const failing = watched(
+      secretUseCase(async () => {
+        await gone.promise;
+        throw new Error("unreachable");
+      }),
+    );
+    failing.runs.start("auth login", { instance: "dev" });
+    failing.after(61);
+    gone.resolve();
+    await all(failing.runs, "run-1");
+    expect(failing.notices.map((n) => n.text)).toEqual([
+      "“auth login” (dev) stopped and needs you. Open the page to see why.",
+    ]);
+  });
+
+  it("says nothing of a short run, or of one the person stopped", async () => {
+    const short = watched(echoUseCase());
+    short.runs.start("echo-text", { message: "x" });
+    await all(short.runs, "run-1");
+    expect(short.notices).toEqual([]);
+    const stopped = watched(waitForCancelUseCase());
+    stopped.runs.start("wait-for-cancel", { message: "x" });
+    stopped.after(61);
+    stopped.runs.cancel("run-1");
+    await all(stopped.runs, "run-1");
+    expect(stopped.notices).toEqual([]);
+  });
+
+  it("says what it is doing until it ends", async () => {
+    const { runs } = watched(waitForCancelUseCase());
+    runs.start("wait-for-cancel", { message: "x" }, FAKE_CONTEXT, "/work");
+    expect(runs.working()).toMatchObject([{ id: "run-1", workspace: "/work" }]);
+    runs.cancel("run-1");
+    await all(runs, "run-1");
+    expect(runs.working()).toEqual([]);
   });
 });

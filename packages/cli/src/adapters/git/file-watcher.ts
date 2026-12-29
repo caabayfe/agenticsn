@@ -41,6 +41,7 @@ export const WATCHER_GIT: WatcherGit = {
     const child = Bun.spawn(["git", ...args], {
       cwd,
       stdio: ["ignore", "ignore", "ignore"],
+      windowsHide: true,
       env: childEnvironment(),
       timeout: ANSWER_MS,
     });

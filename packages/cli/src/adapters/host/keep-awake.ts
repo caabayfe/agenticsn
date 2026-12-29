@@ -27,6 +27,7 @@ const spawnQuietly = (command: string[]): { kill(): void } =>
     stdin: "ignore",
     stdout: "ignore",
     stderr: "ignore",
+    windowsHide: true,
     env: childEnvironment(),
   });
 

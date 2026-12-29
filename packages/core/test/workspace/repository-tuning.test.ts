@@ -38,27 +38,11 @@ describe("large-repository tuning of any workspace clone (spec 014, PERF2-04)", 
     expect(written).toEqual([]);
   });
 
-  it("replaces only the value an earlier snagentic set", async () => {
-    for (const [current, written] of [
-      ["true", ["core.fsmonitor"]],
-      ["false", []],
-      [null, []],
-    ] as const) {
-      const store = {
-        repositoryTuning: async () => [
-          { key: "core.fsmonitor", value: "false", replaces: "true", current },
-        ],
-        tuneRepository: async () => {},
-      };
-      expect(await applyRepositoryTuning(store, "/w")).toEqual([...written]);
-    }
-  });
-
   it("doctor warns about a clone without the tuning, naming what applies it", async () => {
     const { store } = tunedStore({});
     const check = await checkRepositoryTuning(store, "/w");
     expect(check).toMatchObject({ name: "git-tuning", status: "warn" });
-    expect(check.detail).toContain("feature.manyFiles=true, core.untrackedCache=true");
+    expect(check.detail).toContain("feature.manyFiles, core.untrackedCache");
     expect(check.hint).toContain("snagentic integrate");
     expect(check.hint).toContain("git config feature.manyFiles true");
   });

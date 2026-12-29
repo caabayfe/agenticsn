@@ -7,19 +7,18 @@ export interface RepositorySetting {
   readonly value: string;
   // The value git resolves in any scope (repository, global, system); null when unset.
   readonly current: string | null;
-  // The value an earlier snagentic set and this one replaces. Such a setting is nothing a
-  // repository lacks: only that value changes, and `current` is the repository's own.
-  readonly replaces?: string;
 }
 
-// Only settings nobody set, and those an earlier snagentic set to a value it no longer uses: a
-// value the person chose, in any scope, even "false", stays.
+// Only settings nobody set: a value the person chose, in any scope, even "false", stays.
 export function missingSettings(
   settings: readonly RepositorySetting[],
 ): readonly RepositorySetting[] {
-  return settings.filter(({ current, replaces }) => current === (replaces ?? null));
+  return settings.filter((setting) => setting.current === null);
 }
 
 export function tuningCommands(settings: readonly RepositorySetting[]): string {
   return settings.map(({ key, value }) => `git config ${key} ${value}`).join("; ");
 }
+
+// git's file watcher in a repository: not turned on, working, or turned on and unable to start.
+export type FileWatcherState = "off" | "answers" | "fails";

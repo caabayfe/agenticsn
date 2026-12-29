@@ -40,6 +40,7 @@ const NO_WORKSPACES: WorkspaceStore = {
   isEmptyOrMissing: async () => true,
   create: async () => {},
   repositoryTuning: async () => null,
+  fileWatcher: async () => "off",
   tuneRepository: async () => {},
 };
 

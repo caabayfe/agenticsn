@@ -17,3 +17,8 @@ process.env["GIT_CONFIG_NOSYSTEM"] = "1";
 for (const name of Object.keys(process.env)) {
   if (/^GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)$/.test(name)) delete process.env[name];
 }
+// A workspace turns git's file watcher on, and git leaves its process running after the test
+// removed the folder. A thousand of them used up what macOS allows (ADR-0014).
+process.env["GIT_CONFIG_COUNT"] = "1";
+process.env["GIT_CONFIG_KEY_0"] = "core.fsmonitor";
+process.env["GIT_CONFIG_VALUE_0"] = "false";

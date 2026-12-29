@@ -230,7 +230,7 @@ never pulled.
 ### Git settings for a large mirror
 
 `snagentic init` tunes git for repositories with hundreds of thousands of files:
-`feature.manyFiles` and `core.untrackedCache`. A
+`feature.manyFiles`, `core.untrackedCache` and, on macOS and Windows, `core.fsmonitor`. A
 `git clone` doesn't copy a repository's settings, so a teammate's clone and the CI runner start
 without them, and `git status` on a large mirror is several times slower.
 
@@ -240,11 +240,10 @@ without them, and `git status` on a large mirror is several times slower.
 - Only in the clone's own `.git/config`, never your global git configuration, and only
   settings that have no value yet. A value you set yourself, in any scope, even `false`, stays.
 
-snagentic doesn't use git's file watcher (`core.fsmonitor`). It makes `git status` faster on a
-large mirror, but when the watcher stops answering, every git command in the workspace waits for
-ever. Versions up to 2.41 turned it on: the first `integrate` or `pull` of a later version turns
-it off in the workspace and stops it. To use it for your own git commands, set it in your global
-git configuration; snagentic's own never use it.
+`core.fsmonitor` is git's file watcher: with it, `git status` on a large mirror takes a tenth of a
+second instead of several. macOS serves 1,024 file watchers in all, and when they are used up a new
+one doesn't start and git waits for it. snagentic then goes on without it, and `snagentic doctor`
+says so (`git-file-watcher`).
 
 ### Line endings
 

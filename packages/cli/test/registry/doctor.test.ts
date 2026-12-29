@@ -30,6 +30,7 @@ describe("doctor use case", () => {
       expect.objectContaining({ name: "agent-pack", status: "warn" }),
       expect.objectContaining({ name: "mcp-config", status: "ok" }),
       expect.objectContaining({ name: "git-tuning", status: "ok" }),
+      expect.objectContaining({ name: "git-file-watcher", status: "ok" }),
       expect.objectContaining({ name: "mirror-line-endings", status: "ok" }),
     ]);
     expect(exitCode).toBe(0);

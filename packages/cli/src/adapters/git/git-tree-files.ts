@@ -1,7 +1,7 @@
 import type { ExistingMirrorFile } from "@snagentic/core";
 import type { Subprocess } from "bun";
+import { childEnvironment } from "../child-environment";
 import { fromYamlStrings } from "../yaml/own-style";
-import { gitEnvironment } from "./git-environment";
 import { gitLines } from "./run-git";
 
 const encoder = new TextEncoder();
@@ -63,7 +63,7 @@ class GitBlobReader {
         stdin: "pipe",
         stdout: "pipe",
         stderr: "pipe",
-        env: gitEnvironment(),
+        env: childEnvironment({ GIT_TERMINAL_PROMPT: "0" }),
       }),
     );
   }

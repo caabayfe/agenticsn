@@ -120,19 +120,7 @@ describe("FsWorkspaceStore", () => {
     await store.create(root, manifestFor("snagentic test"));
     const settings = (await store.repositoryTuning(root)) ?? [];
     expect(settings.length).toBeGreaterThan(1);
-    expect(settings.filter((s) => s.replaces === undefined && s.current === null)).toEqual([]);
-  });
-
-  it("init does not turn on git's file watcher, and a workspace that has it loses it", async () => {
-    const root = join(await scratch(), "acme");
-    await store.create(root, manifestFor("snagentic test"));
-    const own = () => runGit(["config", "--local", "--get", "core.fsmonitor"], root);
-    expect((await own()).exitCode).toBe(1);
-    await runGit(["config", "--local", "core.fsmonitor", "true"], root);
-    const watcher = (await store.repositoryTuning(root))?.find((s) => s.key === "core.fsmonitor");
-    expect(watcher).toMatchObject({ value: "false", replaces: "true", current: "true" });
-    await store.tuneRepository(root, watcher === undefined ? [] : [watcher]);
-    expect((await own()).stdout.trim()).toBe("false");
+    expect(settings.every((setting) => setting.current !== null)).toBe(true);
   });
 
   it("reports no tuning for a folder outside any git repository", async () => {

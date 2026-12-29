@@ -10,34 +10,28 @@ import {
   withMirrorAttributes,
 } from "@snagentic/core";
 import { parse, stringify } from "yaml";
+import { knownWatcherState } from "../git/file-watcher";
 import { runGit, runGitOrThrow } from "../git/run-git";
-import { runProcess } from "../run-process";
 
 type Setting = Pick<RepositorySetting, "key" | "value">;
 
-// git settings for repositories with hundreds of thousands of files. Deep mirror records pass
-// Windows' 260-character path limit, which git keeps unless core.longpaths is set.
+// git settings for repositories with hundreds of thousands of files. git's built-in
+// file-system monitor exists only on macOS and Windows. Deep mirror records pass Windows'
+// 260-character path limit, which git keeps unless core.longpaths is set.
 function largeRepositorySettings(platform: NodeJS.Platform): readonly Setting[] {
   const settings = [
     { key: "feature.manyFiles", value: "true" },
     { key: "core.untrackedCache", value: "true" },
   ];
-  return platform === "win32" ? [...settings, { key: "core.longpaths", value: "true" }] : settings;
-}
-
-// git's file watcher, which snagentic turned on until 2.41: it makes `git status` faster, but a
-// watcher that stops answering holds every git command in the workspace for ever (ADR-0014).
-const FILE_WATCHER = { key: "core.fsmonitor", value: "false", replaces: "true" } as const;
-
-// A watcher that does not answer is what this ends: it is given this long, then left.
-const STOP_WATCHER_MS = 10_000;
-
-// The watcher of this repository, if one runs. None, or a git without it, is no failure.
-async function stopFileWatcher(directory: string): Promise<void> {
-  const signal = AbortSignal.timeout(STOP_WATCHER_MS);
-  await runProcess(["git", "fsmonitor--daemon", "stop"], { cwd: directory, signal }).catch(
-    () => undefined,
-  );
+  if (platform === "darwin") return [...settings, { key: "core.fsmonitor", value: "true" }];
+  if (platform === "win32") {
+    return [
+      ...settings,
+      { key: "core.fsmonitor", value: "true" },
+      { key: "core.longpaths", value: "true" },
+    ];
+  }
+  return settings;
 }
 
 function nearestExisting(directory: string): string {
@@ -116,27 +110,22 @@ export class FsWorkspaceStore implements WorkspaceStore {
     if (!(await this.isInsideGitRepository(directory))) {
       return null;
     }
-    // Exit code 1 means unset in the scopes read.
-    const read = async (args: readonly string[]) => {
-      const result = await runGit(["config", ...args], directory);
-      return result.exitCode === 0 ? result.stdout.trim() : null;
-    };
-    const wanted = largeRepositorySettings(this.platform).map(async (setting) => ({
-      ...setting,
-      current: await read(["--get", setting.key]),
-    }));
-    // The repository's own value: snagentic wrote it there, and a person's own is elsewhere.
-    const watcher = {
-      ...FILE_WATCHER,
-      current: await read(["--local", "--get", FILE_WATCHER.key]),
-    };
-    return [...(await Promise.all(wanted)), watcher];
+    return Promise.all(
+      largeRepositorySettings(this.platform).map(async (setting) => {
+        // Exit code 1 means unset in every scope.
+        const result = await runGit(["config", "--get", setting.key], directory);
+        return { ...setting, current: result.exitCode === 0 ? result.stdout.trim() : null };
+      }),
+    );
+  }
+
+  fileWatcher(directory: string) {
+    return knownWatcherState(directory);
   }
 
   async tuneRepository(directory: string, settings: readonly Setting[]): Promise<void> {
     for (const { key, value } of settings) {
       await runGitOrThrow(["config", "--local", key, value], directory);
     }
-    if (settings.some(({ key }) => key === FILE_WATCHER.key)) await stopFileWatcher(directory);
   }
 }

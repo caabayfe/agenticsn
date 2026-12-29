@@ -1,6 +1,6 @@
 import type { DeliveredRecord, IntegrationOptions, PulledRecord } from "@snagentic/core";
+import { childEnvironment } from "../child-environment";
 import { fromYamlStrings } from "../yaml/own-style";
-import { gitEnvironment } from "./git-environment";
 import { runGitOrThrow } from "./run-git";
 
 const NEWLINE = 0x0a;
@@ -26,7 +26,7 @@ async function* contents(root: string, objects: readonly string[]): AsyncGenerat
     stdin: "pipe",
     stdout: "pipe",
     stderr: "pipe",
-    env: gitEnvironment(),
+    env: childEnvironment({ GIT_TERMINAL_PROMPT: "0" }),
   });
   // Written while the output is read, so neither pipe fills up and blocks the other.
   const writing = (async () => {

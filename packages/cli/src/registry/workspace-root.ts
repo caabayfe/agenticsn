@@ -44,4 +44,9 @@ export async function tuneClone(
   if (tuned.length > 0) {
     run.progress({ message: `tuned this clone's git for a large repository: ${tuned.join(", ")}` });
   }
+  if ((await context.workspaces.fileWatcher(root)) === "fails") {
+    run.progress({
+      message: "git's file watcher does not start here: going on without it (snagentic doctor)",
+    });
+  }
 }

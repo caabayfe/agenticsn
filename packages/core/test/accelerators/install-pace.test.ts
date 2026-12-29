@@ -40,9 +40,11 @@ describe("how long an install takes (ADR-0079)", () => {
     expect(estimateInstall(work, [])).toEqual(estimateInstall(work, [report(1)]));
   });
 
-  it("counts the store applications it brings to their latest version (ADR-0088)", () => {
-    const more = estimateInstall({ ...work, updates: 100 }, []).steady;
-    expect(more.low).toBeGreaterThan(estimateInstall(work, []).steady.low);
+  // Measured on pdi15, 2026-12-29: 40 applications in 832 s, 92 in 861 s, 199 in 1,285 s, 3 in 60 s.
+  it("counts a batch of updates near what it took on a developer instance", () => {
+    const seconds = (updates: number) =>
+      estimateInstall({ ...work, updates }, []).steady.low - estimateInstall(work, []).steady.low;
+    expect([3, 40, 92, 199].map(seconds)).toEqual([60, 780, 936, 1257]);
   });
 
   it("adds the rests of a gentle pace, longer after a plugin", () => {

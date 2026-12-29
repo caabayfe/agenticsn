@@ -25,8 +25,11 @@ export interface Work {
 
 // Measured on developer instances, 2026-11 and 2026-12: used until the instance has finished
 // enough modules of its own.
-const USUAL = { module: 120, component: 180, update: 12, data: 100, pull: 80 } as const;
+const USUAL = { module: 120, component: 180, data: 100, pull: 80 } as const;
 const ENOUGH = 3;
+// A batch of application updates: about 20 s each, until what the batch shares takes over
+// (measured on pdi15, 2026-12-29, with batches of 3 to 199).
+const updateSeconds = (count: number): number => Math.min(count * 20, 660 + count * 3);
 // Modules take longer as the workspace grows and as they hold more: up to about this much.
 const SLOWER = 2.5;
 
@@ -47,7 +50,7 @@ function median(all: readonly number[]): number {
 export function estimateInstall(work: Work, reports: readonly string[]): InstallTime {
   const seen = reports.flatMap(moduleSeconds);
   const module = seen.length < ENOUGH ? USUAL.module : median(seen);
-  const components = work.components * USUAL.component + work.updates * USUAL.update;
+  const components = work.components * USUAL.component + updateSeconds(work.updates);
   const rest = components + (work.data ? USUAL.data : 0) + USUAL.pull;
   const steady = {
     low: Math.round(work.modules * module + rest),

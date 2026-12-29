@@ -62,8 +62,8 @@ went with them.
 
 ## Consequences
 
-- The first install on an instance takes longer, by the time its updates take, and the instance is
-  slow or restarts parts of itself meanwhile.
+- The first install on an instance takes longer, by the time its updates take (pdi15: 344 applications
+  in 51 minutes, in four batches), and the instance is slow meanwhile.
 - **During a large batch the instance may answer nothing for minutes** (pdi15: about six, near the end
   of 199 applications). Reading the progress changes nothing, so snagentic keeps asking for 15 minutes
   before it says it does not know how the batch ended.

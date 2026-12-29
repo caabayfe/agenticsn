@@ -57,6 +57,16 @@ async function finished(...more: AnswersChange[]) {
   return { done, files, lines };
 }
 
+it("names for an install what the client's instance has and no list gives (ADR-0092)", async () => {
+  const { deps, made } = await ready(rows("Teams", ["Lab", "eva.sole", "Yes"]));
+  const { clients, folder } = deps;
+  const document = await clients.read(folder, "mini", "Acme");
+  const known = { People: ["eva.sole"] };
+  await clients.write(folder, "mini", "Acme", { ...Object(document), known });
+  const done = await finishWorkshop(deps, { ...ACME, acceptDefaults: false, at });
+  expect(made.get(done.folder)?.get("already-there.csv")).toBe("entity,name\nuser,eva.sole\n");
+});
+
 const refusal = (work: Promise<unknown>) =>
   work.then(
     () => "nothing",

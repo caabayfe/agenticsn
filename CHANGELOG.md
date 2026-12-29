@@ -4,12 +4,31 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- The console loads a client's data (ADR-0092), under *Client data*: their lists, what their
+  instance has of them, and what was added. It adds only what is new, asks whether two user IDs
+  with one email are the same person, and names what an administrator has to decide.
+- A client's lists come and go as Excel files: everything, what one session asks for, or one list,
+  with the rows so far or empty. Their own file works too: the person matches its sheets and
+  columns before any row is taken. In a terminal it is `workshop export` and `workshop import`.
+- `workshop compare` says what a load would do, and `workshop load` adds what is new.
+- `workshop save --rename --to` gives a person or a team the name ServiceNow has, in every list.
+
 ### Changed
+
+- Rows pasted into a list are matched and shown before they are taken.
+- A list may name a person or a team that only ServiceNow has. The files a workshop makes list
+  those names in `already-there.csv`, which `accelerator validate-data` and an install read.
 
 - A client's own data only adds (ADR-0092). A load marks the pack's demo rows, and only those update
   a record that is there. Rows that would change what the client has are listed for a person. A row
   the instance refuses no longer stops the others, and `accelerator load` reports each record it
   added with its id. Its output says `complete` where it said `stopped`.
+
+### Removed
+
+- The workshop no longer asks *Already in ServiceNow?*: the comparison finds that out.
 
 ## [2.43.0] - 2026-12-29
 

@@ -8,7 +8,13 @@ import { demoPath } from "../../pack/domain/pack-layout";
 import type { InstalledModules, PackSource } from "../../pack/ports";
 import { type DataDomain, domainEntity } from "../domain/data-domain";
 import { TrackedDataError } from "../domain/errors";
-import { type Template, type TemplateReport, validateTemplates } from "../domain/templates";
+import {
+  ALREADY_THERE,
+  alreadyThere,
+  type Template,
+  type TemplateReport,
+  validateTemplates,
+} from "../domain/templates";
 import type { DataTemplates } from "../ports";
 
 // Where the templates come from: a customer's directory outside git, or the pack's own
@@ -86,5 +92,10 @@ export async function validateData(
   const ordered = dataOrder(manifest, selected);
   const entities = domain === undefined ? ordered : ordered.map((e) => domainEntity(e, domain));
   const templates = await readTemplates(deps, query, entities);
-  return { selected, ...validateTemplates(entities, templates, query.known) };
+  const known =
+    query.known ??
+    (query.source.kind === "directory"
+      ? alreadyThere(await deps.templates.read(query.source.directory, ALREADY_THERE))
+      : undefined);
+  return { selected, ...validateTemplates(entities, templates, known) };
 }

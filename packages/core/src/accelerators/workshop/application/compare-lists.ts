@@ -8,7 +8,7 @@ import { dataOrder } from "../../pack/domain/capability-graph";
 import type { InstalledModules } from "../../pack/ports";
 import type { ClientAnswers } from "../domain/answers";
 import { checkAnswers } from "../domain/check-answers";
-import { listWrites } from "../domain/data-files";
+import { byEntity, listWrites } from "../domain/data-files";
 import {
   type ListKind,
   type ListRowWrites,
@@ -55,18 +55,6 @@ export interface ComparedLists {
   // The modules a load goes through.
   readonly modules: readonly string[];
 }
-
-// The names the rows use, by the entity their list adds.
-const byEntity = (
-  workshop: Workshop,
-  used: ReadonlyMap<string, readonly string[]>,
-): ReadonlyMap<string, readonly string[]> =>
-  new Map(
-    [...used].flatMap(([list, names]) => {
-      const file = workshop.lists.find((l) => l.name === list)?.writes[0]?.file;
-      return file === undefined ? [] : [[file, names] as const];
-    }),
-  );
 
 const rowsByFile = (writes: readonly ListRowWrites[]): Map<string, DataRow[]> => {
   const rows = new Map<string, DataRow[]>();

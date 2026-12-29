@@ -140,8 +140,13 @@ describe("a session", () => {
   it("shows a list with what is wrong in it, and how to fill it", () => {
     const from = inSession("kickoff");
     const markup = main(from);
-    expect(markup).toContain('<tr class="wrong">');
-    expect(markup).toContain("&quot;x&quot; is not on the list People");
+    // A name no list has is not a mistake yet: their ServiceNow may have it.
+    expect(markup).not.toContain('<tr class="wrong">');
+    expect(markup).toContain("The comparison looks for it in their ServiceNow");
+    const wrong = [{ row: 2, what: "Manager is missing", unknown: false }];
+    const lists = ACME.lists.map((l) => ({ ...l, open: wrong }));
+    expect(main(inSession("kickoff", { ...ACME, lists }))).toContain('<tr class="wrong">');
+    expect(markup).toContain("&quot;x&quot; is not on the list People.");
     expect(button(markup, "ws-add-Teams")).toContain("workshop-row");
     const adding = play([{ type: "workshop-row", list: "Teams", row: null }], from).state;
     expect(main(adding)).toContain('id="ws-row-3-0" autofocus');

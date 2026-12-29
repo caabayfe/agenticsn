@@ -1,5 +1,6 @@
 // The files an install takes, and the work left to a person, from what the client decided. Each
 // file starts from the pack's own rows where every client starts from them. Pure.
+import { ALREADY_THERE } from "../../data/domain/templates";
 import type { DataEntity } from "../../pack/domain/manifest-types";
 import type { ClientAnswers } from "./answers";
 import {
@@ -240,6 +241,18 @@ export function listWrites(workshop: Workshop, checked: CheckedAnswers) {
   return { writes, open: work.open };
 }
 
+// Names of the lists, by the entity their list adds.
+export const byEntity = (
+  workshop: Workshop,
+  used: ReadonlyMap<string, readonly string[]>,
+): ReadonlyMap<string, readonly string[]> =>
+  new Map(
+    [...used].flatMap(([list, names]) => {
+      const file = workshop.lists.find((l) => l.name === list)?.writes[0]?.file;
+      return file === undefined ? [] : [[file, names] as const];
+    }),
+  );
+
 export function prepareFiles(
   workshop: Workshop,
   said: ClientAnswers,
@@ -260,9 +273,15 @@ export function prepareFiles(
     ({ entity, header }) => [entity.file, csv(header, work.rows.get(entity.entity) ?? [])] as const,
   );
   const settings = csv(["property", "value"], work.settings);
+  const known = [...byEntity(workshop, new Map(Object.entries(said.known)))].flatMap(
+    ([entity, names]) => names.map((name) => ({ entity, name })),
+  );
+  // An install checks the files again, without the instance: these names need no row there.
+  const there =
+    known.length === 0 ? [] : [[ALREADY_THERE, csv(["entity", "name"], known)] as const];
   return {
     open: work.open,
     hand: work.hand,
-    files: new Map([...made, ["settings.csv", settings] as const]),
+    files: new Map([...made, ["settings.csv", settings] as const, ...there]),
   };
 }

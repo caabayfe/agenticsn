@@ -9,6 +9,9 @@ export interface Template {
   readonly rows: readonly (readonly string[])[];
 }
 
+// The file that names what the client's instance has and their files do not: `entity`, `name`.
+export const ALREADY_THERE = "already-there.csv";
+
 export interface EntityReport {
   readonly entity: string;
   readonly rows: number;
@@ -98,6 +101,16 @@ function rowProblems(
     }
   });
   return problems;
+}
+
+// The names of that file, by entity.
+export function alreadyThere(file: Template | null): ReadonlyMap<string, readonly string[]> {
+  const known = new Map<string, readonly string[]>();
+  for (const row of file?.rows ?? []) {
+    const [entity = "", name = ""] = row;
+    known.set(entity, [...(known.get(entity) ?? []), name]);
+  }
+  return known;
 }
 
 // `entities` in load order (dataOrder); `templates` by entity.

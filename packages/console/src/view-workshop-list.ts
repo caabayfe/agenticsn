@@ -54,16 +54,21 @@ function pasteForm(
       <button type="button" class="quiet" data-do="workshop-cancel"${busy}>Cancel</button></div></form>`;
 }
 
+const LOOKED_FOR = "The comparison looks for it in their ServiceNow";
+
 function rows(state: State, list: WorkshopList): Markup {
   if (list.rows.length === 0) return NOTHING;
   const busy = whileWorking(state);
   const line = (cells: readonly string[], i: number): Markup => {
     const row = i + 1;
-    const wrong = list.open.filter((o) => o.row === row).map((o) => o.what);
+    const open = list.open.filter((o) => o.row === row);
+    // A name no list has is a mistake only if their ServiceNow does not have it either.
+    const wrong = open.map((o) => (o.unknown ? `${o.what}. ${LOOKED_FOR}` : o.what));
+    const isWrong = open.some((o) => !o.unknown);
     const at = JSON.stringify({ list: list.name, row });
-    return html`<tr${wrong.length === 0 ? NOTHING : html` class="wrong"`}><td class="hint">${row}</td>${cells.map((text) => html`<td>${text}</td>`)}
+    return html`<tr${isWrong ? html` class="wrong"` : NOTHING}><td class="hint">${row}</td>${cells.map((text) => html`<td>${text}</td>`)}
       <td class="actions"><button type="button" class="link" data-do="workshop-row" data-value="${at}" aria-label="Change row ${row}"${busy}>Change</button> <button type="button" class="link" data-do="workshop-remove" data-value="${at}" aria-label="Remove row ${row}"${busy}>Remove</button></td></tr>
-      ${wrong.length === 0 ? NOTHING : html`<tr class="why"><td></td><td colspan="${list.columns.length + 1}" class="left-to">${wrong.join(". ")}</td></tr>`}`;
+      ${wrong.length === 0 ? NOTHING : html`<tr class="why"><td></td><td colspan="${list.columns.length + 1}" class="${isWrong ? "left-to" : "hint"}">${wrong.join(". ")}</td></tr>`}`;
   };
   return html`<div class="ws-table"><table><thead><tr><th></th>${list.columns.map((c) => html`<th>${name(c)}</th>`)}<th></th></tr></thead><tbody>${list.rows.map(line)}</tbody></table></div>`;
 }

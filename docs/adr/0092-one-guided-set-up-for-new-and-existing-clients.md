@@ -74,22 +74,33 @@ The console was walked on 2026-12-29 as a consultant who does not know the accel
    - The second plan can only be made once the first is in. It is checked against the same limits,
      and anything outside them stops and asks.
 
-6. **A client's own data only adds.** For every list, with no exception:
+6. **A client's own data only adds.** For every list that holds records:
    - A row whose record is there changes nothing, whoever created it. It counts as *already there*,
      and other rows can still name it.
    - Nothing is deleted or switched off.
    - A row that would change what the client has, such as a member or a role for one of their teams,
      is **left to a person**: listed, not loaded, and it does not stop the load.
    - Loading again adds the rows that are new. A correction is made in ServiceNow.
+   - A row may name what ServiceNow already has, such as a manager or a team, without a row of its
+     own. Today it needs one.
    - Before the approval, the page says for each list how many rows would be added, are there
-     already, or are left to a person. It names likely doubles: another user with the same email.
+     already, or are left to a person. A user with the same email and another ID may be a double:
+     the person says *same person*, and every row that names one then means the other.
+   - A list can be loaded while others are still empty. A row ServiceNow refuses does not stop the
+     others; the report names it with the reason.
    - The report lists each record that was added, with its id. snagentic deletes none of them.
    - Demo data is not a client's: a load still updates the records the pack created.
 
    The rule is enforced in the pack's loaders on the instance, not in the page (0011).
 
+   **Two lists are not records but settings of ours:** Holidays, which replace the pack's own, and
+   Targets, which change the pack's own service levels. The page shows them apart, says so, and
+   changes them only on what the pack created. The three lists no install loads (on-call rotas,
+   freeze periods, routine changes) are collected, checked and handed to an administrator.
+
 7. **The workshop leads into the install.** The client, licences, processes and lists carry over.
-   Nobody types a folder. The data can be loaded again later without an install.
+   Nobody types a folder. Rows pasted from a client's sheet are matched by its own headings, and
+   the person corrects the match before the rows are taken. The data can be loaded again later without an install.
 
 8. **One module can be installed alone**, from one search over all the packs. It shows what it
    brings along and the answer of decision 3, and goes through the same check and approval.

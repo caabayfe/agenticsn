@@ -100,6 +100,7 @@ when the table is stale.
 | [0089](0089-a-pack-says-what-a-licence-includes-and-what-is-not-ready.md) | A pack says what a licence includes, and which process is not ready | Accepted |
 | [0090](0090-the-console-runs-in-the-background-one-per-person.md) | The console runs in the background, one per person | Accepted |
 | [0091](0091-the-console-leads-a-client-workshop.md) | The console leads a client workshop | Accepted |
+| [0092](0092-one-guided-set-up-for-new-and-existing-clients.md) | One guided set-up, for a new client and for one that only adds AI | Proposed |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

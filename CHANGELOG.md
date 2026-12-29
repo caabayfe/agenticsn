@@ -12,6 +12,11 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   of the plan the admin approves, and then brings what its new applications add to the latest version
   too; `--keep-apps` leaves the applications as they are, except those a
   module needs newer. The report lists the versions, for test and production to take (ADR-0088).
+
+## [2.42.0] - 2026-12-29
+
+### Added
+
 - A pack says what a licence includes (ADR-0089): `includes` in a licence's long form. A client on
   ITSM Advanced states `itsm-advanced` alone, and the page ticks what comes with it.
 - A pack says why a process is not ready (ADR-0089): `notReady`, one line. The page shows it and

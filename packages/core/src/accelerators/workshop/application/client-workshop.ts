@@ -17,6 +17,7 @@ import {
   ClientNotFoundError,
   WorkshopOpenError,
 } from "../domain/errors";
+import { type ListFile, listFiles } from "../domain/list-files";
 import { decisionsPage, handWorkPage } from "../domain/pages";
 import { type Examined, type WorkshopView, workshopView } from "../domain/view";
 import type { Workshop } from "../domain/workshop";
@@ -40,9 +41,11 @@ export interface WorkshopSummary {
   readonly workshop: Workshop;
   readonly folder: string;
   readonly clients: readonly string[];
+  // The Excel files a client's lists come in.
+  readonly files: readonly ListFile[];
 }
 
-interface ClientQuery {
+export interface ClientQuery {
   readonly pack: string;
   readonly client: string;
 }
@@ -60,6 +63,7 @@ function viewOf(pack: PackWorkshop, said: ClientAnswers): WorkshopView {
   const { now, withDefaults } = examine(pack, said);
   const examined: Examined = {
     workshop: pack.workshop,
+    files: pack.files,
     said,
     checked: now.checked,
     open: now.open,
@@ -98,17 +102,41 @@ export async function workshopSummary(
 ): Promise<WorkshopSummary> {
   const { version, workshop, pack: id } = await readWorkshop(deps, pack);
   const clients = await deps.clients.clients(deps.folder, id);
-  return { pack: id, version, workshop, folder: deps.folder, clients };
+  return { pack: id, version, workshop, folder: deps.folder, clients, files: listFiles(workshop) };
+}
+
+// The pack's workshop and what this client said; null when it was never started with them.
+async function opened(deps: WorkshopDependencies, query: ClientQuery) {
+  const client = clientName(query.client);
+  const pack = await readWorkshop(deps, query.pack);
+  return { pack, client, said: await kept(deps, pack.pack, client) };
+}
+
+// The same, for a client it was started with.
+export async function clientAnswers(deps: WorkshopDependencies, query: ClientQuery) {
+  const { pack, client, said } = await opened(deps, query);
+  if (said === null) throw new ClientNotFoundError(client, deps.folder);
+  return { pack, client, said };
 }
 
 export async function clientWorkshop(
   deps: WorkshopDependencies,
   query: ClientQuery,
 ): Promise<ClientWorkshop> {
-  const client = clientName(query.client);
-  const pack = await readWorkshop(deps, query.pack);
-  const said = await kept(deps, pack.pack, client);
-  if (said === null) throw new ClientNotFoundError(client, deps.folder);
+  const { pack, client, said } = await clientAnswers(deps, query);
+  return shown(deps, pack, client, said);
+}
+
+// Keeps the client's answers, never inside a git repository.
+export async function keepAnswers(
+  deps: WorkshopDependencies,
+  { pack, client, said }: Awaited<ReturnType<typeof clientAnswers>>,
+): Promise<ClientWorkshop> {
+  if (await deps.clients.isInsideGitRepository(deps.folder)) {
+    throw new ClientFolderError(deps.folder);
+  }
+  const document = answersDocument(pack.pack, client, said);
+  await deps.clients.write(deps.folder, pack.pack, client, document);
   return shown(deps, pack, client, said);
 }
 
@@ -119,16 +147,9 @@ export async function saveAnswers(
   query: ClientQuery,
   change: AnswersChange,
 ): Promise<ClientWorkshop> {
-  const client = clientName(query.client);
-  const pack = await readWorkshop(deps, query.pack);
-  if (await deps.clients.isInsideGitRepository(deps.folder)) {
-    throw new ClientFolderError(deps.folder);
-  }
-  const before = (await kept(deps, pack.pack, client)) ?? NO_ANSWERS;
-  const said = changedAnswers(pack.workshop, before, change);
-  const document = answersDocument(pack.pack, client, said);
-  await deps.clients.write(deps.folder, pack.pack, client, document);
-  return shown(deps, pack, client, said);
+  const { pack, client, said } = await opened(deps, query);
+  const next = changedAnswers(pack.workshop, said ?? NO_ANSWERS, change);
+  return keepAnswers(deps, { pack, client, said: next });
 }
 
 export interface FinishedWorkshop {
@@ -149,10 +170,7 @@ export async function finishWorkshop(
     readonly at: string;
   },
 ): Promise<FinishedWorkshop> {
-  const client = clientName(query.client);
-  const pack = await readWorkshop(deps, query.pack);
-  const said = await kept(deps, pack.pack, client);
-  if (said === null) throw new ClientNotFoundError(client, deps.folder);
+  const { pack, client, said } = await clientAnswers(deps, query);
   const { now, withDefaults } = examine(pack, said);
   const { checked, prepared, open } = query.acceptDefaults ? withDefaults : now;
   if (open.length > 0) throw new WorkshopOpenError(client, open.length);

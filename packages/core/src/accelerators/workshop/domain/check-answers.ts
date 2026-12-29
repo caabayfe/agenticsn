@@ -8,7 +8,7 @@ import {
   type Answer as Said,
 } from "./answers";
 import { cellValue, HOURS_HINT, listsInWords, named, rangeOf, settingValue } from "./check-values";
-import { columnsOf, type Question, type Workshop, type WorkshopList } from "./workshop";
+import type { Question, Workshop, WorkshopList } from "./workshop";
 
 export interface OpenPoint {
   readonly question: string;
@@ -16,6 +16,8 @@ export interface OpenPoint {
   readonly list: string | null;
   readonly row: number | null;
   readonly what: string;
+  // It uses a name that is on no list: ServiceNow may have it.
+  readonly unknown?: true;
 }
 
 export interface Decision {
@@ -47,11 +49,11 @@ export const askedOf = (workshop: Workshop, said: ClientAnswers): readonly Quest
 
 interface Reading {
   readonly rows: readonly CheckedRow[];
-  readonly wrong: readonly { readonly row: number; readonly what: string }[];
+  readonly wrong: readonly (Pick<OpenPoint, "what" | "unknown"> & { readonly row: number })[];
 }
 
 function readRow(list: WorkshopList, row: number, said: ListRow): Reading {
-  const checked = columnsOf(list).map((column) => ({
+  const checked = list.columns.map((column) => ({
     label: column.label,
     found: cellValue(column, said[column.label] ?? ""),
   }));
@@ -87,7 +89,7 @@ function resolved(
   { rows, wrong }: Reading,
   names: (list: string) => readonly string[],
 ): Reading {
-  const more: { row: number; what: string }[] = [];
+  const more: { row: number; what: string; unknown: true }[] = [];
   const found = rows.map(({ row, cells }) => ({
     row,
     cells: Object.fromEntries(
@@ -95,7 +97,7 @@ function resolved(
         const other = list.columns.find((c) => c.label === label)?.in ?? null;
         if (other === null || text === "") return [label, text];
         const name = named(text, other, names(other));
-        if (!name.ok) more.push({ row, what: `${label}: ${name.why}` });
+        if (!name.ok) more.push({ row, what: `${label}: ${name.why}`, unknown: true });
         return [label, name.ok ? name.value : text];
       }),
     ),
@@ -120,11 +122,13 @@ function readLists(workshop: Workshop, said: ClientAnswers, asked: readonly Ques
       return [list.name, reading] as const;
     }),
   );
-  const names = (name: string) =>
-    namesOf(
+  const names = (name: string) => [
+    ...namesOf(
       workshop.lists.find((l) => l.name === name),
       read.get(name)?.rows ?? [],
-    );
+    ),
+    ...(said.known[name] ?? []),
+  ];
   const lists = new Map<string, readonly CheckedRow[]>();
   const open: OpenPoint[] = [];
   for (const { list, question } of counts) {

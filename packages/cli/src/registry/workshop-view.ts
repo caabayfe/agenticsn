@@ -1,6 +1,7 @@
 import {
   ANSWER_WORDS,
   type ClientWorkshop,
+  LIST_KINDS,
   readSettings,
   WORKSHOP_KINDS,
   type WorkshopDependencies,
@@ -64,11 +65,22 @@ const Session = z.object({
 const List = z.object({
   name: z.string(),
   say: z.string(),
+  kind: z
+    .enum(LIST_KINDS)
+    .describe("add: ServiceNow gets its rows; install: a setting of ours; hand: a person's work"),
   columns: z
     .array(z.object({ label: z.string(), example: Text, required: z.boolean(), asks: ValueAsked }))
     .readonly(),
   rows: z.array(z.array(z.string()).readonly()).readonly(),
-  open: z.array(z.object({ row: z.number(), what: z.string() })).readonly(),
+  open: z
+    .array(
+      z.object({
+        row: z.number(),
+        what: z.string(),
+        unknown: z.boolean().describe("it uses a name no list has: their ServiceNow may have it"),
+      }),
+    )
+    .readonly(),
 });
 
 export const ClientWorkshopView = z.object({
@@ -93,6 +105,17 @@ export async function workshopDependencies(context: UseCaseContext): Promise<Wor
     folder: saved ?? resolvePath("~/snagentic-clients", context.host),
   };
 }
+
+const twoDigits = (n: number): string => String(n).padStart(2, "0");
+
+// The person's own time, as a folder's name.
+export const stamp = (at: Date): string =>
+  [
+    at.getFullYear(),
+    twoDigits(at.getMonth() + 1),
+    twoDigits(at.getDate()),
+    [at.getHours(), at.getMinutes(), at.getSeconds()].map(twoDigits).join(""),
+  ].join("-");
 
 export function renderClient(view: ClientWorkshop): string {
   const lines = view.sessions.flatMap((session) => {

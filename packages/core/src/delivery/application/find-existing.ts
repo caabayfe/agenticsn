@@ -43,6 +43,38 @@ function named(field: string, names: readonly string[]): string {
   ].join("^OR");
 }
 
+interface RecordsAsked {
+  readonly table: string;
+  // What holds for every record, beside the names.
+  readonly same: readonly { readonly field: string; readonly value: string }[];
+  readonly field: string;
+  readonly values: readonly string[];
+  readonly fields: readonly string[];
+}
+
+// The records whose field has one of the values, with the fields asked for and their sys_id.
+export async function findRecords(
+  pager: KeysetPager,
+  { table, same, field, values, fields }: RecordsAsked,
+  signal: AbortSignal,
+): Promise<readonly Readonly<Record<string, string>>[]> {
+  const asked = [...new Set(values)].filter((value) => !changesQuery(value));
+  const always = same.filter(({ value }) => !changesQuery(value));
+  const found: Readonly<Record<string, string>>[] = [];
+  for (const group of groups(asked, field)) {
+    // Conditions joined by OR come last: what is the same for all holds for each of them.
+    const base = [...always.map((s) => `${s.field}=${s.value}`), named(field, group)].join("^");
+    const listing = {
+      kind: "snapshot" as const,
+      table: TableName.parse(table),
+      base,
+      fields: [...new Set(["sys_id", field, ...fields])],
+    };
+    for await (const row of pager.rows(listing, signal)) found.push(row);
+  }
+  return found;
+}
+
 export async function findExisting(
   pager: KeysetPager,
   table: string,
@@ -50,20 +82,9 @@ export async function findExisting(
   values: readonly string[],
   signal: AbortSignal,
 ): Promise<ExistingRead> {
-  const names = [...new Set(values)];
-  const unread = names.filter(changesQuery);
-  const asked = names.filter((n) => !changesQuery(n));
-  const found: { value: string; sysId: string }[] = [];
-  for (const group of groups(asked, field)) {
-    const listing = {
-      kind: "snapshot" as const,
-      table: TableName.parse(table),
-      base: named(field, group),
-      fields: ["sys_id", field],
-    };
-    for await (const row of pager.rows(listing, signal)) {
-      found.push({ value: row[field] ?? "", sysId: row["sys_id"] ?? "" });
-    }
-  }
-  return { found, unread };
+  const records = await findRecords(pager, { table, same: [], field, values, fields: [] }, signal);
+  return {
+    found: records.map((row) => ({ value: row[field] ?? "", sysId: row["sys_id"] ?? "" })),
+    unread: [...new Set(values)].filter(changesQuery),
+  };
 }

@@ -109,6 +109,8 @@ export const FAKE_CONTEXT: UseCaseContext = {
   },
   workshop: {
     copiedCells: () => [],
+    workbooks: { read: () => [], write: () => new Uint8Array() },
+    binary: { read: async () => null, create: async () => "created" },
     clients: {
       clients: async () => [],
       file: (folder, pack, client) => `${folder}/${client}/${pack}-workshop.json`,

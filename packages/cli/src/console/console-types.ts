@@ -16,7 +16,11 @@ import type { settingsShow } from "../registry/settings-show";
 import type { updateSetsExport } from "../registry/update-sets-export";
 import type { updateSetsList } from "../registry/update-sets-list";
 import type { updateSetsShow } from "../registry/update-sets-show";
+import type { workshopCompare } from "../registry/workshop-compare";
+import type { workshopExport } from "../registry/workshop-export";
 import type { workshopFinish } from "../registry/workshop-finish";
+import type { workshopImport } from "../registry/workshop-import";
+import type { workshopLoad } from "../registry/workshop-load";
 import type { workshopSave } from "../registry/workshop-save";
 import type { workshopShow } from "../registry/workshop-show";
 import type { workspaces } from "../registry/workspaces";
@@ -39,6 +43,10 @@ export type WorkshopOutput = z.output<typeof workshopShow.output>;
 export type WorkshopSaveInput = z.input<typeof workshopSave.input>;
 export type ClientWorkshopOutput = z.output<typeof workshopSave.output>;
 export type WorkshopFilesOutput = z.output<typeof workshopFinish.output>;
+export type WorkshopExportOutput = z.output<typeof workshopExport.output>;
+export type WorkshopImportOutput = z.output<typeof workshopImport.output>;
+export type WorkshopCompareOutput = z.output<typeof workshopCompare.output>;
+export type WorkshopLoadOutput = z.output<typeof workshopLoad.output>;
 export type WorkspacesOutput = z.output<typeof workspaces.output>;
 
 // The commands the page shows as a table, by name; any other is shown as the terminal prints it.

@@ -6,6 +6,7 @@ import { type DataEntity, rowProblems } from "@snagentic/core";
 
 const column = (name: string, field: string, references: string | null = null) => ({
   name,
+  by: null,
   required: false,
   references,
   field,

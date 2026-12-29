@@ -1,4 +1,4 @@
-import { sha256Hex } from "../../../kernel/sha256";
+import { anchorOf } from "../../data/domain/anchors";
 import type { DataEntity } from "../../pack/domain/manifest-types";
 import { table } from "./markdown-table";
 
@@ -21,10 +21,6 @@ export interface ExistingFound {
   readonly found: readonly { readonly value: string; readonly sysId: string }[];
   readonly unread: readonly string[];
 }
-
-// The sys_id a pack's load gives the record it creates from a row: what tells it from a client's.
-const anchorOf = (pack: string, module: string, entity: string, key: string) =>
-  sha256Hex(["anchor", pack, module, entity, key].join("/")).slice(0, 32);
 
 export function countExisting(
   owner: { readonly pack: string; readonly module: string; readonly entity: string },

@@ -104,6 +104,8 @@ function rowProblems(
 export function validateTemplates(
   entities: readonly DataEntity[],
   templates: ReadonlyMap<string, Template>,
+  // Keys the instance has and no template holds, by entity.
+  known: ReadonlyMap<string, readonly string[]> = new Map(),
 ): TemplateReport {
   const loaded = new Set(entities.map((e) => e.entity));
   const keys = new Map(
@@ -111,7 +113,15 @@ export function validateTemplates(
       const template = templates.get(e.entity);
       return template === undefined
         ? []
-        : [[e.entity, new Set(template.rows.map((r) => keyOf(e, template, r)))] as const];
+        : [
+            [
+              e.entity,
+              new Set([
+                ...template.rows.map((r) => keyOf(e, template, r)),
+                ...(known.get(e.entity) ?? []),
+              ]),
+            ] as const,
+          ];
     }),
   );
   const reports = entities.map((entity): EntityReport => {

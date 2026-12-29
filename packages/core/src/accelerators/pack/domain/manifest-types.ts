@@ -22,6 +22,8 @@ export interface DataColumn {
   readonly required: boolean;
   // The entity whose business key this column holds, or null.
   readonly references: string | null;
+  // The field of the record it names, where that is not another entity of the pack (a role's name).
+  readonly by: string | null;
   // The target table's field the column fills, or null when the manifest does not name it.
   readonly field: string | null;
   // Only domain separation uses it (a group's company): mandatory in every row on an instance

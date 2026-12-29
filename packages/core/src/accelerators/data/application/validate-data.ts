@@ -30,6 +30,8 @@ export interface DataQuery extends Selection {
   readonly kept?: readonly string[];
   // The instance loaded into, for a process that follows what is installed there (ADR-0084).
   readonly installedOn?: string;
+  // What the rows may name without a row of its own, because the instance has it (ADR-0092).
+  readonly known?: ReadonlyMap<string, readonly string[]>;
 }
 
 // The templates of a selection's entities, by entity, from the query's source.
@@ -84,5 +86,5 @@ export async function validateData(
   const ordered = dataOrder(manifest, selected);
   const entities = domain === undefined ? ordered : ordered.map((e) => domainEntity(e, domain));
   const templates = await readTemplates(deps, query, entities);
-  return { selected, ...validateTemplates(entities, templates) };
+  return { selected, ...validateTemplates(entities, templates, query.known) };
 }

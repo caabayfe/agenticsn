@@ -31,6 +31,7 @@ export const parseLists = (value: unknown, all: Say): readonly WorkshopList[] =>
   entries(value).map((fields) => {
     const name = needed(fields, "name", all);
     const say: Say = (problem) => all(`list ${name}: ${problem}`);
+    // existing: read from an older pack and not used; what is there is looked up (ADR-0092).
     known(fields, ["name", "say", "existing", "key", "replaces", "columns", "writes"], say);
     const columns = entries(fields["columns"]).map((column) => columnOf(column, say));
     if (columns.length === 0) say("needs columns");
@@ -38,7 +39,6 @@ export const parseLists = (value: unknown, all: Say): readonly WorkshopList[] =>
     return {
       name,
       say: needed(fields, "say", say),
-      existing: fields["existing"] === true,
       key: key.length > 0 ? key : columns.slice(0, 1).map((c) => c.label),
       replaces: replacesOf(fields["replaces"], say),
       columns,

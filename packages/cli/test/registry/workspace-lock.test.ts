@@ -261,7 +261,11 @@ describe("the workspace lock taken by every write command (REL-03)", () => {
       "take-over": "instance:instance",
       upgrade: "workspace",
       // A client's answers, outside every workspace: replaced whole, in one move, or a new folder.
+      "workshop compare": "none",
+      "workshop export": "none",
       "workshop finish": "none",
+      "workshop import": "none",
+      "workshop load": "instance:instance",
       "workshop save": "none",
     });
   });

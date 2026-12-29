@@ -4,7 +4,7 @@ import { InvalidInputError } from "../../../kernel/errors";
 import { fieldsOf, trimmedText } from "../../../kernel/untyped";
 import { questionsOf } from "./check-workshop";
 import { AnswersUnreadableError } from "./errors";
-import { columnsOf, type Question, type Workshop, type WorkshopList } from "./workshop";
+import type { Question, Workshop, WorkshopList } from "./workshop";
 
 const ANSWERS_VERSION = 1;
 
@@ -36,9 +36,11 @@ export interface ClientAnswers {
   readonly lists: Readonly<Record<string, readonly ListRow[]>>;
   // The sessions this client does without.
   readonly without: readonly string[];
+  // Names their ServiceNow has and no row gives, by list: rows may name them (ADR-0092).
+  readonly known: Readonly<Record<string, readonly string[]>>;
 }
 
-export const NO_ANSWERS: ClientAnswers = { answers: {}, lists: {}, without: [] };
+export const NO_ANSWERS: ClientAnswers = { answers: {}, lists: {}, without: [], known: {} };
 
 export function optionsOf({ kind, none }: Question): readonly AnswerWord[] {
   if (kind === "confirm") return ["yes", "no"];
@@ -83,10 +85,14 @@ export function answersFrom(document: unknown, file: string): ClientAnswers {
     ([name, rows]) => [name, Array.isArray(rows) ? rows.map(rowFrom) : []] as const,
   );
   const without = fields?.["without"];
+  const known = Object.entries(fieldsOf(fields?.["known"]) ?? {}).map(
+    ([name, names]) => [name, Array.isArray(names) ? names.map(trimmedText) : []] as const,
+  );
   return {
     answers: Object.fromEntries(answers),
     lists: Object.fromEntries(lists),
     without: Array.isArray(without) ? without.map(trimmedText) : [],
+    known: Object.fromEntries(known),
   };
 }
 
@@ -114,6 +120,8 @@ export interface AnswersChange {
     readonly replace: boolean;
   };
   readonly session?: { readonly id: string; readonly held: boolean };
+  // A name of a list as ServiceNow has it: every row that uses the first one then uses it.
+  readonly rename?: { readonly list: string; readonly from: string; readonly to: string };
 }
 
 const plain = (heading: string): string =>
@@ -128,7 +136,7 @@ export function rowsOf(
   list: WorkshopList,
   table: readonly (readonly string[])[],
 ): readonly ListRow[] {
-  const labels = columnsOf(list).map((c) => c.label);
+  const labels = list.columns.map((c) => c.label);
   const [first = []] = table;
   const heads = first.map((cell) => labels.find((label) => plain(label) === plain(cell)) ?? null);
   const headed = first.some((cell) => cell !== "") && !heads.includes(null);
@@ -172,8 +180,33 @@ function changedRows(
   return before.toSpliced(row - 1, 1, ...rows);
 }
 
-// Rows are an answer: the question that asks for the list is then the client's to change, unless
-// it is still to settle.
+// The list with these rows. Rows are an answer: the question that asks for the list is then the
+// client's to change, unless it is still to settle.
+function withRows(
+  said: ClientAnswers,
+  question: Question,
+  name: string,
+  rows: readonly ListRow[],
+): ClientAnswers {
+  const next = { ...said, lists: { ...said.lists, [name]: rows } };
+  const before = said.answers[question.id];
+  if (rows.length === 0 || before?.answer === "discuss") return next;
+  const answer = question.kind === "provide" ? "provided" : "change";
+  const kept: Answer = { value: "", comment: "", ...before, answer };
+  return { ...next, answers: { ...said.answers, [question.id]: kept } };
+}
+
+// The answers with the lists as a workbook leaves them.
+export const withLists = (
+  workshop: Workshop,
+  said: ClientAnswers,
+  lists: ReadonlyMap<string, readonly ListRow[]>,
+): ClientAnswers =>
+  [...lists].reduce((answers, [name, rows]) => {
+    const question = questionsOf(workshop).find((q) => q.lists.includes(name));
+    return question === undefined ? answers : withRows(answers, question, name, rows);
+  }, said);
+
 function withList(
   workshop: Workshop,
   said: ClientAnswers,
@@ -187,14 +220,8 @@ function withList(
     );
   }
   const rows = changedRows(said.lists[list.name] ?? [], rowsOf(list, change.table), change);
-  const next = { ...said, lists: { ...said.lists, [list.name]: rows } };
-  const before = said.answers[question.id];
-  if (rows.length === 0 || before?.answer === "discuss") return next;
-  const answer = question.kind === "provide" ? "provided" : "change";
-  const kept: Answer = { value: "", comment: "", ...before, answer };
-  return { ...next, answers: { ...said.answers, [question.id]: kept } };
+  return withRows(said, question, list.name, rows);
 }
-
 function withSession(
   workshop: Workshop,
   said: ClientAnswers,
@@ -210,13 +237,44 @@ function withSession(
   return { ...said, without: held ? others : [...others, id] };
 }
 
+// The same person, or the same team, under the name ServiceNow has. A row of that name that is
+// there already stays the only one.
+function withName(
+  workshop: Workshop,
+  said: ClientAnswers,
+  { list: name, from, to }: NonNullable<AnswersChange["rename"]>,
+): ClientAnswers {
+  const first = workshop.lists.find((l) => l.name === name)?.columns[0]?.label;
+  const isFrom = (cell: string | undefined) => cell?.toLowerCase() === from.toLowerCase();
+  const has = (wanted: (cell: string | undefined) => boolean) =>
+    (said.lists[name] ?? []).some((row) => wanted(row[first ?? ""]));
+  if (first === undefined || to === "" || !has(isFrom)) {
+    throw new InvalidInputError(`${name} has no row for ${from}`);
+  }
+  const twice = has((cell) => cell?.toLowerCase() === to.toLowerCase());
+  const renamed = workshop.lists.map((list) => {
+    const labels = list.columns
+      .filter((c) => c.in === name || (list.name === name && c.label === first))
+      .map((c) => c.label);
+    const rows = (said.lists[list.name] ?? [])
+      .filter((row) => !(twice && list.name === name && isFrom(row[first])))
+      .map((row) => ({
+        ...row,
+        ...Object.fromEntries(labels.filter((l) => isFrom(row[l])).map((l) => [l, to])),
+      }));
+    return [list.name, rows] as const;
+  });
+  return { ...said, lists: { ...said.lists, ...Object.fromEntries(renamed) } };
+}
+
 export function changedAnswers(
   workshop: Workshop,
   before: ClientAnswers,
   change: AnswersChange,
 ): ClientAnswers {
-  const { question, list, session } = change;
+  const { question, list, session, rename } = change;
   const asked = question === undefined ? before : withQuestion(workshop, before, question);
   const listed = list === undefined ? asked : withList(workshop, asked, list);
-  return session === undefined ? listed : withSession(workshop, listed, session);
+  const named = rename === undefined ? listed : withName(workshop, listed, rename);
+  return session === undefined ? named : withSession(workshop, named, session);
 }

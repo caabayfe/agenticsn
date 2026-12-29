@@ -1,3 +1,5 @@
+import type { SheetCells, SheetToWrite } from "./domain/sheets";
+
 // The folder a person keeps their clients' answers in, one folder for each client (ADR-0091). It is
 // theirs, outside every workspace and every git repository.
 export interface ClientFolders {
@@ -17,4 +19,10 @@ export interface ClientFolders {
     files: ReadonlyMap<string, string>,
   ): Promise<string>;
   isInsideGitRepository(folder: string): Promise<boolean>;
+}
+
+// Excel workbooks (ADR-0092, decision 8), in memory: what comes from a client is read as text.
+export interface Workbooks {
+  read(content: Uint8Array): readonly SheetCells[];
+  write(sheets: readonly SheetToWrite[]): Uint8Array;
 }

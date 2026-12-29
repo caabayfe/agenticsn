@@ -95,6 +95,8 @@ export async function loadData(
     readonly domain: DataDomain;
     readonly confirm: boolean;
     readonly signal: AbortSignal;
+    // Told before each entity that has rows, and how many it has.
+    readonly loading?: (entity: string, rows: number) => void;
   },
 ): Promise<LoadResult> {
   if (!query.confirm) throw new LoadConfirmationRequiredError();
@@ -108,6 +110,7 @@ export async function loadData(
   for (const entity of entities) {
     const template = templates.get(entity.entity);
     if (template === undefined) continue;
+    if (template.rows.length > 0) query.loading?.(entity.entity, template.rows.length);
     const origin = { domain: query.domain, demo: query.source.kind === "demo" };
     loads.push(await loadEntity(deps.importer, entity, template, origin, query.signal));
   }

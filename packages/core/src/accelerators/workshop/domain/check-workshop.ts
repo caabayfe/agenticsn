@@ -38,7 +38,6 @@ function writeProblems(
   const read = [
     ...cells.flatMap((cell) => (cell.by === null ? [cell.from] : [cell.from, cell.by])),
     ...(write.when === null ? [] : [write.when]),
-    ...write.notExisting,
   ];
   return [
     ...Object.keys(write.columns)

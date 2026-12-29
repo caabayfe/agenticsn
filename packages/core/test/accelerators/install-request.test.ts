@@ -182,7 +182,7 @@ describe("what an install was asked (ADR-0071)", () => {
     const plan = await planInstall(deps, { ...QUERY, processes: ["analytics"] });
     expect(plan.modules).toEqual([]);
     expect(plan.problems).toEqual([
-      "nothing to install: every module picked waits for one that is neither picked nor installed (see the modules left out)",
+      "nothing to install: every module picked is left out (see why with the modules left out)",
     ]);
   });
 

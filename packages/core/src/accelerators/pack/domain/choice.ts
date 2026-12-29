@@ -19,11 +19,14 @@ export interface ChoiceFacts {
   readonly demo?: boolean;
 }
 
-// A module of a process that follows, left out: what it needs is neither picked nor installed.
+// A module of a process picked, left out: it follows and what it needs is neither picked nor
+// installed, or its process is not ready.
 export interface WaitingModule {
   readonly id: string;
   // Modules of this pack by id, and those of another as pack/module.
   readonly needs: readonly string[];
+  // Its process is not ready, and why (ADR-0089): it then waits for that and nothing else.
+  readonly notReady?: string;
 }
 
 export interface Choice {
@@ -34,16 +37,46 @@ export interface Choice {
   readonly waiting: readonly WaitingModule[];
 }
 
+// Why the process of a module is not ready; undefined where it is (ADR-0089).
+export const unreadiness = (manifest: Manifest, module: Capability): string | undefined =>
+  manifest.processes.find((p) => p.id === module.process)?.notReady;
+
+const asksEverything = (ask: Selection): boolean =>
+  ask.processes === undefined && ask.modules === undefined;
+
+// The modules of the picked processes that are not ready; with everything asked for, what needs
+// one of them too, which would bring it.
+function unreadyIn(manifest: Manifest, ask: Selection): WaitingModule[] {
+  const { capabilities } = manifest;
+  const all = asksEverything(ask);
+  const unready = new Set(
+    capabilities.filter((c) => unreadiness(manifest, c) !== undefined).map((c) => c.id),
+  );
+  return capabilities.flatMap((c): WaitingModule[] => {
+    const notReady = unreadiness(manifest, c);
+    if (notReady !== undefined) {
+      return all || ask.processes?.includes(c.process ?? "") === true
+        ? [{ id: c.id, needs: [], notReady }]
+        : [];
+    }
+    const needs = all ? [...reach(capabilities, c.id)].filter((id) => unready.has(id)) : [];
+    return needs.length === 0 ? [] : [{ id: c.id, needs }];
+  });
+}
+
 // The modules a choice names outright, everything when it names nothing. A module in no process,
-// in a pack that has some, is installed only by name: the pack's test harness is one.
+// in a pack that has some, or in one that is not ready is installed only by name.
 function namedIn(manifest: Manifest, ask: Selection): readonly string[] {
   const { capabilities, processes } = manifest;
-  if (ask.processes === undefined && ask.modules === undefined) {
+  if (asksEverything(ask)) {
+    const out = new Set(unreadyIn(manifest, ask).map((w) => w.id));
     return capabilities
-      .filter((c) => processes.length === 0 || c.process !== undefined)
+      .filter((c) => (processes.length === 0 || c.process !== undefined) && !out.has(c.id))
       .map((c) => c.id);
   }
-  const brings = processes.filter((p) => p.follows !== true && ask.processes?.includes(p.id));
+  const brings = processes.filter(
+    (p) => p.follows !== true && p.notReady === undefined && ask.processes?.includes(p.id),
+  );
   return [
     ...capabilities.filter((c) => brings.some((p) => p.id === c.process)).map((c) => c.id),
     ...(ask.modules ?? []),
@@ -83,7 +116,9 @@ export function sharedProcesses(manifest: Manifest): ReadonlySet<string> {
 function followersIn(manifest: Manifest, ask: Selection, demo: boolean): Capability[] {
   const picked = ask.processes;
   if (picked === undefined) return [];
-  const follows = manifest.processes.filter((p) => p.follows === true).map((p) => p.id);
+  const follows = manifest.processes
+    .filter((p) => p.follows === true && p.notReady === undefined)
+    .map((p) => p.id);
   return manifest.capabilities.filter(
     ({ process = "", demo: isDemo }) =>
       follows.includes(process) && (picked.includes(process) || (demo && isDemo === true)),
@@ -140,7 +175,10 @@ export function selectCapabilities(
       ...checked.filter((c) => c.needs.length === 0).map((c) => c.id),
     ]),
     unknown: unknownIn(manifest, ask),
-    waiting: checked.filter((c) => c.needs.length > 0),
+    waiting: [
+      ...unreadyIn(manifest, ask).filter((c) => !comes.has(c.id)),
+      ...checked.filter((c) => c.needs.length > 0),
+    ],
   };
 }
 
@@ -151,14 +189,17 @@ export interface LeftOut {
 }
 
 export function waitingReasons(manifest: Manifest, waiting: readonly WaitingModule[]): LeftOut[] {
-  const named = (id: string) => {
+  const home = (id: string) => {
     const process = manifest.capabilities.find((c) => c.id === id)?.process;
-    const label = manifest.processes.find((p) => p.id === process)?.label;
-    return label === undefined ? id : `${id} (${label})`;
+    return manifest.processes.find((p) => p.id === process)?.label;
   };
-  return waiting.map(({ id, needs }) => ({
+  const named = (id: string) => (home(id) === undefined ? id : `${id} (${home(id)})`);
+  return waiting.map(({ id, needs, notReady }) => ({
     id,
-    reason: `waits for ${needs.map(named).join(", ")}: neither picked nor installed`,
+    reason:
+      notReady === undefined
+        ? `waits for ${needs.map(named).join(", ")}: neither picked nor installed`
+        : `${home(id)} is not ready: ${notReady}`,
   }));
 }
 

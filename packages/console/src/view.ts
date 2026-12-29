@@ -10,6 +10,7 @@ import { connectedView, connectView } from "./view-connect";
 import { failureView } from "./view-failure";
 import { kindOf, navigator, topbar } from "./view-frame";
 import { homeView } from "./view-home";
+import { packsView } from "./view-packs";
 import { followedInPanel, panelView } from "./view-panel";
 import { runView } from "./view-run";
 import { settingsView } from "./view-settings";
@@ -57,9 +58,8 @@ function emptyBoard(state: State): Markup {
       <p>Say which folder on this computer holds the accelerators: every workspace then offers them.</p>
       <button data-do="open-settings" class="primary">Choose the folder</button></section>`;
   }
-  if (state.instance === null || state.pack === null) {
-    return html`<p>Choose an instance and an accelerator.</p>`;
-  }
+  if (state.instance === null) return html`<p>Choose an instance, at the side.</p>`;
+  if (state.pack === null) return packsView(state);
   return state.failure === null ? html`<p>Reading the accelerator on the instance…</p>` : NOTHING;
 }
 

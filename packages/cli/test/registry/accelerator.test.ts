@@ -115,7 +115,7 @@ describe("accelerator use cases", () => {
       installable: true,
     };
     const output = {
-      packs: [{ id: "minimal", version: "1.0.0", modules: [], processes: [] }],
+      packs: [{ id: "minimal", version: "1.0.0", summary: null, modules: [], processes: [] }],
       selected: ["base", "extra"],
       unknown: ["nope"],
       waiting: [{ id: "trends", reason: "waits for change: neither picked nor installed" }],

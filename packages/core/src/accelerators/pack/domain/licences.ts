@@ -26,6 +26,37 @@ export function packLicences(manifest: Manifest): string[] {
   return [...listed, ...[...new Set(others)].sort()];
 }
 
+// The licences stated with every one they include, through the ones between them (ADR-0089).
+export function withIncluded(manifest: Manifest, stated: readonly string[]): ReadonlySet<string> {
+  const held = new Set<string>();
+  const add = (licence: string): void => {
+    if (held.has(licence)) return;
+    held.add(licence);
+    for (const included of manifest.licenceIncludes[licence] ?? []) add(included);
+  };
+  for (const licence of stated) add(licence);
+  return held;
+}
+
+// A licence as a person reads it.
+export interface PackLicence {
+  readonly id: string;
+  // The subscription it stands for, or its id where the pack does not say.
+  readonly label: string;
+  // Every licence it includes, in the order the status lists them; absent when it includes none.
+  readonly includes?: readonly string[];
+}
+
+export function packLicence(manifest: Manifest, id: string): PackLicence {
+  const held = withIncluded(manifest, [id]);
+  const includes = packLicences(manifest).filter((l) => l !== id && held.has(l));
+  return {
+    id,
+    label: manifest.licences[id] ?? id,
+    ...(includes.length === 0 ? {} : { includes }),
+  };
+}
+
 // The licences a module needs to be installed: its own and those of every module it depends
 // on, in the order of packLicences.
 export function licencesNeeded(manifest: Manifest, id: string): string[] {
@@ -78,10 +109,11 @@ export function licenceChoice(input: {
           ];
     return { kept: selected, leftOut: [], problems: [], warnings };
   }
+  const held = withIncluded(manifest, stated);
   const leftOut: { id: string; reason: string }[] = [];
   for (const id of selected) {
     const module = moduleOf(id) ?? EMPTY;
-    const missing = licencesOf(module).filter((l) => !stated.includes(l));
+    const missing = licencesOf(module).filter((l) => !held.has(l));
     const upstream = module.dependsOn.filter((d) => leftOut.some((m) => m.id === d));
     if (missing.length > 0) {
       const which = missing.map((l) => named(manifest, l)).join(", ");

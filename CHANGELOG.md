@@ -12,6 +12,28 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   of the plan the admin approves, and then brings what its new applications add to the latest version
   too; `--keep-apps` leaves the applications as they are, except those a
   module needs newer. The report lists the versions, for test and production to take (ADR-0088).
+- A pack says what a licence includes (ADR-0089): `includes` in a licence's long form. A client on
+  ITSM Advanced states `itsm-advanced` alone, and the page ticks what comes with it.
+- A pack says why a process is not ready (ADR-0089): `notReady`, one line. The page shows it and
+  does not offer it, *Pick all* and an install of everything leave it out, and the plan names it.
+  Its modules still install by name.
+- The console shows a workspace's accelerators to choose from, each with what it provides, where it
+  showed one line of text. `accelerator list` gives that summary too.
+- The console goes on when you close the page or the terminal (ADR-0090). `snagentic ui` starts it
+  in the background and returns; run again, it opens the console that runs, on the install that is
+  going on; `--stop` stops it, and unused for 12 hours it stops by itself.
+- The computer's own notification says when a run of a minute or more is done, stopped, or waits
+  for a password (ADR-0090).
+- `snagentic ui --shortcut` puts a shortcut to the console on the desktop (ADR-0090).
+
+### Changed
+
+- `snagentic ui` no longer stays in the terminal. `--foreground` does, as before.
+- The console says the failures people meet first in plain words, with the button that solves them:
+  not signed in, a password refused, an instance asleep, not reached, too busy or not read yet. What
+  snagentic said is under *Details*. The checklist does the same, and goes on by itself after the
+  sign-in.
+- Connecting an instance asks four things. The OAuth client and the folder are under *More options*.
 
 ### Removed
 
@@ -20,6 +42,12 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Fixed
 
+- A page opened again while an install runs finds it in a workspace with several accelerators or
+  instances too.
+- A client's data file separated by semicolons is read. Excel writes one where the comma is the
+  decimal mark, as in Spanish and Portuguese.
+- Ticks made in quick succession on the console's install form are all kept. The panel slid in again
+  at every answer, so the next click missed what was moving.
 - An install or a pull no longer waits minutes for git's file watcher when the watcher cannot
   start. It goes on without it and says so, and `snagentic doctor` reports it (`git-file-watcher`).
 

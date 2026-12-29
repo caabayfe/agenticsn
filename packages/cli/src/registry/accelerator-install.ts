@@ -1,31 +1,15 @@
 import {
-  type AuthoringWorkspace,
-  applyDevelopmentSettings,
-  changedRecords,
-  completeUpdateSets,
-  DEMO_SETTINGS_SET,
-  DEVELOPMENT_SETTINGS_SET,
-  type FormFieldFact,
-  findExisting,
   INSTALL_LIMITS,
   InstanceName,
-  installedStoreApps,
   installPatiently,
-  installSettings,
-  installSettingWriter,
-  type ListFact,
   mirrorSchema,
-  openUpdateSets,
   PACES,
   paceFor,
-  readLayouts,
-  readSections,
   stopAdvice,
-  storeOffers,
-  type TransformTarget,
   VERSION,
 } from "@snagentic/core";
 import { z } from "zod";
+import { type Connection, connectedSteps, liveFacts } from "./accelerator-install-connection";
 import { installProgress } from "./accelerator-install-progress";
 import { renderPlan, renderRun } from "./accelerator-install-render";
 import { answering, heldAwake, installTime } from "./accelerator-install-unattended";
@@ -39,7 +23,7 @@ import {
 import { connectForWrite } from "./connect";
 import { callerFor, installSteps } from "./install-steps";
 import { knowledgeSession } from "./knowledge-session";
-import { affectedCounter, platformActions } from "./platform-actions";
+import { platformActions } from "./platform-actions";
 import { defineUseCase, type UseCaseContext } from "./use-case";
 import { HELP_GROUPS } from "./use-case-help";
 
@@ -53,65 +37,6 @@ const Step = z.object({
   code: z.string().optional().describe("the code of the error that stopped it"),
 });
 
-// The install steps that read or write the instance directly, through the open connection.
-type Connection = Awaited<ReturnType<typeof connectForWrite>>;
-
-function connectedSteps(connection: Connection, workspace: AuthoringWorkspace) {
-  const { reader, profile } = connection;
-  return {
-    completeUpdateSets: (sets: readonly { readonly sysId: string }[], signal: AbortSignal) =>
-      completeUpdateSets(
-        reader.writer,
-        sets.map((s) => s.sysId),
-        signal,
-      ),
-    developmentSettings: (
-      values: Readonly<Record<string, string>>,
-      signal: AbortSignal,
-      purpose: "tests" | "demo",
-    ) =>
-      applyDevelopmentSettings(
-        { reader, writer: reader.writer, signal },
-        profile.auth.username,
-        values,
-        purpose === "demo" ? DEMO_SETTINGS_SET : DEVELOPMENT_SETTINGS_SET,
-      ),
-    writeSetting: installSettingWriter({ reader, writer: reader.writer }, profile.auth.username),
-    changedThere: (records: readonly TransformTarget[], signal: AbortSignal) =>
-      changedRecords({ reader, workspace, signal }, String(profile.name), records),
-    // Plugin activations and store installs share the CI/CD progress resource.
-    progress: (progressId: string, signal: AbortSignal) =>
-      reader.plugins.progress(progressId, signal),
-    layouts: (facts: readonly ListFact[], signal: AbortSignal) =>
-      readLayouts(reader, facts, signal),
-    sections: (facts: readonly FormFieldFact[], signal: AbortSignal) =>
-      readSections(reader, facts, signal),
-  };
-}
-
-// What the plan reads live on the instance: update sets in progress (ADR-0018), the store's
-// offer for the pack's applications (spec 011, I3), the settings the modules name (ADR-0064) and
-// the records the client's rows name (ADR-0087).
-function liveFacts(connection: Connection, now: () => Date) {
-  const { reader, pager } = connection;
-  return {
-    updateSets: {
-      open: (signal: AbortSignal) => openUpdateSets({ pager, statistics: reader, now }, signal),
-    },
-    catalog: {
-      available: (scopes: readonly string[], signal: AbortSignal) =>
-        storeOffers(pager, scopes, signal),
-      installed: (signal: AbortSignal) => installedStoreApps(pager, signal),
-    },
-    settings: installSettings(reader),
-    affected: affectedCounter(pager),
-    existing: {
-      find: (table: string, field: string, values: readonly string[], signal: AbortSignal) =>
-        findExisting(pager, table, field, values, signal),
-    },
-  };
-}
-
 const Input = z.object({
   pack: z.string(),
   instance: z.string(),
@@ -120,7 +45,9 @@ const Input = z.object({
   licences: z
     .array(z.string())
     .optional()
-    .describe("the client's licences: install only the modules they cover (ADR-0059)"),
+    .describe(
+      "the client's licences: install only the modules they cover, with what each includes (ADR-0089)",
+    ),
   sync: z
     .boolean()
     .default(false)

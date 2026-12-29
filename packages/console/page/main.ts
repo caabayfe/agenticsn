@@ -1,5 +1,7 @@
 // The page in the browser: it turns clicks into actions, runs what a step asks of the console
 // and paints the state. Everything it decides is in ../src, tested without a browser.
+
+import type { InstallInput } from "../src/api";
 import { installAsked } from "../src/asked";
 import {
   catalog,
@@ -77,12 +79,31 @@ function replace(element: HTMLElement, markup: string): void {
   for (const id of unfolded) document.getElementById(id)?.setAttribute("open", "");
 }
 
+// While a button of the mouse or the space bar is down the page is not repainted: the browser
+// makes a click only of a press and a release on the same element, and an answer of the console
+// that repaints between the two would lose the person's tick.
+const press = { down: false, late: false };
+function pressing(down: boolean): void {
+  press.down = down;
+  if (down || !press.late) return;
+  press.late = false;
+  // The click itself comes after the release.
+  setTimeout(paint, 0);
+}
+
 // Replaces only the regions whose markup changed, and keeps the keyboard where it was.
 function paint(): void {
+  if (press.down) {
+    press.late = true;
+    return;
+  }
   const next = view(state);
   const focused = document.activeElement?.id ?? "";
   // How far the person had read in the panel: its next stage may repaint what they read.
   const read = document.querySelector(".dbody")?.scrollTop ?? 0;
+  // The panel slides in when it opens and not at each repaint: a click would miss what moves.
+  const opens = state.panel !== null && !behind.open;
+  document.getElementById("panel")?.classList.toggle("opening", opens);
   for (const region of REGIONS) {
     const element = document.getElementById(region);
     if (element === null || shown[region] === next[region]) continue;
@@ -151,6 +172,17 @@ function follow(
   };
 }
 
+// Reads what a run was asked, the first thing its events say, and stops there.
+function look(run: string): void {
+  const source = new EventSource(`/api/runs/${run}/events`);
+  const said = (input: InstallInput | null) => {
+    source.close();
+    dispatch({ type: "found", input });
+  };
+  source.addEventListener("asked", (message) => said(installAsked(String(message.data))));
+  source.onerror = () => said(null);
+}
+
 // Asks the console what it offers, in the workspace the page serves when it has one.
 async function ask(workspace: string | undefined): Promise<void> {
   const asked = workspace === undefined ? "" : `?workspace=${encodeURIComponent(workspace)}`;
@@ -176,6 +208,8 @@ async function perform(effect: Effect): Promise<void> {
       await ask(effect.workspace);
     } else if (effect.kind === "run") {
       await start(effect);
+    } else if (effect.kind === "look") {
+      look(effect.run);
     } else if (effect.kind === "follow") {
       runs.set(effect.asked, effect.run);
       follow(effect.asked, effect.run, { type: "not-followed" });
@@ -270,6 +304,29 @@ document.addEventListener("submit", (event) => {
     dispatch({ type: "secret", secret });
   }
 });
+
+document.addEventListener("pointerdown", () => pressing(true), true);
+for (const released of ["pointerup", "pointercancel", "dragend"]) {
+  document.addEventListener(released, () => pressing(false), true);
+}
+// The space bar presses a tick or a button; in a text field it types.
+const pressesIt = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.matches("button, input[type=checkbox], input[type=radio]");
+document.addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key === " " && pressesIt(event.target)) pressing(true);
+  },
+  true,
+);
+document.addEventListener(
+  "keyup",
+  (event) => {
+    if (event.key === " ") pressing(false);
+  },
+  true,
+);
+window.addEventListener("blur", () => pressing(false));
 
 let redraw = 0;
 window.addEventListener("resize", () => {

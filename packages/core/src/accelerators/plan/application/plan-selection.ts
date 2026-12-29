@@ -9,7 +9,7 @@ import type { InstallPlanDependencies, InstallQuery } from "./install-query";
 import { instanceFacts } from "./instance-facts";
 
 const NOTHING_YET =
-  "nothing to install: every module picked waits for one that is neither picked nor installed (see the modules left out)";
+  "nothing to install: every module picked is left out (see why with the modules left out)";
 
 // The modules the plan keeps after the demo choice (ADR-0048), and the preflight of those only,
 // against the mirror and the store's offer for their applications.

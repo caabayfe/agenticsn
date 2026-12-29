@@ -1,6 +1,7 @@
 import { OperationCancelledError } from "@snagentic/core";
 import { describeError, executeUseCase, type ProgressEvent } from "../registry/execute";
 import { qualifiedName, type UseCase, type UseCaseContext } from "../registry/use-case";
+import { type Notice, noticeOf, type RunTurn } from "./notices";
 
 // The use cases the console is running or has just run, in memory (ADR-0071, decisions 2 and 4).
 // A run goes through executeUseCase like any other call. Nothing is kept once the console
@@ -32,13 +33,27 @@ export interface AskedOfRun {
   readonly input: unknown;
 }
 
+// A run that has not ended, for whoever asks what the console is doing (ADR-0090).
+export interface WorkingRun {
+  readonly id: string;
+  // What it does, in the command's own words.
+  readonly summary: string;
+  // The workspace it works in; null outside any.
+  readonly workspace: string | null;
+  // Whether it can change anything.
+  readonly changes: boolean;
+}
+
 interface Run {
   readonly asked: AskedOfRun;
+  readonly about: WorkingRun;
   readonly events: RunEvent[];
   readonly listeners: Set<() => void>;
   readonly cancel: AbortController;
   // The secret the run waits for, when it waits for one.
   waiting: ((secret: string) => void) | null;
+  // Tells the person how the run stands, wherever they look (ADR-0090).
+  readonly tell: (turn: RunTurn) => void;
   // Resolved with the run's last event.
   readonly ended: Promise<void>;
   finished: boolean;
@@ -46,8 +61,14 @@ interface Run {
 
 export interface Runs {
   // Starts the use case and returns its run; null when there is no such use case. `inContext`
-  // is the context of the workspace the run works in, when it is not the console's own.
-  start(name: string, input: unknown, inContext?: UseCaseContext): string | null;
+  // is the context of the workspace the run works in, when it is not the console's own, and
+  // `workspace` its folder.
+  start(
+    name: string,
+    input: unknown,
+    inContext?: UseCaseContext,
+    workspace?: string | null,
+  ): string | null;
   // The run's events from `from`, in order, ending with its result or error; null for a run
   // it does not hold.
   follow(id: string, from?: number): AsyncGenerator<RunEvent> | null;
@@ -56,6 +77,8 @@ export interface Runs {
   // Gives the run the secret it waits for; false when it waits for none.
   answer(id: string, secret: string): boolean;
   cancel(id: string): boolean;
+  // What has not ended yet, the oldest first.
+  working(): readonly WorkingRun[];
   // Cancels every run and waits until each has ended: the console is stopping.
   stop(): Promise<void>;
 }
@@ -64,7 +87,14 @@ interface RunsOptions {
   readonly newId: () => string;
   // Finished runs kept for a page that reconnects; the oldest are forgotten first.
   readonly keep?: number;
+  // Shows the person a notice; without it none is shown.
+  readonly notify?: (notice: Notice) => void;
 }
+
+const instanceOf = (input: unknown): string | null => {
+  const named: unknown = Object(input).instance;
+  return typeof named === "string" ? named : null;
+};
 
 function emit(run: Run, event: RunEvent): void {
   run.events.push(event);
@@ -85,6 +115,7 @@ const secretsFor = (run: Run) => ({
       run.waiting = resolve;
       signal.addEventListener("abort", () => reject(new OperationCancelledError()), { once: true });
       emit(run, { type: "secret", prompt });
+      run.tell("asks");
     }),
 });
 
@@ -103,8 +134,11 @@ async function execute(
     const own = { ...context, secrets: secretsFor(run) };
     const { output, exitCode } = await executeUseCase(useCase, input, own, control);
     emit(run, { type: "result", output, text: useCase.render(output, "text"), exitCode });
+    run.tell(exitCode === 0 ? "done" : "stopped");
   } catch (error) {
     emit(run, { type: "error", ...describeError(error) });
+    // The person stopped it themselves.
+    if (!run.cancel.signal.aborted) run.tell("stopped");
   } finally {
     run.waiting = null;
   }
@@ -139,14 +173,25 @@ export function createRuns(
 ): Runs {
   const runs = new Map<string, Run>();
   const byName = new Map(useCases.map((useCase) => [qualifiedName(useCase), useCase]));
+  const teller = (summary: string, input: unknown) => {
+    const began = context.clock().getTime();
+    return (turn: RunTurn): void => {
+      const tookMs = context.clock().getTime() - began;
+      const notice = noticeOf(turn, { summary, instance: instanceOf(input), tookMs });
+      if (notice !== null) options.notify?.(notice);
+    };
+  };
   return {
-    start(name, input, inContext = context) {
+    start(name, input, inContext = context, workspace = null) {
       const useCase = byName.get(name);
       if (useCase === undefined) return null;
       const id = options.newId();
       const ended = Promise.withResolvers<void>();
+      const summary = useCase.help?.summary ?? name;
       const run: Run = {
         asked: { useCase: name, input },
+        about: { id, summary, workspace, changes: !useCase.flags.readOnly },
+        tell: teller(summary, input),
         events: [],
         listeners: new Set(),
         cancel: new AbortController(),
@@ -179,6 +224,7 @@ export function createRuns(
       run?.cancel.abort();
       return run !== undefined;
     },
+    working: () => [...runs.values()].filter((run) => !run.finished).map((run) => run.about),
     async stop() {
       const running = [...runs.values()];
       for (const run of running) run.cancel.abort();

@@ -7,7 +7,8 @@ with the same checks. Design decision:
 
 ## In short
 
-- `snagentic ui` opens the page, from any folder. `Ctrl-C` in that terminal stops it.
+- `snagentic ui` opens the page, from any folder. It goes on when you close the page or the
+  terminal; `snagentic ui --stop` stops it.
 - The page lists your instances: where each one is kept on this computer and whether it is
   connected. Choose one to work on it.
 - The page connects a new instance: it asks for its address and your user, makes the
@@ -35,32 +36,46 @@ From any folder:
 snagentic ui
 ```
 
-The page opens on **Instances**. Started from a workspace's folder, it opens in that
-workspace instead; **Instances**, at the side, shows the others.
-
-`snagentic ui` is in snagentic 2.38.0 and later; `snagentic --version` says which one this
-computer has. It prints an address and opens it in your browser:
+Your browser opens on **Instances**. Started from a workspace's folder, it opens in that
+workspace instead; **Instances**, at the side, shows the others. The terminal says:
 
 ```text
-snagentic console: http://127.0.0.1:52814/?token=…
-  workspace: /Users/you/work/acme
-  only this computer can open it; the address works until the console stops (Ctrl-C)
+snagentic console: open in your browser
+  it goes on when you close the page or this terminal; snagentic ui --stop stops it
+```
+
+To open it from now on without a terminal, put a shortcut on your desktop, once:
+
+```sh
+snagentic ui --shortcut
 ```
 
 | Option | Use it when |
 |---|---|
+| `--stop` | you want the console to stop, and what it is running |
+| `--shortcut` | you want an icon on your desktop that opens it |
 | `--no-open` | you want to open the address yourself, or the browser did not open |
 | `--port <port>` | you want the same address every time; without it, any free port is taken |
+| `--foreground` | you want it to stay in the terminal and stop with `Ctrl-C` |
 | `--workspace <path>` (before `ui`) | you start it from outside the workspace's folder |
 
-Started outside a workspace, it says so instead of naming one:
+`snagentic ui` is in snagentic 2.38.0 and later. Running in the background, `--stop`,
+`--shortcut` and `--foreground` are in 2.42.0 and later: before that, the console stops when its
+terminal closes. `snagentic --version` says which one this computer has.
 
-```text
-snagentic console: http://127.0.0.1:52814/?token=…
-  no workspace in this folder: the page lists your instances
-```
+### It works in the background
 
-Leave the terminal open: the console runs while it does.
+- **Close the page or the terminal whenever you like.** What is running goes on.
+- **Open it again** with `snagentic ui` or the shortcut. There is one console per person: it opens
+  the one that runs, on the install that is going on.
+- **Your computer tells you** when something that took a minute or more is done, stopped and needs
+  you, or waits for your password.
+- **It needs the computer on.** Shut down or asleep, the work stops. An install continues from
+  where it stopped: open the console and choose **Continue the install**.
+- **It stops by itself** after 12 hours in which you did not use it and nothing ran.
+
+Design decision:
+[ADR-0090](../adr/0090-the-console-runs-in-the-background-one-per-person.md).
 
 ## Instances
 
@@ -105,14 +120,14 @@ and changes nothing on it. It is in snagentic 2.39.0 and later.
    `https://` address. A short name to call it by, such as `dev`. What it is: only a
    development instance can be changed; for a test or a production instance you also tick that
    your user can only read it, and snagentic checks that it is so.
-2. **Who signs in.** Your own user on the instance. An OAuth client id only when the instance
-   signs in with one.
-3. **Where it is kept.** Leave **Folder** empty: in a workspace, the instance is added to it;
-   outside one, snagentic makes the workspace in your workspaces folder, in a folder with the short
-   name. Name a folder to put the workspace somewhere else.
-4. **Connect.** The page asks for the password, then shows each step as it runs: the
+2. **Who signs in.** Your own user on the instance.
+3. **Connect.** The page asks for the password, then shows each step as it runs: the
    workspace, the profile, the sign-in, the checks, and the read of the instance's
    configuration. The first read of a large instance takes a while.
+
+The instance is added to the workspace you are in. Outside one, snagentic makes a workspace in your
+workspaces folder, in a folder with the short name. **More options** holds what few people need: a
+folder of its own for the workspace, and an OAuth client id when the instance signs in with one.
 
 When it is done, the page works in the instance's workspace and **Go to its modules** opens it.
 
@@ -128,7 +143,8 @@ At the side: **Instances**, the instance you work on in the colour of its kind (
 development, amber for test, red for production, always with the word), the **Accelerator**, and
 **Modules**. The page follows your computer's light or dark setting.
 
-Choose the accelerator. The page says how many of its modules the instance has, then shows one
+Choose the accelerator: where there are several, the page lists them with what each one provides.
+The page then says how many of its modules the instance has, then shows one
 line for each process the accelerator names: incident, change, request. Each line says how many
 of its modules are installed and how many can be. Click a line to open it; **Open all** opens
 every one.
@@ -147,6 +163,7 @@ end of its line, one of:
 | Installed | An install report committed in this workspace shows it. |
 | Needs *a licence* | The instance does not have a licensed product the module needs. |
 | Blocked | Something else is missing: the module's page says what. |
+| Not ready yet | Whoever keeps the accelerator is still finishing its process. It is not offered. |
 | Not read yet | Use **Read the instance again**. |
 | Not installed | The instance is a test or a production one: the page only reads it. |
 
@@ -173,7 +190,9 @@ Press **Install**. A panel opens over the page and everything happens in it:
    Modules the instance already has are brought up to this version with it. **How it works**
    shows a module's flow beside the panel.
 2. **What the install lacks.** Only what this one needs: a sign-in, the client's licences, where
-   the data comes from, a domain. Tick every licence the client has, the smaller ones too: a
+   the data comes from, a domain. Tick the licence the client bought: what it includes is ticked
+   with it, where the accelerator says so
+   ([ADR-0089](../adr/0089-a-pack-says-what-a-licence-includes-and-what-is-not-ready.md)). A
    module whose licence is not ticked is left out. For a client without any, tick *The client has
    none of these*.
 3. **Check the install.** The page reads the instance as it is now and shows what would change,
@@ -198,7 +217,8 @@ page, opens one form that asks everything (ADR-0080,
 
 1. Tick the client's licences. They decide what you can pick.
 2. Tick the processes you want, or **Pick all**. Each line says how many modules that is, what it
-   brings from another process, and which process needs it.
+   brings from another process, and which process needs it. A process that is *not ready yet* says
+   why, and **Pick all** leaves it out.
 3. **Choose modules** opens a process, to leave single modules out. What needs one of them is left
    out too, and says why. A process that follows the others, such as the
    reports, adds only what fits them, and says what the rest waits for.
@@ -227,7 +247,7 @@ It is one run you can leave alone (ADR-0079):
   on by itself. Untick **Rest between modules** where the instance needs none of this. On an
   instance that is not a developer one it starts unticked.
 - It says how many modules are done and about how long is left.
-- It keeps the computer from going to sleep by itself. Leave the terminal running, the computer
+- It keeps the computer from going to sleep by itself. Leave the computer
   plugged in and a laptop's lid open: an empty battery or a closed lid still puts it to sleep.
   On Windows, set the computer not to sleep.
 - You can reload the page, or close it and open the same address: it finds the install again.
@@ -263,7 +283,8 @@ there once a module is installed, and a finished install leads to it. It is the 
   The plugins are as of the last read of the instance.
 - It cannot check a job or a module's notes. Tick **Done** yourself. The ticks are kept on this
   computer, with your [settings](#settings): a colleague does not see them.
-- When the instance cannot be read, the page says why and still lists the rest.
+- When the instance cannot be read, the page says why, with **Sign in** where that solves it, and
+  still lists the rest.
 
 ## Update sets, plugins, search and health check
 
@@ -343,8 +364,9 @@ the address yourself.
 | You see | Do |
 |---|---|
 | "The console has stopped" | Start it again: `snagentic ui`. The old address no longer works. |
-| The browser shows "refused" | The address is from an earlier start, or was opened in another browser. Use the address the terminal printed last. |
+| The browser shows "refused" | The address is from an earlier start, or was opened in another browser. Run `snagentic ui` again: it opens the page. |
 | `port … on this computer is in use` | Run `snagentic ui` without `--port`, or name another port. |
+| `snagentic's console already runs on this computer` | Run `snagentic ui` without `--no-open` or `--foreground`: it opens the one that runs. |
 | "The browser did not open" | Open the printed address yourself. |
 | `unknown command 'ui'` in the terminal | The snagentic on this computer is 2.37.0 or older. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
 | The page has no **Connect an instance**, or `snagentic ui` says `no snagentic workspace contains …` | The snagentic on this computer is 2.38.0. Update it (`snagentic upgrade`), then run `snagentic ui` again. |
@@ -369,8 +391,9 @@ The console is built in phases (ADR-0071). Phase 1, the accelerator manager, is 
 phase 2, connecting an instance and the list of every instance are; so is phase 3, every
 everyday command as a form.
 
-- Fetching a pack, retiring an instance and starting the console from a shortcut are the rest
-  of phase 2. A second `snagentic ui` starts a second console; it does not open the first.
+- Fetching a pack and retiring an instance are the rest of phase 2.
+- A new instance goes on being connected in the background, but a page opened again meanwhile
+  shows the list of instances, not the steps.
 - A form for a command shows its options in the words of the terminal's help.
 - A module already installed has no button. To install a newer version of one, use
   `snagentic accelerator install` in a terminal.

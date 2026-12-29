@@ -60,6 +60,7 @@ export async function* gitLines(
     cwd,
     stdout: "pipe",
     stderr: "pipe",
+    windowsHide: true,
     env: childEnvironment({ GIT_TERMINAL_PROMPT: "0" }),
   });
   const stderr = new Response(child.stderr).text();

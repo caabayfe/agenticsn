@@ -9,19 +9,26 @@ import {
   type LeftOut,
   type Selection,
   selectCapabilities,
+  unreadiness,
   waitingReasons,
 } from "../../pack/domain/choice";
 import { type DemoContent, demoContent } from "../../pack/domain/demo-modules";
-import { licencesNeeded, licencesOf, packLicences } from "../../pack/domain/licences";
+import {
+  licencesNeeded,
+  licencesOf,
+  type PackLicence,
+  packLicence,
+  packLicences,
+} from "../../pack/domain/licences";
 import type { Manifest, PackProcess } from "../../pack/domain/manifest-types";
 import type { CapabilityReport, ComponentCheck } from "../../pack/domain/preflight";
+import { sheetPath, summaryOf } from "../../pack/domain/sheet-summary";
 import type { PackSource } from "../../pack/ports";
 import type { InstallRecord } from "../../plan/domain/install-record";
 import type { InstallRequest } from "../../plan/domain/install-request";
 import { stopAdvice } from "../../run/domain/install-stop";
 import type { InstallJournal } from "../../run/ports";
 import { type ChoiceRows, choiceRows } from "../domain/choice-rows";
-import { sheetPath, summaryOf } from "../domain/sheet";
 
 // A pack on an instance, for a person choosing what to install (ADR-0071): each module's state,
 // what a selection still needs from them, and an install that has not finished. It reads the
@@ -47,12 +54,6 @@ export interface StatusDependencies {
   readonly journal: Pick<InstallJournal, "read">;
 }
 
-export interface PackLicence {
-  readonly id: string;
-  // The subscription it stands for, or its id where the pack does not say.
-  readonly label: string;
-}
-
 export interface ModuleStatus {
   readonly id: string;
   readonly label: string;
@@ -60,8 +61,8 @@ export interface ModuleStatus {
   // As the install reports committed in this workspace show it, at any version.
   readonly installed: boolean;
   readonly report: string | null;
-  // unknown: before the instance's first pull.
-  readonly state: CapabilityReport["state"] | "unknown";
+  // unknown: before the instance's first pull. not-ready: its process is not (ADR-0089).
+  readonly state: CapabilityReport["state"] | "unknown" | "not-ready";
   readonly installable: boolean;
   // Its components that are not active on the instance.
   readonly components: readonly ComponentCheck[];
@@ -135,11 +136,6 @@ export interface PackStatus {
   readonly choice: PackChoice | null;
 }
 
-const licence = (manifest: Manifest, id: string): PackLicence => ({
-  id,
-  label: manifest.licences[id] ?? id,
-});
-
 function moduleStatus(
   manifest: Manifest,
   module: Manifest["capabilities"][number],
@@ -147,14 +143,15 @@ function moduleStatus(
   report: string | undefined,
 ): Omit<ModuleStatus, "summary"> {
   const licences = licencesNeeded(manifest, module.id);
+  const ready = unreadiness(manifest, module) === undefined;
   return {
     id: module.id,
     label: module.label,
     dependsOn: module.dependsOn,
     installed: report !== undefined,
     report: report ?? null,
-    state: checked?.state ?? "unknown",
-    installable: checked?.installable ?? false,
+    state: ready ? (checked?.state ?? "unknown") : "not-ready",
+    installable: ready && (checked?.installable ?? false),
     components: (checked?.components ?? []).filter((c) => c.state !== "active"),
     waitsOn: checked?.waitsOn ?? [],
     process: module.process ?? null,
@@ -191,7 +188,7 @@ async function needsOf(
   const own = new Set(modules.flatMap(licencesOf));
   const licences = packLicences(manifest).filter((l) => own.has(l));
   if (query.licences === undefined && licences.length > 0) {
-    needs.push({ kind: "licences", licences: licences.map((id) => licence(manifest, id)) });
+    needs.push({ kind: "licences", licences: licences.map((id) => packLicence(manifest, id)) });
   }
   if (needsDataSource(manifest, selected)) {
     needs.push({ kind: "data-source", demo: demoContent(manifest, selected, chosen.components) });
@@ -269,7 +266,7 @@ export async function packStatus(
     pack: { id: manifest.id, version: manifest.version },
     summary: summaryOf(files.get(sheetPath())),
     processes: manifest.processes,
-    licences: packLicences(manifest).map((id) => licence(manifest, id)),
+    licences: packLicences(manifest).map((id) => packLicence(manifest, id)),
     pulled: check.report !== null,
     modules: manifest.capabilities.map((m) => ({
       ...moduleStatus(manifest, m, checked.get(m.id), installed.get(m.id)),

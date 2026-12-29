@@ -3,6 +3,7 @@ import type { InventoryReader } from "../../../plugins/index";
 import type { PackWorkspace } from "../../add/ports";
 import { checkPack, manifestOf } from "../../pack/application/check-pack";
 import type { Capability, Manifest, ModuleSetting } from "../../pack/domain/manifest-types";
+import { sheetPath } from "../../pack/domain/sheet-summary";
 import type { PackSource } from "../../pack/ports";
 import { setupJobs } from "../../plan/domain/setup-jobs";
 import type { InstanceSettings } from "../../plan/ports";
@@ -13,7 +14,7 @@ import {
   type SettingFact,
   settingFact,
 } from "../domain/setup-checklist";
-import { type SheetBlock, sheetPath, withDiagrams } from "../domain/sheet";
+import { type SheetBlock, withDiagrams } from "../domain/sheet";
 import { sectionsOf } from "../domain/sheet-sections";
 import type { SheetReader } from "../ports";
 
@@ -63,7 +64,11 @@ export interface SetupChecklist {
   readonly modules: readonly { readonly id: string; readonly label: string }[];
   readonly settings: readonly CheckedSetting[];
   // Why the settings could not be read on the instance; null when they were, or none is declared.
-  readonly unread: { readonly message: string; readonly hint: string } | null;
+  readonly unread: {
+    readonly code: string;
+    readonly message: string;
+    readonly hint: string;
+  } | null;
   // As the instance was last pulled; null before its first pull.
   readonly components: readonly CheckedComponent[] | null;
   readonly jobs: readonly (PersonStep & {
@@ -105,8 +110,8 @@ async function checkedSettings(
   } catch (error) {
     // An instance that is asleep, or no sign-in: the rest of the list still helps.
     if (!(error instanceof SnagenticError) || error instanceof OperationCancelledError) throw error;
-    const { message, hint } = error;
-    return { settings: declared.map((s) => said(s, "unread")), unread: { message, hint } };
+    const { code, message, hint } = error;
+    return { settings: declared.map((s) => said(s, "unread")), unread: { code, message, hint } };
   }
 }
 

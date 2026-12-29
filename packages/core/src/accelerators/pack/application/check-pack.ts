@@ -7,12 +7,15 @@ import { crossPackProblems, linksOtherPacks } from "../domain/manifest-requires"
 import type { Manifest } from "../domain/manifest-types";
 import { packDocument } from "../domain/pack-layout";
 import { type AvailableApp, type PreflightReport, preflight } from "../domain/preflight";
+import { sheetPath, summaryOf } from "../domain/sheet-summary";
 import type { InstalledModules, PackSource } from "../ports";
 import { chooseModules } from "./choose";
 
 export interface PackSummary {
   readonly id: string;
   readonly version: string;
+  // What it provides: the opening of its own sheet (ADR-0073); null where it has none.
+  readonly summary: string | null;
   readonly modules: readonly { readonly id: string; readonly label: string }[];
   // Each process the pack groups its modules in, with those modules (ADR-0084).
   readonly processes: readonly {
@@ -67,9 +70,10 @@ async function checkLinks(packs: PackSource, manifest: Manifest): Promise<void> 
   if (problems.length > 0) throw new InvalidPackError(manifest.id, problems);
 }
 
-const summary = (m: Manifest): PackSummary => ({
+const summary = (m: Manifest, files: ReadonlyMap<string, string>): PackSummary => ({
   id: m.id,
   version: m.version,
+  summary: summaryOf(files.get(sheetPath())),
   modules: m.capabilities.map(({ id, label }) => ({ id, label })),
   processes: m.processes.map(({ id, label }) => ({
     id,
@@ -82,7 +86,9 @@ const summary = (m: Manifest): PackSummary => ({
 // valid: the gate reads every pack through it, and must not pass over one it cannot read.
 export async function listPacks(packs: PackSource): Promise<PackSummary[]> {
   const found: PackSummary[] = [];
-  for (const id of await packs.ids()) found.push(summary(await manifestOf(packs, id)));
+  for (const id of await packs.ids()) {
+    found.push(summary(await manifestOf(packs, id), await packs.files(id)));
+  }
   return found;
 }
 
@@ -92,8 +98,9 @@ export async function surveyPacks(packs: PackSource): Promise<PackSurvey> {
   const found: PackSummary[] = [];
   const invalid: InvalidPack[] = [];
   for (const id of await packs.ids()) {
-    const outcome = read(packs, await packs.files(id));
-    if (outcome.ok) found.push(summary(outcome.manifest));
+    const files = await packs.files(id);
+    const outcome = read(packs, files);
+    if (outcome.ok) found.push(summary(outcome.manifest, files));
     else invalid.push({ id, problems: outcome.problems });
   }
   return { packs: found, invalid };
@@ -156,7 +163,7 @@ export async function checkPack(
   } = await chooseModules(deps.workspace, manifest, { ...query, instance: query.instance?.name });
   const data = dataOrder(manifest, selected).map((e) => e.entity);
   const base = {
-    pack: summary(manifest),
+    pack: summary(manifest, await deps.packs.files(query.pack)),
     selected,
     unknown,
     waiting: waitingReasons(manifest, waiting),

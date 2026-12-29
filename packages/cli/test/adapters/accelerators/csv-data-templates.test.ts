@@ -15,6 +15,19 @@ describe("CSV data templates", () => {
     expect(parseCsv("a,b")).toEqual([["a", "b"]]);
   });
 
+  // What Excel writes in Spanish and Portuguese.
+  it("reads a file separated by semicolons, which its header shows", () => {
+    expect(parseCsv('name;notes\r\n"Desk; L1";Lima, Cusco\r\n')).toEqual([
+      ["name", "notes"],
+      ["Desk; L1", "Lima, Cusco"],
+    ]);
+    // A comma in the header wins: a semicolon there is part of a name.
+    expect(parseCsv("name,a;b\nDesk,x")).toEqual([
+      ["name", "a;b"],
+      ["Desk", "x"],
+    ]);
+  });
+
   it("reads a template's header and rows, and nothing for a missing file", async () => {
     const dir = mkdtempSync(join(tmpdir(), "templates-"));
     writeFileSync(join(dir, "group.csv"), "﻿name , manager\nDesk,Ann\n");

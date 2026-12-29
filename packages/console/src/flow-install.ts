@@ -13,8 +13,9 @@ import {
   installOne,
   toggled,
 } from "./flow-ask";
+import { checklistStep } from "./flow-checklist";
 import { heldBack } from "./flow-form";
-import { askedAgain } from "./flow-rejoin";
+import { askedAgain, found } from "./flow-rejoin";
 import type { Panel } from "./panel";
 import { asking, canInstall, only, readBoard, run, type State, type Step } from "./state";
 
@@ -41,6 +42,8 @@ export type InstallAction =
   // What the console says the followed run was asked.
   | { readonly type: "asked"; readonly input: InstallInput }
   | { readonly type: "not-followed" }
+  // What the run the address names was asked; null when it is no install, or is held no longer.
+  | { readonly type: "found"; readonly input: InstallInput | null }
   | { readonly type: "continue" }
   | { readonly type: "close-panel" }
   // Opens the panel again on the install that is running.
@@ -63,6 +66,7 @@ const TYPES: readonly string[] = [
   "following",
   "asked",
   "not-followed",
+  "found",
   "continue",
   "close-panel",
   "show-run",
@@ -169,6 +173,8 @@ export function installStep(state: State, action: InstallAction): Step {
       return only({ ...state, following: action.run });
     case "asked":
       return askedAgain(state, action.input);
+    case "found":
+      return found(state, action.input);
     case "not-followed":
       return only({ ...state, working: null, panel: null, following: null });
     case "continue":
@@ -246,5 +252,9 @@ export const howSaid = (state: State, output: Output): Step =>
 export function signedIn(state: State): Step {
   const { panel } = state;
   const next: State = { ...state, working: null };
-  return panel?.kind === "form" ? askChoice(next, panel.answers) : readBoard(next);
+  if (panel?.kind === "form") return askChoice(next, panel.answers);
+  // Signed in to have the checklist's settings read: they are.
+  return state.screen.kind === "checklist"
+    ? checklistStep(next, { type: "checklist" })
+    : readBoard(next);
 }

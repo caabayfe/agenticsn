@@ -180,10 +180,11 @@ function arranging(name: string, value: string): Action | null {
   return name === "unfold-all" ? { type: "unfold-all", on: value === "on" } : null;
 }
 
-// A button of an install: what it installs, or whose sheet it opens beside it.
+// A button of an install: the accelerator it is from, what it installs, or whose sheet it opens.
 function installing(name: string, value: string): Action | null {
   if (name === "how") return { type: "how", module: value === "" ? null : value };
   if (value === "") return null;
+  if (name === "open-pack") return { type: "choose", pack: value };
   if (name === "install") return { type: "install", module: value };
   return name === "install-group" ? { type: "install-group", group: value } : null;
 }

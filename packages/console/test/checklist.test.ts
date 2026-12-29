@@ -9,7 +9,10 @@ import { item, paragraph } from "./support/sheets";
 
 // What is left to do after an install (ADR-0081).
 
-const event = (asked: "checklist" | "saveDone" | "install" | "board", e: RunEvent): Action => ({
+const event = (
+  asked: "checklist" | "saveDone" | "install" | "board" | "signIn",
+  e: RunEvent,
+): Action => ({
   type: "event",
   asked,
   event: e,
@@ -84,12 +87,22 @@ describe("the checklist after an install (ADR-0081)", () => {
 
   it("still lists the rest when the instance cannot be read, and never calls it done", () => {
     const settings = LIST.settings.map((s) => ({ ...s, fact: "unread" as const }));
-    const unread = { message: "the instance is asleep", hint: "wake it" };
+    const unread = { code: "x", message: "the instance is asleep", hint: "wake it" };
     const markup = main(open({ ...LIST, settings, unread, components: null }).state);
     expect(markup).toContain("the instance is asleep");
     expect(markup).toContain("Settings not read");
     expect(markup).toContain("Plugins not known");
     expect(markup).toContain("Run the job Train once");
+  });
+
+  it("asks to sign in where it needs to, and goes on with the checklist after it", () => {
+    const unread = { code: "credentials-missing", message: "none", hint: "set A_PASSWORD" };
+    const asked = open({ ...LIST, unread });
+    expect(main(asked.state)).toContain("You are not signed in to this instance");
+    expect(main(asked.state)).toContain('data-do="sign-in"');
+    const signed = play([{ type: "sign-in" }, event("signIn", result({}))], asked.state);
+    expect(signed.last).toMatchObject({ asked: "checklist" });
+    expect(signed.state.screen.kind).toBe("checklist");
   });
 
   it("keeps a tick on this computer, and does not read the instance again for it", () => {

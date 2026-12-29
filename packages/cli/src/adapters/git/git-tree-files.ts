@@ -63,6 +63,7 @@ class GitBlobReader {
         stdin: "pipe",
         stdout: "pipe",
         stderr: "pipe",
+        windowsHide: true,
         env: childEnvironment({ GIT_TERMINAL_PROMPT: "0" }),
       }),
     );

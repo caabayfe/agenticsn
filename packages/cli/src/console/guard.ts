@@ -27,7 +27,7 @@ const refused = (status: 401 | 403): GuardResult => ({
 });
 
 // Compares every character whatever the first difference, so timing says nothing of the token.
-function sameToken(given: string, token: string): boolean {
+export function sameToken(given: string, token: string): boolean {
   let difference = given.length ^ token.length;
   for (let index = 0; index < token.length; index += 1) {
     difference |= (given.charCodeAt(index) || 0) ^ token.charCodeAt(index);

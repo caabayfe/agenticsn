@@ -113,6 +113,6 @@ export async function instanceWorkspace(
     context,
     instance,
     written,
-    cleanup: () => removeTestTree(base, [root]),
+    cleanup: () => removeTestTree(base),
   };
 }

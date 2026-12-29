@@ -31,7 +31,8 @@ the command ran.
 - **`snagentic init [path]`** creates it. The suggested default is
   `~/snagentic/<name>`. It:
   - initializes git and tunes it for large repositories (`feature.manyFiles`, untracked
-    cache, file-system monitor where available);
+    cache, file-system monitor where available; since 2026-12-29 snagentic runs git without the
+    monitor when it does not start, instead of waiting for it);
   - writes the manifest and `.gitignore`;
   - **refuses to create a workspace inside another git repository**, including the
     snagentic source repository.

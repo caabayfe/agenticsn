@@ -3,6 +3,7 @@ import {
   CHECK_STATUSES,
   type Check,
   checkAgentPack,
+  checkFileWatcher,
   checkMcpConfigs,
   checkMirrorAttributes,
   checkRepositoryTuning,
@@ -51,6 +52,7 @@ async function workspaceChecks(context: UseCaseContext): Promise<Check[]> {
       await checkAgentPack(context.workspaceFiles, root, VERSION),
       await checkMcpConfigs(context.workspaceFiles, root, MCP_CONFIGS, context.parseToml),
       await checkRepositoryTuning(context.workspaces, root),
+      await checkFileWatcher(context.workspaces, root),
       await checkMirrorAttributes(context.workspaceFiles, root),
     ];
   } catch (error) {

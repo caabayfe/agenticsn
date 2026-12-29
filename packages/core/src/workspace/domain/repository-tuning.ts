@@ -19,3 +19,6 @@ export function missingSettings(
 export function tuningCommands(settings: readonly RepositorySetting[]): string {
   return settings.map(({ key, value }) => `git config ${key} ${value}`).join("; ");
 }
+
+// git's file watcher in a repository: not turned on, working, or turned on and unable to start.
+export type FileWatcherState = "off" | "answers" | "fails";

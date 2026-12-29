@@ -62,6 +62,7 @@ export {
 } from "./domain/mirror-scope";
 export { protectedReason } from "./domain/protected-paths";
 export {
+  type FileWatcherState,
   missingSettings,
   type RepositorySetting,
   tuningCommands,

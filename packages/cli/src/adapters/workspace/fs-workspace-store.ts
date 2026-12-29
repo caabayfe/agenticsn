@@ -10,6 +10,7 @@ import {
   withMirrorAttributes,
 } from "@snagentic/core";
 import { parse, stringify } from "yaml";
+import { knownWatcherState } from "../git/file-watcher";
 import { runGit, runGitOrThrow } from "../git/run-git";
 
 type Setting = Pick<RepositorySetting, "key" | "value">;
@@ -116,6 +117,10 @@ export class FsWorkspaceStore implements WorkspaceStore {
         return { ...setting, current: result.exitCode === 0 ? result.stdout.trim() : null };
       }),
     );
+  }
+
+  fileWatcher(directory: string) {
+    return knownWatcherState(directory);
   }
 
   async tuneRepository(directory: string, settings: readonly Setting[]): Promise<void> {

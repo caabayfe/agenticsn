@@ -7,6 +7,7 @@ export * from "./connection/index";
 export * from "./delivery/index";
 export * from "./documentation/index";
 export { checkAgentPack } from "./environment/application/check-agent-pack";
+export { checkFileWatcher } from "./environment/application/check-file-watcher";
 export { checkMcpConfigs } from "./environment/application/check-mcp-configs";
 export { checkMirrorAttributes } from "./environment/application/check-mirror-attributes";
 export { checkRepositoryTuning } from "./environment/application/check-repository-tuning";

@@ -25,7 +25,7 @@ const writes =
 // A slot as ensureSlot and prepareVariant leave it: one instance, its mirror branch tagged.
 async function slot() {
   const root = await mkdtemp(join(tmpdir(), "snagentic-eval-slot-"));
-  cleanups.push(() => removeTestTree(root, [root]));
+  cleanups.push(() => removeTestTree(root));
   const git = async (...args: string[]) =>
     (await runGitOrThrow(["-c", "user.name=t", "-c", "user.email=t@t", ...args], root)).trim();
   await git("init", "-q", "-b", "main");

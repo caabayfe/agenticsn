@@ -12,7 +12,7 @@ import { removeTestTree } from "../../support/remove-test-tree";
 
 const folders: string[] = [];
 afterEach(async () => {
-  await Promise.all(folders.splice(0).map((dir) => removeTestTree(dir, [])));
+  await Promise.all(folders.splice(0).map((dir) => removeTestTree(dir)));
 });
 
 // Stand-ins for a release binary: an executable that reports its version, compiled so that it

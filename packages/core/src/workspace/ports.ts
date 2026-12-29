@@ -1,5 +1,5 @@
 import type { WorkspaceManifest } from "./domain/manifest";
-import type { RepositorySetting } from "./domain/repository-tuning";
+import type { FileWatcherState, RepositorySetting } from "./domain/repository-tuning";
 
 export interface WorkspaceStore {
   // The directory itself first, then each parent up to the file-system root.
@@ -17,6 +17,8 @@ export interface WorkspaceStore {
   // The large-repository settings for this machine, with the value git resolves for each;
   // null when the directory is not in a git repository.
   repositoryTuning(directory: string): Promise<readonly RepositorySetting[] | null>;
+  // Whether git's file watcher works in the directory's repository.
+  fileWatcher(directory: string): Promise<FileWatcherState>;
   // Sets them in the repository's own config (git config --local), never the global one.
   tuneRepository(
     directory: string,

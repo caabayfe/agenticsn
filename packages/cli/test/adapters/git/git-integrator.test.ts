@@ -100,10 +100,6 @@ describe("GitIntegrator", () => {
 
   it("starts the history from the pull in a repository without any commit", async () => {
     const root = await workspace();
-    // The workspace turns on core.fsmonitor on macOS and Windows; where git has the daemon (not
-    // Apple's git), it can still be writing into .git while the test removes it, and the new
-    // repository then failed with "bad object refs/heads/main" on the macOS runner. Stop it first.
-    await runGit(["fsmonitor--daemon", "stop"], root);
     await rm(join(root, ".git"), { recursive: true, force: true });
     await runGitOrThrow(["init", "-q", "-b", "main"], root);
     await pullScript(root, "one();");

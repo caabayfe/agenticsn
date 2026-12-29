@@ -240,6 +240,11 @@ without them, and `git status` on a large mirror is several times slower.
 - Only in the clone's own `.git/config`, never your global git configuration, and only
   settings that have no value yet. A value you set yourself, in any scope, even `false`, stays.
 
+`core.fsmonitor` is git's file watcher: with it, `git status` on a large mirror takes a tenth of a
+second instead of several. macOS serves 1,024 file watchers in all, and when they are used up a new
+one doesn't start and git waits for it. snagentic then goes on without it, and `snagentic doctor`
+says so (`git-file-watcher`).
+
 ### Line endings
 
 `snagentic init` writes `instances/** -text` into the workspace's `.gitattributes`. git then

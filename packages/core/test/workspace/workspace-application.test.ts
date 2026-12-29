@@ -32,6 +32,7 @@ function fakeStore(options: {
       created.push({ directory, manifest });
     },
     repositoryTuning: async () => null,
+    fileWatcher: async () => "off",
     tuneRepository: async () => {},
   };
   return { store, created };

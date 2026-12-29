@@ -4,6 +4,11 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Fixed
+
+- An install or a pull no longer waits minutes for git's file watcher when the watcher cannot
+  start. It goes on without it and says so, and `snagentic doctor` reports it (`git-file-watcher`).
+
 ## [2.41.2] - 2026-12-28
 
 ### Fixed

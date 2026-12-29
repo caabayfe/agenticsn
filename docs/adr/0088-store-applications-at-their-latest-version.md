@@ -33,7 +33,9 @@ Agent). Everything else waits for an administrator.
    all. `--only` names the applications to update, to do it in rounds.
 2. **One batch.** The update is one ServiceNow batch install (`POST /api/sn_cicd/app/batch/install`),
    the operation ServiceNow's own automatic updates use. ServiceNow orders the dependencies and keeps
-   one rollback for all of it. It never loads demo data (ADR-0048).
+   one rollback for all of it. It never loads demo data (ADR-0048). It also updates what an
+   application depends on, so with `--only` more can change than was named (pdi15: the Zoom connector
+   brought two others). In its answer the application is `item_id`; the documentation says `id`.
 3. **`accelerator install` does it first, on a development instance.** The plan lists the updates and
    they are part of its id: a version published after the approval needs a new approval. They run
    before the plugins, the new applications and the modules, so everything after them is delivered
@@ -62,6 +64,9 @@ went with them.
 
 - The first install on an instance takes longer, by the time its updates take, and the instance is
   slow or restarts parts of itself meanwhile.
+- **During a large batch the instance may answer nothing for minutes** (pdi15: about six, near the end
+  of 199 applications). Reading the progress changes nothing, so snagentic keeps asking for 15 minutes
+  before it says it does not know how the batch ended.
 - Every later install moves what came out since. That is the purpose; `--keep-apps` is the way out.
 - **An update can change what a client's people see.** The plan puts major versions first, for the
   administrator to read their release notes. snagentic does not show those notes.

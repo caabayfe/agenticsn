@@ -7,6 +7,7 @@ import {
   installedStoreApps,
   isMajor,
   KeysetPager,
+  RequestTimedOutError,
   type StoreAppBatches,
   updateStoreApps,
   updatesOf,
@@ -146,6 +147,21 @@ describe("updateStoreApps (ADR-0088)", () => {
       code: "store-app-update-state-unknown",
       progressId: "p1",
     });
+  });
+
+  it("asks for the result again when the instance is too busy to answer at first", async () => {
+    const { deps } = batches(progress("successful"), []);
+    const answers = [
+      new RequestTimedOutError("https://dev.example"),
+      [item("id-a", "Installed"), item("id-b", "Installed")],
+    ];
+    const results = async () => {
+      const next = answers.shift() ?? [];
+      if (next instanceof Error) throw next;
+      return next;
+    };
+    const busy = { ...deps, batches: { ...deps.batches, results } };
+    expect(await updateStoreApps(busy, UPDATES, "n", LIVE)).toMatchObject({ updated: 2 });
   });
 });
 

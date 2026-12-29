@@ -11,6 +11,7 @@ import {
   type ActivationLimits,
   type FollowDependencies,
   follow,
+  readOutcome,
   startOnce,
   type UnknownOutcome,
 } from "./follow-progress";
@@ -87,9 +88,10 @@ export async function updateStoreApps(
     report,
     unknown,
   });
-  const items = await deps.batches.results(first.resultsId, signal).catch((error) => {
-    throw unknown(`its result could not be read: ${String(error)}`, progressId);
-  });
+  const { pollMs } = BATCH_LIMITS;
+  const about = { what: "its result", progressId, pollMs, signal, unknown };
+  const results = () => deps.batches.results(first.resultsId, signal);
+  const items = await readOutcome(deps, results, about);
   const refused = refusalsOf(updates, items);
   if (refused.length === updates.length) {
     const reason = final.error || final.message || refused[0]?.reason || final.status;

@@ -3,9 +3,18 @@ import { join } from "node:path";
 import type { DataTemplates, Template } from "@snagentic/core";
 import { runGit } from "../git/run-git";
 
-// RFC 4180: fields separated by commas, quoted with "", quotes doubled inside quotes, records
-// separated by CRLF or LF.
+// Excel writes "CSV" with semicolons where the comma is the decimal mark, as in Spanish and
+// Portuguese. The header, whose names hold neither, says which one the file uses.
+const separatorOf = (text: string): string => {
+  const [header = ""] = text.split(/\r?\n/, 1);
+  return header.includes(";") && !header.includes(",") ? ";" : ",";
+};
+
+// RFC 4180: fields separated by commas, or by semicolons, quoted with "", quotes doubled inside
+// quotes, records separated by CRLF or LF.
 class CsvReader {
+  constructor(private readonly separator: string) {}
+
   readonly records: string[][] = [];
   private record: string[] = [];
   private field = "";
@@ -34,7 +43,7 @@ class CsvReader {
 
   private outside(c: string, next: string | undefined): number {
     if (c === '"') this.quoted = true;
-    else if (c === ",") this.endField();
+    else if (c === this.separator) this.endField();
     else if (c === "\n" || c === "\r") {
       this.endRecord();
       return c === "\r" && next === "\n" ? 2 : 1;
@@ -52,7 +61,7 @@ class CsvReader {
   }
 }
 
-export const parseCsv = (text: string): string[][] => new CsvReader().read(text);
+export const parseCsv = (text: string): string[][] => new CsvReader(separatorOf(text)).read(text);
 
 // Templates as CSV files in a directory outside the workspace's tracked files.
 export class CsvDataTemplates implements DataTemplates {

@@ -1,5 +1,5 @@
 import { ComponentChangeFailedError, ComponentChangeRunningError } from "../../../plugins/index";
-import type { InstallRecord, InstallStepRecord } from "../../plan/domain/install-plan";
+import type { InstallRecord, InstallStepRecord } from "../../plan/domain/install-record";
 import { type InstallRunDependencies, step } from "./install-step";
 
 // Each step's latest record, for the steps whose outcome an earlier run lost.

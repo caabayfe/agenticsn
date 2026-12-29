@@ -114,7 +114,7 @@ describe("installStoreApp (spec 011, I3)", () => {
     expect(calls.install).toEqual([]);
   });
 
-  it("refuses to upgrade an older installed version unless told to", async () => {
+  it("refuses an older installed version, naming the command that updates it (ADR-0088)", async () => {
     const { deps, calls } = setup(
       { installed: [{ sys_id: "s1", scope: "sn_ztsd", name: "ZTSD", version: "3.0.0" }] },
       [],
@@ -123,65 +123,9 @@ describe("installStoreApp (spec 011, I3)", () => {
       installStoreApp(deps, "pdi", "sn_ztsd", { version: "3.3.3", demoData: false }, LIVE),
     ).rejects.toMatchObject({
       code: "store-app-outdated",
-      hint: expect.stringContaining("--upgrade"),
+      hint: expect.stringContaining("snagentic apps update pdi --only sn_ztsd"),
     });
     expect(calls.install).toEqual([]);
-  });
-
-  it("upgrades an older installed version to the version asked when told to (ADR-0070)", async () => {
-    const { deps, calls } = setup(
-      { installed: [{ sys_id: "s1", scope: "sn_ztsd", name: "ZTSD", version: "3.0.0" }] },
-      [step("successful", 100)],
-    );
-    const request = { version: "3.3.3", demoData: false, upgrade: true };
-    const outcome = await installStoreApp(deps, "pdi", "sn_ztsd", request, LIVE, () => {}, LIMITS);
-    expect(outcome).toEqual({
-      state: "upgraded",
-      name: "ZTSD",
-      from: "3.0.0",
-      version: "3.3.3",
-      progressId: "prog1",
-      seconds: 5,
-    });
-    expect(calls.install).toEqual(["sn_ztsd 3.3.3"]);
-  });
-
-  it("upgrades to the store's latest when no version is named", async () => {
-    const { deps, calls } = setup(
-      { installed: [{ sys_id: "s1", scope: "sn_ztsd", name: "ZTSD", version: "3.0.0" }] },
-      [step("successful", 100)],
-    );
-    const request = { version: null, demoData: false, upgrade: true };
-    await installStoreApp(deps, "pdi", "sn_ztsd", request, LIVE, () => {}, LIMITS);
-    expect(calls.install).toEqual(["sn_ztsd 3.3.3"]);
-  });
-
-  it("asks nothing when told to upgrade an application already at the version asked: a resumed upgrade is done", async () => {
-    const { deps, calls } = setup(
-      { installed: [{ sys_id: "s1", scope: "sn_ztsd", name: "ZTSD", version: "3.3.3" }] },
-      [],
-    );
-    const request = { version: "3.3.3", demoData: false, upgrade: true };
-    expect(await installStoreApp(deps, "pdi", "sn_ztsd", request, LIVE)).toEqual({
-      state: "already-installed",
-      name: "ZTSD",
-      version: "3.3.3",
-    });
-    expect(calls.install).toEqual([]);
-  });
-
-  it("refuses an upgrade the store does not offer, or blocks", async () => {
-    const installed = [{ sys_id: "s1", scope: "sn_ztsd", name: "ZTSD", version: "3.0.0" }];
-    const request = { version: "3.3.3", demoData: false, upgrade: true };
-    const none = setup({ installed, offered: [] }, []);
-    await expect(installStoreApp(none.deps, "pdi", "sn_ztsd", request, LIVE)).rejects.toMatchObject(
-      { code: "store-app-not-offered" },
-    );
-    const blocked = setup({ installed, offered: [{ ...OFFERED, block_install: "true" }] }, []);
-    await expect(
-      installStoreApp(blocked.deps, "pdi", "sn_ztsd", request, LIVE),
-    ).rejects.toMatchObject({ code: "store-app-not-offered" });
-    expect([...none.calls.install, ...blocked.calls.install]).toEqual([]);
   });
 
   it("refuses an application the store does not offer, or blocks", async () => {

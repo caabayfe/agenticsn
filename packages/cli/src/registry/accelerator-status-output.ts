@@ -90,6 +90,7 @@ const Unfinished = z.object({
       data: z.string().optional(),
       domain: z.string().optional(),
       licences: z.array(z.string()).optional(),
+      keepApps: z.boolean().optional(),
       confirm: z.string(),
     })
     .nullable()

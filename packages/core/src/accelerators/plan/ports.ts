@@ -1,3 +1,4 @@
+import type { InstalledStoreApp } from "../../kernel/app-updates";
 import type { AffectedRecords } from "../pack/domain/manifest-types";
 import type { AvailableApp } from "../pack/domain/preflight";
 import type { OpenSet } from "./domain/earlier-sets";
@@ -8,6 +9,8 @@ import type { ExistingFound } from "./domain/existing-records";
 // store (thousands of rows) on every pull would cost the instance for a few scopes a pack needs.
 export interface StoreCatalog {
   available(scopes: readonly string[], signal: AbortSignal): Promise<readonly AvailableApp[]>;
+  // Every active store application as it is now, with the store's version (ADR-0088).
+  installed(signal: AbortSignal): Promise<readonly InstalledStoreApp[]>;
 }
 
 // The records an encoded query matches, counted read-only up to a limit (ADR-0066, jobs by risk).

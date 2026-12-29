@@ -159,6 +159,7 @@ describe("accelerator status (ADR-0071)", () => {
         processes: ["core"],
         source: { kind: "directory", directory: "/clients/acme corp/data" },
         licences: ["itsm-pro"],
+        keepApps: true,
       },
     };
     const { output, text } = await run({ pack: "minimal", instance: "pdi" }, { journal });
@@ -173,6 +174,7 @@ describe("accelerator status (ADR-0071)", () => {
           demo: false,
           data: "/clients/acme corp/data",
           licences: ["itsm-pro"],
+          keepApps: true,
           confirm: "abc123",
         },
       },
@@ -181,7 +183,7 @@ describe("accelerator status (ADR-0071)", () => {
       "unfinished: the install of minimal (base) started 2026-12-13T10:00:00.000Z stopped at module base: the gate blocks 1",
     );
     expect(text).toContain(
-      '  continue with: snagentic accelerator install minimal pdi --processes core --data "/clients/acme corp/data" --licences itsm-pro --confirm abc123',
+      '  continue with: snagentic accelerator install minimal pdi --processes core --data "/clients/acme corp/data" --licences itsm-pro --keep-apps --confirm abc123',
     );
   });
 

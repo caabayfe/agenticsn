@@ -116,7 +116,7 @@ export const PLAN: Plan = {
   instance: "pdi",
   activates: [{ id: "com.snc.incident.mim", modules: ["incident"] }],
   installs: [{ id: "sn_dex", version: "5.3.2", demoData: true, modules: ["incident"] }],
-  upgrades: [{ id: "sn_ex_sp", from: "44.2.3", to: "44.4.4", modules: ["incident"] }],
+  updates: [{ scope: "sn_ex_sp", name: "Portal", from: "44.2.3", to: "45.0.1", major: true }],
   demoOnly: ["incident-demo"],
   dataSource: "directory",
   rows: 120,

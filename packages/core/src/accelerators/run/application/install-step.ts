@@ -2,7 +2,7 @@ import { SnagenticError } from "../../../kernel/errors";
 import { UnknownOutcomeError } from "../../../plugins/index";
 import type { InstallPlanDependencies } from "../../plan/application/plan-install";
 import type { Worked } from "../../plan/domain/install-pace";
-import type { InstallRecord, InstallStepRecord } from "../../plan/domain/install-plan";
+import type { InstallRecord, InstallStepRecord } from "../../plan/domain/install-record";
 import { UPGRADE_STEP } from "../../plan/domain/install-requirements";
 import { InstallStepStoppedError } from "../domain/errors";
 import type { InstallJournal, InstallSteps, PlatformActions } from "../ports";
@@ -29,7 +29,7 @@ export type InstallProgress =
       readonly modules: number;
       // Modules an earlier run of the same plan finished: a resumed run skips them.
       readonly finished: number;
-      // Plugins and store applications still to activate, install or upgrade.
+      // Plugins and store applications still to activate or install.
       readonly components: number;
     }
   | { readonly kind: "start"; readonly step: string; readonly place: InstallPlace | null }

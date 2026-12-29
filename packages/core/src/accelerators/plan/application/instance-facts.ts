@@ -1,3 +1,4 @@
+import type { InstalledStoreApp } from "../../../kernel/app-updates";
 import type { StoreFacts } from "../../pack/application/check-pack";
 import type { Manifest } from "../../pack/domain/manifest-types";
 import { releaseFamily } from "../domain/release-family";
@@ -17,21 +18,44 @@ async function instanceRelease(
   return releaseFamily((await deps.settings.property(BUILD, signal))?.value ?? "");
 }
 
-// What the store offers for the selected modules' applications, asked only when one needs any,
-// whether the install may upgrade one (on a development instance only, ADR-0070), and the release.
+// What the store offers for the selected modules' applications, and every installed one with the
+// store's version: asked only on a development instance, where the install may update them
+// (ADR-0088).
+async function storeFacts(
+  deps: Pick<InstallPlanDependencies, "catalog">,
+  scopes: readonly string[],
+  query: InstallQuery,
+): Promise<Pick<StoreFacts, "available"> & { readonly installed: readonly InstalledStoreApp[] }> {
+  const offers = scopes.length === 0 ? [] : await deps.catalog.available(scopes, query.signal);
+  if (query.instance.kind !== "development") return { available: offers, installed: [] };
+  const installed = await deps.catalog.installed(query.signal);
+  const there = new Map(installed.map((a) => [a.scope, a]));
+  return {
+    available: [
+      ...offers.filter((o) => !there.has(o.scope)),
+      ...scopes.flatMap((scope) => {
+        const app = there.get(scope);
+        if (app === undefined) return [];
+        const { version, latest } = app;
+        return [{ scope, version: latest || version, installed: version, blocked: false }];
+      }),
+    ],
+    installed,
+  };
+}
+
+// The store's part, and the instance's release.
 export async function instanceFacts(
   deps: InstallPlanDependencies,
   manifest: Manifest,
   chosen: readonly string[],
   query: InstallQuery,
-): Promise<StoreFacts> {
+): Promise<StoreFacts & { readonly installed: readonly InstalledStoreApp[] }> {
   const scopes = manifest.capabilities
     .filter((c) => chosen.includes(c.id))
     .flatMap((c) => c.components.filter((r) => r.kind === "app").map((r) => r.id));
-  const unique = [...new Set(scopes)];
-  const available = unique.length === 0 ? [] : await deps.catalog.available(unique, query.signal);
   return {
-    available,
+    ...(await storeFacts(deps, [...new Set(scopes)], query)),
     upgrades: query.instance.kind === "development",
     family: await instanceRelease(deps, manifest, query.signal),
   };

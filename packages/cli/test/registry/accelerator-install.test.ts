@@ -664,7 +664,7 @@ describe("accelerator install (ADR-0038)", () => {
     ],
     activates: [{ id: "com.snc.pa.premium", modules: ["incident-analytics"] }],
     installs: [],
-    upgrades: [],
+    updates: [],
     demoOnly: [],
     dataSource: "demo" as const,
     skipped: [],
@@ -748,21 +748,13 @@ describe("accelerator install (ADR-0038)", () => {
     expect(lines[left + 1]).toBe("  zt-dex-demo, zt-demo-history");
   });
 
-  it("shows the store applications it upgrades, from and to (ADR-0070)", () => {
+  it("shows the store applications it updates first, from and to (ADR-0088)", () => {
+    const update = { scope: "sn_coaching", name: "Coaching", from: "7.0.9", to: "9.9.3" };
     const lines = acceleratorInstall
-      .render(
-        {
-          ...VIEW,
-          upgrades: [{ id: "sn_coaching", from: "7.0.9", to: "9.9.3", modules: ["l1-specialist"] }],
-        },
-        "text",
-      )
+      .render({ ...VIEW, updates: [{ ...update, major: true }] }, "text")
       .split("\n");
-    const at = lines.indexOf("Upgrades (1)");
-    expect(lines.slice(at, at + 2)).toEqual([
-      "Upgrades (1)",
-      "  sn_coaching 7.0.9 to 9.9.3   for l1-specialist",
-    ]);
+    const at = lines.indexOf("Store applications updated first (1): --keep-apps leaves them");
+    expect(lines[at + 1]).toBe("  major  sn_coaching 7.0.9 to 9.9.3   Coaching");
   });
 
   it("shows the modules it leaves out and why, such as a licence --licences does not state (ADR-0059)", () => {

@@ -39,10 +39,11 @@ export async function plannedSelection(
   });
   const licensed = licenceChoice({ manifest, selected: choice.kept, stated: query.licences });
   const chosen = licensed.kept;
+  const { installed, ...facts } = await instanceFacts(deps, manifest, chosen, query);
   const check = await checkPack(
     deps,
     { modules: all, pack: query.pack, instance: query.instance, snagentic: query.snagentic },
-    await instanceFacts(deps, manifest, chosen, query),
+    facts,
   );
   const checked = check.report ?? { problems: [], warnings: [], capabilities: [] };
   const report = {
@@ -59,5 +60,5 @@ export async function plannedSelection(
     ...(all.length === 0 && waiting.length > 0 ? [NOTHING_YET] : []),
   ];
   const leftOut = [...waitingReasons(manifest, waiting), ...licensed.leftOut];
-  return { selection, choice, licensed, leftOut, chosen, report, problems };
+  return { selection, choice, licensed, leftOut, chosen, report, problems, installed };
 }

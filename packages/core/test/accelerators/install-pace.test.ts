@@ -28,7 +28,7 @@ describe("the pace of an install (ADR-0079)", () => {
 });
 
 describe("how long an install takes (ADR-0079)", () => {
-  const work = { modules: 10, components: 0, data: false };
+  const work = { modules: 10, components: 0, updates: 0, data: false };
 
   it("reads it from the modules this instance finished before, as a range", () => {
     const { steady } = estimateInstall(work, [report(100, 60), report(110)]);
@@ -38,6 +38,13 @@ describe("how long an install takes (ADR-0079)", () => {
 
   it("has a figure of its own before the instance has finished a few", () => {
     expect(estimateInstall(work, [])).toEqual(estimateInstall(work, [report(1)]));
+  });
+
+  // Measured on pdi15, 2026-12-29: 40 applications in 832 s, 92 in 861 s, 199 in 1,285 s, 3 in 60 s.
+  it("counts a batch of updates near what it took on a developer instance", () => {
+    const seconds = (updates: number) =>
+      estimateInstall({ ...work, updates }, []).steady.low - estimateInstall(work, []).steady.low;
+    expect([3, 40, 92, 199].map(seconds)).toEqual([60, 780, 936, 1257]);
   });
 
   it("adds the rests of a gentle pace, longer after a plugin", () => {

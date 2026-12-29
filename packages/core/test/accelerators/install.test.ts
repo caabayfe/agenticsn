@@ -110,7 +110,7 @@ const deps = (
     inventory: inventory(states),
     workspace: workspace(extra.mirror, [], extra.reports),
     updateSets: { open: async () => extra.open ?? [] },
-    catalog: { available: async () => [] },
+    catalog: { available: async () => [], installed: async () => [] },
     templates,
     // The fixture declares no platform fields: the mirror's schema is never asked.
     schema: { ready: async () => true, fieldsOf: async () => [], refresh: () => {} },
@@ -390,7 +390,7 @@ describe("deciding what the install does with each component", () => {
     expect(decided({ state: "inactive" })[0]).toBe("activate");
   });
 
-  it("upgrades an older store application to the store's version, saying from and to (ADR-0070)", () => {
+  it("updates an older store application to the store's version, saying from and to (ADR-0088)", () => {
     expect(
       decided({
         kind: "app",
@@ -399,13 +399,10 @@ describe("deciding what the install does with each component", () => {
         minVersion: "9.9.3",
         upgradeTo: "9.9.3",
       }),
-    ).toEqual([
-      "upgrade",
-      "7.0.9 is older than 9.9.3: upgraded by the install from 7.0.9 to 9.9.3, the store's version",
-    ]);
+    ).toEqual(["upgrade", "7.0.9 is older than 9.9.3: updated first, to 9.9.3"]);
   });
 
-  it("blocks an older store application the store cannot upgrade, saying why (ADR-0070)", () => {
+  it("blocks an older store application the store cannot update, saying why (ADR-0088)", () => {
     const app = { kind: "app", state: "too-old", version: "7.0.9", minVersion: "9.9.3" };
     expect(decided({ ...app, offered: "8.0.0" })).toEqual([
       "blocked",

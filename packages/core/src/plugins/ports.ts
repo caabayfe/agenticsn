@@ -36,3 +36,23 @@ export interface StoreAppInstaller {
   ): Promise<ActivationProgress>;
   progress(progressId: string, signal: AbortSignal): Promise<ActivationProgress>;
 }
+
+// One application of a batch, as the instance reports it: its sys_id, its state in ServiceNow's
+// words ("Installed", "Failed"), and what the instance says about it.
+export interface BatchItem {
+  readonly id: string;
+  readonly state: string;
+  readonly message: string;
+}
+
+// ServiceNow's CI/CD API for a batch of store applications (sn_cicd/app/batch, ADR-0088): one
+// request updates them all, and is never retried.
+export interface StoreAppBatches {
+  start(
+    name: string,
+    packages: readonly { readonly sysId: string; readonly version: string }[],
+    signal: AbortSignal,
+  ): Promise<{ readonly progress: ActivationProgress; readonly resultsId: string }>;
+  progress(progressId: string, signal: AbortSignal): Promise<ActivationProgress>;
+  results(resultsId: string, signal: AbortSignal): Promise<readonly BatchItem[]>;
+}

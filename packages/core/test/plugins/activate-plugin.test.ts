@@ -3,9 +3,12 @@ import {
   AccessDeniedError,
   type ActivationProgress,
   activatePlugin,
+  DEFAULT_LIMITS,
   InstanceError,
+  InstanceUnreachableError,
   KeysetPager,
   type PluginActivator,
+  RequestTimedOutError,
 } from "@snagentic/core";
 import { fakeInstance } from "../support/fake-instance";
 
@@ -145,6 +148,33 @@ describe("activatePlugin", () => {
     ).rejects.toMatchObject({
       code: "activation-state-unknown",
       hint: expect.stringContaining("prog1"),
+    });
+    expect(calls.activate).toBe(1);
+  });
+
+  it("keeps asking while a busy instance does not answer, and goes on once it does", async () => {
+    const { deps, calls } = setup("inactive", [
+      step("running"),
+      new RequestTimedOutError("https://dev.example"),
+      new InstanceUnreachableError("https://dev.example", "connection reset"),
+      step("successful"),
+    ]);
+    const outcome = await activatePlugin(deps, "pdi", "com.snc.cool", LIVE, () => {}, LIMITS);
+    expect(outcome).toMatchObject({ progressId: "prog1" });
+    expect(calls.activate).toBe(1);
+  });
+
+  it("calls the outcome unknown when the instance stays silent, saying for how long", async () => {
+    const silent = Array.from(
+      { length: 400 },
+      () => new RequestTimedOutError("https://dev.example"),
+    );
+    const { deps, calls } = setup("inactive", silent);
+    await expect(
+      activatePlugin(deps, "pdi", "com.snc.cool", LIVE, () => {}, DEFAULT_LIMITS),
+    ).rejects.toMatchObject({
+      code: "activation-state-unknown",
+      message: expect.stringContaining("no answer for 15 min"),
     });
     expect(calls.activate).toBe(1);
   });

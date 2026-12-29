@@ -3,7 +3,7 @@
 // which prove that every rule fires.
 
 // The parts of accelerators, each using only itself and the parts before it (ADR-0083).
-const ACCELERATOR_PARTS = ["pack", "data", "layouts", "add", "plan", "run", "guide"];
+const ACCELERATOR_PARTS = ["pack", "data", "layouts", "add", "plan", "run", "guide", "workshop"];
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {

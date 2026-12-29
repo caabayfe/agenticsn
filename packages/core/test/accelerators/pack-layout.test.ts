@@ -64,6 +64,7 @@ describe("pack layout, format 2 (ADR-0038)", () => {
     expect(workspacePathOf("modules/base/adopt.yaml")).toBeNull();
     for (const path of [
       "accelerator.yaml",
+      "workshop.yaml",
       "README.md",
       "modules/base/README.md",
       "modules/base/module.yaml",

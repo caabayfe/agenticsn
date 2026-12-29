@@ -48,6 +48,7 @@ import type {
 } from "@snagentic/core";
 import type { z } from "zod";
 import type { UseCaseHelp } from "./use-case-help";
+import type { WorkshopTools } from "./workshop-tools";
 
 export const OUTPUT_FORMATS = ["agent", "json", "text"] as const;
 export type OutputFormat = (typeof OUTPUT_FORMATS)[number];
@@ -130,6 +131,7 @@ export interface UseCaseContext {
   readonly sheets: SheetReader;
   // Data templates in a directory (accelerator validate-data, load).
   readonly dataTemplates: DataTemplates;
+  readonly workshop: WorkshopTools;
   // The pack branches of one instance in a workspace (accelerator add).
   readonly packWorkspace: (root: string, instance: InstanceName) => PackWorkspace;
   // The workspace's Fluent projects and the embedded SDK that converts and builds them

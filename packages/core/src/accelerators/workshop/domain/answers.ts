@@ -1,0 +1,222 @@
+// What a client said in a workshop, as it is kept, and the changes a person makes to it. An answer
+// that is incomplete is kept too: check-answers.ts says what is still open. Pure.
+import { InvalidInputError } from "../../../kernel/errors";
+import { fieldsOf, trimmedText } from "../../../kernel/untyped";
+import { questionsOf } from "./check-workshop";
+import { AnswersUnreadableError } from "./errors";
+import { columnsOf, type Question, type Workshop, type WorkshopList } from "./workshop";
+
+const ANSWERS_VERSION = 1;
+
+export const ANSWER_WORDS = [
+  "yes",
+  "no",
+  "accept",
+  "change",
+  "provided",
+  "none",
+  "discuss",
+] as const;
+export type AnswerWord = (typeof ANSWER_WORDS)[number];
+
+export interface Answer {
+  readonly answer: AnswerWord;
+  // As the client says it.
+  readonly value: string;
+  readonly comment: string;
+}
+
+// A row of a list, by column label.
+export type ListRow = Readonly<Record<string, string>>;
+
+export interface ClientAnswers {
+  // By question id.
+  readonly answers: Readonly<Record<string, Answer>>;
+  // By list name.
+  readonly lists: Readonly<Record<string, readonly ListRow[]>>;
+  // The sessions this client does without.
+  readonly without: readonly string[];
+}
+
+export const NO_ANSWERS: ClientAnswers = { answers: {}, lists: {}, without: [] };
+
+export function optionsOf({ kind, none }: Question): readonly AnswerWord[] {
+  if (kind === "confirm") return ["yes", "no"];
+  if (kind === "standard") return ["accept", "discuss"];
+  if (kind === "default") return ["accept", "change", "discuss"];
+  return none ? ["provided", "none", "discuss"] : ["provided", "discuss"];
+}
+
+const isAnswerWord = (text: string): text is AnswerWord =>
+  ANSWER_WORDS.some((word) => word === text);
+
+function answerFrom(value: unknown): Answer | null {
+  const fields = fieldsOf(value);
+  const answer = trimmedText(fields?.["answer"]);
+  if (!isAnswerWord(answer)) return null;
+  return {
+    answer,
+    value: trimmedText(fields?.["value"]),
+    comment: trimmedText(fields?.["comment"]),
+  };
+}
+
+const rowFrom = (value: unknown): ListRow =>
+  Object.fromEntries(
+    Object.entries(fieldsOf(value) ?? {}).map(([label, cell]) => [label, trimmedText(cell)]),
+  );
+
+// The answers as they were kept; null is a client nobody answered for yet.
+export function answersFrom(document: unknown, file: string): ClientAnswers {
+  if (document === null) return NO_ANSWERS;
+  const fields = fieldsOf(document);
+  const version = fields?.["version"];
+  if (typeof version !== "number") throw new AnswersUnreadableError(file, "it holds no answers");
+  if (version > ANSWERS_VERSION) {
+    throw new AnswersUnreadableError(file, "a newer snagentic wrote it");
+  }
+  const answers = Object.entries(fieldsOf(fields?.["answers"]) ?? {}).flatMap(([id, said]) => {
+    const answer = answerFrom(said);
+    return answer === null ? [] : [[id, answer] as const];
+  });
+  const lists = Object.entries(fieldsOf(fields?.["lists"]) ?? {}).map(
+    ([name, rows]) => [name, Array.isArray(rows) ? rows.map(rowFrom) : []] as const,
+  );
+  const without = fields?.["without"];
+  return {
+    answers: Object.fromEntries(answers),
+    lists: Object.fromEntries(lists),
+    without: Array.isArray(without) ? without.map(trimmedText) : [],
+  };
+}
+
+export const answersDocument = (pack: string, client: string, answers: ClientAnswers) => ({
+  version: ANSWERS_VERSION,
+  pack,
+  client,
+  ...answers,
+});
+
+export interface AnswersChange {
+  readonly question?: {
+    readonly id: string;
+    readonly answer: AnswerWord;
+    readonly value: string;
+    readonly comment: string;
+  };
+  readonly list?: {
+    readonly name: string;
+    // The rows, as copied from a spreadsheet.
+    readonly table: readonly (readonly string[])[];
+    // The row they take the place of, from 1; null adds them after the others.
+    readonly row: number | null;
+    // They take the place of the whole list.
+    readonly replace: boolean;
+  };
+  readonly session?: { readonly id: string; readonly held: boolean };
+}
+
+const plain = (heading: string): string =>
+  heading
+    .replace(/\s*\*$/, "")
+    .trim()
+    .toLowerCase();
+
+// Copied cells as rows of the list. A first line that holds only headings says which column is
+// which; without one, the columns are in the list's own order.
+export function rowsOf(
+  list: WorkshopList,
+  table: readonly (readonly string[])[],
+): readonly ListRow[] {
+  const labels = columnsOf(list).map((c) => c.label);
+  const [first = []] = table;
+  const heads = first.map((cell) => labels.find((label) => plain(label) === plain(cell)) ?? null);
+  const headed = first.some((cell) => cell !== "") && !heads.includes(null);
+  const order = headed ? heads : labels;
+  return (headed ? table.slice(1) : table).flatMap((cells, i) => {
+    const said = cells.map((cell) => cell.trim());
+    if (said.every((cell) => cell === "")) return [];
+    if (said.slice(order.length).some((cell) => cell !== "")) {
+      throw new InvalidInputError(
+        `line ${i + (headed ? 2 : 1)} has more cells than the ${order.length} columns of ${list.name}: ${labels.join(", ")}`,
+      );
+    }
+    return [Object.fromEntries(order.map((label, at) => [label ?? "", said[at] ?? ""]))];
+  });
+}
+
+function withQuestion(
+  workshop: Workshop,
+  said: ClientAnswers,
+  change: NonNullable<AnswersChange["question"]>,
+): ClientAnswers {
+  const question = questionsOf(workshop).find((q) => q.id === change.id);
+  if (question === undefined) throw new InvalidInputError(`there is no question ${change.id}`);
+  const options = optionsOf(question);
+  if (!options.includes(change.answer)) {
+    throw new InvalidInputError(`${change.id} takes ${options.join(", ")}, not ${change.answer}`);
+  }
+  const { answer, value, comment } = change;
+  const kept = { answer, value: value.trim(), comment: comment.trim() };
+  return { ...said, answers: { ...said.answers, [change.id]: kept } };
+}
+
+function changedRows(
+  before: readonly ListRow[],
+  rows: readonly ListRow[],
+  { name, row, replace }: NonNullable<AnswersChange["list"]>,
+): readonly ListRow[] {
+  if (replace) return rows;
+  if (row === null) return [...before, ...rows];
+  if (before[row - 1] === undefined) throw new InvalidInputError(`${name} has no row ${row}`);
+  return before.toSpliced(row - 1, 1, ...rows);
+}
+
+// Rows are an answer: the question that asks for the list is then the client's to change, unless
+// it is still to settle.
+function withList(
+  workshop: Workshop,
+  said: ClientAnswers,
+  change: NonNullable<AnswersChange["list"]>,
+): ClientAnswers {
+  const list = workshop.lists.find((l) => l.name === change.name);
+  const question = questionsOf(workshop).find((q) => q.lists.includes(change.name));
+  if (list === undefined || question === undefined) {
+    throw new InvalidInputError(
+      `there is no list ${change.name}: ${workshop.lists.map((l) => l.name).join(", ")}`,
+    );
+  }
+  const rows = changedRows(said.lists[list.name] ?? [], rowsOf(list, change.table), change);
+  const next = { ...said, lists: { ...said.lists, [list.name]: rows } };
+  const before = said.answers[question.id];
+  if (rows.length === 0 || before?.answer === "discuss") return next;
+  const answer = question.kind === "provide" ? "provided" : "change";
+  const kept: Answer = { value: "", comment: "", ...before, answer };
+  return { ...next, answers: { ...said.answers, [question.id]: kept } };
+}
+
+function withSession(
+  workshop: Workshop,
+  said: ClientAnswers,
+  { id, held }: NonNullable<AnswersChange["session"]>,
+): ClientAnswers {
+  const session = workshop.sessions.find((s) => s.id === id);
+  if (session === undefined) {
+    const known = workshop.sessions.map((s) => s.id);
+    throw new InvalidInputError(`there is no session ${id}: ${known.join(", ")}`);
+  }
+  if (session.always && !held) throw new InvalidInputError(`the session ${id} is always held`);
+  const others = said.without.filter((s) => s !== id);
+  return { ...said, without: held ? others : [...others, id] };
+}
+
+export function changedAnswers(
+  workshop: Workshop,
+  before: ClientAnswers,
+  change: AnswersChange,
+): ClientAnswers {
+  const { question, list, session } = change;
+  const asked = question === undefined ? before : withQuestion(workshop, before, question);
+  const listed = list === undefined ? asked : withList(workshop, asked, list);
+  return session === undefined ? listed : withSession(workshop, listed, session);
+}

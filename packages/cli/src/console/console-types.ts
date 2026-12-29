@@ -16,6 +16,9 @@ import type { settingsShow } from "../registry/settings-show";
 import type { updateSetsExport } from "../registry/update-sets-export";
 import type { updateSetsList } from "../registry/update-sets-list";
 import type { updateSetsShow } from "../registry/update-sets-show";
+import type { workshopFinish } from "../registry/workshop-finish";
+import type { workshopSave } from "../registry/workshop-save";
+import type { workshopShow } from "../registry/workshop-show";
 import type { workspaces } from "../registry/workspaces";
 
 export type { RunEvent } from "./runs";
@@ -32,6 +35,10 @@ export type OnboardInput = z.input<typeof onboard.input>;
 export type OnboardOutput = z.output<typeof onboard.output>;
 export type SettingsInput = z.input<typeof settingsSave.input>;
 export type SettingsOutput = z.output<typeof settingsShow.output>;
+export type WorkshopOutput = z.output<typeof workshopShow.output>;
+export type WorkshopSaveInput = z.input<typeof workshopSave.input>;
+export type ClientWorkshopOutput = z.output<typeof workshopSave.output>;
+export type WorkshopFilesOutput = z.output<typeof workshopFinish.output>;
 export type WorkspacesOutput = z.output<typeof workspaces.output>;
 
 // The commands the page shows as a table, by name; any other is shown as the terminal prints it.

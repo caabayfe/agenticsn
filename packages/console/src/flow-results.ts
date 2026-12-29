@@ -9,6 +9,7 @@ import { chosen } from "./flow-pick";
 import { rejoined } from "./flow-rejoin";
 import { settingsRead, settingsSaved, usedBefore } from "./flow-settings";
 import { taskDone } from "./flow-tasks";
+import { workshopMade, workshopSaid, workshopSaved } from "./flow-workshop";
 import { only, readBoard, type State, type Step } from "./state";
 
 type Output = Record<string, unknown>;
@@ -47,6 +48,10 @@ function board(state: State, output: Output): Step {
   return rejoined({ ...state, board: status, ticked, working: null });
 }
 
+// A sheet opened from the workshop goes back to it, also through another sheet.
+const cameFrom = (screen: State["screen"]): "board" | "workshop" =>
+  screen.kind === "sheet" ? screen.from : screen.kind === "workshop" ? "workshop" : "board";
+
 export const RESULTS: Readonly<Record<RunName, Result>> = {
   instances,
   packs,
@@ -58,8 +63,11 @@ export const RESULTS: Readonly<Record<RunName, Result>> = {
   plan: planned,
   install: installed,
   how: howSaid,
-  sheet: (state, output) =>
-    only({ ...state, working: null, screen: { kind: "sheet", sheet: outputOf("sheet", output) } }),
+  sheet: (state, output) => {
+    const from = cameFrom(state.screen);
+    const screen = { kind: "sheet", sheet: outputOf("sheet", output), from } as const;
+    return only({ ...state, working: null, screen });
+  },
   connect: connected,
   places: placed,
   settings: settingsRead("settings"),
@@ -67,5 +75,8 @@ export const RESULTS: Readonly<Record<RunName, Result>> = {
   saveSettings: settingsSaved,
   checklist: listed,
   saveDone: marked,
+  workshop: workshopSaid,
+  saveWorkshop: workshopSaved,
+  finishWorkshop: workshopMade,
   task: taskDone,
 };

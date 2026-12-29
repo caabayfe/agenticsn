@@ -25,6 +25,7 @@ describe("the page before the board", () => {
       summary,
       modules: [],
       processes: [],
+      workshop: false,
     });
     const { instances, instance } = onBoard();
     const state = {

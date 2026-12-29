@@ -53,6 +53,8 @@ function drawFlows(): void {
 // While the panel is open the page behind it takes no click and no key; the keyboard goes into
 // the panel when it opens, and back to the button that opened it when it closes.
 const behind = { open: false, on: "" };
+// The field that last asked for the keyboard.
+const asking = { field: "" };
 function takePanel(): void {
   const open = state.panel !== null && !state.gone;
   for (const id of ["nav", "page"]) document.getElementById(id)?.toggleAttribute("inert", open);
@@ -114,7 +116,11 @@ function paint(): void {
   document.querySelector(".dbody")?.scrollTo(0, read);
   document.body.dataset["kind"] = tint(state);
   takePanel();
-  if (focused !== "" && document.activeElement?.id !== focused) {
+  // A field that has just appeared for the person to fill keeps the keyboard.
+  const wanted = document.querySelector("[autofocus]")?.id ?? "";
+  const appeared = wanted !== "" && wanted !== asking.field;
+  asking.field = wanted;
+  if (!appeared && focused !== "" && document.activeElement?.id !== focused) {
     document.getElementById(focused)?.focus();
   }
   place();
@@ -278,12 +284,17 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && state.panel !== null) dispatch({ type: "close-panel" });
 });
 
+type Submitted =
+  "plan" | "connect" | "save-settings" | "task-run" | "workshop-start" | "workshop-save";
+
 // What pressing a form's own button does. The password's form is apart: it is never in the state.
-const SUBMITS: Readonly<Record<string, "plan" | "connect" | "save-settings" | "task-run">> = {
+const SUBMITS: Readonly<Record<string, Submitted>> = {
   plan: "plan",
   connect: "connect",
   settings: "save-settings",
   task: "task-run",
+  "workshop-start": "workshop-start",
+  "workshop-save": "workshop-save",
 };
 
 document.addEventListener("submit", (event) => {

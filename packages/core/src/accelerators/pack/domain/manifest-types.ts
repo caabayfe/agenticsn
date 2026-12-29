@@ -59,6 +59,8 @@ export interface DataEntity {
   // Its transform map changes only the records it created: a row that finds a client's leaves it as
   // it is (ADR-0087). Absent for any other entity.
   readonly ownOnly?: true;
+  // The module's demo file holds rows every client starts from (ADR-0091), not demo records.
+  readonly defaults?: true;
   // The plugin or application that ships the target table, for every column's field; null when
   // unnamed (spec 011, §15).
   readonly from: string | null;

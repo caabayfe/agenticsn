@@ -19,6 +19,7 @@ const SHAPES = {
   chevron: html`<path d="m6 9 6 6 6-6"/>`,
   flow: html`<rect x="3" y="4" width="8" height="6" rx="1.8"/><rect x="13" y="14" width="8" height="6" rx="1.8"/><path d="M11 7h3a3 3 0 0 1 3 3v4"/>`,
   needed: html`<path d="M6 5v6a3 3 0 0 0 3 3h9"/><path d="m14 10 4 4-4 4"/>`,
+  people: html`<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19.5a6.5 6.5 0 0 1 13 0M16 5.5a3.5 3.5 0 0 1 0 6.5M18.5 14.5a6.5 6.5 0 0 1 3 5"/>`,
   process: html`<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/>`,
 } as const;
 

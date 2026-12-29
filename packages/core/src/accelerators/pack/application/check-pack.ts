@@ -5,7 +5,7 @@ import { InvalidPackError, PackNotFoundError } from "../domain/errors";
 import { type ManifestOutcome, parseManifest } from "../domain/manifest";
 import { crossPackProblems, linksOtherPacks } from "../domain/manifest-requires";
 import type { Manifest } from "../domain/manifest-types";
-import { packDocument } from "../domain/pack-layout";
+import { packDocument, WORKSHOP_FILE } from "../domain/pack-layout";
 import { type AvailableApp, type PreflightReport, preflight } from "../domain/preflight";
 import { sheetPath, summaryOf } from "../domain/sheet-summary";
 import type { InstalledModules, PackSource } from "../ports";
@@ -23,6 +23,8 @@ export interface PackSummary {
     readonly label: string;
     readonly modules: readonly string[];
   }[];
+  // Whether it has a client workshop (ADR-0091).
+  readonly workshop: boolean;
 }
 
 // A pack that is not valid, with what its own check refuses it for.
@@ -80,6 +82,7 @@ const summary = (m: Manifest, files: ReadonlyMap<string, string>): PackSummary =
     label,
     modules: m.capabilities.filter((c) => c.process === id).map((c) => c.id),
   })),
+  workshop: files.has(WORKSHOP_FILE),
 });
 
 // The packs this snagentic and the workspace's pack paths hold. It refuses a pack that is not

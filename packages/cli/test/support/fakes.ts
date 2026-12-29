@@ -107,6 +107,17 @@ export const FAKE_CONTEXT: UseCaseContext = {
     read: async () => null,
     parse: () => ({ columns: [], rows: [] }),
   },
+  workshop: {
+    copiedCells: () => [],
+    clients: {
+      clients: async () => [],
+      file: (folder, pack, client) => `${folder}/${client}/${pack}-workshop.json`,
+      read: async () => null,
+      write: async () => {},
+      make: async (folder, client, name) => `${folder}/${client}/${name}`,
+      isInsideGitRepository: async () => false,
+    },
+  },
   // No packs in the fake context, so nothing reaches the pack workspace.
   packWorkspace: () => ({
     installReports: async () => [],

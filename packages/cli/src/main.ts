@@ -15,7 +15,8 @@ import {
   usernameResolvingProfiles,
   VERSION,
 } from "@snagentic/core";
-import { CsvDataTemplates } from "./adapters/accelerators/csv-data-templates";
+import { clientFolders } from "./adapters/accelerators/client-folders";
+import { CsvDataTemplates, copiedCells } from "./adapters/accelerators/csv-data-templates";
 import { GitPackWorkspace } from "./adapters/accelerators/git-pack-workspace";
 import { MarkdownSheetReader } from "./adapters/accelerators/markdown-sheet-reader";
 import { LazyPackSource, loadPackSource } from "./adapters/accelerators/pack-source-loader";
@@ -200,6 +201,7 @@ const context: UseCaseContext = {
   // minimal test pack lives in tests/fixtures and never ships).
   packWorkspace: (root, instance) => new GitPackWorkspace(root, instance),
   dataTemplates: new CsvDataTemplates(),
+  workshop: { clients: clientFolders, copiedCells },
   packs: packsIn(workspaceOverride === undefined ? process.cwd() : resolve(workspaceOverride)),
   packsIn,
   sheets: new MarkdownSheetReader(),

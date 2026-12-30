@@ -224,6 +224,22 @@ describe("a client's lists and their instance", () => {
     expect(twice(true)).toContain("Leo Martí gets the access of their new teams, as you said.");
   });
 
+  it("do not say there is nothing to add while a question is open", () => {
+    const shown = (more: object) => {
+      const lists = COMPARED.lists.map((l) => ({
+        ...l,
+        adds: [],
+        doubles: [],
+        wrong: [],
+        ...more,
+      }));
+      return words(main(play([said("compareLists", { ...COMPARED, lists })], compared()).state));
+    };
+    expect(shown({ joins: [] })).toContain("pdi has every row that can be added.");
+    expect(shown({})).toContain("Nothing to add yet");
+    expect(shown({})).toContain("The rows that need you come first.");
+  });
+
   it("ask again on another instance: an answer is for the one it was given for", () => {
     const told = [said("compareLists", COMPARED), said("workshop", { ...GUIDE, client: ACME })];
     const yes = play([press("lists-join"), ...told], compared()).state;

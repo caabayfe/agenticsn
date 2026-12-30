@@ -20,10 +20,12 @@ const NOT_ADDED = {
 const persons = (joins: Compared["joins"]) => [...new Set(joins.map((j) => j.person))];
 const asked = (list: Compared) => list.joins.filter((j) => !j.confirmed);
 
+const needsYou = (l: Compared) => l.doubles.length + l.wrong.length + asked(l).length;
+
 const table = (lists: readonly Compared[]): Markup =>
   html`<div class="ws-table"><table><thead><tr><th>List</th><th>New</th><th>Already there</th><th>Needs you</th><th>For an administrator</th></tr></thead><tbody>${lists.map(
     (l) =>
-      html`<tr><td><b>${l.name}</b></td><td>${l.adds.length}</td><td>${l.there + l.check}</td><td>${l.doubles.length + l.wrong.length + asked(l).length}</td><td>${l.left.length}</td></tr>`,
+      html`<tr><td><b>${l.name}</b></td><td>${l.adds.length}</td><td>${l.there + l.check}</td><td>${needsYou(l)}</td><td>${l.left.length}</td></tr>`,
   )}</tbody></table></div>`;
 
 // Hundreds of names are folded; a person reads the few that need them.
@@ -55,7 +57,7 @@ function joins(state: State, lists: readonly Compared[]): Markup {
   const whom = people === 1 ? "this person" : `these ${people} people`;
   const teams = found.length === 1 ? "their new team" : "their new teams";
   return html`<section class="part"><h2>These people are in ServiceNow already</h2>
-    <p class="hint">They would join a team this load creates, and get its access. They are not added to it until you say.</p>
+    <p class="hint">They would join a new team of these lists, and get its access. They are not added to it until you say.</p>
     <ul>${found.map((j) => html`<li><b>${j.person}</b>, ${j.name}</li>`)}</ul>
     <div class="actions"><button id="ls-join" data-do="lists-join"${whileWorking(state)}>Yes, add ${whom} to ${teams}</button></div></section>`;
 }
@@ -98,6 +100,9 @@ const domain = (state: State): Markup =>
 function add(state: State, instance: string, lists: readonly Compared[]): Markup {
   // A row that is there may still add something the load looks at: the load goes over them all.
   const rows = lists.reduce((sum, l) => sum + l.adds.length, 0);
+  if (rows === 0 && lists.some((l) => needsYou(l) > 0)) {
+    return html`<section class="part"><h2>Nothing to add yet</h2><p>The rows that need you come first.</p></section>`;
+  }
   if (rows === 0) {
     return html`<section class="part"><h2>Nothing to add</h2><p>${instance} has every row that can be added.</p></section>`;
   }

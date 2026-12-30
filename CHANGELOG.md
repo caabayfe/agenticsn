@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.44.0] - 2026-12-30
+
 ### Added
 
 - The console loads a client's data (ADR-0092), under *Client data*: their lists, what their

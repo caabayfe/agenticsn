@@ -31,11 +31,11 @@ export class CicdAppBatches implements StoreAppBatches {
     const what = `updating ${packages.length} store application(s)`;
     const body = JSON.stringify({
       name,
-      packages: packages.map(({ sysId, version }) => ({
+      packages: packages.map(({ sysId, version, demoData = false }) => ({
         id: sysId,
         type: "application",
         requested_version: version,
-        load_demo_data: false,
+        load_demo_data: demoData,
       })),
     });
     const path = "/api/sn_cicd/app/batch/install";

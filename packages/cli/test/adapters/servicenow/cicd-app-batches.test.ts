@@ -22,17 +22,17 @@ const STARTED = {
 };
 
 describe("CicdAppBatches (ADR-0088)", () => {
-  it("starts one batch of applications by sys_id and version, never with demo data", async () => {
+  it("starts one batch of applications by sys_id and version, with demo data only where asked", async () => {
     const { batches, sent } = batchesWith(STARTED);
     const packages = [
-      { sysId: "a", version: "1.1.0" },
-      { sysId: "b", version: "2.0.0" },
+      { sysId: "a", scope: "sn_a", version: "1.1.0" },
+      { sysId: "b", scope: "sn_b", version: "2.0.0", demoData: true },
     ];
     expect(await batches.start("updates", packages, LIVE)).toMatchObject({
       progress: { progressId: "p1", status: "pending" },
       resultsId: "r1",
     });
-    const application = { type: "application", load_demo_data: false };
+    const type = "application";
     expect(sent).toEqual([
       {
         method: "POST",
@@ -40,8 +40,8 @@ describe("CicdAppBatches (ADR-0088)", () => {
         body: {
           name: "updates",
           packages: [
-            { id: "a", requested_version: "1.1.0", ...application },
-            { id: "b", requested_version: "2.0.0", ...application },
+            { id: "a", type, requested_version: "1.1.0", load_demo_data: false },
+            { id: "b", type, requested_version: "2.0.0", load_demo_data: true },
           ],
         },
       },

@@ -6,7 +6,7 @@ import {
   StoreAppUpdateStateUnknownError,
   StoreVersionsUnreadableError,
 } from "../domain/errors";
-import type { ActivationProgress, BatchItem, StoreAppBatches } from "../ports";
+import type { ActivationProgress, BatchItem, BatchPackage, StoreAppBatches } from "../ports";
 import {
   type ActivationLimits,
   type FollowDependencies,
@@ -57,9 +57,9 @@ export interface StoreUpdateOutcome {
 // Hundreds of applications in one request: longer, and asked about less often, than one install.
 const BATCH_LIMITS: ActivationLimits = { pollMs: 15_000, maxWaitMs: 8 * 60 * 60_000 };
 
-function refusalsOf(updates: readonly AppUpdate[], items: readonly BatchItem[]) {
+function refusalsOf(packages: readonly BatchPackage[], items: readonly BatchItem[]) {
   const byId = new Map(items.map((i) => [i.id, i]));
-  return updates.flatMap(({ sysId, scope }) => {
+  return packages.flatMap(({ sysId, scope }) => {
     const item = byId.get(sysId);
     if (item?.state === "Installed") return [];
     const reason = item === undefined ? "the batch did not report it" : item.message || item.state;
@@ -67,19 +67,30 @@ function refusalsOf(updates: readonly AppUpdate[], items: readonly BatchItem[]) 
   });
 }
 
-// Updates the applications in one ServiceNow batch, which orders their dependencies and keeps one
-// rollback for all of them, and follows it to the end (ADR-0088). Never retried, never demo data.
-export async function updateStoreApps(
+// Updates the applications to the store's version in one batch, never with demo data (ADR-0088).
+export function updateStoreApps(
   deps: StoreUpdateDependencies,
   updates: readonly AppUpdate[],
+  name: string,
+  signal: AbortSignal,
+  report?: (progress: ActivationProgress) => void,
+): Promise<StoreUpdateOutcome> {
+  const packages = updates.map(({ sysId, scope, to }) => ({ sysId, scope, version: to }));
+  return runBatch(deps, packages, name, signal, report);
+}
+
+// Brings the applications to the versions named in one ServiceNow batch, which orders their
+// dependencies and keeps one rollback for all of them, and follows it to the end. Never retried.
+export async function runBatch(
+  deps: StoreUpdateDependencies,
+  packages: readonly BatchPackage[],
   name: string,
   signal: AbortSignal,
   report: (progress: ActivationProgress) => void = () => {},
 ): Promise<StoreUpdateOutcome> {
   const started = deps.now().getTime();
   const unknown: UnknownOutcome = (reason, progressId) =>
-    new StoreAppUpdateStateUnknownError(updates.length, reason, progressId);
-  const packages = updates.map((u) => ({ sysId: u.sysId, version: u.to }));
+    new StoreAppUpdateStateUnknownError(packages.length, reason, progressId);
   const first = await startOnce(() => deps.batches.start(name, packages, signal), unknown);
   const { progressId } = first.progress;
   const final = await follow(deps, first.progress, (id) => deps.batches.progress(id, signal), {
@@ -96,9 +107,9 @@ export async function updateStoreApps(
   // did its work: the application a client may not update must not stop every later install.
   if (items.length === 0) {
     const reason = final.error || final.message || final.status;
-    throw new StoreAppUpdateFailedError(updates.length, progressId, reason);
+    throw new StoreAppUpdateFailedError(packages.length, progressId, reason);
   }
-  const refused = refusalsOf(updates, items);
+  const refused = refusalsOf(packages, items);
   const seconds = Math.round((deps.now().getTime() - started) / 1000);
-  return { updated: updates.length - refused.length, refused, progressId, seconds };
+  return { updated: packages.length - refused.length, refused, progressId, seconds };
 }

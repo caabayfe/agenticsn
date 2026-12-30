@@ -13,6 +13,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   too; `--keep-apps` leaves the applications as they are, except those a
   module needs newer. The report lists the versions, for test and production to take (ADR-0088).
 
+### Fixed
+
+- An application that a stopped server left half installed is installed again, with the parts it
+  depends on. `accelerator install` stopped there and sent the person to Application Manager, and
+  `apps install` said it was already installed. An install that was cut, and that ServiceNow lists as
+  running for ever, no longer blocks every later run (ADR-0038).
+
 ### Removed
 
 - `apps install --upgrade`, replaced by `apps update`. It could not find the new version of most

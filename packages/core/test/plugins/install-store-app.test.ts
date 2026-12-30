@@ -1,9 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import {
   type ActivationProgress,
+  type BatchItem,
   InstanceError,
   installStoreApp,
   KeysetPager,
+  type StoreAppBatches,
   type StoreAppInstaller,
   storeOffers,
 } from "@snagentic/core";
@@ -32,7 +34,12 @@ const OFFERED = {
 };
 
 function setup(
-  tables: { installed?: Record<string, string>[]; offered?: Record<string, string>[] },
+  tables: {
+    installed?: Record<string, string>[];
+    offered?: Record<string, string>[];
+    // What became of each batch, in order.
+    results?: BatchItem[][];
+  },
   progress: (ActivationProgress | Error)[],
   start: ActivationProgress | Error = step("pending"),
 ) {
@@ -40,7 +47,7 @@ function setup(
     sys_scope: tables.installed ?? [],
     sys_remote_app: tables.offered ?? [OFFERED],
   });
-  const calls = { install: [] as string[], progress: 0 };
+  const calls = { install: [] as string[], batch: [] as string[], progress: 0 };
   let time = 0;
   const installer: StoreAppInstaller = {
     install: async (scope, version, demoData) => {
@@ -55,9 +62,18 @@ function setup(
       return next;
     },
   };
+  const batches: StoreAppBatches = {
+    start: async (name, packages) => {
+      calls.batch.push(`${name}: ${packages.map((p) => `${p.sysId} ${p.version}`).join(", ")}`);
+      return { progress: step("pending"), resultsId: "result1" };
+    },
+    progress: installer.progress,
+    results: async () => tables.results?.shift() ?? [],
+  };
   const deps = {
     pager: new KeysetPager(instance.reader),
     installer,
+    batches,
     sleep: async (ms: number) => {
       time += ms;
     },
@@ -264,5 +280,111 @@ describe("installStoreApp (spec 011, I3)", () => {
       code: "store-app-install-state-unknown",
       hint: expect.stringContaining("prog1"),
     });
+  });
+});
+
+// pdi15, 2026-12-29: the server stopped during the install of Impact. What it had begun stayed,
+// inactive; ServiceNow then refuses the application alone, as a version already installed.
+describe("installing again what a cut install left inactive (spec 011, I3)", () => {
+  const app = (scope: string, active: string, version = "3.3.3") => ({
+    sys_id: `id-${scope}`,
+    scope,
+    name: scope,
+    version,
+    active,
+    sys_class_name: "sys_store_app",
+  });
+  const offer = (scope: string, dependencies = "", version = "3.3.3") => ({
+    ...OFFERED,
+    sys_id: `id-${scope}`,
+    scope,
+    latest_version: version,
+    dependencies,
+  });
+  const OFFERS = [
+    offer("sn_ztsd", "sn_health:7.2.1,sn_done:1.0.0,com.snc.incident:sys"),
+    offer("sn_health", "sn_base:2.5.2", "7.2.1"),
+    offer("sn_base", "", "2.5.2"),
+    offer("sn_unrelated"),
+  ];
+  const LEFT = [
+    app("sn_health", "false", "7.2.1"),
+    app("sn_base", "false", "2.3.29"),
+    app("sn_done", "true", "1.0.0"),
+    app("sn_unrelated", "false"),
+  ];
+  const done = (...scopes: string[]) =>
+    scopes.map((s) => ({ id: `id-${s}`, state: "Installed", message: "" }));
+  const install = (deps: ReturnType<typeof setup>["deps"]) =>
+    installStoreApp(deps, "pdi", "sn_ztsd", { version: null, demoData: false }, LIVE);
+
+  it("installs it in one batch with the inactive applications it depends on, and no other", async () => {
+    const { deps, calls } = setup(
+      {
+        installed: [app("sn_ztsd", "false"), ...LEFT],
+        offered: OFFERS,
+        results: [done("sn_ztsd", "sn_health", "sn_base")],
+      },
+      [step("successful", 100)],
+    );
+    expect(await install(deps)).toMatchObject({ state: "installed", version: "3.3.3" });
+    expect(calls.install).toEqual([]);
+    expect(calls.batch).toEqual([
+      "snagentic: install sn_ztsd again: id-sn_ztsd 3.3.3, id-sn_health 7.2.1, id-sn_base 2.5.2",
+    ]);
+  });
+
+  it("does the same when the application itself was not reached", async () => {
+    const { deps, calls } = setup(
+      { installed: LEFT, offered: OFFERS, results: [done("sn_ztsd", "sn_health", "sn_base")] },
+      [step("successful", 100)],
+    );
+    expect(await install(deps)).toMatchObject({ state: "installed", version: "3.3.3" });
+    expect(calls.batch).toHaveLength(1);
+  });
+
+  const refusal = (scope: string, message: string) => ({
+    id: `id-${scope}`,
+    state: "Invalid",
+    message,
+  });
+
+  // ServiceNow checks an application before it installs the others of the batch (pdi15, 2026-12-30).
+  it("asks again for what waited for the others of its batch", async () => {
+    const waits = refusal("sn_ztsd", "depends on other applications which are not accessible");
+    const { deps, calls } = setup(
+      {
+        installed: [app("sn_ztsd", "false"), ...LEFT],
+        offered: OFFERS,
+        results: [[...done("sn_health", "sn_base"), waits], done("sn_ztsd")],
+      },
+      [step("failed", 100), step("successful", 100)],
+    );
+    expect(await install(deps)).toMatchObject({ state: "installed", version: "3.3.3" });
+    expect(calls.batch.at(-1)).toBe("snagentic: install sn_ztsd again: id-sn_ztsd 3.3.3");
+    expect(calls.batch).toHaveLength(2);
+  });
+
+  it("fails with the instance's reason once a batch installs nothing more", async () => {
+    const no = refusal("sn_ztsd", "not entitled");
+    const { deps, calls } = setup(
+      {
+        installed: [app("sn_ztsd", "false"), ...LEFT],
+        offered: OFFERS,
+        results: [[...done("sn_health", "sn_base"), no], [no]],
+      },
+      [step("failed", 100), step("failed", 100)],
+    );
+    await expect(install(deps)).rejects.toMatchObject({
+      code: "store-app-install-failed",
+      message: expect.stringContaining("sn_ztsd: not entitled"),
+    });
+    expect(calls.batch).toHaveLength(2);
+  });
+
+  it("does not call it installed when the store does not offer it", async () => {
+    const { deps, calls } = setup({ installed: [app("sn_ztsd", "false")], offered: [] }, []);
+    await expect(install(deps)).rejects.toMatchObject({ code: "store-app-not-offered" });
+    expect([...calls.install, ...calls.batch]).toEqual([]);
   });
 });

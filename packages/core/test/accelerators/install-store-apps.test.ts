@@ -139,6 +139,27 @@ describe("installing store applications (spec 011, I3)", () => {
     ]);
   });
 
+  // pdi15, 2026-12-29: the server stopped during an install. The application stayed, inactive.
+  const CUT = [...INSTALLED_APPS, { scope: "sn_ztsd", active: "false", version: "2.0.0" }];
+
+  it("plans an application that is there but inactive as installed again, saying so", async () => {
+    const plan = await planInstall(deps({ apps: CUT }), QUERY);
+    expect(plan.components.find((c) => c.id === "sn_ztsd")).toMatchObject({
+      state: "available",
+      version: "3.3.3",
+      action: "install",
+      reason:
+        "there but inactive, as an install that was cut leaves it: installed again by the install at 3.3.3",
+    });
+    expect(plan.modules.map((m) => m.id)).toEqual(["foundation", "specialist"]);
+  });
+
+  it("leaves the module out when the store does not offer the inactive application", async () => {
+    const plan = await planInstall(deps({ apps: CUT, offer: [] }), QUERY);
+    expect(plan.skipped.map((s) => s.id)).toEqual(["specialist"]);
+    expect(plan.skipped[0]?.reason).toContain("repair it in Application Manager");
+  });
+
   it("changes the plan id when the store's version changes, so the admin approves the version installed", async () => {
     const one = await planInstall(deps(), QUERY);
     const two = await planInstall(

@@ -19,6 +19,7 @@ const InstallFile: z.ZodType<InstallRecord> = z.looseObject({
       code: z.string().exactOptional(),
     }),
   ),
+  apps: z.array(z.string()).exactOptional(),
   // Absent from journals written by 2.19 and earlier: the install then refuses to resume them
   // (spec 014, F7).
   approved: z
@@ -27,6 +28,7 @@ const InstallFile: z.ZodType<InstallRecord> = z.looseObject({
       version: z.string(),
       modules: z.array(z.string()),
       content: z.string(),
+      updates: z.array(z.string()).exactOptional(),
     })
     .exactOptional(),
   // Absent from journals written by 2.36 and earlier (ADR-0071).
@@ -40,6 +42,7 @@ const InstallFile: z.ZodType<InstallRecord> = z.looseObject({
       ]),
       domain: z.string().exactOptional(),
       licences: z.array(z.string()).exactOptional(),
+      keepApps: z.boolean().exactOptional(),
     })
     .exactOptional(),
   // Only for a plan its limits approved (ADR-0082).

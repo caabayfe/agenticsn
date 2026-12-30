@@ -1,5 +1,5 @@
 import { type Pace, REST_SECONDS, WAIT_SECONDS, type Worked } from "../../plan/domain/install-pace";
-import type { InstallStepRecord } from "../../plan/domain/install-plan";
+import type { InstallStepRecord } from "../../plan/domain/install-record";
 import { type HowFar, installMeter } from "../../plan/domain/install-time";
 import { passes } from "../domain/install-stop";
 import type { InstallProgress, InstallRunDependencies } from "./install-step";

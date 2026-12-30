@@ -1,8 +1,5 @@
-import {
-  type InstallPlan,
-  type InstallRecord,
-  TEST_EXECUTION,
-} from "../../plan/domain/install-plan";
+import { type InstallPlan, TEST_EXECUTION } from "../../plan/domain/install-plan";
+import type { InstallRecord } from "../../plan/domain/install-record";
 import { type InstallRunDependencies, step } from "./install-step";
 
 // The packs' ATF tests run only once test execution is on: every install on a development

@@ -66,7 +66,10 @@ function deps(steps: InstallSteps, journal = memoryJournal().journal) {
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
     updateSets: { open: async () => [] },
-    catalog: { available: async () => [{ scope: "sn_dex", version: "5.3.2", blocked: false }] },
+    catalog: {
+      available: async () => [{ scope: "sn_dex", version: "5.3.2", blocked: false }],
+      installed: async () => [],
+    },
     templates: {
       tracked: async () => false,
       read: async () => null,
@@ -156,6 +159,23 @@ describe("resuming an install whose component outcome was lost (spec 011, I3 c)"
       detail: expect.stringContaining("still running (40%)"),
     });
     expect(state.record?.steps.at(-1)?.progressId).toBe("prog9");
+  });
+
+  // pdi15, 2026-12-29: the server stopped during an install, and its progress says "running" for ever.
+  it("asks again in the same run for a lost install that was cut on the instance", async () => {
+    const { steps, calls } = fakeSteps({ progress: [progress("cut")] });
+    const plan = await planInstall(deps(steps), QUERY);
+    const { journal } = memoryJournal(lostInstall(plan));
+    const result = await installPack(deps(steps, journal), { ...QUERY, confirm: plan.planId });
+    expect(result.stopped).toBeNull();
+    expect(calls.slice(0, 3)).toEqual(["progress prog9", "install sn_dex 5.3.2", "refresh"]);
+    const [, cut, again] = result.steps.filter((s) => s.step === "install sn_dex 5.3.2");
+    expect(cut).toMatchObject({
+      outcome: "skipped",
+      detail:
+        "cut short on the instance, which no longer works on it (progress prog9): asked again",
+    });
+    expect(again).toMatchObject({ outcome: "done" });
   });
 
   it("stops with the failure the instance states, and lets the next run ask again", async () => {

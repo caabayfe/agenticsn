@@ -7,11 +7,13 @@ import {
   LEDGER_FILE,
   planStop,
   uncapturedNames,
+  updatesPlanId,
 } from "@snagentic/core";
 import type { z } from "zod";
 import { acceleratorAdd, repeatedLine } from "./accelerator-add";
 import { acceleratorLoad } from "./accelerator-load";
 import { appsInstall } from "./apps-install";
+import { appsUpdate } from "./apps-update";
 import { runUseCase } from "./execute";
 import { fluentKeys } from "./fluent-keys";
 import { integrate } from "./integrate";
@@ -32,6 +34,7 @@ export type CallUseCase = <I extends z.ZodObject, O extends z.ZodObject>(
 // What each use case does for an install, in the admin's words.
 const DOING: Readonly<Record<string, string>> = {
   activate: "activating the plugin on the instance",
+  update: "bringing the store applications to their latest version",
   pull: "pulling the instance into the mirror",
   integrate: "merging the mirror into the working branch",
   add: "copying the module's files into the workspace",
@@ -81,7 +84,7 @@ const addModules =
 function componentSteps(
   call: CallUseCase,
   instance: string,
-): Pick<InstallSteps, "activatePlugin" | "installApp" | "upgradeApp" | "refresh"> {
+): Pick<InstallSteps, "activatePlugin" | "installApp" | "updateApps" | "refresh"> {
   return {
     async activatePlugin(id) {
       const out = await call(pluginsActivate, { instance, id, confirm: true });
@@ -91,10 +94,11 @@ function componentSteps(
       const out = await call(appsInstall, { instance, scope, version, demoData, confirm: true });
       return { seconds: out.seconds };
     },
-    async upgradeApp(scope, version) {
-      const input = { instance, scope, version, upgrade: true, confirm: true };
-      const out = await call(appsInstall, input);
-      return { seconds: out.seconds };
+    async updateApps(updates) {
+      const only = updates.map((u) => u.scope);
+      const confirm = updatesPlanId(instance, updates);
+      const { done } = await call(appsUpdate, { instance, only, confirm });
+      return done ?? { updated: 0, refused: [], progressId: "", seconds: 0 };
     },
     async refresh() {
       await call(pull, { instance });

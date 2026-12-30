@@ -1,4 +1,5 @@
-import type { InstallPlan, InstallRecord, SkippedModule } from "../../plan/domain/install-plan";
+import type { InstallPlan, SkippedModule } from "../../plan/domain/install-plan";
+import type { InstallRecord } from "../../plan/domain/install-record";
 import { modulesFinished } from "../../plan/domain/install-requirements";
 import { setAsideStep, withoutModules } from "../../plan/domain/left-out";
 import { type InstallRunDependencies, recordLeftOut } from "./install-step";

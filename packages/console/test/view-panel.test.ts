@@ -204,7 +204,6 @@ describe("the install panel: what it confirms", () => {
     expect(open).toContain("As in ServiceNow, this cannot be undone.");
     expect(open).toContain("Activates <code>com.snc.incident.mim</code>");
     expect(open).toContain("Installs <code>sn_dex</code> 5.3.2 from the store with its demo data");
-    expect(open).toContain("Upgrades <code>sn_ex_sp</code> 44.2.3 to 44.4.4");
     expect(open).toContain("<code>predictive</code>: needs the licence ITSM Professional");
     expect(open).toContain("<code>incident-demo</code>: a demo module");
     expect(open).toContain("ITSM: train the model");
@@ -212,7 +211,8 @@ describe("the install panel: what it confirms", () => {
 
   it("folds the rest under its count, with all the text the command prints", () => {
     const markup = panel(onPlan());
-    expect(markup).toContain("Settings, warnings and missing fields (3)");
+    expect(markup).toContain("Store updates, settings, warnings and missing fields (4)");
+    expect(markup).toContain("<code>sn_ex_sp</code> 44.2.3 to 45.0.1, a major version");
     expect(markup).toContain("<code>incident.problem_id</code>");
     expect(markup).toContain("2 update sets of this pack are still in progress");
     expect(markup).toContain("<code>glide.ui.incident.x</code>");

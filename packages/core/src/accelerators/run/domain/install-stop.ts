@@ -1,6 +1,6 @@
 import { SnagenticError } from "../../../kernel/errors";
 import { MISSING_COMPONENT_RULE } from "../../pack/domain/preflight";
-import type { InstallStepRecord } from "../../plan/domain/install-plan";
+import type { InstallStepRecord } from "../../plan/domain/install-record";
 
 // What a stopped install means for the person who left it running, and what they do (ADR-0079).
 // Read from the error's code alone, never from its words. What it does not know it does not
@@ -125,6 +125,7 @@ const BY_CODE: Readonly<Record<string, StopKind>> = {
   "instance-hibernating": "asleep",
   "activation-state-unknown": "still-working",
   "store-app-install-state-unknown": "still-working",
+  "store-app-update-state-unknown": "still-working",
   "component-change-running": "still-working",
   "authentication-failed": "sign-in",
   "pending-delivery-target": "half-delivered",

@@ -11,6 +11,7 @@ import type {
   PluginActivator,
   SdkAccess,
   ServerCostReader,
+  StoreAppBatches,
   StoreAppInstaller,
   TableStatistics,
 } from "@snagentic/core";
@@ -27,6 +28,7 @@ export type ReadConnection = InstanceReader &
 export interface WritePorts {
   readonly plugins: PluginActivator;
   readonly apps: StoreAppInstaller;
+  readonly appBatches: StoreAppBatches;
   readonly writer: InstanceWriter;
   // fluent/load and flow publishing (ADR-0031); absent from connections that cannot push.
   readonly fluent?: FluentInstaller;

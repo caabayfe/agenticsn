@@ -1,3 +1,4 @@
+import type { AppUpdate } from "../../../kernel/app-updates";
 import { canonicalJson } from "../../../kernel/canonical-json";
 import { sha256Hex } from "../../../kernel/sha256";
 import type { Adoption } from "../../add/domain/materialize";
@@ -10,11 +11,11 @@ import type { FieldCheck } from "../../pack/domain/required-fields";
 import { actionOf, type ComponentAction } from "./component-actions";
 import type { OpenSet } from "./earlier-sets";
 import type { ExistingCount } from "./existing-records";
-import type { AgreedLimits, InstallRequest } from "./install-request";
 import type { MetRequirement } from "./install-requirements";
 import type { PlannedSetting } from "./install-settings";
 import type { PlannedDeletion } from "./module-deletions";
 import type { PlanWarning } from "./plan-warning";
+import { updateKey } from "./planned-updates";
 
 // The install plan a platform admin approves by its id before anything changes (ADR-0038,
 // items 2 and 3). Pure: built from the pack, the selection and the instance's mirrored facts.
@@ -107,6 +108,13 @@ export interface InstallPlan {
   readonly settings?: readonly PlannedSetting[];
   // The records each data job would change, counted when planned; absent when none is counted.
   readonly affected?: readonly AffectedCount[];
+  // The store applications brought to their latest version first; absent when none (ADR-0088).
+  readonly updates?: readonly AppUpdate[];
+  // They are only those the modules need newer: --keep-apps.
+  readonly keepApps?: true;
+  // The scopes of the store applications there now, when the install adds some: the others are new,
+  // and are brought to their latest version once they are there.
+  readonly apps?: readonly string[];
   readonly components: readonly PlannedComponent[];
   // The platform fields the modules read, each with its state on the instance.
   readonly fields: readonly PlannedField[];
@@ -199,13 +207,13 @@ export function installPlanId(plan: Omit<InstallPlan, "planId">): string {
     ...(plan.settings === undefined
       ? {}
       : { settings: plan.settings.map((s) => [s.property, s.record, s.source]) }),
+    // Absent when none, so those plans keep the ids they had.
+    ...(plan.updates === undefined ? {} : { updates: plan.updates.map(updateKey) }),
     components: plan.components.map((c) => ({
       key: `${c.kind}:${c.id}`,
       state: c.state,
       version: c.version,
       action: c.action,
-      // Absent unless upgraded, so other plans keep the ids they had (ADR-0070).
-      ...(c.upgradeTo === undefined ? {} : { upgradeTo: c.upgradeTo }),
       ...(c.demoData === true ? { demoData: true } : {}),
     })),
     fields: plan.fields.map((f) => `${f.module} ${f.table}.${f.field} ${f.state}`),
@@ -253,40 +261,4 @@ export function blockingProblems(
         ]
       : [];
   return [...report.problems, ...empty, ...noneAsked(selection.asked ?? [], selection.kept)];
-}
-
-// One step of an install, as the journal and the report record it.
-export interface InstallStepRecord {
-  readonly step: string;
-  readonly outcome: "done" | "skipped" | "stopped";
-  readonly detail: string;
-  readonly seconds: number;
-  // A component change whose outcome the run lost: the instance's progress for it, read by the
-  // next run before it asks for anything (spec 011, I3 c).
-  readonly progressId?: string;
-  // The stable code of the error that stopped it, when it has one: what the stop means is read
-  // from it (ADR-0079).
-  readonly code?: string;
-}
-
-// An install in progress, kept until it finishes so a re-run with the same plan id resumes it.
-export interface InstallRecord {
-  readonly planId: string;
-  readonly startedAt: string;
-  readonly steps: readonly InstallStepRecord[];
-  // What identifies the approved plan apart from the instance: a resume refuses when it changed.
-  // Absent from journals written by 2.19 and earlier (spec 014, F7).
-  readonly approved?: InstallApproval;
-  // What the first run was asked; absent from journals written by 2.36 and earlier (ADR-0071).
-  readonly request?: InstallRequest;
-  // What approved the plan when no person read it (ADR-0082); absent: a person confirmed its id.
-  readonly limits?: AgreedLimits;
-}
-
-// The approved plan's pack, version and modules, and a hash of its instance-independent content.
-export interface InstallApproval {
-  readonly pack: string;
-  readonly version: string;
-  readonly modules: readonly string[];
-  readonly content: string;
 }

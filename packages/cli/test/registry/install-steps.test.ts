@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { join } from "node:path";
-import { InstanceName } from "@snagentic/core";
+import { InstanceName, updatesPlanId } from "@snagentic/core";
 import { type CallUseCase, installSteps } from "../../src/registry/install-steps";
 import type { UseCaseContext } from "../../src/registry/use-case";
 import { FAKE_CONTEXT } from "../support/fakes";
@@ -9,6 +9,7 @@ import { FAKE_CONTEXT } from "../support/fakes";
 const ANSWERS: Readonly<Record<string, unknown>> = {
   activate: { seconds: 42 },
   install: { seconds: 77 },
+  update: { done: { updated: 1, refused: [], progressId: "p", seconds: 90 } },
   pull: {},
   integrate: {},
   add: {
@@ -214,19 +215,16 @@ describe("an install's steps are the existing use cases (ADR-0038, item 2)", () 
     ]);
   });
 
-  it("upgrades a store application to the plan's version through apps install --upgrade (ADR-0070)", async () => {
+  it("updates the store applications the plan lists through apps update, by their plan id (ADR-0088)", async () => {
     const { steps, calls } = fakes();
-    expect(await steps.upgradeApp("sn_coaching", "9.9.3", signal)).toEqual({ seconds: 77 });
+    const updates = [
+      { sysId: "a", scope: "sn_coaching", name: "Coaching", from: "7.0.9", to: "9.9.3" },
+    ];
+    await steps.updateApps(updates, signal);
     expect(calls).toEqual([
       [
-        "install",
-        {
-          instance: "pdi",
-          scope: "sn_coaching",
-          version: "9.9.3",
-          upgrade: true,
-          confirm: true,
-        },
+        "update",
+        { instance: "pdi", only: ["sn_coaching"], confirm: updatesPlanId("pdi", updates) },
       ],
     ]);
   });

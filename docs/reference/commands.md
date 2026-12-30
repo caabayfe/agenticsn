@@ -888,7 +888,7 @@ snagentic apps install <instance> <scope> [options]
 
 Install a store application on development
 
-Install an available store application at the selected version, or the latest offered version. An older installed version is upgraded only with --upgrade. Optional --demo-data loads data that snagentic cannot remove.
+Install an available store application at the selected version, or the latest offered version. Optional --demo-data loads data that snagentic cannot remove.
 
 **Effects:** With --confirm, installs the application and optional demo data on the development instance.
 
@@ -898,12 +898,37 @@ Options:
 
 - `--version <version>`: the version to install; the store's latest when absent
 - `--demo-data`: also load the application's demo data, which snagentic cannot remove
-- `--upgrade`: replace an older installed version with this one (ADR-0070)
 - `--confirm`: confirm that this changes the instance
 
 Examples:
 
 - `snagentic apps install dev sn_ztsd --confirm`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
+### `apps update`
+
+```
+snagentic apps update <instance> [options]
+```
+
+Bring store applications to their latest version
+
+Without --confirm, list the installed store applications with a newer version, major versions first, and change nothing. With --confirm PLAN_ID, update exactly those, in one ServiceNow batch. --only names the applications to update, to do it in rounds.
+
+**Effects:** With --confirm, updates store applications on the development instance; ServiceNow can roll the batch back for some days.
+
+MCP tool: none.
+
+Options:
+
+- `--only <only...>`: update only the applications with these scopes, such as sn_coaching
+- `--confirm <confirm>`: the plan id of the list the admin approved
+
+Examples:
+
+- `snagentic apps update dev`
+- `snagentic apps update dev --only sn_coaching sn_ex_sp`
 
 All commands also take `--format agent|json|text` and `--workspace <path>`.
 
@@ -1083,7 +1108,7 @@ snagentic accelerator install <pack> <instance> [options]
 
 Plan and install a pack on development
 
-Without --confirm, create a local installation plan for review; with --sync, pull and integrate first, so it is planned from the instance as it is now. With --confirm PLAN_ID, execute that exact plan: prerequisites, validated module delivery and data loads. With --allow, plan and run in one go when the plan does no more than what is named; otherwise change nothing and say what needs approval. Rerun the same command to resume a stopped installation. --data or --demo names the data; a selection whose modules load no data needs neither.
+Without --confirm, create a local installation plan for review; with --sync, pull and integrate first, so it is planned from the instance as it is now. With --confirm PLAN_ID, execute that exact plan: every store application to its latest version (unless --keep-apps), prerequisites, validated module delivery and data loads. With --allow, plan and run in one go when the plan does no more than what is named; otherwise change nothing and say what needs approval. Rerun the same command to resume a stopped installation. --data or --demo names the data; a selection whose modules load no data needs neither.
 
 **Effects:** Writes a local plan; confirmed execution changes the development instance and commits an installation report.
 
@@ -1098,7 +1123,8 @@ Options:
 - `--domain <domain>`: the domain the data goes into, on an instance that separates data by domain
 - `--licences <licences...>`: the client's licences: install only the modules they cover, with what each includes (ADR-0089)
 - `--sync`: pull and integrate before planning, so the plan reads the instance as it is now
-- `--allow <allow...>`: run the plan without a second approval when it does no more than this: plugins turns on those the modules need (they cannot be turned off again), store-apps installs or upgrades applications, settings sets those nobody changed (ADR-0082) (one of: plugins, store-apps, settings)
+- `--allow <allow...>`: run the plan without a second approval when it does no more than this: plugins turns on those the modules need (they cannot be turned off again), store-apps installs or updates the applications they need, app-updates brings every other one to its latest version, settings sets those nobody changed (ADR-0082) (one of: plugins, store-apps, app-updates, settings)
+- `--keep-apps`: leave the store applications at the versions they have, except those a module needs newer (ADR-0088)
 - `--confirm <confirm>`: the plan id the admin approved
 - `--pace <pace>`: gentle rests between modules and waits for an instance that stops answering; steady goes straight on (default: gentle on a developer instance, ADR-0079) (one of: gentle, steady)
 

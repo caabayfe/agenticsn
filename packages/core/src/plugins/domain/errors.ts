@@ -70,12 +70,12 @@ export class StoreAppNotOfferedError extends SnagenticError {
 }
 
 export class StoreAppOutdatedError extends SnagenticError {
-  constructor(scope: string, installed: string, wanted: string) {
+  constructor(instance: string, scope: string, installed: string, wanted: string) {
     super(
       "store-app-outdated",
       "precondition",
       `${scope} ${installed} is installed, older than ${wanted}`,
-      "run it again with --upgrade to install the store's version over it (read its release notes in Application Manager first), or upgrade it there",
+      `update it with: snagentic apps update ${instance} --only ${scope} (read its release notes in Application Manager first)`,
     );
   }
 }
@@ -87,6 +87,53 @@ export class StoreAppInstallFailedError extends SnagenticError {
       "remote",
       `installing ${scope} failed: ${reason || "no reason given"} (progress ${progressId})`,
       "read the application's install log in Application Manager before trying again",
+    );
+  }
+}
+
+// The instance hides the versions the store offers: nothing can be said to be up to date.
+export class StoreVersionsUnreadableError extends SnagenticError {
+  constructor() {
+    super(
+      "store-versions-unreadable",
+      "not-permitted",
+      "the instance does not show which versions its store offers (latest_version of sys_store_app)",
+      "give the integration user the admin role on this development instance, or install with --keep-apps",
+    );
+  }
+}
+
+// The list of updates is not the one the person approved.
+export class StoreAppUpdatesChangedError extends SnagenticError {
+  constructor(confirmed: string, current: string) {
+    super(
+      "store-app-updates-changed",
+      "precondition",
+      `the updates are no longer those of plan ${confirmed}: they are plan ${current} now`,
+      "run the command without --confirm, read the new list, and confirm its id",
+    );
+  }
+}
+
+export class StoreAppUpdateFailedError extends SnagenticError {
+  constructor(count: number, progressId: string, reason: string) {
+    super(
+      "store-app-update-failed",
+      "remote",
+      `updating ${count} store application(s) failed, none was updated: ${reason} (progress ${progressId})`,
+      "read the batch install plan on the instance (sys_batch_install_plan) before trying again",
+    );
+  }
+}
+
+// The instance may or may not be updating the applications.
+export class StoreAppUpdateStateUnknownError extends UnknownOutcomeError {
+  constructor(count: number, reason: string, progressId: string | null) {
+    super(
+      "store-app-update-state-unknown",
+      `the state of the update of ${count} store application(s) is unknown: ${reason}`,
+      "look at the batch install plan on the instance (sys_batch_install_plan) before trying again; it was not retried",
+      progressId,
     );
   }
 }

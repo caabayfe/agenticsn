@@ -13,8 +13,7 @@ export const appsInstall = defineUseCase({
     group: HELP_GROUPS.apps,
     details:
       "Install an available store application at the selected version, or the latest offered " +
-      "version. An older installed version is upgraded only with --upgrade. Optional " +
-      "--demo-data loads data that snagentic cannot remove.",
+      "version. Optional --demo-data loads data that snagentic cannot remove.",
     effects:
       "With --confirm, installs the application and optional demo data on the development instance.",
     examples: [["apps", "install", "dev", "sn_ztsd", "--confirm"]],
@@ -25,7 +24,7 @@ export const appsInstall = defineUseCase({
     "Install a store application the instance's store offers on a development instance, with " +
     "ServiceNow's CI/CD API, and follow it to the end: the version named, or the store's latest. " +
     "With --demo-data it also loads the application's own demo data. An older installed " +
-    "version is refused unless --upgrade, which installs the version over it (ADR-0070). " +
+    "version is refused: apps update brings it to the latest one (ADR-0088). " +
     "Never retried. Cannot be undone by snagentic.",
   input: z.object({
     instance: z.string(),
@@ -38,10 +37,6 @@ export const appsInstall = defineUseCase({
       .boolean()
       .default(false)
       .describe("also load the application's demo data, which snagentic cannot remove"),
-    upgrade: z
-      .boolean()
-      .default(false)
-      .describe("replace an older installed version with this one (ADR-0070)"),
     confirm: z.boolean().default(false).describe("confirm that this changes the instance"),
   }),
   output: z.object({
@@ -49,8 +44,7 @@ export const appsInstall = defineUseCase({
     scope: z.string(),
     name: z.string(),
     version: z.string(),
-    state: z.enum(["installed", "upgraded", "already-installed"]),
-    previous: z.string().nullable().describe("the version an upgrade replaced"),
+    state: z.enum(["installed", "already-installed"]),
     progressId: z.string().nullable(),
     seconds: z.number(),
   }),
@@ -62,12 +56,18 @@ export const appsInstall = defineUseCase({
       throw new ConfirmationRequiredError(`installing ${input.scope}`);
     }
     const { name, pager, reader } = await connectForWrite(context, input.instance, run.signal);
-    const deps = { pager, installer: reader.apps, sleep: context.sleep, now: context.clock };
+    const deps = {
+      pager,
+      installer: reader.apps,
+      batches: reader.appBatches,
+      sleep: context.sleep,
+      now: context.clock,
+    };
     const outcome = await installStoreApp(
       deps,
       name,
       input.scope,
-      { version: input.version ?? null, demoData: input.demoData, upgrade: input.upgrade },
+      { version: input.version ?? null, demoData: input.demoData },
       run.signal,
       (progress) =>
         run.progress({
@@ -77,25 +77,16 @@ export const appsInstall = defineUseCase({
         }),
     );
     const where = { instance: name, scope: input.scope };
-    if (outcome.state === "already-installed") {
-      return { ...where, ...outcome, previous: null, progressId: null, seconds: 0 };
-    }
-    if (outcome.state === "upgraded") {
-      const { from, ...rest } = outcome;
-      return { ...where, ...rest, previous: from };
-    }
-    return { ...where, ...outcome, previous: null };
+    return outcome.state === "already-installed"
+      ? { ...where, ...outcome, progressId: null, seconds: 0 }
+      : { ...where, ...outcome };
   },
   render(output) {
     if (output.state === "already-installed") {
       return `${output.scope} (${output.name}) ${output.version} is already installed on ${output.instance}; nothing was changed`;
     }
-    const done =
-      output.state === "upgraded"
-        ? `upgraded ${output.scope} (${output.name}) from ${output.previous} to ${output.version}`
-        : `installed ${output.scope} (${output.name}) ${output.version}`;
     return [
-      `${done} on ${output.instance} in ${output.seconds} s (progress ${output.progressId})`,
+      `installed ${output.scope} (${output.name}) ${output.version} on ${output.instance} in ${output.seconds} s (progress ${output.progressId})`,
       `next: snagentic pull ${output.instance}  (brings in what the application installed)`,
     ].join("\n");
   },

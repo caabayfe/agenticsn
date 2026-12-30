@@ -1,12 +1,8 @@
 import type { RowProblem } from "../../data/domain/row-problems";
 import { type InstallQuery, planInstall } from "../../plan/application/plan-install";
 import { installPlanDocument } from "../../plan/domain/install-document";
-import type {
-  InstallPlan,
-  InstallRecord,
-  InstallStepRecord,
-  SkippedModule,
-} from "../../plan/domain/install-plan";
+import type { InstallPlan, SkippedModule } from "../../plan/domain/install-plan";
+import type { InstallRecord, InstallStepRecord } from "../../plan/domain/install-record";
 import { installReportDocument } from "../../plan/domain/install-report";
 import { modulesFinished } from "../../plan/domain/install-requirements";
 import { componentsLeft } from "../../plan/domain/install-time";
@@ -114,9 +110,8 @@ export async function installPack(
     throw new InstallLimitsConfirmedError();
   }
   await syncBeforePlan(deps, query);
-  const plan = await planInstall(deps, query);
-  const { resumed, outside, start } = approveInstall(
-    plan,
+  const { plan, resumed, outside, start } = approveInstall(
+    await planInstall(deps, query),
     query,
     await deps.journal.read(),
     deps.now,

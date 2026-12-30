@@ -1,6 +1,7 @@
 import type { PlatformAction } from "../../pack/domain/manifest-types";
 import { type PlannedAction, plannedActions } from "../../plan/domain/install-actions";
-import type { InstallPlan, InstallRecord } from "../../plan/domain/install-plan";
+import type { InstallPlan } from "../../plan/domain/install-plan";
+import type { InstallRecord } from "../../plan/domain/install-record";
 import type { ActionCheck, PlatformActions } from "../ports";
 import { type InstallRunDependencies, step } from "./install-step";
 

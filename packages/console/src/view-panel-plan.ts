@@ -23,13 +23,17 @@ const components = (plan: Plan): Markup[] => [
     (c) =>
       html`Installs <code>${c.id}</code> ${c.version} from the store${c.demoData ? " with its demo data" : ""} ${forModules(c.modules)}`,
   ),
-  ...plan.upgrades.map(
-    (c) => html`Upgrades <code>${c.id}</code> ${c.from} to ${c.to} ${forModules(c.modules)}`,
-  ),
 ];
 
 // The plan's other sections, under a fold: read by whoever wants all of it before confirming.
 const sections = (plan: Plan): Markup[] => [
+  listed(
+    "Store applications brought to their latest version",
+    plan.updates.map(
+      (u) =>
+        html`<code>${u.scope}</code> ${u.from} to ${u.to}${u.major ? ", a major version" : ""}`,
+    ),
+  ),
   listed("Fields the instance lacks", plan.missingFields.map(missingField)),
   listed(
     "Settings it sets",
@@ -90,13 +94,14 @@ export function totals(state: State, plan: Plan, pace: Plan["pace"]): Markup {
   const has = (id: string) => state.board?.modules.find((m) => m.id === id)?.installed === true;
   const fresh = plan.modules.filter((id) => !has(id));
   const { low, high } = plan.time[pace];
-  const stores = plan.installs.length + plan.upgrades.length;
+  const updated = plan.updates.length;
   const total = (value: string, text: string, kind = "") =>
     html`<li class="${kind}"><b>${value}</b> ${text}</li>`;
   return html`<ul class="totals">
     ${total(inProcesses(state, fresh), "to install")}
     ${plan.activates.length === 0 ? NOTHING : total(counted(plan.activates.length, "plugin"), "turned on for good", "warn")}
-    ${stores === 0 ? NOTHING : total(counted(stores, "store application"), "installed or upgraded", "warn")}
+    ${plan.installs.length === 0 ? NOTHING : total(counted(plan.installs.length, "store application"), "installed", "warn")}
+    ${updated === 0 ? NOTHING : total(counted(updated, "store application"), "brought to the latest version", "warn")}
     ${plan.rows === 0 ? NOTHING : total(counted(plan.rows, "row"), plan.dataSource === "demo" ? "of demo data" : "of the client's data")}
     ${total(`${duration(low)} to ${duration(high)}`, "about, on this instance")}
   </ul>`;
@@ -162,7 +167,8 @@ export function planBody(
   at: { readonly there: number; readonly chosen: readonly string[] },
 ): Markup {
   const changes = components(plan);
-  const more = plan.missingFields.length + plan.settings.length + plan.notes.length;
+  const more =
+    plan.updates.length + plan.missingFields.length + plan.settings.length + plan.notes.length;
   return html`${blocked(plan.problems)}
     <h3>Before it installs</h3>
     <ul class="checks">
@@ -182,7 +188,7 @@ export function planBody(
     <h3>What it creates on ${plan.instance}</h3>
     <p>${creates(plan, at.there)}</p>
     ${setup(plan)}
-    ${more === 0 ? NOTHING : html`<details><summary>Settings, warnings and missing fields (${more})</summary>${sections(plan)}</details>`}
+    ${more === 0 ? NOTHING : html`<details><summary>Store updates, settings, warnings and missing fields (${more})</summary>${sections(plan)}</details>`}
     ${fullText(text)}
     <p class="hint">Plan <code>${plan.planId}</code>, kept in <code>${plan.planPath}</code></p>`;
 }

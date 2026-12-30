@@ -9,7 +9,7 @@ export type ComponentAction =
   | "activate"
   // A store application the store offers: installed at the plan's version (spec 011, I3).
   | "install"
-  // A store application older than a module needs: upgraded to the store's version (ADR-0070).
+  // A store application older than a module needs: updated with the others, first (ADR-0088).
   | "upgrade"
   // Nothing snagentic may do: the plan cannot run until it is resolved on the instance.
   | "blocked";
@@ -21,8 +21,8 @@ interface ComponentDecision {
 
 const blocked = (reason: string): ComponentDecision => ({ action: "blocked", reason });
 
-// Too old, and not upgraded by the install: a plugin, an application the store cannot upgrade, or
-// one the store could upgrade where the install may not (ADR-0070).
+// Too old, and not updated by the install: a plugin, an application the store cannot update, or
+// one the store could update where the install may not (ADR-0088).
 function tooOld(check: ComponentCheck): ComponentDecision {
   const { offered, minVersion } = check;
   const older = `${check.version} is older than ${minVersion}`;
@@ -51,12 +51,14 @@ export function actionOf(check: ComponentCheck): ComponentDecision {
     case "upgradable":
       return {
         action: "upgrade",
-        reason: `${check.version} is older than ${check.minVersion}: upgraded by the install from ${check.version} to ${check.upgradeTo ?? ""}, the store's version`,
+        reason: `${check.version} is older than ${check.minVersion}: updated first, to ${check.upgradeTo ?? ""}`,
       };
     case "available":
       return {
         action: "install",
-        reason: `in the store, not installed: installed by the install at ${check.version ?? ""}`,
+        reason: check.again
+          ? `there but inactive, as an install that was cut leaves it: installed again by the install at ${check.version ?? ""}`
+          : `in the store, not installed: installed by the install at ${check.version ?? ""}`,
       };
     case "missing":
       return blocked(
@@ -67,6 +69,8 @@ export function actionOf(check: ComponentCheck): ComponentDecision {
     case "inactive":
       return check.kind === "plugin"
         ? { action: "activate", reason: "installed, inactive: activated by the install" }
-        : blocked("an inactive store application: activate it in Application Manager (spike S-F)");
+        : blocked(
+            "inactive, and the store does not offer it to this instance: repair it in Application Manager",
+          );
   }
 }

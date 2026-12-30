@@ -154,7 +154,7 @@ const QUERY = {
   signal: new AbortController().signal,
 };
 const updateSets = { open: async () => [] };
-const catalog = { available: async () => [] };
+const catalog = { available: async () => [], installed: async () => [] };
 const plan = (reader: SchemaReader) =>
   planInstall(
     {

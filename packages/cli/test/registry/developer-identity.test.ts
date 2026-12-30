@@ -47,6 +47,7 @@ function signedInWith(secret: string): WriteConnection {
     serverCost: unused,
     plugins: { activate: unused, progress: unused },
     apps: { install: unused, progress: unused },
+    appBatches: { start: unused, progress: unused, results: unused },
     stats: () => ({
       requests: 1,
       retries: 0,

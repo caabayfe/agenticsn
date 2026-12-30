@@ -74,6 +74,7 @@ function continueCommand(input: NonNullable<NonNullable<Status["unfinished"]>["c
     ...(input.data === undefined ? [] : [`--data ${shell(input.data)}`]),
     ...(input.domain === undefined ? [] : [`--domain ${shell(input.domain)}`]),
     ...(input.licences === undefined ? [] : [`--licences ${input.licences.map(shell).join(" ")}`]),
+    ...(input.keepApps === true ? ["--keep-apps"] : []),
     `--confirm ${input.confirm}`,
   ].join(" ");
 }

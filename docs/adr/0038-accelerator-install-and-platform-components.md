@@ -263,6 +263,21 @@ so we can have the right support from ServiceNow".
     module that waits on a component never stops another module's push.
 
   Installing the component and running the install again installs the skipped modules.
+- **Applications an install left half done.** Proposed amendment, 2026-12-30. On pdi15 the server
+  stopped while ServiceNow installed an application (Impact, 2026-12-29). What it had begun stayed on
+  the instance, inactive, and its progress says "running" for ever. The install then stopped and sent
+  the person to Application Manager, and `apps install` said "already installed". Now:
+  - an inactive store application the store offers is installed again, and the plan says so. Where the
+    store does not offer it, its module is skipped, as before;
+  - it goes in one ServiceNow batch with the inactive applications it depends on. ServiceNow's single
+    install refuses it ("currently installed"), and its documented API has no option to repair;
+  - ServiceNow checks an application before it installs the others of the batch, so one that waits for
+    them is refused once. What was refused is asked for again for as long as a batch installs something;
+  - a change an earlier run lost, still "running" while no installer record of the instance moved for
+    60 minutes, was cut: the same run asks for it again. The longest standstill seen in an install that
+    did finish is 27 minutes.
+  It cannot see an application ServiceNow marked active before its content was complete. For that one,
+  *Repair* in Application Manager remains.
 - **Business keys for anything else.** Records the client owns, such as a group or a schedule,
   are found by business key. Settings hold the key, not a sys_id.
 

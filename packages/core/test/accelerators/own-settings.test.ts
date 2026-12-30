@@ -110,7 +110,7 @@ function world(options: { before: string | null; delivered: string; csv: Templat
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
     updateSets: { open: async () => [] },
-    catalog: { available: async () => [] },
+    catalog: { available: async () => [], installed: async () => [] },
     templates: {
       tracked: async () => false,
       read: async (_: string, file: string) => (file === "settings.csv" ? options.csv : null),

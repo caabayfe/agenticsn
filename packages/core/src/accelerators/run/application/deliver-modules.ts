@@ -1,5 +1,6 @@
 import { formRecordPath } from "../../layouts/domain/ensure-form-record";
-import type { InstallPlan, InstallRecord, PlannedModule } from "../../plan/domain/install-plan";
+import type { InstallPlan, PlannedModule } from "../../plan/domain/install-plan";
+import type { InstallRecord } from "../../plan/domain/install-record";
 import { modulesBefore } from "../../plan/domain/install-requirements";
 import { deliverAs } from "./deliver-module";
 import { type InstallRunDependencies, step, UPGRADE_STEP, upgradeLabel } from "./install-step";

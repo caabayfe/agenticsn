@@ -238,6 +238,7 @@ describe("the workspace lock taken by every write command (REL-03)", () => {
       adopt: "instance:instance",
       "agent install": "workspace",
       "apps install": "instance:instance",
+      "apps update": "instance:instance",
       "auth login": "instance:instance",
       "auth logout": "instance:instance",
       "docs build": "workspace",

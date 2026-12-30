@@ -24,7 +24,7 @@ import type { Manifest, PackProcess } from "../../pack/domain/manifest-types";
 import type { CapabilityReport, ComponentCheck } from "../../pack/domain/preflight";
 import { sheetPath, summaryOf } from "../../pack/domain/sheet-summary";
 import type { PackSource } from "../../pack/ports";
-import type { InstallRecord } from "../../plan/domain/install-plan";
+import type { InstallRecord } from "../../plan/domain/install-record";
 import type { InstallRequest } from "../../plan/domain/install-request";
 import { stopAdvice } from "../../run/domain/install-stop";
 import type { InstallJournal } from "../../run/ports";

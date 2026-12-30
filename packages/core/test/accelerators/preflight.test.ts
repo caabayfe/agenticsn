@@ -259,9 +259,9 @@ describe("accelerator preflight (ADR-0026, ADR-0038)", () => {
   });
 });
 
-// An installed application older than the module's minimum, upgraded by the install to the
-// store's version when the store offers one new enough (ADR-0070).
-describe("store applications older than the module needs (ADR-0070)", () => {
+// An installed application older than the module's minimum, updated by the install to the
+// store's version when the store offers one new enough (ADR-0088).
+describe("store applications older than the module needs (ADR-0088)", () => {
   const old = (available: readonly AvailableApp[], upgrades = true) =>
     run({
       selected: ["mobile"],
@@ -282,12 +282,19 @@ describe("store applications older than the module needs (ADR-0070)", () => {
           minVersion: "3.0.0",
         },
       ],
-      next: [
-        "snagentic apps install pdi2 sn_mobile_agent --version 3.4.1 --upgrade --confirm",
-        "snagentic pull pdi2",
-      ],
+      next: ["snagentic apps update pdi2 --only sn_mobile_agent", "snagentic pull pdi2"],
       installable: true,
     });
+  });
+
+  it("goes by the version on the instance now, not the mirror's, which a stopped install leaves behind", () => {
+    const offer = {
+      scope: "sn_mobile_agent",
+      version: "3.4.1",
+      installed: "3.4.1",
+      blocked: false,
+    };
+    expect(old([offer])?.components[0]).toMatchObject({ state: "active", version: "3.4.1" });
   });
 
   it("stays too old, naming the store's version, when the store offers nothing at or above the minimum", () => {

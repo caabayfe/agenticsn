@@ -1,5 +1,5 @@
 import { ComponentChangeFailedError, ComponentChangeRunningError } from "../../../plugins/index";
-import type { InstallRecord, InstallStepRecord } from "../../plan/domain/install-plan";
+import type { InstallRecord, InstallStepRecord } from "../../plan/domain/install-record";
 import { type InstallRunDependencies, step } from "./install-step";
 
 // Each step's latest record, for the steps whose outcome an earlier run lost.
@@ -27,6 +27,11 @@ export async function resumeLost(
       if (p.status === "successful") {
         const detail = `finished on the instance after the run lost it (progress ${progressId})`;
         return { outcome: "done", detail };
+      }
+      // Not done, so the run asks for it again.
+      if (p.status === "cut") {
+        const detail = `cut short on the instance, which no longer works on it (progress ${progressId}): asked again`;
+        return { outcome: "skipped", detail };
       }
       if (p.status === "pending" || p.status === "running")
         throw new ComponentChangeRunningError(name, p.status, p.percent, progressId);

@@ -38,5 +38,5 @@ export const HELP_GROUPS = {
   workshop: "Lead a client through an accelerator and keep their answers",
   docs: "Maintain documentation backed by instance evidence",
   plugins: "Inspect plugins and activate development prerequisites",
-  apps: "Install store applications on development",
+  apps: "Install and update store applications on development",
 } as const;

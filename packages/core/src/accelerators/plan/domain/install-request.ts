@@ -10,6 +10,8 @@ export interface InstallRequest {
     | { readonly kind: "directory"; readonly directory: string };
   readonly domain?: string;
   readonly licences?: readonly string[];
+  // --keep-apps (ADR-0088).
+  readonly keepApps?: boolean;
 }
 
 export function installRequestOf(asked: {
@@ -18,6 +20,7 @@ export function installRequestOf(asked: {
   readonly source: InstallRequest["source"];
   readonly domain?: string | undefined;
   readonly licences?: readonly string[] | undefined;
+  readonly keepApps?: boolean | undefined;
 }): InstallRequest {
   return {
     ...(asked.processes === undefined ? {} : { processes: [...asked.processes] }),
@@ -28,11 +31,12 @@ export function installRequestOf(asked: {
         : { kind: asked.source.kind },
     ...(asked.domain === undefined ? {} : { domain: asked.domain }),
     ...(asked.licences === undefined ? {} : { licences: [...asked.licences] }),
+    ...(asked.keepApps === true ? { keepApps: true } : {}),
   };
 }
 
 // What a person lets the set-up do without asking again (ADR-0082).
-export const INSTALL_LIMITS = ["plugins", "store-apps", "settings"] as const;
+export const INSTALL_LIMITS = ["plugins", "store-apps", "app-updates", "settings"] as const;
 export type InstallLimit = (typeof INSTALL_LIMITS)[number];
 
 // The limits of one set-up on one instance: kept with its journal and its report, never reused.

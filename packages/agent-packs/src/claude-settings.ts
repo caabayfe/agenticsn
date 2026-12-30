@@ -76,6 +76,7 @@ export const CLAUDE_SETTINGS = {
       "mcp__snagentic-develop__plugin_activate",
       "Bash(snagentic plugins activate:*)",
       "Bash(snagentic apps install:*)",
+      "Bash(snagentic apps update:*)",
       "Bash(snagentic accelerator install:*)",
       "Bash(snagentic accelerator load:*)",
       "Bash(snagentic workshop load:*)",

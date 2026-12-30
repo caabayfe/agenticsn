@@ -72,5 +72,8 @@ export type ListsAction =
   | { readonly type: "lists-domain"; readonly domain: string }
   | { readonly type: "lists-load" };
 
+// Where the person is among the lists: each new stage is read from its top.
+export const stageOf = ({ at, open }: ListsPlace): string => `${at} ${open ?? ""}`;
+
 // Bigger than any client's lists, and still quick to read.
 export const LARGEST_FILE = 10_000_000;

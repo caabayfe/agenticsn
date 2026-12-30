@@ -59,8 +59,9 @@ export const COMPARED: ComparedLists = {
   ],
 };
 
+// Three rows: the team also got its role, which is a record of its own.
 export const LOADED: LoadedLists = {
-  ...{ client: "Acme", instance: "pdi", records: 3 },
+  ...{ client: "Acme", instance: "pdi", records: 4 },
   lists: [
     { name: "People", added: ["ana", "eva"], left: [], failed: [] },
     {

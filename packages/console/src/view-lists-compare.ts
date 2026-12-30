@@ -76,29 +76,31 @@ const domain = (state: State): Markup =>
     ? html`<label class="field" for="ls-domain">The domain the data goes into</label><input type="text" id="ls-domain" data-set="lists-domain" value="${state.workshop.lists.domain}" autocomplete="off" spellcheck="false">`
     : NOTHING;
 
-function add(state: State, instance: string, records: number): Markup {
-  if (records === 0) {
+function add(state: State, instance: string, rows: number): Markup {
+  if (rows === 0) {
     return html`<section class="part"><h2>Nothing to add</h2><p>${instance} has every row that can be added.</p></section>`;
   }
   const allowed = canInstall(state);
   return html`<section class="part"><h2>Add what is new</h2>
-    <p>${allowed ? `${counted(records, "record")} will be added to ${instance}. Nothing that is there changes.` : `${instance} is not a development instance, so nothing can be added to it from here.`}</p>
-    ${domain(state)}<div class="actions"><button id="ls-load" class="primary" data-do="lists-load"${flag("disabled", !allowed || state.working !== null)}>Add ${counted(records, "record")} to ${instance}</button></div></section>`;
+    <p>${allowed ? `${counted(rows, "row")} will be added to ${instance}. Nothing that is there changes.` : `${instance} is not a development instance, so nothing can be added to it from here.`}</p>
+    ${domain(state)}<div class="actions"><button id="ls-load" class="primary" data-do="lists-load"${flag("disabled", !allowed || state.working !== null)}>Add ${counted(rows, "row")} to ${instance}</button></div></section>`;
 }
 
 export function comparedView(state: State, { lists, instance }: ComparedLists): Markup {
   const loading = lists.filter((l) => l.kind === "add" && l.given > 0);
   // A row that is there may still add something the load looks at: the load goes over them all.
-  const records = loading.reduce((sum, l) => sum + l.adds.length, 0);
-  return html`<p>${back(state)}</p><section class="part"><h2>Their lists and ${instance}</h2>${table(loading)}${records === 0 ? NOTHING : fresh(loading)}</section>
-    ${doubles(state, loading)}${wrong(state, loading)}${left(loading)}${others(lists)}${add(state, instance, records)}`;
+  const rows = loading.reduce((sum, l) => sum + l.adds.length, 0);
+  return html`<p>${back(state)}</p><section class="part"><h2>Their lists and ${instance}</h2>${table(loading)}${rows === 0 ? NOTHING : fresh(loading)}</section>
+    ${doubles(state, loading)}${wrong(state, loading)}${left(loading)}${others(lists)}${add(state, instance, rows)}`;
 }
 
 export function loadedView(state: State, loaded: LoadedLists): Markup {
-  const { instance, records, lists, folder, complete } = loaded;
+  const { instance, lists, folder, complete } = loaded;
+  // The rows the person was asked about: one may make several records, as a team and its role.
+  const rows = lists.reduce((sum, l) => sum + l.added.length, 0);
   const failed = lists.filter((l) => l.failed.length > 0);
   return html`<p>${back(state)}</p>
-    <div class="notice" role="status"><h2>${counted(records, "record")} added to ${instance}</h2>
+    <div class="notice" role="status"><h2>${counted(rows, "row")} added to ${instance}</h2>
       <p>${complete ? "Everything that was new is in. Nothing that was there changed." : "ServiceNow did not take every row. The others are in."}</p>
       ${folder === null ? NOTHING : html`<p>Each record added, with its id, is in <code>${folder}/added.csv</code></p>`}</div>
     ${lists.filter((l) => l.added.length > 0).map((l) => html`<h4>${l.name}, ${l.added.length}</h4><p>${l.added.join(", ")}</p>`)}

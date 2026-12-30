@@ -3,7 +3,7 @@
 
 import type { InstallInput } from "../src/api";
 import { installAsked } from "../src/asked";
-import { LARGEST_FILE } from "../src/client-data";
+import { LARGEST_FILE, stageOf } from "../src/client-data";
 import {
   catalog,
   changed,
@@ -25,10 +25,14 @@ const shown: Record<keyof Painted, string> = { nav: "", head: "", main: "", side
 // button. Taken at the click: the run that fetches the sheet disables the button meanwhile, and
 // not every browser gives a clicked button the keyboard.
 let pressed = "";
-const left = { sheet: false, at: 0, on: "" };
+const left = { sheet: false, at: 0, on: "", stage: stageOf(state.workshop.lists) };
 
-// A sheet is read from its top, and the board is found again where the person left it.
+// A sheet and a stage of the client's data are read from their top, and the board is found again
+// where the person left it.
 function place(): void {
+  const stage = stageOf(state.workshop.lists);
+  if (state.screen.kind === "lists" && stage !== left.stage) window.scrollTo(0, 0);
+  left.stage = stage;
   const sheet = state.screen.kind === "sheet";
   if (sheet === left.sheet) return;
   left.sheet = sheet;

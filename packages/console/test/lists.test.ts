@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { stageOf } from "../src/client-data";
 import { changed, clicked } from "../src/dom-actions";
 import type { Action } from "../src/flow";
 import { view } from "../src/view";
@@ -167,7 +168,7 @@ describe("a client's lists and their instance", () => {
     // What is still open is read again: the instance has said which names it knows.
     expect(from.last).toMatchObject({ useCase: "workshop show", input: ACME_IN });
     const shown = words(main(compared()));
-    expect(shown).toContain("Add 3 records to pdi");
+    expect(shown).toContain("Add 3 rows to pdi");
     expect(shown).toContain("In ServiceNow: leo");
     expect(shown).toContain("Row 2, Net : Manager is missing");
     expect(shown).toContain("Network is their own team");
@@ -195,7 +196,7 @@ describe("a client's lists and their instance", () => {
     });
     const result = play([said("loadLists", LOADED)], state).state;
     const shown = words(main(result));
-    expect(shown).toContain("3 records added to pdi");
+    expect(shown).toContain("3 rows added to pdi");
     expect(shown).toContain("/data/Acme/itsm-added-1/added.csv");
     expect(shown).toContain("Lab : refused. Correct it.");
     expect(play([press("lists-compare")], result).last).toMatchObject({
@@ -234,5 +235,18 @@ describe("a client's lists and their instance", () => {
       lists: ACME.lists.map((l) => ({ ...l, rows: [], open: [] })),
     });
     expect(words(main(empty))).toContain("There are no rows to add yet.");
+  });
+
+  it("is read from the top at each new stage, and stays where it is within one", () => {
+    const stage = (state: ReturnType<typeof onLists>) => stageOf(state.workshop.lists);
+    const from = onLists();
+    const opened = play([press("lists-open", "Teams")], from).state;
+    expect(stage(opened)).not.toBe(stage(from));
+    const there = compared();
+    expect(stage(there)).not.toBe(stage(from));
+    expect(stage(play([press("lists-same", SAME)], there).state)).toBe(stage(there));
+    expect(stage(play([press("lists-load"), said("loadLists", LOADED)], there).state)).not.toBe(
+      stage(there),
+    );
   });
 });

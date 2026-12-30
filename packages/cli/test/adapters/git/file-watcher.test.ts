@@ -6,7 +6,7 @@ import { WATCHER_GIT, watcherOptions, watcherState } from "../../../src/adapters
 import { runGit } from "../../../src/adapters/git/run-git";
 
 // A git whose watcher is turned on (or not) and whose daemon commands succeed as given.
-function gitWith(answers: { wanted: string; status: boolean[]; start: boolean }) {
+function gitWith(answers: { wanted: string; status: boolean[]; start: boolean; reply?: boolean }) {
   const asked: string[] = [];
   const statuses = [...answers.status];
   return {
@@ -14,6 +14,7 @@ function gitWith(answers: { wanted: string; status: boolean[]; start: boolean })
     setting: async () => answers.wanted,
     succeeds: async (args: readonly string[]) => {
       asked.push(args.join(" "));
+      if (args.includes("ls-files")) return answers.reply ?? true;
       return args.at(-1) === "status" ? (statuses.shift() ?? false) : answers.start;
     },
   };
@@ -31,7 +32,7 @@ describe("git's file watcher", () => {
     expect(await watcherState("/w", running)).toBe("answers");
     const started = gitWith({ wanted: "true", status: [false], start: true });
     expect(await watcherState("/w", started)).toBe("answers");
-    expect(started.asked.at(-1)).toContain("fsmonitor.startTimeout=5");
+    expect(started.asked.join()).toContain("fsmonitor.startTimeout=5");
   });
 
   it("answers when another git started it meanwhile", async () => {
@@ -42,6 +43,12 @@ describe("git's file watcher", () => {
   it("fails when it cannot start", async () => {
     const git = gitWith({ wanted: "true", status: [false, false], start: false });
     expect(await watcherState("/w", git)).toBe("fails");
+  });
+
+  it("fails when it runs but does not reply in time, and is not started again", async () => {
+    const mute = gitWith({ wanted: "true", status: [true], start: true, reply: false });
+    expect(await watcherState("/w", mute)).toBe("fails");
+    expect(mute.asked.join()).not.toContain("start");
   });
 
   it("is turned off for the commands that read files, only when it fails", async () => {
@@ -68,6 +75,9 @@ describe("git's file watcher", () => {
   it("is asked through git, by whether the command succeeded", async () => {
     expect(await WATCHER_GIT.succeeds(["--version"], tmpdir())).toBe(true);
     expect(await WATCHER_GIT.succeeds(["no-such-command"], tmpdir())).toBe(false);
+    expect(await WATCHER_GIT.succeeds(["-c", "alias.wait=!sleep 5", "wait"], tmpdir(), 50)).toBe(
+      false,
+    );
   });
 
   it("is never started by a test, even in a repository that turns it on", async () => {

@@ -12,12 +12,18 @@ interface WatcherGit {
   // core.fsmonitor as git applies it in the folder.
   setting(cwd: string): Promise<string>;
   // Whether the command succeeded, in the time given to the watcher.
-  succeeds(args: readonly string[], cwd: string): Promise<boolean>;
+  succeeds(args: readonly string[], cwd: string, ms?: number): Promise<boolean>;
 }
 
 const START_SECONDS = 5;
 // Past git's own limit, for a git that ignores it.
 const ANSWER_MS = (START_SECONDS + 3) * 1000;
+
+// A watcher slower than this is worse than none: without it `git status` on a large mirror takes
+// about five seconds.
+const REPLY_MS = 3000;
+// Reads the index, for which git asks the watcher what changed, and names no file.
+const QUESTION = ["ls-files", "--", ":(top,literal).snagentic-asks-the-watcher"];
 
 // The git commands that ask the watcher which files changed.
 const READS_FILES = new Set([
@@ -37,13 +43,13 @@ export const WATCHER_GIT: WatcherGit = {
     return (await runProcess(command, { cwd })).stdout.trim();
   },
   // Without pipes: a process git leaves behind would hold them open past the time limit.
-  succeeds: async (args, cwd) => {
+  succeeds: async (args, cwd, ms = ANSWER_MS) => {
     const child = Bun.spawn(["git", ...args], {
       cwd,
       stdio: ["ignore", "ignore", "ignore"],
       windowsHide: true,
       env: childEnvironment(),
-      timeout: ANSWER_MS,
+      timeout: ms,
     });
     return (await child.exited) === 0;
   },
@@ -55,11 +61,14 @@ export async function watcherState(
 ): Promise<FileWatcherState> {
   if ((await git.setting(cwd)) !== "true") return "off";
   const watching = () => git.succeeds(["fsmonitor--daemon", "status"], cwd);
-  if (await watching()) return "answers";
+  // One that runs can still leave every question without a reply, for minutes: its status said
+  // it was watching while an install stood still (pdi18, 2026-12-30).
+  const replies = async () => ((await git.succeeds(QUESTION, cwd, REPLY_MS)) ? "answers" : "fails");
+  if (await watching()) return replies();
   const wait = `fsmonitor.startTimeout=${START_SECONDS}`;
-  if (await git.succeeds(["-c", wait, "fsmonitor--daemon", "start"], cwd)) return "answers";
+  if (await git.succeeds(["-c", wait, "fsmonitor--daemon", "start"], cwd)) return replies();
   // Another git may have started it meanwhile.
-  return (await watching()) ? "answers" : "fails";
+  return (await watching()) ? replies() : "fails";
 }
 
 const WITHOUT_WATCHER = ["-c", "core.fsmonitor=false"];

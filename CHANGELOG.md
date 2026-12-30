@@ -28,6 +28,11 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   the instance refuses no longer stops the others, and `accelerator load` reports each record it
   added with its id. Its output says `complete` where it said `stopped`.
 
+### Fixed
+
+- An install no longer stands still while it puts a pack's files in the workspace, where git waited
+  for a file watcher that had stopped answering.
+
 ### Removed
 
 - The workshop no longer asks *Already in ServiceNow?*: the comparison finds that out.

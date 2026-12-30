@@ -62,6 +62,8 @@ export async function watcherState(
   return (await watching()) ? "answers" : "fails";
 }
 
+const WITHOUT_WATCHER = ["-c", "core.fsmonitor=false"];
+
 const states = new Map<string, Promise<FileWatcherState>>();
 
 // The watcher's state in a folder, asked once in this process.
@@ -71,12 +73,17 @@ export function knownWatcherState(cwd: string): Promise<FileWatcherState> {
   return known;
 }
 
-// The options to put before a git command: none, or the watcher off when it does not answer.
+// The options to put before a git command: none, or the watcher off when it is of no use to the
+// command or does not answer.
 export async function watcherOptions(
   args: readonly string[],
   cwd: string,
   stateOf: (cwd: string) => Promise<FileWatcherState> = knownWatcherState,
+  env: Readonly<Record<string, string>> = {},
 ): Promise<readonly string[]> {
+  // An index of our own says nothing about the folder's files, and git would still wait for the
+  // watcher to answer: an install stood still in update-index (pdi18, 2026-12-30).
+  if (env["GIT_INDEX_FILE"] !== undefined) return WITHOUT_WATCHER;
   if (!args.some((arg) => READS_FILES.has(arg))) return [];
-  return (await stateOf(cwd)) === "fails" ? ["-c", "core.fsmonitor=false"] : [];
+  return (await stateOf(cwd)) === "fails" ? WITHOUT_WATCHER : [];
 }

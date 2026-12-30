@@ -6,8 +6,9 @@ import {
   type SheetCells,
   type SheetToWrite,
   saveAnswers,
+  workshopSummary,
 } from "@snagentic/core";
-import { workshopWorld } from "../support/workshop-pack";
+import { WORKSHOP, workshopWorld } from "../support/workshop-pack";
 
 // A client's lists as Excel workbooks (ADR-0092, decision 8).
 
@@ -79,13 +80,25 @@ describe("a client's lists as a workbook", () => {
     const { give } = await acme(PEOPLE);
     const incident = await give({ file: "incident" });
     expect(incident).toMatchObject({ name: "Acme - Incident.xlsx", rows: 0 });
-    expect(incident.lists).toEqual(["Categories", "Targets"]);
+    // Teams too: one of its questions is answered by a mark on that list.
+    expect(incident.lists).toEqual(["Teams", "Categories", "Targets"]);
     expect((await give({ list: "Teams" })).lists).toEqual(["Teams"]);
     const empty = await give({ empty: true });
     expect(empty).toMatchObject({ name: "Acme - Everything (empty).xlsx", rows: 0 });
     expect(empty.sheets[1]?.rows).toEqual([]);
     await expect(give({ file: "zzz" })).rejects.toThrow("no file zzz: all, kickoff, incident");
     await expect(give({ list: "Shoes" })).rejects.toThrow("no list Shoes: People");
+  });
+
+  it("gives a session that only picks a name the list it picks from", async () => {
+    const [kickoff, incident] = WORKSHOP.sessions;
+    const picks = kickoff?.questions.filter((q) => q.id === "S2");
+    const asks = kickoff?.questions.filter((q) => q.id !== "S2");
+    const problem = { ...kickoff, id: "problem", title: "Problem", questions: picks };
+    const sessions = [{ ...kickoff, questions: asks }, incident, problem];
+    const { deps } = workshopWorld({ ...WORKSHOP, sessions });
+    const { files } = await workshopSummary(deps, "mini");
+    expect(files.at(-1)).toEqual({ id: "problem", title: "Problem", lists: ["Teams"] });
   });
 
   it("offers the rows of a list beside it, and the names so far of one that is not there", async () => {

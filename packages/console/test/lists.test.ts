@@ -118,6 +118,8 @@ describe("Excel files of a client's lists", () => {
       note: "1 new row and 1 changed.",
     });
     expect(play([press("lists-drop")], read).state.workshop.lists.incoming).toBeNull();
+    // What was taken is said until the next step, not beside the comparison.
+    expect(play([press("lists-compare")], taken).state.workshop.lists.note).toBeNull();
   });
 
   it("are refused when too big, before they are read", () => {
@@ -209,6 +211,17 @@ describe("a client's lists and their instance", () => {
     expect(then).not.toContain("Yes, add these");
     expect(then).toContain("Leo Martí and Mia Sol get the access of their new team");
     expect(play([press("lists-load")], after).last).toMatchObject({ input: { joins } });
+  });
+
+  it("count somebody who joins two teams as one person", () => {
+    const twice = (confirmed: boolean) => {
+      const leo = { person: "Leo Martí", confirmed };
+      const joins = ["Desk / leo", "Night / leo"].map((id) => ({ ...leo, id, name: id }));
+      const lists = COMPARED.lists.map((l) => (l.joins.length === 0 ? l : { ...l, joins }));
+      return words(main(play([said("compareLists", { ...COMPARED, lists })], compared()).state));
+    };
+    expect(twice(false)).toContain("Yes, add this person to their new teams");
+    expect(twice(true)).toContain("Leo Martí gets the access of their new teams, as you said.");
   });
 
   it("ask again on another instance: an answer is for the one it was given for", () => {

@@ -3,12 +3,12 @@
 
 import type { ClientAnswers } from "./answers";
 import type { SheetToWrite } from "./sheets";
-import type { Workshop, WorkshopList } from "./workshop";
+import type { Question, Workshop, WorkshopList } from "./workshop";
 
 export const READ_ME = "Read me";
 export const NAMES = "Names";
 
-// One file for everything, or for what one session asks for: its owner gets only that.
+// One file for everything, or for what one session needs: its owner gets only that.
 export interface ListFile {
   // "all", or the session's id.
   readonly id: string;
@@ -16,10 +16,15 @@ export interface ListFile {
   readonly lists: readonly string[];
 }
 
+const filled = ({ lists, marks }: Question) => (marks === null ? lists : [...lists, marks.list]);
+const pickedFrom = ({ setting }: Question) => setting?.in ?? [];
+
 export function listFiles(workshop: Workshop): readonly ListFile[] {
   const each = workshop.sessions.map(({ id, title, questions }) => {
-    const asked = new Set(questions.flatMap((q) => q.lists));
-    const lists = workshop.lists.filter((l) => asked.has(l.name)).map((l) => l.name);
+    // A session that fills no list, and only picks a name, still gets the list it picks from.
+    const own = questions.flatMap(filled);
+    const needed = new Set(own.length > 0 ? own : questions.flatMap(pickedFrom));
+    const lists = workshop.lists.filter((l) => needed.has(l.name)).map((l) => l.name);
     return { id, title, lists };
   });
   const all = { id: "all", title: "Everything", lists: workshop.lists.map((l) => l.name) };
@@ -110,7 +115,7 @@ export function workbookSheets(content: WorkbookContent): readonly SheetToWrite[
     name: READ_ME,
     columns: [
       { label: "Sheet", width: 24, choices: null },
-      { label: "What to give", width: 70, choices: null },
+      { label: "What to give", width: 90, choices: null },
       { label: "An example row", width: 90, choices: null },
     ],
     rows: [

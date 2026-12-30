@@ -87,7 +87,8 @@ function compare(state: State, more: Answers = {}): Step {
   const known = answeredFor === instance ? before : { distinct: [], joins: [] };
   const { distinct, joins } = { ...known, ...more };
   const answers = { distinct, joins, answeredFor: instance };
-  const next = at(state, { ...answers, open: null, incoming: null, compared: null, loaded: null });
+  const past = { open: null, incoming: null, note: null, compared: null, loaded: null };
+  const next = at(state, { ...answers, ...past });
   return forClient(next, "compareLists", { instance, distinct, joins });
 }
 

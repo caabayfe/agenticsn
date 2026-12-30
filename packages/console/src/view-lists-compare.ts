@@ -17,6 +17,7 @@ const NOT_ADDED = {
   hand: "An administrator sets them up",
 } as const;
 
+const persons = (joins: Compared["joins"]) => [...new Set(joins.map((j) => j.person))];
 const asked = (list: Compared) => list.joins.filter((j) => !j.confirmed);
 
 const table = (lists: readonly Compared[]): Markup =>
@@ -49,14 +50,14 @@ function doubles(state: State, lists: readonly Compared[]): Markup {
 function joins(state: State, lists: readonly Compared[]): Markup {
   const found = lists.flatMap(asked);
   if (found.length === 0) return NOTHING;
-  const yes =
-    found.length === 1
-      ? "Yes, add this person to their new team"
-      : `Yes, add these ${found.length} people to their new team`;
+  // Somebody can join two teams: people are counted, and each line is one team.
+  const people = persons(found).length;
+  const whom = people === 1 ? "this person" : `these ${people} people`;
+  const teams = found.length === 1 ? "their new team" : "their new teams";
   return html`<section class="part"><h2>These people are in ServiceNow already</h2>
     <p class="hint">They would join a team this load creates, and get its access. They are not added to it until you say.</p>
     <ul>${found.map((j) => html`<li><b>${j.person}</b>, ${j.name}</li>`)}</ul>
-    <div class="actions"><button id="ls-join" data-do="lists-join"${whileWorking(state)}>${yes}</button></div></section>`;
+    <div class="actions"><button id="ls-join" data-do="lists-join"${whileWorking(state)}>Yes, add ${whom} to ${teams}</button></div></section>`;
 }
 
 function wrong(state: State, lists: readonly Compared[]): Markup {
@@ -102,10 +103,10 @@ function add(state: State, instance: string, lists: readonly Compared[]): Markup
   }
   const allowed = canInstall(state);
   const joining = lists.flatMap((l) => l.joins).filter((j) => j.confirmed);
-  const who = NAMES.format(new Set(joining.map((j) => j.person)));
+  const who = persons(joining);
   return html`<section class="part"><h2>Add what is new</h2>
     <p>${allowed ? `${counted(rows, "row")} will be added to ${instance}. No record that is there changes.` : `${instance} is not a development instance, so nothing can be added to it from here.`}</p>
-    ${joining.length === 0 ? NOTHING : html`<p>${who} ${joining.length === 1 ? "gets" : "get"} the access of their new team, as you said.</p>`}
+    ${joining.length === 0 ? NOTHING : html`<p>${NAMES.format(who)} ${who.length === 1 ? "gets" : "get"} the access of ${joining.length === 1 ? "their new team" : "their new teams"}, as you said.</p>`}
     ${domain(state)}<div class="actions"><button id="ls-load" class="primary" data-do="lists-load"${flag("disabled", !allowed || state.working !== null)}>Add ${counted(rows, "row")} to ${instance}</button></div></section>`;
 }
 

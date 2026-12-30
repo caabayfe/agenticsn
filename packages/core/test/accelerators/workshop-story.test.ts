@@ -185,6 +185,18 @@ describe("a session told as a story", () => {
     expect(scene(back.view, "Carmen asks").says).toBe("Payroll is slow at Acme.");
   });
 
+  it("calls a team by its new name once it is renamed", async () => {
+    const { view } = await told(
+      { list: { name: "Teams", table: [["Desk", "ana", ""]], row: null, replace: false } },
+      { words: { team: "Desk", service: "Desk" } },
+      { rename: { list: "Teams", from: "Desk", to: "Service Desk" } },
+    );
+    expect(scene(view, "Carmen asks")).toMatchObject({
+      says: "Desk is slow at Acme.",
+      text: "She tells Service Desk.",
+    });
+  });
+
   it("shows our answer until they give one, and says nobody answered", async () => {
     const { view } = await told();
     expect(chosen(view, "The clock")).toEqual(["open", null]);

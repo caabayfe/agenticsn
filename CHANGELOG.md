@@ -14,6 +14,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 - `workshop save --offer` keeps an answer in the words a story offers it in, and `--words` keeps
   what the client calls the things it names.
 
+### Fixed
+
+- A team renamed to the name ServiceNow has is renamed in the answers that name it too, and a person
+  who was in a team under both names is in it once.
+- git's file watcher is asked a real question, for three seconds at most. One that ran but did not
+  reply made every git command wait, some for minutes.
+
 ## [2.44.0] - 2026-12-30
 
 ### Added

@@ -237,44 +237,13 @@ function withSession(
   return { ...said, without: held ? others : [...others, id] };
 }
 
-// The same person, or the same team, under the name ServiceNow has. A row of that name that is
-// there already stays the only one.
-function withName(
-  workshop: Workshop,
-  said: ClientAnswers,
-  { list: name, from, to }: NonNullable<AnswersChange["rename"]>,
-): ClientAnswers {
-  const first = workshop.lists.find((l) => l.name === name)?.columns[0]?.label;
-  const isFrom = (cell: string | undefined) => cell?.toLowerCase() === from.toLowerCase();
-  const has = (wanted: (cell: string | undefined) => boolean) =>
-    (said.lists[name] ?? []).some((row) => wanted(row[first ?? ""]));
-  if (first === undefined || to === "" || !has(isFrom)) {
-    throw new InvalidInputError(`${name} has no row for ${from}`);
-  }
-  const twice = has((cell) => cell?.toLowerCase() === to.toLowerCase());
-  const renamed = workshop.lists.map((list) => {
-    const labels = list.columns
-      .filter((c) => c.in === name || (list.name === name && c.label === first))
-      .map((c) => c.label);
-    const rows = (said.lists[list.name] ?? [])
-      .filter((row) => !(twice && list.name === name && isFrom(row[first])))
-      .map((row) => ({
-        ...row,
-        ...Object.fromEntries(labels.filter((l) => isFrom(row[l])).map((l) => [l, to])),
-      }));
-    return [list.name, rows] as const;
-  });
-  return { ...said, lists: { ...said.lists, ...Object.fromEntries(renamed) } };
-}
-
 export function changedAnswers(
   workshop: Workshop,
   before: ClientAnswers,
   change: AnswersChange,
 ): ClientAnswers {
-  const { question, list, session, rename } = change;
+  const { question, list, session } = change;
   const asked = question === undefined ? before : withQuestion(workshop, before, question);
   const listed = list === undefined ? asked : withList(workshop, asked, list);
-  const named = rename === undefined ? listed : withName(workshop, listed, rename);
-  return session === undefined ? named : withSession(workshop, named, session);
+  return session === undefined ? listed : withSession(workshop, listed, session);
 }

@@ -19,6 +19,7 @@ import {
 } from "../domain/errors";
 import { type ListFile, listFiles } from "../domain/list-files";
 import { decisionsPage, handWorkPage } from "../domain/pages";
+import { renamed } from "../domain/rename";
 import { type Examined, type WorkshopView, workshopView } from "../domain/view";
 import type { Workshop } from "../domain/workshop";
 import type { ClientFolders } from "../ports";
@@ -148,7 +149,9 @@ export async function saveAnswers(
   change: AnswersChange,
 ): Promise<ClientWorkshop> {
   const { pack, client, said } = await opened(deps, query);
-  const next = changedAnswers(pack.workshop, said ?? NO_ANSWERS, change);
+  const changed = changedAnswers(pack.workshop, said ?? NO_ANSWERS, change);
+  const { rename } = change;
+  const next = rename === undefined ? changed : renamed(pack.workshop, changed, rename);
   return keepAnswers(deps, { pack, client, said: next });
 }
 

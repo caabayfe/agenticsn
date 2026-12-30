@@ -35,7 +35,12 @@ export {
   type TemplateReport,
   validateTemplates,
 } from "./data/domain/templates";
-export type { DataTemplates, ImportSetWriter, ImportStatus } from "./data/ports";
+export type {
+  DataTemplates,
+  ImportSetWriter,
+  ImportStatus,
+  InstanceRecords,
+} from "./data/ports";
 export { describePack, type Sheet, type SheetQuery } from "./guide/application/describe-pack";
 export {
   type ModuleStatus,
@@ -261,16 +266,4 @@ export {
 } from "./run/domain/install-stop";
 export type { SavedRecord } from "./run/domain/saved-since";
 export type { ActionCheck, InstallJournal, InstallSteps, PlatformActions } from "./run/ports";
-export {
-  type ClientWorkshop,
-  clientWorkshop,
-  type FinishedWorkshop,
-  finishWorkshop,
-  saveAnswers,
-  type WorkshopDependencies,
-  type WorkshopSummary,
-  workshopSummary,
-} from "./workshop/application/client-workshop";
-export { ANSWER_WORDS, type AnswersChange } from "./workshop/domain/answers";
-export { WORKSHOP_KINDS } from "./workshop/domain/workshop";
-export type { ClientFolders } from "./workshop/ports";
+export * from "./workshop/index";

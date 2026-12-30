@@ -104,19 +104,12 @@ const checklist = (state: State, locked: boolean): Markup =>
       )
     : NOTHING;
 
-// The client workshop, where the accelerator has one.
-const workshop = (state: State, locked: boolean): Markup =>
-  state.packs?.find((p) => p.id === state.pack)?.workshop === true
-    ? item(
-        {
-          action: "workshop",
-          icon: "people",
-          title: "Workshop",
-          here: state.screen.kind === "workshop",
-        },
-        locked,
-      )
-    : NOTHING;
+// The client workshop and the client's data, where the accelerator has them.
+const workshop = (state: State, locked: boolean): Markup => {
+  const { kind } = state.screen;
+  if (state.packs?.find((p) => p.id === state.pack)?.workshop !== true) return NOTHING;
+  return html`${item({ action: "workshop", icon: "people", title: "Workshop", here: kind === "workshop" }, locked)}${item({ action: "lists", icon: "process", title: "Client data", here: kind === "lists" }, locked)}`;
+};
 
 // A command the navigator names by itself is not also shown as one of all the tasks.
 const inTasks = ({ screen }: State): boolean =>
@@ -146,6 +139,7 @@ const TITLES: Readonly<Record<State["screen"]["kind"], string>> = {
   sheet: "Modules",
   checklist: "Checklist",
   workshop: "Workshop",
+  lists: "Client data",
   settings: "Settings",
   tasks: "All tasks",
   task: "All tasks",

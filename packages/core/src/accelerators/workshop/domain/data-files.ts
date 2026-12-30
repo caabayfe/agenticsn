@@ -1,6 +1,6 @@
 // The files an install takes, and the work left to a person, from what the client decided. Each
-// file starts from the pack's own rows where every client starts from them. What a load may not do
-// (it changes nothing the client's instance already has) is left to an administrator. Pure.
+// file starts from the pack's own rows where every client starts from them. Pure.
+import { ALREADY_THERE } from "../../data/domain/templates";
 import type { DataEntity } from "../../pack/domain/manifest-types";
 import type { ClientAnswers } from "./answers";
 import {
@@ -12,14 +12,7 @@ import {
 } from "./check-answers";
 import { rangeOf } from "./check-values";
 import { columnNames } from "./check-workshop";
-import {
-  type CellSource,
-  EXISTING,
-  type Question,
-  type Workshop,
-  type WorkshopList,
-  type Write,
-} from "./workshop";
+import type { CellSource, Question, Workshop, WorkshopList, Write } from "./workshop";
 
 type Row = Readonly<Record<string, string>>;
 
@@ -106,13 +99,6 @@ function put(work: Work, file: string, row: Row): void {
   work.rows.set(file, at < 0 ? [...rows, row] : rows.with(at, { ...rows[at], ...row }));
 }
 
-const isThere = ({ workshop, checked }: Work, list: string, name: string): boolean => {
-  const first = workshop.lists.find((l) => l.name === list)?.columns[0]?.label ?? "";
-  return (checked.lists.get(list) ?? []).some(
-    ({ cells }) => cells[first] === name && cells[EXISTING.label] === "Yes",
-  );
-};
-
 // A row of a list, as a cell is made from it.
 interface Place {
   readonly question: string;
@@ -170,9 +156,6 @@ const rowFor = (
     ]),
   );
 
-const LEFT =
-  "ServiceNow already has these, and an install changes nothing there. Add this by hand.";
-
 // The client's rows take the place of the pack's own ones, where the list says so.
 function clear(work: Work, { replaces }: WorkshopList): void {
   if (replaces === null) return;
@@ -183,32 +166,25 @@ function clear(work: Work, { replaces }: WorkshopList): void {
   work.rows.set(replaces.file, kept);
 }
 
-// Writes one row of a list, and gives what only a person can add.
-function writeRow(work: Work, place: Place): readonly Row[] {
+// The rows of the data files one row of a list gives.
+function writesOf(work: Work, place: Place): readonly { file: string; row: Row }[] {
   const { list, row } = place;
-  const column = (label: string) => list.columns.find((c) => c.label === label);
   const value = (label: string): string => {
     const text = row.cells[label] ?? "";
-    return column(label)?.answers?.[text] ?? text;
+    return list.columns.find((c) => c.label === label)?.answers?.[text] ?? text;
   };
-  const wanted = list.writes.filter((w) => w.when === null || value(w.when) !== "");
-  return wanted.flatMap((write) => {
-    const made = rowFor(work, write, value, place);
-    const there = write.notExisting.some((label) =>
-      isThere(work, column(label)?.in ?? list.name, row.cells[label] ?? ""),
-    );
-    if (there) return [made];
-    put(work, write.file, made);
-    return [];
-  });
+  return list.writes
+    .filter((write) => write.when === null || value(write.when) !== "")
+    .map((write) => ({ file: write.file, row: rowFor(work, write, value, place) }));
 }
 
 function writeList(work: Work, list: WorkshopList, question: string): void {
   const rows = work.checked.lists.get(list.name) ?? [];
   if (rows.length === 0) return;
   clear(work, list);
-  const left = rows.flatMap((row) => writeRow(work, { question, list, row }));
-  if (left.length > 0) work.hand.push({ title: list.name, say: [LEFT], rows: left });
+  for (const row of rows) {
+    for (const made of writesOf(work, { question, list, row })) put(work, made.file, made.row);
+  }
 }
 
 function writeAnswer(work: Work, question: Question, decision: Decision): void {
@@ -220,10 +196,11 @@ function writeAnswer(work: Work, question: Question, decision: Decision): void {
   const value = setting === null ? decision.value : decision.setting;
   const title = `${id} ${topic}`;
   for (const write of question.writes) {
-    const row = rowFor(work, write, () => value, null);
-    if (setting?.in != null && isThere(work, setting.in, value)) {
-      work.hand.push({ title, say: [LEFT], rows: [row] });
-    } else put(work, write.file, row);
+    put(
+      work,
+      write.file,
+      rowFor(work, write, () => value, null),
+    );
   }
   if (hand === null) return;
   const said = [decision.value, decision.comment].filter((text) => text !== "");
@@ -236,22 +213,53 @@ function writeAnswer(work: Work, question: Question, decision: Decision): void {
   });
 }
 
+const started = (
+  workshop: Workshop,
+  checked: CheckedAnswers,
+  files: readonly DataFile[],
+): Work => ({
+  workshop,
+  checked,
+  rows: new Map(files.map((f) => [f.entity.entity, [...f.rows]])),
+  keys: new Map(files.map((f) => [f.entity.entity, f.entity.key])),
+  settings: [],
+  open: [],
+  hand: [],
+  codes: new Map(),
+});
+
+// What each row of the lists alone gives, for a load that adds them without an install (ADR-0092).
+export function listWrites(workshop: Workshop, checked: CheckedAnswers) {
+  const work = started(workshop, checked, []);
+  const writes = workshop.lists.flatMap((list) =>
+    (checked.lists.get(list.name) ?? []).map((row) => ({
+      list: list.name,
+      row: row.row,
+      writes: writesOf(work, { question: "", list, row }),
+    })),
+  );
+  return { writes, open: work.open };
+}
+
+// Names of the lists, by the entity their list adds.
+export const byEntity = (
+  workshop: Workshop,
+  used: ReadonlyMap<string, readonly string[]>,
+): ReadonlyMap<string, readonly string[]> =>
+  new Map(
+    [...used].flatMap(([list, names]) => {
+      const file = workshop.lists.find((l) => l.name === list)?.writes[0]?.file;
+      return file === undefined ? [] : [[file, names] as const];
+    }),
+  );
+
 export function prepareFiles(
   workshop: Workshop,
   said: ClientAnswers,
   checked: CheckedAnswers,
   files: readonly DataFile[],
 ): Prepared {
-  const work: Work = {
-    workshop,
-    checked,
-    rows: new Map(files.map((f) => [f.entity.entity, [...f.rows]])),
-    keys: new Map(files.map((f) => [f.entity.entity, f.entity.key])),
-    settings: [],
-    open: [],
-    hand: [],
-    codes: new Map(),
-  };
+  const work = started(workshop, checked, files);
   const asked = askedOf(workshop, said);
   for (const list of workshop.lists) {
     const question = asked.find((q) => q.lists.includes(list.name));
@@ -265,9 +273,15 @@ export function prepareFiles(
     ({ entity, header }) => [entity.file, csv(header, work.rows.get(entity.entity) ?? [])] as const,
   );
   const settings = csv(["property", "value"], work.settings);
+  const known = [...byEntity(workshop, new Map(Object.entries(said.known)))].flatMap(
+    ([entity, names]) => names.map((name) => ({ entity, name })),
+  );
+  // An install checks the files again, without the instance: these names need no row there.
+  const there =
+    known.length === 0 ? [] : [[ALREADY_THERE, csv(["entity", "name"], known)] as const];
   return {
     open: work.open,
     hand: work.hand,
-    files: new Map([...made, ["settings.csv", settings] as const]),
+    files: new Map([...made, ["settings.csv", settings] as const, ...there]),
   };
 }

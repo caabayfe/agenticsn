@@ -4,11 +4,13 @@
 // cases to run, as data.
 
 import type { RunEvent, RunName } from "./api";
+import type { ListsAction } from "./client-data";
 import { ARRANGING, type BoardAction, boardStep, isBoardAction } from "./flow-board";
 import { type ChecklistAction, checklistStep, isChecklistAction } from "./flow-checklist";
 import { type ConnectAction, connectStep, isConnectAction } from "./flow-connect";
 import { type HomeAction, homeStep, isHomeAction, listing } from "./flow-home";
 import { type InstallAction, installStep, isInstallAction, lost } from "./flow-install";
+import { isListsAction, listsStep } from "./flow-lists";
 import { isPickAction, type PickAction, pickStep, stillPicking } from "./flow-pick";
 import { RESULTS } from "./flow-results";
 import { isSettingsAction, type SettingsAction, settingsStep } from "./flow-settings";
@@ -62,7 +64,8 @@ export type Action =
   | PickAction
   | SettingsAction
   | TaskAction
-  | WorkshopAction;
+  | WorkshopAction
+  | ListsAction;
 
 type Catalog = Extract<FlowAction, { type: "catalog" }>;
 
@@ -235,6 +238,7 @@ export function step(state: State, action: Action): Step {
   if (isInstallAction(action)) return installStep(state, action);
   if (isChecklistAction(action)) return checklistStep(state, action);
   if (isWorkshopAction(action)) return workshopStep(state, action);
+  if (isListsAction(action)) return listsStep(state, action);
   if (isPickAction(action)) return pickStep(state, action);
   return isBoardAction(action) ? boardStep(state, action) : taken(state, action);
 }

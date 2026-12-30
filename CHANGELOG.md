@@ -6,6 +6,16 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Added
 
+- The console loads a client's data (ADR-0092), under *Client data*: their lists, what their
+  instance has of them, and what was added. It adds only what is new, asks whether two user IDs
+  with one email are the same person, and names what an administrator has to decide.
+- A client's lists come and go as Excel files: everything, what one session asks for, or one list,
+  with the rows so far or empty. Their own file works too: the person matches its sheets and
+  columns before any row is taken. In a terminal it is `workshop export` and `workshop import`.
+- `workshop compare` says what a load would do, and `workshop load` adds what is new.
+- Before somebody who is in ServiceNow already joins a team a load creates, the page names them and
+  asks, because the team's access comes with it. In a terminal the yes is `--joins "Team / user"`.
+- `workshop save --rename --to` gives a person or a team the name ServiceNow has, in every list.
 - `snagentic apps update <instance>` lists every installed store application with a newer version and,
   with `--confirm`, updates them all in one ServiceNow batch, which ServiceNow can roll back together
   for some days. `accelerator install` does it before anything else on a development instance, as part
@@ -15,6 +25,9 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Changed
 
+- Rows pasted into a list are matched and shown before they are taken.
+- A list may name a person or a team that only ServiceNow has. The files a workshop makes list
+  those names in `already-there.csv`, which `accelerator validate-data` and an install read.
 - A client's own data only adds (ADR-0092). A load marks the pack's demo rows, and only those update
   a record that is there. Rows that would change what the client has are listed for a person. A row
   the instance refuses no longer stops the others, and `accelerator load` reports each record it
@@ -22,6 +35,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Fixed
 
+- An install no longer stands still while it puts a pack's files in the workspace, where git waited
+  for a file watcher that had stopped answering.
 - An application that a stopped server left half installed is installed again, with the parts it
   depends on. `accelerator install` stopped there and sent the person to Application Manager, and
   `apps install` said it was already installed. An install that was cut, and that ServiceNow lists as
@@ -29,6 +44,7 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Removed
 
+- The workshop no longer asks *Already in ServiceNow?*: the comparison finds that out.
 - `apps install --upgrade`, replaced by `apps update`. It could not find the new version of most
   installed applications: ServiceNow's store list leaves them out.
 

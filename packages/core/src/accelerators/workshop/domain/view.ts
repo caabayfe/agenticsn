@@ -4,15 +4,16 @@ import type { AnswerWord, ClientAnswers } from "./answers";
 import { optionsOf } from "./answers";
 import type { CheckedAnswers, OpenPoint } from "./check-answers";
 import { HOURS_HINT } from "./check-values";
-import {
-  columnsOf,
-  type ListColumn,
-  type Question,
-  type QuestionKind,
-  type Session,
-  type Story,
-  type Workshop,
-  type WorkshopList,
+import type { DataFile } from "./data-files";
+import { type ListKind, listKind } from "./list-load";
+import type {
+  ListColumn,
+  Question,
+  QuestionKind,
+  Session,
+  Story,
+  Workshop,
+  WorkshopList,
 } from "./workshop";
 
 // What a client's own value may be.
@@ -65,10 +66,17 @@ interface ColumnView {
 interface ListView {
   readonly name: string;
   readonly say: string;
+  // Whether its rows are added to ServiceNow, change a setting of ours, or are a person's work.
+  readonly kind: ListKind;
   readonly columns: readonly ColumnView[];
   // As the client gave them, in the columns' order.
   readonly rows: readonly (readonly string[])[];
-  readonly open: readonly { readonly row: number; readonly what: string }[];
+  // unknown: it uses a name no list has, which their ServiceNow may.
+  readonly open: readonly {
+    readonly row: number;
+    readonly what: string;
+    readonly unknown: boolean;
+  }[];
 }
 
 export interface WorkshopView {
@@ -122,6 +130,7 @@ function asksValue(question: Question, names: Names): ValueAsked | null {
 
 export interface Examined {
   readonly workshop: Workshop;
+  readonly files: readonly DataFile[];
   readonly said: ClientAnswers;
   readonly checked: CheckedAnswers;
   readonly open: readonly OpenPoint[];
@@ -147,11 +156,13 @@ function questionView(question: Question, { said, checked, open }: Examined, nam
   };
 }
 
-function listView(list: WorkshopList, { said, open }: Examined, names: Names): ListView {
-  const columns = columnsOf(list);
+function listView(list: WorkshopList, { said, open, files }: Examined, names: Names): ListView {
+  const entities = files.map((f) => f.entity);
+  const columns = list.columns;
   return {
     name: list.name,
     say: list.say,
+    kind: listKind(list, entities, entities),
     columns: columns.map((column) => ({
       label: column.label,
       example: column.example,
@@ -160,7 +171,9 @@ function listView(list: WorkshopList, { said, open }: Examined, names: Names): L
     })),
     rows: (said.lists[list.name] ?? []).map((row) => columns.map((c) => row[c.label] ?? "")),
     open: open.flatMap((point) =>
-      point.list === list.name && point.row !== null ? [{ row: point.row, what: point.what }] : [],
+      point.list === list.name && point.row !== null
+        ? [{ row: point.row, what: point.what, unknown: point.unknown === true }]
+        : [],
     ),
   };
 }
@@ -169,7 +182,10 @@ export function workshopView(examined: Examined): WorkshopView {
   const { workshop, said, open, withDefaults, openWithDefaults } = examined;
   const names: Names = (name) => {
     const first = workshop.lists.find((l) => l.name === name)?.columns[0]?.label ?? "";
-    const all = (said.lists[name] ?? []).map((row) => row[first] ?? "");
+    const all = [
+      ...(said.lists[name] ?? []).map((row) => row[first] ?? ""),
+      ...(said.known[name] ?? []),
+    ];
     return [...new Set(all)].filter((n) => n !== "");
   };
   const sessions = workshop.sessions.map((session): SessionView => {

@@ -5,6 +5,7 @@ import {
   TrackedDataError,
   validateData,
 } from "@snagentic/core";
+import { alreadyThere } from "../../src/accelerators/data/domain/templates";
 import { memoryPacks, packFiles } from "../support/memory-packs";
 
 const packs = memoryPacks({
@@ -169,5 +170,21 @@ describe("accelerator data validation", () => {
         { pack: "itsm", source: directory("/d") },
       ),
     ).rejects.toThrow(PackNotFoundError);
+  });
+
+  it("takes the names a client's instance has, from the file a workshop made (ADR-0092)", () => {
+    const known = alreadyThere({
+      columns: ["entity", "name"],
+      rows: [
+        ["user", "ana"],
+        ["user", "eva"],
+        ["group", "Desk"],
+      ],
+    });
+    expect([...known]).toEqual([
+      ["user", ["ana", "eva"]],
+      ["group", ["Desk"]],
+    ]);
+    expect(alreadyThere(null).size).toBe(0);
   });
 });

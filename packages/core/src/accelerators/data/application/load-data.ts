@@ -2,6 +2,7 @@ import { manifestOf } from "../../pack/application/check-pack";
 import { dataOrder } from "../../pack/domain/capability-graph";
 import type { DataEntity } from "../../pack/domain/manifest-types";
 import type { InstalledModules, PackSource } from "../../pack/ports";
+import { MEMBERS, saidYes } from "../domain/compare-rows";
 import { type DataDomain, domainRow } from "../domain/data-domain";
 import { LoadConfirmationRequiredError, TemplatesInvalidError } from "../domain/errors";
 import {
@@ -11,7 +12,7 @@ import {
   rowProblems,
   rowsLeft,
 } from "../domain/row-problems";
-import { demoRow, stagingRow, type Template } from "../domain/templates";
+import { confirmedRow, demoRow, stagingRow, type Template } from "../domain/templates";
 import type { DataTemplates, ImportSetWriter, ImportStatus } from "../ports";
 import { type DataQuery, readTemplates, validateData } from "./validate-data";
 
@@ -44,11 +45,17 @@ const EMPTY: Record<ImportStatus, number> = {
   error: 0,
 };
 
+interface Origin {
+  readonly domain: DataDomain;
+  readonly demo: boolean;
+  readonly joins: readonly string[];
+}
+
 async function loadEntity(
   importer: ImportSetWriter,
   entity: DataEntity,
   template: Template,
-  { domain, demo }: { readonly domain: DataDomain; readonly demo: boolean },
+  { domain, demo, joins }: Origin,
   signal: AbortSignal,
 ): Promise<EntityLoad> {
   const counts = { ...EMPTY };
@@ -59,10 +66,12 @@ async function loadEntity(
     signal.throwIfAborted();
     const sent = domainRow(entity, domain, template.columns, row);
     const staged = stagingRow(entity.table, sent.columns, sent.row);
-    const values = demo ? demoRow(staged) : staged;
+    const key = entity.key.map((k) => (row[index(k)] ?? "").trim()).join(" / ");
+    const confirmed = entity.target === MEMBERS && saidYes(joins, key);
+    const marked = confirmed ? confirmedRow(staged) : staged;
+    const values = demo ? demoRow(marked) : marked;
     const { status, sysId, message = "" } = await importer.post(entity.table, values, signal);
     counts[status] += 1;
-    const key = entity.key.map((k) => (row[index(k)] ?? "").trim()).join(" / ");
     if (status === "inserted") added.push({ key, sysId });
     if (status === "error" || status === "skipped") failures.push({ key, status, message });
   }
@@ -95,6 +104,10 @@ export async function loadData(
     readonly domain: DataDomain;
     readonly confirm: boolean;
     readonly signal: AbortSignal;
+    // Told before each entity that has rows, and how many it has.
+    readonly loading?: (entity: string, rows: number) => void;
+    // The rows a person said yes to: somebody who is there already joins a team of the load.
+    readonly joins?: readonly string[];
   },
 ): Promise<LoadResult> {
   if (!query.confirm) throw new LoadConfirmationRequiredError();
@@ -108,7 +121,9 @@ export async function loadData(
   for (const entity of entities) {
     const template = templates.get(entity.entity);
     if (template === undefined) continue;
-    const origin = { domain: query.domain, demo: query.source.kind === "demo" };
+    if (template.rows.length > 0) query.loading?.(entity.entity, template.rows.length);
+    const { domain, joins = [] } = query;
+    const origin = { domain, joins, demo: query.source.kind === "demo" };
     loads.push(await loadEntity(deps.importer, entity, template, origin, query.signal));
   }
   return { entities: loads, complete: loads.every((l) => l.failed.length === 0) };

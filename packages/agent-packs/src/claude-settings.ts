@@ -79,6 +79,7 @@ export const CLAUDE_SETTINGS = {
       "Bash(snagentic apps update:*)",
       "Bash(snagentic accelerator install:*)",
       "Bash(snagentic accelerator load:*)",
+      "Bash(snagentic workshop load:*)",
       "Bash(snagentic instance remove:*)",
     ],
   },

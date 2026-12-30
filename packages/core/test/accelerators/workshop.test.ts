@@ -25,8 +25,8 @@ const rows = (name: string, ...table: string[][]): AnswersChange => ({
 
 const READY: readonly AnswersChange[] = [
   answer(["K1", "yes"]),
-  rows("People", ["ana.ruiz", "ana@example.com", "No"], ["leo.marti", "leo@example.com", "Yes"]),
-  rows("Teams", ["Service Desk", "ana.ruiz", "Yes", "No"], ["Network", "LEO.MARTI", "Yes", "Yes"]),
+  rows("People", ["ana.ruiz", "ana@example.com"], ["leo.marti", "leo@example.com"]),
+  rows("Teams", ["Service Desk", "ana.ruiz", "Yes"], ["Network", "LEO.MARTI", "Yes"]),
   answer(["S2", "provided", "service desk"]),
   answer(["S3", "accept"]),
   answer(["S4", "accept"]),
@@ -56,6 +56,16 @@ async function finished(...more: AnswersChange[]) {
   const lines = (name: string) => (files.get(name) ?? "").trimEnd().split("\n");
   return { done, files, lines };
 }
+
+it("names for an install what the client's instance has and no list gives (ADR-0092)", async () => {
+  const { deps, made } = await ready(rows("Teams", ["Lab", "eva.sole", "Yes"]));
+  const { clients, folder } = deps;
+  const document = await clients.read(folder, "mini", "Acme");
+  const known = { People: ["eva.sole"] };
+  await clients.write(folder, "mini", "Acme", { ...Object(document), known });
+  const done = await finishWorkshop(deps, { ...ACME, acceptDefaults: false, at });
+  expect(made.get(done.folder)?.get("already-there.csv")).toBe("entity,name\nuser,eva.sole\n");
+});
 
 const refusal = (work: Promise<unknown>) =>
   work.then(
@@ -309,17 +319,12 @@ describe("a list a client gives", () => {
     const view = await saveAnswers(
       deps,
       ACME,
-      rows(
-        "People",
-        ["email", "User ID *", "ALREADY IN SERVICENOW?"],
-        ["a@b.co", "ana", "no"],
-        ["", "", ""],
-      ),
+      rows("People", ["email", "User ID *"], ["a@b.co", "ana"], ["", ""]),
     );
-    expect(list(view, "People")).toMatchObject({ rows: [["ana", "a@b.co", "no"]], open: [] });
+    expect(list(view, "People")).toMatchObject({ rows: [["ana", "a@b.co"]], open: [] });
     expect(view.sessions[0]?.questions[1]?.answer).toBe("provided");
     expect(await refusal(saveAnswers(deps, ACME, rows("People", ["a", "b", "c", "d"])))).toContain(
-      "line 1 has more cells than the 3 columns of People",
+      "line 1 has more cells than the 2 columns of People",
     );
   });
 
@@ -348,13 +353,12 @@ describe("a list a client gives", () => {
         ["New Year", "2027-02-30"],
         ["Easter", ""],
       ),
-      rows("People", ["eva", "nowhere", "Perhaps"]),
-      rows("Teams", ["Desk", "ana.ruis", "", "No"]),
+      rows("People", ["eva", "nowhere"]),
+      rows("Teams", ["Desk", "ana.ruis", ""]),
       rows("Targets", ["P1 (15 min)", "0"]),
     );
     expect(openIn(view)).toEqual([
       "People 3: Email is not an email address",
-      "People 3: Already in ServiceNow? must be Yes or No",
       'Teams 3: Manager: "ana.ruis" is not on the list People. Did you mean "ana.ruiz"?',
       "Holidays 2: repeats row 1",
       "Holidays 3: Date must be a date such as 2027-05-01",
@@ -417,7 +421,7 @@ describe("the files for an install", () => {
       "acc.vip,off",
       "acc.zone,Europe/Lisbon",
     ]);
-    expect(done.hand).toEqual(["Teams", "I2 Days"]);
+    expect(done.hand).toEqual(["I2 Days"]);
   });
 
   it("keep the pack's own rows, changed in place or replaced by the client's", async () => {
@@ -438,14 +442,13 @@ describe("the files for an install", () => {
     expect(hours.lines("sla.csv").slice(1)).toEqual(["ACC P1 (15 min),120,ACC P1 (2 h)"]);
   });
 
-  it("leave to a person what a load may not change", async () => {
+  it("hold every row, also of a team ServiceNow has: the load leaves that one to a person", async () => {
     const { lines } = await finished(answer(["S2", "provided", "Network"]));
-    expect(lines("group_role.csv").slice(1)).toEqual(["Service Desk,itil"]);
-    const page = lines("hand-work.md").join("\n");
-    expect(page).toContain("## [ ] Teams");
-    expect(page).toContain("| Network | itil |");
-    expect(page).toContain("## [ ] S2 Safety net");
-    expect(page).toContain("| Network | lead |");
+    expect(lines("group_role.csv").slice(1)).toEqual([
+      "Service Desk,itil",
+      "Network,itil",
+      "Network,lead",
+    ]);
   });
 
   it("come with the page the client signs and the client's own words", async () => {
@@ -469,6 +472,6 @@ describe("the files for an install", () => {
     const { lines, done } = await finished({ session: { id: "incident", held: false } });
     expect(lines("decisions.md").join("\n")).toContain("Not part of this project: Incident.");
     expect(lines("choice.csv")).toEqual(["element,value,label,sequence"]);
-    expect(done.hand).toEqual(["Teams"]);
+    expect(done.hand).toEqual([]);
   });
 });

@@ -86,6 +86,11 @@ The console was walked on 2026-12-29 as a consultant who does not know the accel
    - Before the approval, the page says for each list how many rows would be added, are there
      already, or are left to a person. A user with the same email and another ID may be a double:
      the person says *same person*, and every row that names one then means the other.
+   - Somebody ServiceNow already has may join a team the load creates, once the page has named them
+     and that team and the person has said yes (product owner, 2026-12-30). It gives them the team's
+     access, so it is asked whether or not they ever signed in. The yes is for that person in that
+     team on that instance; the loader is told of it row by row, and without it leaves the row to a
+     person. A team the client already had takes no member from a load, whatever the answer.
    - A list can be loaded while others are still empty. A row ServiceNow refuses does not stop the
      others; the report names it with the reason.
    - The report lists each record that was added, with its id. snagentic deletes none of them.
@@ -111,7 +116,8 @@ The console was walked on 2026-12-29 as a consultant who does not know the accel
      services, holidays), one process with only its own lists, or one list. The file for a process
      goes to its owner. The teams and services its drop-downs offer are on a sheet of names, which
      an import does not read. A list two processes use, such as Categories, is in both files, and
-     is the same list on the page.
+     is the same list on the page. A process that only picks a team, such as Problem, gets the list
+     of teams.
    - **Import:** the page shows, for each sheet, the list it goes to, how its columns match, and how
      many rows are new, changed or the same. The person corrects it, then takes the rows.
    - A workbook of an older version, and a client's own file, work the same way: sheets and columns

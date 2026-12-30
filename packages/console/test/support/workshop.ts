@@ -120,6 +120,7 @@ export const ACME: ClientWorkshop = {
     {
       name: "Teams",
       say: "Every team",
+      kind: "add",
       columns: [
         { label: "Team", example: "Desk", required: true, asks: plain },
         { label: "Manager", example: null, required: false, asks: { ...plain, choices: ["ana"] } },
@@ -134,7 +135,7 @@ export const ACME: ClientWorkshop = {
         ["Desk", "ana", "No"],
         ["Net", "x", ""],
       ],
-      open: [{ row: 2, what: 'Manager: "x" is not on the list People' }],
+      open: [{ row: 2, what: 'Manager: "x" is not on the list People', unknown: true }],
     },
   ],
   asked: 6,
@@ -154,6 +155,10 @@ export const GUIDE: WorkshopGuide = {
   promise: ["A date"],
   folder: "/data",
   clients: ["Acme"],
+  files: [
+    { id: "all", title: "Everything", lists: ["Teams"] },
+    { id: "incident", title: "Incident", lists: ["Teams"] },
+  ],
   client: null,
 };
 

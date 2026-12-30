@@ -1865,3 +1865,65 @@ tr.stopped .outcome {
     justify-content: flex-start;
   }
 }
+/* A client's data (ADR-0092). */
+.workshop .ls-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 12px 0 20px;
+  padding: 0;
+  list-style: none;
+  color: var(--faint);
+}
+.ls-steps li[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ls-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.ls-list > div {
+  flex: 1 1 280px;
+}
+.workshop .ls-list h4,
+.workshop .ls-list p {
+  margin: 0;
+}
+.ls-goes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.ls-sheet {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.ls-file {
+  position: relative;
+  padding: 7px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.ls-file:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ls-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ls-note {
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+}

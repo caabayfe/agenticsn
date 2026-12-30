@@ -31,7 +31,7 @@ async function computer() {
     packs: memoryPacks({ mini: workshopFiles() }),
     settings: { ...FAKE_CONTEXT.settings, store: new JsonSettingsStore(file) },
     dataTemplates: new CsvDataTemplates(),
-    workshop: { clients: clientFolders, copiedCells },
+    workshop: { ...FAKE_CONTEXT.workshop, clients: clientFolders, copiedCells },
     host: { ...FAKE_CONTEXT.host, cwd: home, home },
     clock: () => new Date(2027, 0, 5, 9, 8, 7),
   };
@@ -94,8 +94,8 @@ describe("workshop", () => {
       lists: [
         {
           rows: [
-            ["ana.ruiz", "ana@acme.com", ""],
-            ["leo", "leo@acme.com", ""],
+            ["ana.ruiz", "ana@acme.com"],
+            ["leo", "leo@acme.com"],
           ],
         },
         {},
@@ -126,8 +126,8 @@ describe("workshop", () => {
     const { save, finish, folder } = await computer();
     await save({ leaveOut: "incident" });
     await save(answer("K1", "yes"));
-    await save({ list: "People", rows: "ana.ruiz\tana@acme.com\tNo" });
-    await save({ list: "Teams", rows: "Desk\tana.ruiz\tYes\tNo" });
+    await save({ list: "People", rows: "ana.ruiz\tana@acme.com" });
+    await save({ list: "Teams", rows: "Desk\tana.ruiz\tYes" });
     await save(answer("S2", "provided", "Desk"));
     await expect(finish()).rejects.toMatchObject({ code: "workshop-open" });
     expect(await readdir(join(folder, "Acme"))).toEqual(["mini-workshop.json"]);

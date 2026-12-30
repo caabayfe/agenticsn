@@ -52,6 +52,19 @@ describe("git's file watcher", () => {
     expect(await watcherOptions(["rev-parse", "HEAD"], "/w", fails)).toEqual([]);
   });
 
+  it("is never asked for an index of our own, which holds no file of the folder", async () => {
+    const asked: string[] = [];
+    const state = async (cwd: string) => {
+      asked.push(cwd);
+      return "answers" as const;
+    };
+    const own = { GIT_INDEX_FILE: "/tmp/index" };
+    const off = ["-c", "core.fsmonitor=false"];
+    expect(await watcherOptions(["update-index", "--index-info"], "/w", state, own)).toEqual(off);
+    expect(await watcherOptions(["add", "."], "/w", state, own)).toEqual(off);
+    expect(asked).toEqual([]);
+  });
+
   it("is asked through git, by whether the command succeeded", async () => {
     expect(await WATCHER_GIT.succeeds(["--version"], tmpdir())).toBe(true);
     expect(await WATCHER_GIT.succeeds(["no-such-command"], tmpdir())).toBe(false);

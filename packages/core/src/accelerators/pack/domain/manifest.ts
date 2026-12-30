@@ -81,6 +81,7 @@ function columnsOf(value: unknown): DataColumn[] {
       name,
       required: r?.["required"] === true,
       references: references === "" ? null : references,
+      by: trimmedText(r?.["by"]) || null,
       field: field === "" ? null : field,
       domain: r?.["domain"] === true,
     };

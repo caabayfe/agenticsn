@@ -1208,6 +1208,8 @@ Options:
 - `--rows <rows>`: rows copied from a spreadsheet, with or without the list's headings
 - `--row <row>`: the row the rows take the place of, from 1; no rows removes it (range: 0–9007199254740991)
 - `--replace`: the rows take the place of the whole list
+- `--rename <rename>`: a name of the --list that ServiceNow has otherwise, such as a user ID
+- `--to <to>`: that name in ServiceNow: every row then uses it
 - `--leave-out <leave-out>`: a session this client does without, by its id
 - `--bring-back <bring-back>`: a session left out before, by its id
 
@@ -1215,6 +1217,116 @@ Examples:
 
 - `snagentic workshop save itsm Acme`
 - `snagentic workshop save itsm Acme --question I4 --answer change --value 10`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
+### `workshop export`
+
+```
+snagentic workshop export <pack> <client> [options]
+```
+
+Make an Excel file of a client's lists
+
+One sheet for each list, with its columns, its drop-downs and the rows given so far. Choose everything, what one session asks for, or one list. It is made from the accelerator at that moment, so it is always the latest.
+
+**Effects:** Writes a new .xlsx on this computer, never over another and never in a git repository; does not call an instance.
+
+MCP tool: none.
+
+Options:
+
+- `--file <file>`: all, or the session whose lists it holds
+- `--list <list>`: only this list, by its name
+- `--empty`: without the rows given so far
+- `--to <to>`: the folder it goes to; the one you are in without it
+- `--inline`: give the file's content in the output and write no file
+
+Examples:
+
+- `snagentic workshop export itsm Acme`
+- `snagentic workshop export itsm Acme --file incident --empty`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
+### `workshop import`
+
+```
+snagentic workshop import <pack> <client> [workbook] [options]
+```
+
+Take a client's lists from their Excel file
+
+Say which list each sheet is, how its columns match and how many rows are new or changed; with --take, keep them. Sheets and columns are matched by name, so an older file or the client's own works too. Only values are read: nothing in the file is run.
+
+**Effects:** With --take, writes the client's answers on this computer, outside git; does not call an instance.
+
+MCP tool: none.
+
+Options:
+
+- `--content <content>`: the file itself as base64, in place of its path
+- `--list <list>`: the list --rows are for, by its name
+- `--rows <rows>`: rows copied from a spreadsheet, in place of a file
+- `--match <match>`: what to correct of the match, as JSON: [{"sheet":"Staff","list":"People","columns":{"Login":"User ID"}}]; a null list leaves the sheet out, an empty column leaves it out
+- `--take`: take the rows; without it, only say what would change
+
+Examples:
+
+- `snagentic workshop import itsm Acme acme.xlsx`
+- `snagentic workshop import itsm Acme acme.xlsx --take`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
+### `workshop compare`
+
+```
+snagentic workshop compare <pack> <client> <instance> [options]
+```
+
+Compare a client's lists with their ServiceNow
+
+Before anything is loaded, say for each list how many rows are new, are there already, are left to an administrator or need correcting, who may be the same person as somebody there, and who is there already and would join a new team.
+
+**Effects:** Reads the instance, and keeps with the client's answers the names it has; changes nothing on the instance.
+
+MCP tool: none.
+
+Options:
+
+- `--distinct <distinct...>`: user IDs that are not who has the same email in ServiceNow
+- `--joins <joins...>`: people ServiceNow has already who may join a new team and get its access, as "team / user ID"
+
+Examples:
+
+- `snagentic workshop compare itsm Acme dev`
+
+All commands also take `--format agent|json|text` and `--workspace <path>`.
+
+### `workshop load`
+
+```
+snagentic workshop load <pack> <client> <instance> [options]
+```
+
+Add a client's lists to their development instance
+
+Compare the lists with the instance, then add the rows that are new. It only adds: a record that is there stays as it is, so it is safe on an instance in use, and loading again adds what is new since. A row ServiceNow refuses does not stop the others.
+
+**Effects:** With --confirm, adds records to the development instance; keeps what it added, with each record's id, beside the client's answers.
+
+MCP tool: none.
+
+Options:
+
+- `--distinct <distinct...>`: user IDs that are not who has the same email in ServiceNow
+- `--joins <joins...>`: people ServiceNow has already who may join a new team and get its access, as "team / user ID"
+- `--domain <domain>`: the domain the data goes into, on an instance that separates data by domain
+- `--confirm`: confirm that this writes records
+
+Examples:
+
+- `snagentic workshop load itsm Acme dev --confirm`
 
 All commands also take `--format agent|json|text` and `--workspace <path>`.
 

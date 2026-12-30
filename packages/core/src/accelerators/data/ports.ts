@@ -1,3 +1,4 @@
+import type { RecordsQuery } from "./domain/compare-rows";
 import type { Template } from "./domain/templates";
 
 // A data directory's templates, one CSV per entity (ADR-0026, item 3). Customer data: read to
@@ -26,4 +27,13 @@ export interface ImportSetWriter {
     // The transform's message for a row it skipped or failed, when the platform gives one.
     readonly message?: string;
   }>;
+}
+
+// The records of the instance that a client's rows name (ADR-0092), each with the fields asked for
+// and its sys_id. A name that would mean something else in a query is not asked for.
+export interface InstanceRecords {
+  find(
+    query: RecordsQuery,
+    signal: AbortSignal,
+  ): Promise<readonly Readonly<Record<string, string>>[]>;
 }

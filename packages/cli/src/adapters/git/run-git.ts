@@ -1,7 +1,7 @@
 import { SnagenticError } from "@snagentic/core";
 import { childEnvironment } from "../child-environment";
 import { type ProcessResult, runProcess } from "../run-process";
-import { watcherOptions } from "./file-watcher";
+import { knownWatcherState, watcherOptions } from "./file-watcher";
 
 // git refused a command (a hook, a lock file, the repository's state): an expected condition
 // of the user's repository, not a bug in snagentic.
@@ -25,7 +25,7 @@ export const runGit = async (
   env: Readonly<Record<string, string>> = {},
   input?: string,
 ): Promise<ProcessResult> =>
-  runProcess(["git", ...(await watcherOptions(args, cwd)), ...args], {
+  runProcess(["git", ...(await watcherOptions(args, cwd, knownWatcherState, env)), ...args], {
     cwd,
     env: { GIT_TERMINAL_PROMPT: "0", ...env },
     ...(input === undefined ? {} : { input }),

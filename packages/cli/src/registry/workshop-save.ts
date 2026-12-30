@@ -23,6 +23,11 @@ const Input = z.object({
     .optional()
     .describe("the row the rows take the place of, from 1; no rows removes it"),
   replace: z.boolean().optional().describe("the rows take the place of the whole list"),
+  rename: z
+    .string()
+    .optional()
+    .describe("a name of the --list that ServiceNow has otherwise, such as a user ID"),
+  to: z.string().optional().describe("that name in ServiceNow: every row then uses it"),
   leaveOut: z.string().optional().describe("a session this client does without, by its id"),
   bringBack: z.string().optional().describe("a session left out before, by its id"),
 });
@@ -38,8 +43,17 @@ function questionOf(input: Input): AnswersChange["question"] {
   return { id, answer, value, comment };
 }
 
+function renameOf({ rename: from, to, list }: Input): AnswersChange["rename"] {
+  if (from === undefined && to === undefined) return undefined;
+  if (from === undefined || to === undefined || list === undefined) {
+    throw new InvalidInputError("a name changes with its --list, --rename and --to");
+  }
+  return { list, from, to };
+}
+
 function listOf(input: Input, context: UseCaseContext): AnswersChange["list"] {
   const { list: name, rows, row = null, replace = false } = input;
+  if (input.rename !== undefined) return undefined;
   if (name === undefined && rows === undefined) return undefined;
   if (name === undefined || (rows === undefined && row === null && !replace)) {
     throw new InvalidInputError("rows are saved with their --list and the --rows");
@@ -101,11 +115,13 @@ export const workshopSave = defineUseCase({
   arguments: ["pack", "client"],
   async handle(input, context) {
     const [question, list, session] = [questionOf(input), listOf(input, context), sessionOf(input)];
+    const rename = renameOf(input);
     const deps = await workshopDependencies(context);
     return saveAnswers(deps, input, {
       ...(question === undefined ? {} : { question }),
       ...(list === undefined ? {} : { list }),
       ...(session === undefined ? {} : { session }),
+      ...(rename === undefined ? {} : { rename }),
     });
   },
   render: renderClient,

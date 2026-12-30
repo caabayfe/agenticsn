@@ -39,6 +39,8 @@ type Screen =
   | { readonly kind: "checklist"; readonly list: Checklist | null }
   // Leading a client through the accelerator; where the person is in it is kept beside.
   | { readonly kind: "workshop" }
+  // A client's lists, to and from Excel and into their instance (ADR-0092).
+  | { readonly kind: "lists" }
   // Every command, and one of them as a form with what it last gave (ADR-0071, phase 3).
   | { readonly kind: "tasks" }
   | {
@@ -165,6 +167,8 @@ export type Effect =
   | { readonly kind: "look"; readonly run: string }
   // Follow a run that is already going on, from its first event.
   | { readonly kind: "follow"; readonly asked: "install"; readonly run: string }
+  // A file for the person's downloads, as base64.
+  | { readonly kind: "download"; readonly name: string; readonly content: string }
   | { readonly kind: "secret"; readonly asked: RunName; readonly secret: string }
   | { readonly kind: "cancel"; readonly asked: RunName };
 

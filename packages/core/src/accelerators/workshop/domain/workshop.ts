@@ -32,8 +32,6 @@ export interface Write {
   readonly file: string;
   // Only for a row of the list that fills this column.
   readonly when: string | null;
-  // Only when none of these columns names what the client's instance already has.
-  readonly notExisting: readonly string[];
   readonly columns: Readonly<Record<string, string | CellSource>>;
 }
 
@@ -122,8 +120,6 @@ export interface ListColumn {
 export interface WorkshopList {
   readonly name: string;
   readonly say: string;
-  // It asks which rows the client's instance already has: a load changes none of those.
-  readonly existing: boolean;
   // The columns that name a row.
   readonly key: readonly string[];
   // Its rows take the place of the pack's own rows with these values.
@@ -145,16 +141,3 @@ export interface Workshop {
   readonly sessions: readonly Session[];
   readonly lists: readonly WorkshopList[];
 }
-
-// The column a list with `existing` ends in.
-export const EXISTING: ListColumn = {
-  label: "Already in ServiceNow?",
-  example: "No",
-  required: true,
-  answers: { Yes: "yes", No: "no" },
-  in: null,
-  is: null,
-};
-
-export const columnsOf = (list: WorkshopList): readonly ListColumn[] =>
-  list.existing ? [...list.columns, EXISTING] : list.columns;

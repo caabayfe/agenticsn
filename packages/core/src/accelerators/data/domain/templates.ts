@@ -9,6 +9,9 @@ export interface Template {
   readonly rows: readonly (readonly string[])[];
 }
 
+// The file that names what the client's instance has and their files do not: `entity`, `name`.
+export const ALREADY_THERE = "already-there.csv";
+
 export interface EntityReport {
   readonly entity: string;
   readonly rows: number;
@@ -100,10 +103,22 @@ function rowProblems(
   return problems;
 }
 
+// The names of that file, by entity.
+export function alreadyThere(file: Template | null): ReadonlyMap<string, readonly string[]> {
+  const known = new Map<string, readonly string[]>();
+  for (const row of file?.rows ?? []) {
+    const [entity = "", name = ""] = row;
+    known.set(entity, [...(known.get(entity) ?? []), name]);
+  }
+  return known;
+}
+
 // `entities` in load order (dataOrder); `templates` by entity.
 export function validateTemplates(
   entities: readonly DataEntity[],
   templates: ReadonlyMap<string, Template>,
+  // Keys the instance has and no template holds, by entity.
+  known: ReadonlyMap<string, readonly string[]> = new Map(),
 ): TemplateReport {
   const loaded = new Set(entities.map((e) => e.entity));
   const keys = new Map(
@@ -111,7 +126,15 @@ export function validateTemplates(
       const template = templates.get(e.entity);
       return template === undefined
         ? []
-        : [[e.entity, new Set(template.rows.map((r) => keyOf(e, template, r)))] as const];
+        : [
+            [
+              e.entity,
+              new Set([
+                ...template.rows.map((r) => keyOf(e, template, r)),
+                ...(known.get(e.entity) ?? []),
+              ]),
+            ] as const,
+          ];
     }),
   );
   const reports = entities.map((entity): EntityReport => {
@@ -149,4 +172,11 @@ export function stagingRow(
 export const demoRow = (row: Readonly<Record<string, string>>): Record<string, string> => ({
   ...row,
   u_demo: "true",
+});
+
+// The mark of a row a person said yes to by name: somebody ServiceNow has already joins a team of
+// the load. Without it the pack's loader leaves the row to an administrator.
+export const confirmedRow = (row: Readonly<Record<string, string>>): Record<string, string> => ({
+  ...row,
+  u_confirmed: "true",
 });

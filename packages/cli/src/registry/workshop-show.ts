@@ -17,6 +17,10 @@ const Output = z.object({
   promise: Texts.describe("what nobody should promise"),
   folder: z.string().describe("where the clients' answers are kept, on this computer"),
   clients: Texts.describe("the clients it was started with"),
+  files: z
+    .array(z.object({ id: z.string(), title: z.string(), lists: Texts }))
+    .readonly()
+    .describe("the Excel files of a client's lists: everything, and each session's"),
   client: ClientWorkshopView.nullable(),
 });
 
@@ -67,6 +71,7 @@ export const workshopShow = defineUseCase({
       promise,
       folder: summary.folder,
       clients: summary.clients,
+      files: summary.files,
       client: client === undefined ? null : await clientWorkshop(deps, { pack, client }),
     };
   },

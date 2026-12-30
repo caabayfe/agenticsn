@@ -168,8 +168,10 @@ describe("the workshop", () => {
     const from = play([press("workshop-paste", "Teams")], inSession("kickoff")).state;
     expect(play([{ type: "workshop-save" }], from).effects).toEqual([]);
     const pasted = [type("workshop-write:text", "Desk\tana\tNo\n")];
+    // Added ones are read first: the person matches their columns before any is taken.
     expect(play([...pasted, { type: "workshop-save" }], from).last).toMatchObject({
-      input: { list: "Teams", rows: "Desk\tana\tNo\n", replace: false },
+      useCase: "workshop import",
+      input: { list: "Teams", rows: "Desk\tana\tNo\n" },
     });
     expect(play([...pasted, press("workshop-replace")], from).last).toMatchObject({
       input: { replace: true },

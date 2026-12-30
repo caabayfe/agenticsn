@@ -3,6 +3,7 @@
 
 import type { InstallInput } from "../src/api";
 import { installAsked } from "../src/asked";
+import { LARGEST_FILE, stageOf } from "../src/client-data";
 import {
   catalog,
   changed,
@@ -24,10 +25,14 @@ const shown: Record<keyof Painted, string> = { nav: "", head: "", main: "", side
 // button. Taken at the click: the run that fetches the sheet disables the button meanwhile, and
 // not every browser gives a clicked button the keyboard.
 let pressed = "";
-const left = { sheet: false, at: 0, on: "" };
+const left = { sheet: false, at: 0, on: "", stage: stageOf(state.workshop.lists) };
 
-// A sheet is read from its top, and the board is found again where the person left it.
+// A sheet and a stage of the client's data are read from their top, and the board is found again
+// where the person left it.
 function place(): void {
+  const stage = stageOf(state.workshop.lists);
+  if (state.screen.kind === "lists" && stage !== left.stage) window.scrollTo(0, 0);
+  left.stage = stage;
   const sheet = state.screen.kind === "sheet";
   if (sheet === left.sheet) return;
   left.sheet = sheet;
@@ -208,12 +213,40 @@ async function start(effect: Extract<Effect, { kind: "run" }>): Promise<void> {
   follow(asked, id);
 }
 
+// Gives the person a file, as if they had pressed a link to it.
+function download(name: string, content: string): void {
+  const bytes = Uint8Array.from(atob(content), (letter) => letter.charCodeAt(0));
+  const address = URL.createObjectURL(new Blob([bytes]));
+  const link = Object.assign(document.createElement("a"), { href: address, download: name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(address), 10_000);
+}
+
+// Reads the file a person chose, for the console to say what is in it.
+function chosen(field: HTMLInputElement): void {
+  const file = field.files?.[0];
+  if (file === undefined) return;
+  const { name } = file;
+  if (file.size > LARGEST_FILE) {
+    dispatch({ type: "lists-file", name, content: null });
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const [, content = ""] = String(reader.result).split(",");
+    dispatch({ type: "lists-file", name, content });
+  };
+  reader.readAsDataURL(file);
+}
+
 async function perform(effect: Effect): Promise<void> {
   try {
     if (effect.kind === "catalog") {
       await ask(effect.workspace);
     } else if (effect.kind === "run") {
       await start(effect);
+    } else if (effect.kind === "download") {
+      download(effect.name, effect.content);
     } else if (effect.kind === "look") {
       look(effect.run);
     } else if (effect.kind === "follow") {
@@ -250,6 +283,10 @@ document.addEventListener("change", (event) => {
   const known = control instanceof HTMLInputElement || control instanceof HTMLSelectElement;
   if (!known || control.type === "text" || control.type === "password") return;
   takeTyped();
+  if (control instanceof HTMLInputElement && control.type === "file") {
+    chosen(control);
+    return;
+  }
   const action = changed({
     name: control.dataset["set"] ?? "",
     value: control.value,

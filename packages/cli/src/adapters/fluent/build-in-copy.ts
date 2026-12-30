@@ -68,8 +68,6 @@ export const fromCommit =
     const path = `${prefix}${project}`;
     await runGitOrThrow(
       [
-        "-c",
-        "core.fsmonitor=false",
         `--work-tree=${scratch}`,
         "restore",
         `--source=${commit}`,

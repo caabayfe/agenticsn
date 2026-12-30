@@ -2,7 +2,7 @@ import { finishWorkshop } from "@snagentic/core";
 import { z } from "zod";
 import { defineUseCase } from "./use-case";
 import { HELP_GROUPS } from "./use-case-help";
-import { workshopDependencies } from "./workshop-view";
+import { stamp, workshopDependencies } from "./workshop-view";
 
 const Output = z.object({
   pack: z.string(),
@@ -12,17 +12,6 @@ const Output = z.object({
   hand: z.array(z.string()).readonly().describe("what hand-work.md leaves to a person"),
   silent: z.array(z.string()).readonly().describe("the questions whose default was taken"),
 });
-
-const twoDigits = (n: number): string => String(n).padStart(2, "0");
-
-// The person's own time, as a folder's name.
-const stamp = (at: Date): string =>
-  [
-    at.getFullYear(),
-    twoDigits(at.getMonth() + 1),
-    twoDigits(at.getDate()),
-    [at.getHours(), at.getMinutes(), at.getSeconds()].map(twoDigits).join(""),
-  ].join("-");
 
 export const workshopFinish = defineUseCase({
   help: {

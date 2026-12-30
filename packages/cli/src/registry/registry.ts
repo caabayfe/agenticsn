@@ -54,7 +54,11 @@ import { updateSetsTool } from "./update-sets-tool";
 import { upgrade } from "./upgrade";
 import type { UseCase } from "./use-case";
 import { validate } from "./validate";
+import { workshopCompare } from "./workshop-compare";
+import { workshopExport } from "./workshop-export";
 import { workshopFinish } from "./workshop-finish";
+import { workshopImport } from "./workshop-import";
+import { workshopLoad } from "./workshop-load";
 import { workshopSave } from "./workshop-save";
 import { workshopShow } from "./workshop-show";
 import { workspaces } from "./workspaces";
@@ -110,6 +114,10 @@ export const USE_CASES: readonly UseCase[] = [
   acceleratorLoad,
   workshopShow,
   workshopSave,
+  workshopExport,
+  workshopImport,
+  workshopCompare,
+  workshopLoad,
   workshopFinish,
   docsCensus,
   docsCheck,

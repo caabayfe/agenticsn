@@ -384,6 +384,33 @@ describe("a list a client gives", () => {
   });
 });
 
+describe("a person or a team under the name ServiceNow has (ADR-0092)", () => {
+  const renamed = (list: string, from: string, to: string) => ready({ rename: { list, from, to } });
+  const cellsOf = (view: ClientWorkshop, name: string, column: number) =>
+    view.lists.find((l) => l.name === name)?.rows.map((row) => row[column]);
+
+  it("gets it in every list that names them, however it was written there", async () => {
+    const { view } = await renamed("People", "Leo.Marti", "l.marti");
+    expect(cellsOf(view, "People", 0)).toEqual(["ana.ruiz", "l.marti"]);
+    expect(cellsOf(view, "Teams", 1)).toEqual(["ana.ruiz", "l.marti"]);
+    expect(cellsOf(view, "Teams", 0)).toEqual(["Service Desk", "Network"]);
+    expect(openIn(view)).toEqual([]);
+  });
+
+  it("stays once when a row has that name already", async () => {
+    const { view } = await renamed("People", "leo.marti", "ANA.RUIZ");
+    expect(cellsOf(view, "People", 0)).toEqual(["ana.ruiz"]);
+    expect(cellsOf(view, "Teams", 1)).toEqual(["ana.ruiz", "ANA.RUIZ"]);
+    expect(openIn(view)).toEqual([]);
+  });
+
+  it("is refused for a name no row has, for no new name and for a list that is not there", async () => {
+    expect(await refusal(renamed("People", "nobody", "x"))).toBe("People has no row for nobody");
+    expect(await refusal(renamed("People", "leo.marti", ""))).toContain("has no row for leo.marti");
+    expect(await refusal(renamed("Nothing", "a", "b"))).toBe("Nothing has no row for a");
+  });
+});
+
 describe("the files for an install", () => {
   it("are every file the pack loads, and none of its demo modules", async () => {
     const { done, files, lines } = await finished();

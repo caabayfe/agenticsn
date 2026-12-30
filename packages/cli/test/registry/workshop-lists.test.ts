@@ -26,15 +26,17 @@ afterEach(async () => {
 
 const PEOPLE = "ana\tana@example.com\t\nadmin\tother@example.com\t";
 
-async function computer() {
+async function computer(there: Record<string, Record<string, string>[]> = {}) {
   const home = await realpath(await mkdtemp(join(tmpdir(), "snagentic-lists-")));
   temporary.push(home);
   const { deps, tables, posted, refuse } = listsWorld();
   const { context: instance } = await instanceWorkspace({
     sys_user: [{ sys_id: "u1", user_name: "admin", email: "admin@example.com" }],
+    ...there,
   });
   const open = instance.connections.openForWrite;
   const now = { second: 7 };
+  const imports = { available: true };
   const context = {
     ...instance,
     packs: deps.packs,
@@ -49,7 +51,7 @@ async function computer() {
       ...instance.connections,
       openForWrite: (...at: Parameters<typeof open>) => ({
         ...open(...at),
-        imports: deps.importer,
+        ...(imports.available ? { imports: deps.importer } : {}),
       }),
     },
     host: { ...instance.host, home },
@@ -61,7 +63,7 @@ async function computer() {
     return { output, exitCode, text: useCase.render(useCase.output.parse(output), "text") };
   };
   await run(workshopSave as never, { list: "People", rows: PEOPLE });
-  return { home, now, tables, posted, refuse, run };
+  return { home, now, imports, tables, posted, refuse, run };
 }
 
 describe("a client's lists as Excel files", () => {
@@ -196,5 +198,38 @@ describe("a client's lists and their instance", () => {
     expect(exitCode).toBe(1);
     expect(text).toContain("not taken: People, ana: ");
     expect(text).toContain("not complete");
+  });
+
+  it("name every row that is not simply new, with what a person does about it", async () => {
+    const { posted, run } = await computer({
+      sys_user_group: [{ sys_id: "g1", name: "Network" }],
+    });
+    const give = (list: string, rows: string) =>
+      run(workshopSave as never, { list, rows, replace: true });
+    await give("People", "ana\tana@example.com\t\nroot\tadmin@example.com\t\nleo\tnowhere\t");
+    await give("Teams", "Network\tana\t");
+    await give("Members", "Network\tana");
+    const { text } = await run(workshopCompare as never, { instance: "pdi" });
+    expect(text).toContain("People: 1 new, 0 already there, 0 left to a person, 2 to answer or");
+    expect(text).toContain("  the same person? root has the email of admin");
+    expect(text).toContain("  to correct: row 3, leo: ");
+    const why = "Network is a team the client already has: joining it gives its access";
+    expect(text).toContain(`  left to a person: Network / ana: ${why}`);
+
+    const loaded = await run(workshopLoad as never, { instance: "pdi", confirm: true });
+    expect(posted).toEqual(["u_user: ana / ana@example.com"]);
+    expect(loaded.text).toContain(`  left to a person: Members, Network / ana: ${why}`);
+    expect(loaded.text).toContain("People: 2 waiting for an answer or a correction");
+  });
+
+  it("say why a list is not added there, and refuse a connection that cannot load", async () => {
+    const { run, imports } = await computer();
+    await run(workshopSave as never, { list: "Targets", rows: "P1 in 4 hours" });
+    const { text } = await run(workshopCompare as never, { instance: "pdi" });
+    expect(text).toContain("Targets: 1 not added, an install changes it");
+    imports.available = false;
+    await expect(run(workshopLoad as never, { instance: "pdi", confirm: true })).rejects.toThrow(
+      "cannot load data through import sets",
+    );
   });
 });

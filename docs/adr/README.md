@@ -48,7 +48,7 @@ when the table is stale.
 | [0035](0035-pulls-scan-what-they-write-for-secrets.md) | Pulls scan what they write for secrets | Accepted |
 | [0036](0036-verified-documentation-site.md) | Verified documentation: pages anchored to the mirror, published as a static site | Accepted (amended by 0037, 0040, 0041) |
 | [0037](0037-an-employee-guide-and-an-it-guide-from-one-source.md) | An employee guide and an IT guide, published from one source | Accepted |
-| [0038](0038-accelerator-install-and-platform-components.md) | Accelerators install by plan; platform components install automatically on every instance | Accepted (amended 2026-10-24; amended by 0042, 0048, 0061, 0064, 0065, 0066, 0068, 0070, 0072, 0073, 0076, 0082, 0084, 0087) |
+| [0038](0038-accelerator-install-and-platform-components.md) | Accelerators install by plan; platform components install automatically on every instance | Accepted (amended 2026-10-24; amended by 0042, 0048, 0061, 0064, 0065, 0066, 0068, 0070, 0072, 0073, 0076, 0082, 0084, 0087, 0092) |
 | [0039](0039-a-change-shows-what-it-does-to-the-documentation.md) | A change shows what it does to the documentation, sentence by sentence | Accepted |
 | [0040](0040-every-feature-of-a-process-has-a-decision.md) | Every feature of a process is found and has a decision | Accepted (amended by 0041) |
 | [0041](0041-open-questions-are-records-with-an-answer.md) | Open questions are records, each with someone to ask and an answer | Accepted (amended 2026-10-20) |
@@ -68,7 +68,7 @@ when the table is stale.
 | [0056](0056-onboard-an-instance-with-one-command.md) | Onboard an instance with one command, built into the binary | Accepted (amended by 0071) |
 | [0057](0057-bundled-user-skills-and-mcp-profiles.md) | Bundled user skills and workspace MCP profiles | Accepted |
 | [0058](0058-team-waivers-come-from-the-reviewed-branch.md) | In team mode, the gate accepts only waivers on the reviewed branch | Accepted |
-| [0059](0059-installs-state-the-clients-licences.md) | An install states the client's licences and installs only what they cover | Accepted (amended by 0089) |
+| [0059](0059-installs-state-the-clients-licences.md) | An install states the client's licences and installs only what they cover | Accepted (amended by 0089, 0092) |
 | [0060](0060-records-without-application-scope-change-as-data.md) | Records of tables without an application scope change as data | Accepted |
 | [0061](0061-a-released-shipped-record-gets-the-platforms-version-back.md) | A released shipped record gets the platform's version back | Accepted |
 | [0062](0062-modules-name-the-setup-jobs-to-run-once.md) | A module names the setup jobs an admin runs once after the install | Accepted (amended by 0064) |
@@ -77,7 +77,7 @@ when the table is stale.
 | [0065](0065-a-scheduled-job-delete-carries-active.md) | A scheduled job's delete carries the field the platform's loader reads | Accepted |
 | [0066](0066-platform-actions-on-every-instance.md) | Platform actions: the install performs, on every instance, the setup an update set cannot carry | Accepted (amended by 0068) |
 | [0067](0067-a-setting-may-hold-a-plain-value.md) | A module's setting may hold a plain value | Accepted (amended by 0085) |
-| [0068](0068-a-module-may-require-a-module-of-another-pack.md) | A module may require a module of another pack | Accepted |
+| [0068](0068-a-module-may-require-a-module-of-another-pack.md) | A module may require a module of another pack | Accepted (amended by 0092) |
 | [0069](0069-a-run-reuses-a-build-of-identical-project-files.md) | A run reuses a build of identical project files | Proposed |
 | [0070](0070-the-install-upgrades-a-store-application-older-than-a-module-needs.md) | The install upgrades a store application older than a module needs | Superseded by 0088 |
 | [0071](0071-a-local-console-runs-use-cases-for-people-without-a-terminal.md) | A local console runs use cases for people who don't use a terminal | Accepted (amended by 0072, 0073, 0076, 0077, 0090) |
@@ -89,18 +89,19 @@ when the table is stale.
 | [0077](0077-one-install-button-and-one-panel.md) | One Install button for each module, one panel, one confirm; the console has a frame | Accepted |
 | [0078](0078-an-install-that-leaves-out-all-that-was-asked-for-is-refused.md) | An install that leaves out everything that was asked for is refused | Proposed |
 | [0079](0079-an-install-can-be-left-alone.md) | An install can be left alone | Proposed (amended by 0082) |
-| [0080](0080-what-to-install-is-chosen-by-process.md) | What to install is chosen by process | Proposed (amended by 0084) |
+| [0080](0080-what-to-install-is-chosen-by-process.md) | What to install is chosen by process | Proposed (amended by 0084, 0092) |
 | [0081](0081-an-install-ends-in-a-checklist.md) | An install ends in a checklist | Proposed |
 | [0082](0082-a-set-up-is-asked-and-approved-once.md) | A set-up is asked and approved once | Accepted |
 | [0083](0083-the-code-stays-small-enough-to-maintain.md) | The code stays small enough to maintain | Accepted (amended by 0086, 0091) |
-| [0084](0084-a-choice-is-made-by-process-everywhere.md) | What to install is chosen by process everywhere, and profiles go | Accepted (amended by 0089) |
+| [0084](0084-a-choice-is-made-by-process-everywhere.md) | What to install is chosen by process everywhere, and profiles go | Accepted (amended by 0089, 0092) |
 | [0085](0085-a-client-sets-a-modules-own-property-at-install.md) | A client sets a module's own property at install | Accepted |
 | [0086](0086-structure-is-limited-not-size.md) | Structure is limited, not size | Accepted |
 | [0087](0087-the-plan-says-what-is-already-there.md) | The plan says what a client's rows find on the instance | Accepted |
 | [0088](0088-store-applications-at-their-latest-version.md) | An install brings every store application to its latest version first | Accepted |
 | [0089](0089-a-pack-says-what-a-licence-includes-and-what-is-not-ready.md) | A pack says what a licence includes, and which process is not ready | Accepted |
 | [0090](0090-the-console-runs-in-the-background-one-per-person.md) | The console runs in the background, one per person | Accepted |
-| [0091](0091-the-console-leads-a-client-workshop.md) | The console leads a client workshop | Accepted |
+| [0091](0091-the-console-leads-a-client-workshop.md) | The console leads a client workshop | Accepted (amended by 0092) |
+| [0092](0092-one-guided-set-up-for-new-and-existing-clients.md) | One guided set-up, for a new client and for one that only adds AI | Accepted |
 <!-- adr-index:end -->
 
 Requirements referenced as `ASR-nn` are in

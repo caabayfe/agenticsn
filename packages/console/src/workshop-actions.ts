@@ -33,6 +33,7 @@ export function noting(touched: {
   const [kind, at = ""] = name.split(":");
   if (kind === "workshop-name") return { type: kind, name: value };
   if (kind === "workshop-defaults") return { type: kind, on: checked };
+  if (kind === "workshop-word") return { type: kind, word: at, text: value };
   if (kind === "workshop-cell") return { type: kind, at: Number(at), text: value };
   if (kind !== "workshop-write" || (at !== "value" && at !== "comment" && at !== "text"))
     return null;
@@ -51,7 +52,14 @@ function onList(name: string, value: string): WorkshopAction | null {
   return name === "workshop-remove" && typeof row === "number" ? { type: name, list, row } : null;
 }
 
-const PLAIN = ["workshop", "workshop-clients", "workshop-cancel", "workshop-finish"] as const;
+const PLAIN = [
+  "workshop-story-close",
+  "workshop-story-words",
+  "workshop",
+  "workshop-clients",
+  "workshop-cancel",
+  "workshop-finish",
+] as const;
 
 // A button of the workshop, by its data-do name.
 export function leading(name: string, value: string): WorkshopAction | null {
@@ -71,6 +79,20 @@ export function leading(name: string, value: string): WorkshopAction | null {
       return { type: name, question: value };
     case "workshop-replace":
       return { type: "workshop-save", replace: true };
+    case "workshop-story":
+      return { type: name, session: value };
+    case "workshop-story-scene":
+      return { type: name, at: Number(value) };
+    case "workshop-story-later":
+      return { type: name, question: value };
+    case "workshop-story-offer": {
+      const taken = parsed(value);
+      const question = read(taken, "question");
+      const offer = read(taken, "offer");
+      return typeof question === "string" && typeof offer === "string"
+        ? { type: name, question, offer }
+        : null;
+    }
     case "workshop-answer": {
       const at = parsed(value);
       const question = read(at, "question");

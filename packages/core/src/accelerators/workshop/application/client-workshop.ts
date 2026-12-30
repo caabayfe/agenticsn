@@ -18,6 +18,7 @@ import {
   WorkshopOpenError,
 } from "../domain/errors";
 import { type ListFile, listFiles } from "../domain/list-files";
+import { withOffer, withWords } from "../domain/offers";
 import { decisionsPage, handWorkPage } from "../domain/pages";
 import { type Examined, type WorkshopView, workshopView } from "../domain/view";
 import type { Workshop } from "../domain/workshop";
@@ -59,9 +60,10 @@ function examine({ workshop, files }: PackWorkshop, said: ClientAnswers) {
   return { now: look(false), withDefaults: look(true) };
 }
 
-function viewOf(pack: PackWorkshop, said: ClientAnswers): WorkshopView {
+function viewOf(pack: PackWorkshop, client: string, said: ClientAnswers): WorkshopView {
   const { now, withDefaults } = examine(pack, said);
   const examined: Examined = {
+    client,
     workshop: pack.workshop,
     files: pack.files,
     said,
@@ -92,7 +94,7 @@ const shown = (
 ): ClientWorkshop => ({
   client,
   file: deps.clients.file(deps.folder, pack.pack, client),
-  ...viewOf(pack, said),
+  ...viewOf(pack, client, said),
 });
 
 // The pack's workshop, and the clients it was started with on this computer.
@@ -148,8 +150,11 @@ export async function saveAnswers(
   change: AnswersChange,
 ): Promise<ClientWorkshop> {
   const { pack, client, said } = await opened(deps, query);
+  const { offer, words } = change;
   const next = changedAnswers(pack.workshop, said ?? NO_ANSWERS, change);
-  return keepAnswers(deps, { pack, client, said: next });
+  const offered = offer === undefined ? next : withOffer(pack.workshop, next, offer);
+  const worded = words === undefined ? offered : withWords(pack.workshop, offered, words);
+  return keepAnswers(deps, { pack, client, said: worded });
 }
 
 export interface FinishedWorkshop {

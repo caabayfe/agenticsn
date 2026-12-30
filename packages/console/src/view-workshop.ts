@@ -1,9 +1,11 @@
 // The client workshop (ADR-0091): the clients, then one client's sessions with what is decided and
 // what is still open, then a session. What is said here is the accelerator's and the console's.
 import type { WorkshopGuide } from "./api";
+import { telling } from "./flow-story";
 import { counted, flag, html, type Markup, NOTHING } from "./html";
 import { whileWorking } from "./in-use";
 import type { State } from "./state";
+import { storyView } from "./view-story";
 import { questionOpen, sessionView } from "./view-workshop-session";
 import type { WorkshopPlace, WorkshopSession } from "./workshop";
 
@@ -138,6 +140,8 @@ export function workshopView(state: State): Markup {
     return html`<h1>Workshop</h1>${state.failure === null ? html`<p>Reading the workshop…</p>` : html`<button data-do="workshop" class="primary">Try again</button>`}`;
   }
   if (client === null) return clients(state, guide, place.name);
+  const shown = telling(state);
+  if (shown !== null) return storyView(state, client, shown);
   const session = client.sessions.find((s) => s.id === id);
   return session === undefined
     ? overview(state, guide, place)

@@ -3,6 +3,7 @@
 import { type Fields, fieldsOf, trimmedText } from "../../../kernel/untyped";
 import { parseLists } from "./parse-lists";
 import { choices, entries, known, needed, optional, type Say, texts } from "./parse-parts";
+import { parseStory } from "./parse-story";
 import { parseWrites } from "./parse-writes";
 import {
   type Question,
@@ -91,9 +92,8 @@ function questionOf(value: unknown, all: Say): Question {
   };
 }
 
-const SESSION = "id title minutes who breath caution listen built always shows questions".split(
-  " ",
-);
+const SESSION =
+  "id title minutes who breath caution listen built always shows story questions".split(" ");
 
 function sessionOf(value: unknown, all: Say): Session {
   const fields = fieldsOf(value) ?? {};
@@ -116,6 +116,7 @@ function sessionOf(value: unknown, all: Say): Session {
       show: needed(story, "show", say),
       notice: needed(story, "notice", say),
     })),
+    story: parseStory(fields["story"], say),
     questions: entries(fields["questions"]).map((q) => questionOf(q, say)),
   };
 }

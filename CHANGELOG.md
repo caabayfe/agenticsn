@@ -4,6 +4,16 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- The console shows a client a process as a story (ADR-0093): *Show it to the client* in a session
+  of the workshop. It is a few scenes about people, with nothing of the console on the screen. A
+  scene asks the question it is about, and the client's answer changes it: the dates follow their
+  own targets and working hours. It ends with what they decided. The accelerator's `workshop.yaml`
+  holds the story, and a pack with one needs this version.
+- `workshop save --offer` keeps an answer in the words a story offers it in, and `--words` keeps
+  what the client calls the things it names.
+
 ## [2.44.0] - 2026-12-30
 
 ### Added

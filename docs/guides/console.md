@@ -311,6 +311,14 @@ shows the questions, and the instance shows the process
 
 What is under *For you, not for the client* stays folded: the page is often on a shared screen.
 
+Where a session has a story, *Show it to the client* opens it
+([ADR-0093](../adr/0093-a-client-is-shown-a-process-as-a-story.md)). Nothing else is on the screen:
+no instance, no paths, no technical words. Go on with *What happens next* or the arrow keys, and
+leave with *Close* or Escape. *Use your own words* puts in the name of a service and a team they
+know. What they choose in a scene is their answer to that question of the session, and the last page
+lists what they decided. *For you* and *For the architect* are folded under each scene: open them
+only when you do not share the screen.
+
 In a terminal: `snagentic workshop show`, `save` and `finish`.
 
 ## Update sets, plugins, search and health check

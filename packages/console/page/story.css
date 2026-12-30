@@ -1,0 +1,363 @@
+/* A client is shown a story (ADR-0093): large, quiet, and nothing of the console around it. */
+body[data-kind="story"] {
+  --paper: #ffffff;
+  --plane: #d8d8d4;
+  --card: #ffffff;
+  --rule: #bdbdb7;
+  --ask: #ffe600;
+  display: block;
+  background: var(--paper);
+  color: #111111;
+}
+body[data-kind="story"] #nav,
+body[data-kind="story"] #head {
+  display: none;
+}
+body[data-kind="story"] #page {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+body[data-kind="story"] #main {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 max(4vw, 16px) 40px;
+}
+.story {
+  --ink: #111111;
+  --muted: #55554f;
+  --surface: var(--paper);
+  --line-2: var(--rule);
+  --link: #111111;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.story button {
+  min-height: 44px;
+  font-size: 16px;
+  padding: 6px 16px;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.story button.primary:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.story button.link {
+  padding: 0;
+  min-height: 32px;
+  text-decoration: underline;
+}
+.st-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 14px 0;
+}
+.st-top > span {
+  color: var(--muted);
+  margin-right: auto;
+}
+.story h1 {
+  font-size: clamp(28px, 3.5vw, 44px);
+  line-height: 1.1;
+  font-weight: 560;
+  margin: 0;
+  text-wrap: balance;
+}
+.st-scene {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(20px, 3vw, 48px);
+  padding: 8px 0 22px;
+}
+.st-tell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+}
+.st-tell p {
+  margin: 0;
+}
+.st-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.st-who i {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--ink);
+  color: var(--paper);
+  font-style: normal;
+  font-weight: 600;
+}
+.st-ask {
+  background: var(--ask);
+  color: #111111;
+  padding: 16px 18px 8px;
+}
+.st-ask h2 {
+  font-size: 18px;
+  margin: 0 0 10px;
+}
+.st-offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.story .st-offers button,
+.st-own {
+  background: #ffffff;
+  color: #111111;
+  border: 1px solid #111111;
+}
+.st-own {
+  border-radius: 4px;
+  padding: 9px 16px;
+}
+.story .st-offers button[aria-pressed="true"],
+.st-own {
+  background: #111111;
+  color: #ffffff;
+}
+.st-offers small {
+  display: block;
+  font-size: 13px;
+}
+.story .st-ask .link {
+  color: #111111;
+}
+.story .st-ask .link[aria-pressed="true"] {
+  font-weight: 650;
+}
+.st-picture {
+  background: var(--plane);
+  min-height: clamp(280px, 40vw, 500px);
+  padding: clamp(16px, 3.4vw, 48px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 16px;
+}
+.st-card {
+  background: var(--card);
+  border-radius: 6px;
+  padding: clamp(16px, 2.2vw, 30px);
+  font-size: clamp(16px, 1.45vw, 20px);
+  margin: 0;
+}
+.st-card p {
+  margin: 0 0 12px;
+}
+.st-card > :last-child {
+  margin-bottom: 0;
+}
+.story .st-title {
+  font-size: 1.15em;
+  font-weight: 620;
+}
+.st-label,
+.st-note {
+  color: var(--muted);
+  font-size: 15px;
+}
+.st-card .st-label {
+  margin-bottom: 4px;
+}
+.st-box {
+  border: 1px solid var(--rule);
+  padding: 10px 14px;
+}
+.st-box.marked {
+  border: 2px solid var(--ink);
+}
+.st-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.st-buttons span {
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  padding: 5px 14px;
+}
+.st-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr);
+  gap: 10px;
+}
+.st-route .st-card {
+  display: grid;
+  align-items: center;
+  font-weight: 600;
+}
+.st-route svg {
+  align-self: center;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.st-clock {
+  display: block;
+  width: 100%;
+  height: 34px;
+  overflow: visible;
+  margin-bottom: 14px;
+}
+.st-clock rect {
+  fill: var(--plane);
+}
+.st-clock line {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.st-times {
+  margin: 0 0 12px;
+}
+.st-times div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+}
+.st-times dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+.st-days {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.st-days li {
+  min-height: 36px;
+  display: grid;
+  place-items: center;
+  background: var(--plane);
+  font-size: 14px;
+}
+.st-days li.marked,
+.st-decided .marked {
+  background: var(--ask);
+  color: #111111;
+  font-weight: 620;
+}
+.st-go {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.st-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.story .st-strip button {
+  border: 0;
+  border-top: 5px solid var(--plane);
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  padding: 8px 2px;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.story .st-strip button[aria-current] {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 620;
+}
+.story details {
+  border-top: 1px solid var(--rule);
+  padding: 10px 0;
+  font-size: 15px;
+}
+.st-words {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  align-items: end;
+  padding-bottom: 16px;
+}
+.st-words label {
+  display: block;
+  font-size: 15px;
+}
+.story .st-words input {
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+}
+.st-decided {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0;
+  border-top: 2px solid var(--ink);
+}
+.st-decided li {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 2fr);
+  gap: 6px 20px;
+  align-items: center;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.st-decided b {
+  font-size: 20px;
+  font-weight: 620;
+}
+.st-decided .marked {
+  justify-self: start;
+  padding: 3px 8px;
+}
+@media (max-width: 820px) {
+  .st-scene,
+  .st-decided li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-picture {
+    order: -1;
+    min-height: 240px;
+  }
+  .st-strip {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (prefers-color-scheme: dark) {
+  body[data-kind="story"] {
+    --paper: #1a1a19;
+    --plane: #30302e;
+    --card: #1f1f1d;
+    --rule: #4c4c48;
+    color: #f3f3ef;
+  }
+  .story {
+    --ink: #f3f3ef;
+    --muted: #b9b9b1;
+    --link: #f3f3ef;
+  }
+}

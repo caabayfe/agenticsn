@@ -1,6 +1,7 @@
 // The page as markup, from its state. Every view is a function of the use cases' output: it
 // formats, and decides nothing.
 import type { InvalidPack } from "./api";
+import { telling } from "./flow-story";
 import { offered } from "./flow-tasks";
 import { html, type Markup, NOTHING } from "./html";
 import type { State } from "./state";
@@ -111,12 +112,16 @@ function side(state: State): Markup {
   return html`${runView(working)}${back}`;
 }
 
-// The kind of the instance in use: what the page is tinted with.
-export const tint = (state: State): string => (state.gone ? "none" : (kindOf(state) ?? "none"));
+// The kind of the instance in use: what the page is tinted with. A client's story is not tinted.
+export function tint(state: State): string {
+  if (state.gone) return "none";
+  return telling(state) === null ? (kindOf(state) ?? "none") : "story";
+}
 
+// While a client is shown a story, nothing of the console is around it (ADR-0093).
 export const view = (state: State): Painted => ({
-  nav: navigator(state).html,
-  head: topbar(state).html,
+  nav: telling(state) === null ? navigator(state).html : "",
+  head: telling(state) === null ? topbar(state).html : "",
   main: main(state).html,
   side: side(state).html,
   panel: panelView(state).html,

@@ -7,6 +7,8 @@ type WarningKind =
   | "untested-release"
   // The selection needs licences, and nobody stated which ones the client holds.
   | "licences"
+  // An update lets ServiceNow install more applications by itself, which no plan lists (ADR-0088).
+  | "own-installs"
   // An application already installed cannot load its demo data any more.
   | "demo-data"
   // Something the pack's author should change; the person who installs has nothing to do.

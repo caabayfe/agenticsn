@@ -41,6 +41,19 @@ export const updatesOf = (apps: readonly InstalledStoreApp[]): AppUpdate[] =>
     }))
     .sort((a, b) => Number(isMajor(b)) - Number(isMajor(a)) || (a.scope < b.scope ? -1 : 1));
 
+// From this version Setup Hub Common has a job that installs licensed applications (ADR-0088).
+const OWN_INSTALLS = { scope: "sn_ia_common", since: "7.0.2" };
+
+// What a person should know before they approve updates that let ServiceNow install by itself.
+export const ownInstallsWarnings = (updates: readonly AppUpdate[]): string[] =>
+  updates
+    .filter((u) => u.scope === OWN_INSTALLS.scope)
+    .filter((u) => olderThan(u.from, OWN_INSTALLS.since) && !olderThan(u.to, OWN_INSTALLS.since))
+    .map(
+      (u) =>
+        `Setup Hub Common ${u.to} starts a job of ServiceNow's own, *Zero Touch Install Entitled Resources*: every 6 hours, on instances that are not production, it installs applications the licence includes. No plan lists them. If the client does not want that, an administrator deactivates the job after the update`,
+    );
+
 // What a person approves: these applications, to these versions, on this instance.
 export const updatesPlanId = (instance: string, updates: readonly AppUpdate[]): string =>
   sha256Hex(

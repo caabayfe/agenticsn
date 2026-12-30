@@ -4,6 +4,7 @@ export {
   type AppUpdate,
   type InstalledStoreApp,
   isMajor,
+  ownInstallsWarnings,
   updatesOf,
   updatesPlanId,
 } from "../kernel/app-updates";

@@ -87,7 +87,8 @@ went with them.
   (2026-12-29) it added Impact, Cloud Cost Management, Portfolio Planning and Strategic Planning within
   eight hours of the update. Tests running there stood still for 27 minutes during one of them, and
   the server had gone down during another; the cause of that is not proven. No plan of ours lists
-  these applications. ServiceNow's way out is the property `sn_ia_common.zti_completed` set to `true`, or the
+  these applications. The plan and `apps update` warn before an update crosses that version, and an
+  install approved by limits stops and asks (ADR-0082): no limit covers it. ServiceNow's way out is the property `sn_ia_common.zti_completed` set to `true`, or the
   job deactivated. snagentic changes neither: whether a client wants the applications they pay for is
   theirs to decide, before the update.
 - Undoing is ServiceNow's, not snagentic's: the batch plan keeps a rollback for some days (10 by

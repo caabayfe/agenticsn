@@ -220,6 +220,22 @@ describe("an install brings store applications to their latest version first (AD
     expect(installPlanDocument(plan)).toContain("--keep-apps --confirm");
   });
 
+  // Setup Hub Common starts, from 7.0.2, a job of ServiceNow's own that installs licensed applications.
+  it("warns when an update lets ServiceNow install applications by itself", async () => {
+    const warned = async (from: string, to: string, more: { keepApps?: boolean } = {}) => {
+      const installed = [store("sn_aia", "8.3.0", "8.4.0"), store("sn_ia_common", from, to)];
+      const plan = await planInstall(updateDeps({ installed }), { ...QUERY, ...more });
+      return plan.warnings.filter((w) => w.kind === "own-installs").map((w) => w.text);
+    };
+    const [text, ...rest] = await warned("4.0.8", "7.0.2");
+    expect(text).toContain("Zero Touch Install Entitled Resources");
+    expect(text).toContain("leave the applications as they are: --keep-apps");
+    expect(rest).toEqual([]);
+    expect(await warned("7.0.2", "7.1.0")).toEqual([]);
+    expect(await warned("4.0.8", "6.1.2")).toEqual([]);
+    expect(await warned("4.0.8", "7.0.2", { keepApps: true })).toEqual([]);
+  });
+
   it("changes the plan id when a version changes, so the admin approves the versions", async () => {
     const one = await planInstall(updateDeps(), QUERY);
     const installed = [store("sn_aia", "8.3.0", "8.4.0"), store("sn_portal", "1.0.0", "2.1.0")];

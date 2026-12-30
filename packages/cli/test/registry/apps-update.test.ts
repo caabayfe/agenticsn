@@ -56,6 +56,15 @@ describe("apps update (ADR-0088)", () => {
     expect(text).toContain(`--confirm ${planId}`);
   });
 
+  it("says when an update lets ServiceNow install applications by itself", async () => {
+    const apps = [app("sn_ia_common", "4.0.8", "7.0.2"), app("sn_a", "1.0.0", "1.1.0")];
+    const { run } = await instanceWith("development", apps);
+    const { warnings, text } = await run();
+    expect(warnings).toHaveLength(1);
+    expect(text).toContain("warning: Setup Hub Common 7.0.2 starts a job of ServiceNow's own");
+    expect((await run({ only: ["sn_a"] })).warnings).toEqual([]);
+  });
+
   it("updates exactly the list confirmed, in one batch", async () => {
     const { run, installs } = await instanceWith();
     const { planId } = await run();

@@ -20,7 +20,7 @@ import {
 } from "../domain/install-plan";
 import { deletionsOf } from "../domain/module-deletions";
 import { warningsOf } from "../domain/plan-warning";
-import { plannedUpdates } from "../domain/planned-updates";
+import { plannedUpdates, updateWarnings } from "../domain/planned-updates";
 import type { InstallPlanDependencies, InstallQuery } from "./install-query";
 import { plannedAffected } from "./plan-affected";
 import { plannedData } from "./plan-data";
@@ -155,7 +155,7 @@ function withDemoData(
 // Each part's warnings under the kind it stands for.
 const planWarnings = (
   parts: Record<
-    "licensed" | "report" | "required" | "demo",
+    "licensed" | "report" | "required" | "demo" | "updates",
     { readonly warnings: readonly string[] }
   >,
   modules: InstallPlan["modules"],
@@ -163,6 +163,7 @@ const planWarnings = (
   ...warningsOf("licences", parts.licensed.warnings),
   ...warningsOf("untested-release", parts.report.warnings),
   ...warningsOf("missing-field", parts.required.warnings),
+  ...warningsOf("own-installs", parts.updates.warnings),
   ...warningsOf("demo-data", parts.demo.warnings),
   ...warningsOf("author-note", actionWarnings(modules)),
 ];
@@ -186,6 +187,8 @@ export async function planInstall(
     domain: planned.data.domain,
   });
   const demo = withDemoData(manifest, selected, components, query);
+  const updated = plannedUpdates(installed, components, query.keepApps === true);
+  const updates = { warnings: updateWarnings(updated.updates) };
   const leftovers = await plannedLeftovers(deps, manifest, files, query.instance.name);
   const leftover = leftoverProblem(leftovers);
   const problems = [
@@ -210,14 +213,14 @@ export async function planInstall(
     demoSettings: demo.settings,
     ...(named.settings.length === 0 ? {} : { settings: named.settings }),
     ...(await plannedAffected(deps, built.modules, query.instance, query.signal)),
-    ...plannedUpdates(installed, components, query.keepApps === true),
+    ...updated,
     components: demo.components,
     fields: required.fields,
     earlierSets: await plannedEarlierSets(deps, manifest, query.signal),
     data: planned.data,
     leftovers,
     problems,
-    warnings: planWarnings({ licensed, report, required, demo }, built.modules),
+    warnings: planWarnings({ licensed, report, required, demo, updates }, built.modules),
     basis: {
       mirrorCommit: (await deps.workspace.mirrorCommit()) ?? "",
       content: contentOf(files, selected),

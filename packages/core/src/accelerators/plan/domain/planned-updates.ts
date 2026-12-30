@@ -2,6 +2,7 @@ import {
   type AppUpdate,
   type InstalledStoreApp,
   isMajor,
+  ownInstallsWarnings,
   updatesOf,
 } from "../../../kernel/app-updates";
 import type { ComponentAction } from "./component-actions";
@@ -38,6 +39,11 @@ export function plannedUpdates(
     ...(adds && !keepApps ? { apps: installed.map((a) => a.scope) } : {}),
   };
 }
+
+export const updateWarnings = (updates: readonly AppUpdate[] = []): string[] =>
+  ownInstallsWarnings(updates).map(
+    (w) => `${w}, or leave the applications as they are: --keep-apps`,
+  );
 
 const rows = (updates: readonly AppUpdate[]) =>
   table(

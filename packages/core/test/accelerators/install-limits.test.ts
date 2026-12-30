@@ -151,6 +151,15 @@ describe("an install told what it may do (ADR-0082)", () => {
     expect(calls[0]).toBe("update sn_portal 2.0.0");
   });
 
+  it("asks before an update lets ServiceNow install by itself, which no limit covers", async () => {
+    const hub = { sysId: "h", scope: "sn_ia_common", name: "Setup Hub Common" };
+    const { deps, calls } = world({ storeApps: [{ ...hub, version: "4.0.8", latest: "7.0.2" }] });
+    const all = ["plugins", "store-apps", "settings", "app-updates"] as const;
+    const { outside } = await installPack(deps, asked(all));
+    expect(outside).toEqual([expect.stringContaining("Zero Touch Install Entitled Resources")]);
+    expect(calls).toEqual([]);
+  });
+
   it("confirms its own plan when it stays inside, and the report says who allowed what", async () => {
     const { deps, calls, files } = world({ pack: pack(PLUGIN) });
     const result = await installPack(deps, asked(["plugins"]));

@@ -25,6 +25,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   too; `--keep-apps` leaves the applications as they are, except those a
   module needs newer. The report lists the versions, for test and production to take (ADR-0088).
 
+- The install plan and `apps update` warn when an update makes ServiceNow install licensed
+  applications by itself: Setup Hub Common does from 7.0.2 on. An install approved by its limits
+  stops there and asks (ADR-0088).
+
 ### Changed
 
 - Rows pasted into a list are matched and shown before they are taken.

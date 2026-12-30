@@ -2,6 +2,7 @@ import {
   type AppUpdate,
   installedStoreApps,
   isMajor,
+  ownInstallsWarnings,
   StoreAppUpdatesChangedError,
   updateStoreApps,
   updatesOf,
@@ -83,6 +84,10 @@ export const appsUpdate = defineUseCase({
       .array(z.string())
       .readonly()
       .describe("scopes named in --only without a newer version"),
+    warnings: z
+      .array(z.string())
+      .readonly()
+      .describe("what these updates start on the instance, to know before approving them"),
     done: z
       .object({
         updated: z.number(),
@@ -103,7 +108,8 @@ export const appsUpdate = defineUseCase({
     const updates = only === undefined ? all : all.filter((u) => only.includes(u.scope));
     const absent = (only ?? []).filter((scope) => !updates.some((u) => u.scope === scope));
     const planId = updatesPlanId(name, updates);
-    const listed = { instance: name, planId, updates: shownUpdates(updates), absent };
+    const warnings = ownInstallsWarnings(updates);
+    const listed = { instance: name, planId, updates: shownUpdates(updates), absent, warnings };
     if (input.confirm === undefined) return { ...listed, done: null };
     if (input.confirm !== planId) throw new StoreAppUpdatesChangedError(input.confirm, planId);
     if (updates.length === 0) return { ...listed, done: null };
@@ -117,7 +123,7 @@ export const appsUpdate = defineUseCase({
     );
     return { ...listed, done };
   },
-  render({ instance, planId, updates, absent, done }) {
+  render({ instance, planId, updates, absent, warnings, done }) {
     const missing = absent.length === 0 ? [] : [`no newer version: ${absent.join(", ")}`];
     if (updates.length === 0) {
       return ["every store application is at its latest version", ...missing].join("\n");
@@ -128,6 +134,7 @@ export const appsUpdate = defineUseCase({
         `${updates.length} store application(s) to update on ${instance}, ${majors} across a major version`,
         ...updates.map((u) => `  ${updateLine(u)}`),
         ...missing,
+        ...warnings.map((w) => `warning: ${w}`),
         "nothing was changed; to update them, run the same command with:",
         `  --confirm ${planId}`,
       ].join("\n");

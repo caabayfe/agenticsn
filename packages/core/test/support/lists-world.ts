@@ -159,7 +159,13 @@ export function listsWorld(modules: readonly string[] = ["base", "extra"]) {
   // The client's own records, by table; a name of another record is written as group.name.
   const tables: Record<string, Row[]> = {
     sys_user: [
-      { sys_id: "u1", user_name: "eva", email: "eva@example.com", last_login: "2026-12-01" },
+      {
+        sys_id: "u1",
+        user_name: "eva",
+        name: "Eva Ruiz",
+        email: "eva@example.com",
+        last_login: "2026-12-01",
+      },
       { sys_id: "u2", user_name: "l.marti", email: "leo@example.com", last_login: "" },
     ],
     sys_user_group: [{ sys_id: "g1", name: "Network" }],
@@ -168,6 +174,8 @@ export function listsWorld(modules: readonly string[] = ["base", "extra"]) {
   };
   const asked: { table: string; field: string; values: readonly string[]; same: unknown }[] = [];
   const posted: string[] = [];
+  // What each row says of a person's yes to it.
+  const marks: string[] = [];
   const records: InstanceRecords = {
     find: async ({ table, same, field, values, fields }) => {
       asked.push({ table, field, values, same });
@@ -195,6 +203,7 @@ export function listsWorld(modules: readonly string[] = ["base", "extra"]) {
       );
       const key = Object.values(made)[0] ?? "";
       posted.push(`${table}: ${Object.values(made).join(" / ")}`);
+      marks.push(`${table}: ${row["u_confirmed"] ?? ""}`);
       if (refuse.has(key)) return { status: "error", sysId: "", message: "no such field" };
       const all = tables[target] ?? [];
       tables[target] = all;
@@ -213,6 +222,6 @@ export function listsWorld(modules: readonly string[] = ["base", "extra"]) {
   return {
     ...world,
     deps: { ...world.deps, records, importer, installed },
-    ...{ tables, asked, posted, refuse },
+    ...{ tables, asked, posted, marks, refuse },
   };
 }

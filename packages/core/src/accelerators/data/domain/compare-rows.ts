@@ -6,8 +6,18 @@ import { anchorOf } from "./anchors";
 export type DataRow = Readonly<Record<string, string>>;
 export type ModuleEntity = DataEntity & { readonly module: string };
 
+// Somebody ServiceNow has already, who would join a team of a load and get its access.
+export interface Join {
+  // The row's key, which a person's yes names: this person in this team, and no other.
+  readonly id: string;
+  readonly person: string;
+}
+
 export type RowState =
-  | { readonly kind: "new" }
+  // joins: a person said yes to it.
+  | { readonly kind: "new"; readonly joins?: Join }
+  // Not until a person says yes.
+  | { readonly kind: "asks"; readonly joins: Join }
   | { readonly kind: "there" }
   // It would change what the client has: an administrator decides it.
   | { readonly kind: "left"; readonly why: string }
@@ -29,10 +39,18 @@ export interface RecordsQuery {
 export const USERS = "sys_user";
 export const GROUPS = "sys_user_group";
 // What gives a team's rights to somebody, or a right to a team.
-const MEMBERS = "sys_user_grmember";
+export const MEMBERS = "sys_user_grmember";
 const GRANTS = [MEMBERS, "sys_group_has_role"];
 
 const lower = (text: string | undefined): string => (text ?? "").trim().toLowerCase();
+
+// What a row is known by: the values of its key.
+export const rowKey = (entity: DataEntity, row: DataRow): string =>
+  entity.key.map((name) => (row[name] ?? "").trim()).join(" / ");
+
+// Whether a person's yes names this row.
+export const saidYes = (joins: readonly string[], key: string): boolean =>
+  joins.some((id) => lower(id) === lower(key));
 
 const fieldOf = (entity: DataEntity, column: string): string | null =>
   entity.columns.find((c) => c.name === column)?.field ?? null;
@@ -93,6 +111,8 @@ export interface NamedRecord {
   readonly loaded: boolean;
   // A person who has signed in: the account is in use.
   readonly inUse: boolean;
+  // A person's full name, where ServiceNow has one.
+  readonly person: string;
 }
 
 // By entity, then by name in lower case.
@@ -100,7 +120,7 @@ type NamedRecords = ReadonlyMap<string, ReadonlyMap<string, NamedRecord>>;
 
 // The fields read of the records an entity's names find.
 export const nameFields = ({ target }: DataEntity): readonly string[] =>
-  target === USERS ? ["last_login"] : [];
+  target === USERS ? ["last_login", "name"] : [];
 
 export function namedRecords(
   pack: string,
@@ -111,31 +131,42 @@ export function namedRecords(
   const named = records.map((record) => {
     const name = record[path] ?? "";
     const loaded = record["sys_id"] === anchorOf(pack, entity.module, entity.entity, name);
-    return [lower(name), { name, loaded, inUse: (record["last_login"] ?? "") !== "" }] as const;
+    const inUse = (record["last_login"] ?? "") !== "";
+    return [lower(name), { name, loaded, inUse, person: record["name"] || name }] as const;
   });
   return new Map(named);
+}
+
+// The record of a table that a row names, where ServiceNow has it.
+function namedIn(
+  table: string,
+  entity: DataEntity,
+  row: DataRow,
+  { entities, named }: CompareContext,
+): NamedRecord | undefined {
+  const column = entity.columns.find(
+    (c) => entities.find((e) => e.entity === c.references)?.target === table,
+  );
+  return named.get(column?.references ?? "")?.get(lower(row[column?.name ?? ""]));
 }
 
 // Why an administrator has to add the row, or null.
 function refusal(entity: DataEntity, row: DataRow, context: CompareContext): string | null {
   const { target } = entity;
   if (target === null || !GRANTS.includes(target)) return null;
-  const named = (table: string): NamedRecord | undefined => {
-    const column = entity.columns.find(
-      (c) => context.entities.find((e) => e.entity === c.references)?.target === table,
-    );
-    return context.named.get(column?.references ?? "")?.get(lower(row[column?.name ?? ""]));
-  };
-  const team = named(GROUPS);
-  if (team !== undefined && !team.loaded) {
-    return target === MEMBERS
-      ? `${team.name} is a team the client already has: joining it gives its access`
-      : `${team.name} is a team the client already has: it keeps the access it has`;
-  }
-  const person = target === MEMBERS ? named(USERS) : undefined;
-  return person?.inUse === true
-    ? `${person.name} already uses ServiceNow: joining the team gives them its access`
-    : null;
+  const team = namedIn(GROUPS, entity, row, context);
+  if (team === undefined || team.loaded) return null;
+  return target === MEMBERS
+    ? `${team.name} is a team the client already has: joining it gives its access`
+    : `${team.name} is a team the client already has: it keeps the access it has`;
+}
+
+// Nobody is asked about the people a load created, until they use ServiceNow.
+function joinOf(entity: DataEntity, row: DataRow, context: CompareContext): Join | null {
+  if (entity.target !== MEMBERS) return null;
+  const found = namedIn(USERS, entity, row, context);
+  if (found === undefined || (found.loaded && !found.inUse)) return null;
+  return { id: rowKey(entity, row), person: found.person };
 }
 
 export interface CompareContext {
@@ -147,6 +178,8 @@ export interface CompareContext {
   readonly emails: ReadonlyMap<string, string>;
   // The user IDs a person said are somebody else than who has their email.
   readonly distinct: readonly string[];
+  // The keys of the rows a person said yes to, of people who join a team.
+  readonly joins: readonly string[];
 }
 
 function doubleOf(entity: DataEntity, row: DataRow, context: CompareContext): string | null {
@@ -170,6 +203,8 @@ export function rowState(entity: DataEntity, row: DataRow, context: CompareConte
   if (there) return { kind: "there" };
   const why = refusal(entity, row, context);
   if (why !== null) return { kind: "left", why };
+  const joins = joinOf(entity, row, context);
+  if (joins !== null) return { kind: saidYes(context.joins, joins.id) ? "new" : "asks", joins };
   const other = doubleOf(entity, row, context);
   return other === null ? { kind: "new" } : { kind: "double", other };
 }

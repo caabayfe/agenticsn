@@ -162,7 +162,7 @@ describe("a client's lists and their instance", () => {
     const asked = play([press("lists-compare")], onLists());
     expect(asked.last).toMatchObject({
       useCase: "workshop compare",
-      input: { ...ACME_IN, instance: "pdi", distinct: [] },
+      input: { ...ACME_IN, instance: "pdi", distinct: [], joins: [] },
     });
     const from = play([said("compareLists", COMPARED)], asked.state);
     // What is still open is read again: the instance has said which names it knows.
@@ -188,17 +188,52 @@ describe("a client's lists and their instance", () => {
     expect(other.last).toMatchObject({ input: { distinct: ["leo.m"] } });
   });
 
+  it("name who is there already and would join a new team, and take a yes for exactly those", () => {
+    const from = compared();
+    const shown = words(main(from));
+    expect(shown).toContain("These people are in ServiceNow already");
+    expect(shown).toContain("Leo Martí , Desk / leo");
+    expect(shown).toContain("Yes, add these 2 people to their new team");
+    const yes = play([press("lists-join")], from);
+    const joins = ["Desk / leo", "Desk / mia"];
+    expect(yes.last).toMatchObject({ useCase: "workshop compare", input: { joins } });
+    const lists = COMPARED.lists.map((l) => ({
+      ...l,
+      joins: l.joins.map((j) => ({ ...j, confirmed: true })),
+    }));
+    const after = play(
+      [said("compareLists", { ...COMPARED, lists }), said("workshop", { ...GUIDE, client: ACME })],
+      yes.state,
+    ).state;
+    const then = words(main(after));
+    expect(then).not.toContain("Yes, add these");
+    expect(then).toContain("Leo Martí and Mia Sol get the access of their new team");
+    expect(play([press("lists-load")], after).last).toMatchObject({ input: { joins } });
+  });
+
+  it("ask again on another instance: an answer is for the one it was given for", () => {
+    const told = [said("compareLists", COMPARED), said("workshop", { ...GUIDE, client: ACME })];
+    const yes = play([press("lists-join"), ...told], compared()).state;
+    const other = play([press("lists-other", "leo.m"), ...told], yes).state;
+    const again = play([press("lists-compare")], other).last;
+    const joins = ["Desk / leo", "Desk / mia"];
+    expect(again).toMatchObject({ input: { distinct: ["leo.m"], joins } });
+    const moved = play([press("lists-compare")], { ...other, instance: "dev" }).last;
+    expect(moved).toMatchObject({ input: { instance: "dev", distinct: [], joins: [] } });
+  });
+
   it("are added when the person says so, and only on a development instance", () => {
     const { last, state } = play([press("lists-load")], compared());
     expect(last).toMatchObject({
       useCase: "workshop load",
-      input: { ...ACME_IN, instance: "pdi", distinct: [], confirm: true },
+      input: { ...ACME_IN, instance: "pdi", distinct: [], joins: [], confirm: true },
     });
     const result = play([said("loadLists", LOADED)], state).state;
     const shown = words(main(result));
     expect(shown).toContain("3 rows added to pdi");
     expect(shown).toContain("/data/Acme/itsm-added-1/added.csv");
     expect(shown).toContain("Lab : refused. Correct it.");
+    expect(shown).toContain("2 rows still need you");
     expect(play([press("lists-compare")], result).last).toMatchObject({
       useCase: "workshop compare",
     });

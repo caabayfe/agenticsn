@@ -78,19 +78,29 @@ function open(state: State): Step {
   return workshop.client === null ? run(shown, "workshop", { pack }) : only(shown);
 }
 
-function compare(state: State, distinct = place(state).distinct): Step {
+type Answers = Partial<Pick<ListsPlace, "distinct" | "joins">>;
+
+function compare(state: State, more: Answers = {}): Step {
   const { instance } = state;
   if (instance === null) return only(state);
-  const next = at(state, { distinct, open: null, incoming: null, compared: null, loaded: null });
-  return forClient(next, "compareLists", { instance, distinct });
+  const { answeredFor, ...before } = place(state);
+  const known = answeredFor === instance ? before : { distinct: [], joins: [] };
+  const { distinct, joins } = { ...known, ...more };
+  const answers = { distinct, joins, answeredFor: instance };
+  const next = at(state, { ...answers, open: null, incoming: null, compared: null, loaded: null });
+  return forClient(next, "compareLists", { instance, distinct, joins });
 }
+
+// A yes is for the people the page names now, each in the team it names.
+const named = (state: State): readonly string[] =>
+  (place(state).compared?.lists ?? []).flatMap((l) => l.joins).map(({ id }) => id);
 
 function load(state: State): Step {
   const { instance } = state;
-  const { distinct, domain, compared } = place(state);
+  const { distinct, joins, domain, compared } = place(state);
   if (instance === null || compared === null || !canInstall(state)) return only(state);
   const into = domain.trim() === "" ? {} : { domain: domain.trim() };
-  return forClient(state, "loadLists", { instance, distinct, ...into, confirm: true });
+  return forClient(state, "loadLists", { instance, distinct, joins, ...into, confirm: true });
 }
 
 // The person says two user IDs are one person: every list then uses the ID ServiceNow has.
@@ -134,7 +144,9 @@ export function listsStep(state: State, action: ListsAction): Step {
     case "lists-same":
       return same(state, action.name, action.other);
     case "lists-other":
-      return compare(state, [...place(state).distinct, action.name]);
+      return compare(state, { distinct: [...place(state).distinct, action.name] });
+    case "lists-join":
+      return compare(state, { joins: named(state) });
     case "lists-domain":
       return only(at(state, { domain: action.domain }));
     case "lists-load":

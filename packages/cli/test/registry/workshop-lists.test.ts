@@ -34,6 +34,7 @@ async function computer() {
     sys_user: [{ sys_id: "u1", user_name: "admin", email: "admin@example.com" }],
   });
   const open = instance.connections.openForWrite;
+  const now = { second: 7 };
   const context = {
     ...instance,
     packs: deps.packs,
@@ -52,7 +53,7 @@ async function computer() {
       }),
     },
     host: { ...instance.host, home },
-    clock: () => new Date(2027, 0, 5, 9, 8, 7),
+    clock: () => new Date(2027, 0, 5, 9, 8, now.second),
   };
   const run = async (useCase: UseCase, input: object = {}) => {
     const client = { pack: "mini", client: "Acme" };
@@ -60,7 +61,7 @@ async function computer() {
     return { output, exitCode, text: useCase.render(useCase.output.parse(output), "text") };
   };
   await run(workshopSave as never, { list: "People", rows: PEOPLE });
-  return { home, tables, posted, refuse, run };
+  return { home, now, tables, posted, refuse, run };
 }
 
 describe("a client's lists as Excel files", () => {
@@ -140,7 +141,7 @@ describe("a client's lists and their instance", () => {
       ],
     });
     expect(compared.text).toBe(
-      "Acme on pdi:\nPeople: 1 new, 1 already there, 0 left to a person, 0 to correct",
+      "Acme on pdi:\nPeople: 1 new, 1 already there, 0 left to a person, 0 to answer or correct",
     );
     expect(posted).toEqual([]);
 
@@ -150,6 +151,38 @@ describe("a client's lists and their instance", () => {
     expect(loaded).toMatchObject({ exitCode: 0, output: { records: 1, folder, complete: true } });
     expect(loaded.text).toContain("Acme on pdi: 1 record(s) added\nPeople: 1 added");
     expect(await readFile(join(folder, "added.csv"), "utf8")).toContain('"sys_user","ana",');
+  });
+
+  it("ask before somebody who is there joins a new team, and take a yes by name", async () => {
+    const { now, posted, run } = await computer();
+    const give = (list: string, rows: string) =>
+      run(workshopSave as never, { list, rows, replace: true });
+    await give("Teams", "Field\tadmin\t");
+    await give("Members", "Field\tadmin\nField\tana");
+    const members = ({ output }: { output: unknown }) =>
+      (output as { lists: { name: string }[] }).lists.find((l) => l.name === "Members");
+    const asked = await run(workshopCompare as never, { instance: "pdi" });
+    const join = { id: "Field / admin", name: "Field / admin", person: "admin" };
+    expect(members(asked)).toMatchObject({
+      adds: ["Field / ana"],
+      joins: [{ ...join, confirmed: false }],
+    });
+    expect(asked.text).toContain(
+      'joins a new team? admin is in ServiceNow already and would get its access. To say yes: --joins "Field / admin"',
+    );
+    const yes = { instance: "pdi", joins: ["Field / admin"] };
+    expect(members(await run(workshopCompare as never, yes))).toMatchObject({
+      adds: ["Field / admin", "Field / ana"],
+      joins: [{ ...join, confirmed: true }],
+    });
+
+    const some = await run(workshopLoad as never, { instance: "pdi", confirm: true });
+    expect(members(some)).toMatchObject({ added: ["Field / ana"], waiting: 1 });
+    expect(some.text).toContain("Members: 1 waiting for an answer or a correction");
+    posted.length = 0;
+    now.second += 1;
+    await run(workshopLoad as never, { ...yes, confirm: true });
+    expect(posted).toContain("u_member: Field / admin");
   });
 
   it("say what ServiceNow did not take", async () => {

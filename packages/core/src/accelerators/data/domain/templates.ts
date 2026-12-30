@@ -173,3 +173,10 @@ export const demoRow = (row: Readonly<Record<string, string>>): Record<string, s
   ...row,
   u_demo: "true",
 });
+
+// The mark of a row a person said yes to by name: somebody ServiceNow has already joins a team of
+// the load. Without it the pack's loader leaves the row to an administrator.
+export const confirmedRow = (row: Readonly<Record<string, string>>): Record<string, string> => ({
+  ...row,
+  u_confirmed: "true",
+});

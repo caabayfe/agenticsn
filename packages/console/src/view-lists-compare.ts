@@ -9,16 +9,20 @@ type Compared = ComparedLists["lists"][number];
 const back = (state: State): Markup =>
   html`<button id="ls-back" class="quiet" data-do="lists"${whileWorking(state)}>← Their lists</button>`;
 
+const NAMES = new Intl.ListFormat("en-GB");
+
 const NOT_ADDED = {
   later: "Not now: the module that takes them is not installed on this instance",
   install: "An install of the accelerator takes them",
   hand: "An administrator sets them up",
 } as const;
 
+const asked = (list: Compared) => list.joins.filter((j) => !j.confirmed);
+
 const table = (lists: readonly Compared[]): Markup =>
-  html`<div class="ws-table"><table><thead><tr><th>List</th><th>New</th><th>Already there</th><th>For a person</th><th>To correct</th></tr></thead><tbody>${lists.map(
+  html`<div class="ws-table"><table><thead><tr><th>List</th><th>New</th><th>Already there</th><th>Needs you</th><th>For an administrator</th></tr></thead><tbody>${lists.map(
     (l) =>
-      html`<tr><td><b>${l.name}</b></td><td>${l.adds.length}</td><td>${l.there + l.check}</td><td>${l.left.length}</td><td>${l.doubles.length + l.wrong.length}</td></tr>`,
+      html`<tr><td><b>${l.name}</b></td><td>${l.adds.length}</td><td>${l.there + l.check}</td><td>${l.doubles.length + l.wrong.length + asked(l).length}</td><td>${l.left.length}</td></tr>`,
   )}</tbody></table></div>`;
 
 // Hundreds of names are folded; a person reads the few that need them.
@@ -39,6 +43,20 @@ function doubles(state: State, lists: readonly Compared[]): Markup {
           <button id="ls-same-${i}" data-do="lists-same" data-value="${JSON.stringify({ name, other })}"${busy}>Yes, use ${other}</button>
           <button id="ls-other-${i}" class="quiet" data-do="lists-other" data-value="${name}"${busy}>No, add ${name}</button></li>`,
     )}</ul></section>`;
+}
+
+// Named one by one, because a yes gives each of them the access of that team.
+function joins(state: State, lists: readonly Compared[]): Markup {
+  const found = lists.flatMap(asked);
+  if (found.length === 0) return NOTHING;
+  const yes =
+    found.length === 1
+      ? "Yes, add this person to their new team"
+      : `Yes, add these ${found.length} people to their new team`;
+  return html`<section class="part"><h2>These people are in ServiceNow already</h2>
+    <p class="hint">They would join a team this load creates, and get its access. They are not added to it until you say.</p>
+    <ul>${found.map((j) => html`<li><b>${j.person}</b>, ${j.name}</li>`)}</ul>
+    <div class="actions"><button id="ls-join" data-do="lists-join"${whileWorking(state)}>${yes}</button></div></section>`;
 }
 
 function wrong(state: State, lists: readonly Compared[]): Markup {
@@ -76,32 +94,38 @@ const domain = (state: State): Markup =>
     ? html`<label class="field" for="ls-domain">The domain the data goes into</label><input type="text" id="ls-domain" data-set="lists-domain" value="${state.workshop.lists.domain}" autocomplete="off" spellcheck="false">`
     : NOTHING;
 
-function add(state: State, instance: string, rows: number): Markup {
+function add(state: State, instance: string, lists: readonly Compared[]): Markup {
+  // A row that is there may still add something the load looks at: the load goes over them all.
+  const rows = lists.reduce((sum, l) => sum + l.adds.length, 0);
   if (rows === 0) {
     return html`<section class="part"><h2>Nothing to add</h2><p>${instance} has every row that can be added.</p></section>`;
   }
   const allowed = canInstall(state);
+  const joining = lists.flatMap((l) => l.joins).filter((j) => j.confirmed);
+  const who = NAMES.format(new Set(joining.map((j) => j.person)));
   return html`<section class="part"><h2>Add what is new</h2>
-    <p>${allowed ? `${counted(rows, "row")} will be added to ${instance}. Nothing that is there changes.` : `${instance} is not a development instance, so nothing can be added to it from here.`}</p>
+    <p>${allowed ? `${counted(rows, "row")} will be added to ${instance}. No record that is there changes.` : `${instance} is not a development instance, so nothing can be added to it from here.`}</p>
+    ${joining.length === 0 ? NOTHING : html`<p>${who} ${joining.length === 1 ? "gets" : "get"} the access of their new team, as you said.</p>`}
     ${domain(state)}<div class="actions"><button id="ls-load" class="primary" data-do="lists-load"${flag("disabled", !allowed || state.working !== null)}>Add ${counted(rows, "row")} to ${instance}</button></div></section>`;
 }
 
 export function comparedView(state: State, { lists, instance }: ComparedLists): Markup {
   const loading = lists.filter((l) => l.kind === "add" && l.given > 0);
-  // A row that is there may still add something the load looks at: the load goes over them all.
-  const rows = loading.reduce((sum, l) => sum + l.adds.length, 0);
-  return html`<p>${back(state)}</p><section class="part"><h2>Their lists and ${instance}</h2>${table(loading)}${rows === 0 ? NOTHING : fresh(loading)}</section>
-    ${doubles(state, loading)}${wrong(state, loading)}${left(loading)}${others(lists)}${add(state, instance, rows)}`;
+  const some = loading.some((l) => l.adds.length > 0);
+  return html`<p>${back(state)}</p><section class="part"><h2>Their lists and ${instance}</h2>${table(loading)}${some ? fresh(loading) : NOTHING}</section>
+    ${doubles(state, loading)}${joins(state, loading)}${wrong(state, loading)}${left(loading)}${others(lists)}${add(state, instance, loading)}`;
 }
 
 export function loadedView(state: State, loaded: LoadedLists): Markup {
   const { instance, lists, folder, complete } = loaded;
   // The rows the person was asked about: one may make several records, as a team and its role.
   const rows = lists.reduce((sum, l) => sum + l.added.length, 0);
+  const waiting = lists.reduce((sum, l) => sum + l.waiting, 0);
   const failed = lists.filter((l) => l.failed.length > 0);
   return html`<p>${back(state)}</p>
     <div class="notice" role="status"><h2>${counted(rows, "row")} added to ${instance}</h2>
-      <p>${complete ? "Everything that was new is in. Nothing that was there changed." : "ServiceNow did not take every row. The others are in."}</p>
+      <p>${complete ? "Everything that could be added is in. No record that was there changed." : "ServiceNow did not take every row. The others are in."}</p>
+      ${waiting === 0 ? NOTHING : html`<p>${counted(waiting, "row")} still ${waiting === 1 ? "needs" : "need"} you: compare again to see ${waiting === 1 ? "it" : "them"}.</p>`}
       ${folder === null ? NOTHING : html`<p>Each record added, with its id, is in <code>${folder}/added.csv</code></p>`}</div>
     ${lists.filter((l) => l.added.length > 0).map((l) => html`<h4>${l.name}, ${l.added.length}</h4><p>${l.added.join(", ")}</p>`)}
     ${failed.length === 0 ? NOTHING : html`<section class="part"><h2>Not taken</h2>${failed.map((l) => html`<h4>${l.name}</h4><ul>${l.failed.map((f) => html`<li><b>${f.name}</b>: ${f.why}. ${f.action}</li>`)}</ul>`)}</section>`}

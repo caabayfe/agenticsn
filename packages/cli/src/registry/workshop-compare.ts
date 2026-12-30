@@ -18,7 +18,8 @@ export const workshopCompare = defineUseCase({
     group: HELP_GROUPS.workshop,
     details:
       "Before anything is loaded, say for each list how many rows are new, are there already, are " +
-      "left to an administrator or need correcting, and who may be the same person as somebody there.",
+      "left to an administrator or need correcting, who may be the same person as somebody there, " +
+      "and who is there already and would join a new team.",
     effects:
       "Reads the instance, and keeps with the client's answers the names it has; changes nothing " +
       "on the instance.",
@@ -39,11 +40,11 @@ export const workshopCompare = defineUseCase({
   },
   mcp: false,
   arguments: ["pack", "client", "instance"],
-  async handle({ pack, client, instance, distinct = [] }, context, run) {
+  async handle({ pack, client, instance, distinct = [], joins = [] }, context, run) {
     const connection = await connect(context, instance, run.signal);
     run.progress({ message: `reading what ${connection.name} has` });
     const compared = await compareLists(await listsDependencies(context, connection), {
-      ...{ pack, client, distinct, signal: run.signal },
+      ...{ pack, client, distinct, joins, signal: run.signal },
       instance: String(connection.name),
     });
     return { client: compared.client, instance: connection.name, lists: comparedView(compared) };

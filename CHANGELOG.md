@@ -13,6 +13,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   with the rows so far or empty. Their own file works too: the person matches its sheets and
   columns before any row is taken. In a terminal it is `workshop export` and `workshop import`.
 - `workshop compare` says what a load would do, and `workshop load` adds what is new.
+- Before somebody who is in ServiceNow already joins a team a load creates, the page names them and
+  asks, because the team's access comes with it. In a terminal the yes is `--joins "Team / user"`.
 - `workshop save --rename --to` gives a person or a team the name ServiceNow has, in every list.
 
 ### Changed

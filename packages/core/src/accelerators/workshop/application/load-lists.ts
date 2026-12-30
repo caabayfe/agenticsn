@@ -7,7 +7,7 @@ import { LoadConfirmationRequiredError } from "../../data/domain/errors";
 import type { Template } from "../../data/domain/templates";
 import type { ImportSetWriter } from "../../data/ports";
 import { columnNames } from "../domain/check-workshop";
-import { givenBy, isSent, type LoadRow, sentRows } from "../domain/list-load";
+import { givenBy, isSent, isWaiting, type LoadRow, sentRows } from "../domain/list-load";
 import {
   type CompareDependencies,
   type ComparedLists,
@@ -46,6 +46,8 @@ export interface LoadedLists {
       readonly why: string;
       readonly action: string;
     }[];
+    // Rows that need the person's answer or correction first.
+    readonly waiting: number;
   }[];
   readonly added: readonly AddedRecord[];
   // Where the list of what was added is kept; null when nothing was.
@@ -125,6 +127,7 @@ function byList(before: ComparedLists, { entities }: LoadResult): LoadedLists["l
       failed: once(
         failed.filter(here).map(({ row, why, action }) => ({ name: row.name, why, action })),
       ),
+      waiting: mine.filter(isWaiting).length,
     };
   });
 }
@@ -146,7 +149,7 @@ export async function loadLists(
     before.lists.flatMap((l) => l.rows.filter(isSent)),
   );
   const templates = templatesOf(entities, rows);
-  const { domain, confirm, signal, loading } = query;
+  const { domain, confirm, joins, signal, loading } = query;
   const result = await loadData(
     {
       packs: deps.packs,
@@ -158,7 +161,7 @@ export async function loadLists(
       },
     },
     {
-      ...{ pack, domain, confirm, signal, kept: modules, modules },
+      ...{ pack, domain, confirm, joins, signal, kept: modules, modules },
       source: { kind: "directory", directory: "" },
       known: knownTo(entities, rows),
       ...(loading === undefined ? {} : { loading }),

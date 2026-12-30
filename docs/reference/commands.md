@@ -1260,7 +1260,7 @@ snagentic workshop compare <pack> <client> <instance> [options]
 
 Compare a client's lists with their ServiceNow
 
-Before anything is loaded, say for each list how many rows are new, are there already, are left to an administrator or need correcting, and who may be the same person as somebody there.
+Before anything is loaded, say for each list how many rows are new, are there already, are left to an administrator or need correcting, who may be the same person as somebody there, and who is there already and would join a new team.
 
 **Effects:** Reads the instance, and keeps with the client's answers the names it has; changes nothing on the instance.
 
@@ -1269,6 +1269,7 @@ MCP tool: none.
 Options:
 
 - `--distinct <distinct...>`: user IDs that are not who has the same email in ServiceNow
+- `--joins <joins...>`: people ServiceNow has already who may join a new team and get its access, as "team / user ID"
 
 Examples:
 
@@ -1293,6 +1294,7 @@ MCP tool: none.
 Options:
 
 - `--distinct <distinct...>`: user IDs that are not who has the same email in ServiceNow
+- `--joins <joins...>`: people ServiceNow has already who may join a new team and get its access, as "team / user ID"
 - `--domain <domain>`: the domain the data goes into, on an instance that separates data by domain
 - `--confirm`: confirm that this writes records
 

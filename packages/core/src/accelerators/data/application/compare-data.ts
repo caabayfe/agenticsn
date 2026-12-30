@@ -21,6 +21,7 @@ interface CompareQuery {
   // Names to look up beside those of the rows, by entity.
   readonly names: ReadonlyMap<string, readonly string[]>;
   readonly distinct: readonly string[];
+  readonly joins: readonly string[];
   readonly signal: AbortSignal;
 }
 
@@ -117,13 +118,14 @@ export async function compareData(
   records: InstanceRecords,
   query: CompareQuery,
 ): Promise<Comparison> {
-  const { entities, rows, distinct } = query;
+  const { entities, rows, distinct, joins } = query;
   const context: CompareContext = {
     entities,
     named: await readNamed(records, query),
     keyed: await readKeyed(records, query),
     emails: await userNames(records, query),
     distinct,
+    joins,
   };
   const states = entities.map((entity) => {
     const mine = rows.get(entity.entity) ?? [];

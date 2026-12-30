@@ -30,7 +30,7 @@ const list = (
   change: Partial<ComparedLists["lists"][number]> = {},
 ): ComparedLists["lists"][number] => ({
   ...{ name, kind: "add", module: "foundation", given: 0 },
-  ...{ adds: [], there: 0, check: 0, left: [], doubles: [], wrong: [] },
+  ...{ adds: [], there: 0, check: 0, left: [], doubles: [], joins: [], wrong: [] },
   ...change,
 });
 
@@ -52,6 +52,10 @@ export const COMPARED: ComparedLists = {
     list("Team members", {
       given: 1,
       left: [{ name: "Network, ana", why: "Network is their own team" }],
+      joins: [
+        { id: "Desk / leo", name: "Desk / leo", person: "Leo Martí", confirmed: false },
+        { id: "Desk / mia", name: "Desk / mia", person: "Mia Sol", confirmed: false },
+      ],
     }),
     list("Holidays", { kind: "install", given: 2 }),
     list("Categories", { kind: "later", given: 1 }),
@@ -63,12 +67,13 @@ export const COMPARED: ComparedLists = {
 export const LOADED: LoadedLists = {
   ...{ client: "Acme", instance: "pdi", records: 4 },
   lists: [
-    { name: "People", added: ["ana", "eva"], left: [], failed: [] },
+    { name: "People", added: ["ana", "eva"], left: [], failed: [], waiting: 1 },
     {
       name: "Teams",
       added: ["Desk"],
       left: [],
       failed: [{ name: "Lab", why: "refused", action: "Correct it." }],
+      waiting: 1,
     },
   ],
   folder: "/data/Acme/itsm-added-1",

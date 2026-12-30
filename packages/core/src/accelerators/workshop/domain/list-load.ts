@@ -2,9 +2,11 @@
 // the data files it sends for the ones that are new. Pure.
 import {
   type DataRow,
+  type Join,
   keyPaths,
   type ModuleEntity,
   type RowState,
+  rowKey,
 } from "../../data/domain/compare-rows";
 import type { DataEntity } from "../../pack/domain/manifest-types";
 import type { ClientAnswers, ListRow } from "./answers";
@@ -31,7 +33,9 @@ export function listKind(
 }
 
 type RowOutcome =
-  | { readonly kind: "new" }
+  | { readonly kind: "new"; readonly joins?: Join }
+  // Somebody ServiceNow has joins a new team: the person says yes or no.
+  | { readonly kind: "asks"; readonly joins: Join }
   | { readonly kind: "there" }
   // Its record is there, and something it writes cannot be looked up: the load checks it.
   | { readonly kind: "check" }
@@ -90,7 +94,10 @@ function outcomeOf(states: readonly RowState[], open: readonly OpenPoint[]): Row
   if (double !== undefined) return double;
   const left = states.find((s) => s.kind === "left");
   if (left !== undefined) return left;
-  if (states.some((s) => s.kind === "new")) return { kind: "new" };
+  const asks = states.find((s) => s.kind === "asks");
+  if (asks !== undefined) return asks;
+  const fresh = states.filter((s) => s.kind === "new");
+  if (fresh.length > 0) return fresh.find((s) => s.joins !== undefined) ?? { kind: "new" };
   return { kind: states.some((s) => s.kind === "unread") ? "check" : "there" };
 }
 
@@ -147,13 +154,13 @@ function withoutWaiting(
 export const isSent = ({ outcome }: LoadRow): boolean =>
   outcome.kind === "new" || outcome.kind === "check";
 
-const keyOf = (entity: ModuleEntity, row: DataRow): string =>
-  entity.key.map((k) => (row[k] ?? "").trim()).join(" / ");
+export const isWaiting = ({ outcome }: LoadRow): boolean =>
+  ["asks", "double", "wrong"].includes(outcome.kind);
 
 // Whoever a row of the same list names comes before it: a manager before their team's people.
 function namedFirst(entity: ModuleEntity, rows: readonly DataRow[]): readonly DataRow[] {
   const own = entity.columns.filter((c) => c.references === entity.entity).map((c) => c.name);
-  const byKey = new Map(rows.map((row) => [keyOf(entity, row).toLowerCase(), row] as const));
+  const byKey = new Map(rows.map((row) => [rowKey(entity, row).toLowerCase(), row] as const));
   const done = new Set<DataRow>();
   const place = (row: DataRow, waiting: ReadonlySet<DataRow>): void => {
     if (done.has(row) || waiting.has(row)) return;
@@ -180,7 +187,7 @@ export function sentRows(
   return new Map(
     entities.map((entity) => {
       const mine = sent.filter((w) => w.file === entity.entity).map((w) => w.row);
-      const once = new Map(mine.map((row) => [keyOf(entity, row), row] as const));
+      const once = new Map(mine.map((row) => [rowKey(entity, row), row] as const));
       return [entity.entity, namedFirst(entity, [...once.values()])] as const;
     }),
   );
@@ -195,5 +202,5 @@ export const givenBy = (
   rows.filter(
     (row) =>
       isSent(row) &&
-      row.writes.some((w) => w.file === entity.entity && keyOf(entity, w.row) === key),
+      row.writes.some((w) => w.file === entity.entity && rowKey(entity, w.row) === key),
   );

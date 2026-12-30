@@ -34,6 +34,8 @@ export interface ListsQuery extends ClientQuery {
   readonly instance: string;
   // User IDs of people who share an email with somebody in ServiceNow and are not them.
   readonly distinct: readonly string[];
+  // The members a person said yes to, as team / user ID: people ServiceNow has already.
+  readonly joins: readonly string[];
   readonly signal: AbortSignal;
 }
 
@@ -85,9 +87,9 @@ export async function compareLists(
 
   const used = namesUsed(workshop, said);
   const hoped = read(workshop, said, Object.fromEntries(used));
-  const { distinct, signal } = query;
+  const { distinct, joins, signal } = query;
   const compared = await compareData(deps.records, {
-    ...{ pack: pack.pack, entities, distinct, signal },
+    ...{ pack: pack.pack, entities, distinct, joins, signal },
     rows: rowsByFile(hoped.writes),
     names: byEntity(workshop, used),
   });

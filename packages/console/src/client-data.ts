@@ -33,6 +33,10 @@ export interface ListsPlace {
   readonly compared: ComparedLists | null;
   // The people said to be somebody else than who has their email in ServiceNow.
   readonly distinct: readonly string[];
+  // The people the person said may join a new team, each with that team.
+  readonly joins: readonly string[];
+  // The instance the two answers above are about.
+  readonly answeredFor: string | null;
   // The domain the data goes into, on an instance that separates it.
   readonly domain: string;
   readonly loaded: LoadedLists | null;
@@ -46,6 +50,8 @@ export const NO_LISTS: ListsPlace = {
   note: null,
   compared: null,
   distinct: [],
+  joins: [],
+  answeredFor: null,
   domain: "",
   loaded: null,
 };
@@ -69,6 +75,8 @@ export type ListsAction =
   | { readonly type: "lists-compare" }
   | { readonly type: "lists-same"; readonly name: string; readonly other: string }
   | { readonly type: "lists-other"; readonly name: string }
+  // Yes to everybody named as joining a new team.
+  | { readonly type: "lists-join" }
   | { readonly type: "lists-domain"; readonly domain: string }
   | { readonly type: "lists-load" };
 

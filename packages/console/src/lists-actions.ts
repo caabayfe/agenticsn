@@ -32,7 +32,14 @@ export function listsChanged(name: string, value: string): ListsAction | null {
     : { type: kind, sheet, heading, label: value };
 }
 
-const PLAIN = ["lists", "lists-take", "lists-drop", "lists-compare", "lists-load"] as const;
+const PLAIN = [
+  "lists",
+  "lists-take",
+  "lists-drop",
+  "lists-compare",
+  "lists-join",
+  "lists-load",
+] as const;
 
 export function listsPressed(name: string, value: string): ListsAction | null {
   const plain = PLAIN.find((known) => known === name);

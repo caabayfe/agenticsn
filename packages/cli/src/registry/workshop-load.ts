@@ -46,6 +46,7 @@ export const workshopLoad = defineUseCase({
             .array(z.object({ name: z.string(), why: z.string(), action: z.string() }))
             .readonly()
             .describe("rows ServiceNow did not take"),
+          waiting: z.number().describe("rows that need an answer or a correction first"),
         }),
       )
       .readonly(),
@@ -56,7 +57,8 @@ export const workshopLoad = defineUseCase({
   flags: { readOnly: false, destructive: true, requiresDevelopmentInstance: true },
   mcp: false,
   arguments: ["pack", "client", "instance"],
-  async handle({ pack, client, instance, distinct = [], confirm, domain: named }, context, run) {
+  async handle({ distinct = [], joins = [], ...input }, context, run) {
+    const { pack, client, instance, confirm, domain: named } = input;
     const connection = await connectForWrite(context, instance, run.signal);
     const { root, name, reader } = connection;
     if (reader.imports === undefined) {
@@ -69,7 +71,7 @@ export const workshopLoad = defineUseCase({
     const deps = { ...(await listsDependencies(context, connection)), importer: reader.imports };
     run.progress({ message: `reading what ${name} has` });
     const loaded = await loadLists(deps, {
-      ...{ pack, client, distinct, confirm, domain, signal: run.signal },
+      ...{ pack, client, distinct, joins, confirm, domain, signal: run.signal },
       instance: String(name),
       at: stamp(context.clock()),
       loading: (what, rows) => run.progress({ message: `adding ${what}: ${rows} row(s)` }),
@@ -83,10 +85,11 @@ export const workshopLoad = defineUseCase({
   render: ({ client, instance, lists, records, folder, complete }) =>
     [
       `${client} on ${instance}: ${records} record(s) added`,
-      ...lists.flatMap(({ name, added, left, failed }) => [
+      ...lists.flatMap(({ name, added, left, failed, waiting }) => [
         ...(added.length === 0 ? [] : [`${name}: ${added.length} added`]),
         ...left.map((r) => `  left to a person: ${name}, ${r.name}: ${r.why}`),
         ...failed.map((r) => `  not taken: ${name}, ${r.name}: ${r.why}. ${r.action}`),
+        ...(waiting === 0 ? [] : [`${name}: ${waiting} waiting for an answer or a correction`]),
       ]),
       ...(folder === null ? [] : [`each record added, with its id: ${folder}`]),
       ...(complete ? [] : ["not complete: correct the rows not taken, then load again"]),

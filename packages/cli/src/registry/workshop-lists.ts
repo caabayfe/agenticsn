@@ -31,6 +31,17 @@ const Compared = z.object({
     .array(z.object({ name: z.string(), other: z.string() }))
     .readonly()
     .describe("people whose email another user ID has in ServiceNow"),
+  joins: z
+    .array(
+      z.object({
+        id: z.string().describe("what a yes names: the team and the user ID"),
+        name: z.string(),
+        person: z.string().describe("their full name"),
+        confirmed: z.boolean().describe("somebody said yes, so the row is among the new ones"),
+      }),
+    )
+    .readonly()
+    .describe("people ServiceNow has already who would join a new team and get its access"),
   wrong: z
     .array(z.object({ row: z.number(), name: z.string(), why: z.string() }))
     .readonly()
@@ -52,6 +63,11 @@ export const comparedView = ({ lists }: ComparedLists): z.output<typeof Compared
       doubles: rows.flatMap(({ name: row, outcome }) =>
         outcome.kind === "double" ? [{ name: row, other: outcome.other }] : [],
       ),
+      joins: rows.flatMap(({ name: row, outcome }) =>
+        "joins" in outcome && outcome.joins !== undefined
+          ? [{ ...outcome.joins, name: row, confirmed: outcome.kind === "new" }]
+          : [],
+      ),
       wrong: rows.flatMap(({ row, name: called, outcome }) =>
         outcome.kind === "wrong" ? [{ row, name: called, why: outcome.why }] : [],
       ),
@@ -71,9 +87,15 @@ export const comparedLines = (lists: z.output<typeof ComparedOutput>): string[] 
       if (list.kind !== "add")
         return [`${list.name}: ${list.given} not added, ${NOT_ADDED[list.kind]}`];
       const { adds, there, check, left, doubles, wrong } = list;
+      const asks = list.joins.filter((j) => !j.confirmed);
+      const waiting = asks.length + doubles.length + wrong.length;
       return [
-        `${list.name}: ${adds.length} new, ${there + check} already there, ${left.length} left to a person, ${doubles.length + wrong.length} to correct`,
+        `${list.name}: ${adds.length} new, ${there + check} already there, ${left.length} left to a person, ${waiting} to answer or correct`,
         ...left.map((r) => `  left to a person: ${r.name}: ${r.why}`),
+        ...asks.map(
+          (r) =>
+            `  joins a new team? ${r.person} is in ServiceNow already and would get its access. To say yes: --joins "${r.id}"`,
+        ),
         ...doubles.map((r) => `  the same person? ${r.name} has the email of ${r.other}`),
         ...wrong.map((r) => `  to correct: row ${r.row}, ${r.name}: ${r.why}`),
       ];
@@ -87,6 +109,12 @@ export const ListsInput = {
     .array(z.string())
     .optional()
     .describe("user IDs that are not who has the same email in ServiceNow"),
+  joins: z
+    .array(z.string())
+    .optional()
+    .describe(
+      'people ServiceNow has already who may join a new team and get its access, as "team / user ID"',
+    ),
 };
 
 // What the comparison and the load need of an instance they are connected to.

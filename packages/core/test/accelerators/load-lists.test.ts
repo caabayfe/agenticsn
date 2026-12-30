@@ -40,11 +40,18 @@ async function acme(lists: Lists = LISTS, modules?: string[]) {
     await saveAnswers(world.deps, ACME, { list: { name, table, row: null, replace: true } });
   }
   const signal = new AbortController().signal;
-  const query = { ...ACME, instance: "dev", distinct: [] as string[], signal };
+  const query = {
+    ...ACME,
+    instance: "dev",
+    distinct: [] as string[],
+    joins: [] as string[],
+    signal,
+  };
+  const found = (more: object = {}) => compareLists(world.deps, { ...query, ...more });
   const compare = async (more: object = {}) => {
-    const { lists: found } = await compareLists(world.deps, { ...query, ...more });
+    const { lists: all } = await found(more);
     return Object.fromEntries(
-      found.map((l) => [
+      all.map((l) => [
         l.name,
         l.kind === "add"
           ? l.rows.map(({ name, outcome }) =>
@@ -63,7 +70,7 @@ async function acme(lists: Lists = LISTS, modules?: string[]) {
       ...{ ...query, at, confirm: true, domain: { separated: false } as never },
       ...more,
     });
-  return { ...world, compare, load };
+  return { ...world, found, compare, load };
 }
 
 describe("a client's lists compared with their instance", () => {
@@ -77,7 +84,7 @@ describe("a client's lists compared with their instance", () => {
       ],
       Members: [
         "Field / ana: new",
-        "Field / EVA: left, eva already uses ServiceNow: joining the team gives them its access",
+        "Field / EVA: asks",
         "network / EVA: there",
         "network / ana: left, Network is a team the client already has: joining it gives its access",
       ],
@@ -138,6 +145,43 @@ describe("a client's lists compared with their instance", () => {
     });
   });
 
+  it("ask before somebody who is there already joins a new team, whether or not they signed in", async () => {
+    const { found } = await acme({
+      Teams: [["Field", "eva", ""]],
+      Members: [
+        ["Field", "eva"],
+        ["Field", "l.marti"],
+        ["Network", "l.marti"],
+      ],
+    });
+    const joins = async (more: object = {}) =>
+      (await found(more)).lists
+        .flatMap((l) => l.rows)
+        .flatMap(({ name, outcome }) =>
+          "joins" in outcome && outcome.joins !== undefined
+            ? [`${name}: ${outcome.kind}, ${outcome.joins.person}, ${outcome.joins.id}`]
+            : [],
+        );
+    expect(await joins()).toEqual([
+      "Field / eva: asks, Eva Ruiz, Field / eva",
+      "Field / l.marti: asks, l.marti, Field / l.marti",
+    ]);
+    // A yes is for that person in that team, and gives nothing in a team the client had.
+    const yes = { joins: ["field / EVA", "Lab / l.marti", "Network / l.marti"] };
+    expect(await joins(yes)).toEqual([
+      "Field / eva: new, Eva Ruiz, Field / eva",
+      "Field / l.marti: asks, l.marti, Field / l.marti",
+    ]);
+  });
+
+  it("do not ask about the people an earlier load created", async () => {
+    const people = [["ana", "ana@example.com", ""]];
+    const { load, compare } = await acme({ People: people, Teams: [["Field", "ana", ""]] });
+    await load();
+    const world = await compare();
+    expect(world).toMatchObject({ People: ["ana: there"], Teams: ["Field: there"] });
+  });
+
   it("wait where the module that takes them is not installed", async () => {
     const { compare } = await acme(LISTS, ["base"]);
     expect(await compare()).toMatchObject({ Categories: "later", Targets: "install" });
@@ -178,7 +222,8 @@ describe("a client's lists added to their instance", () => {
       Targets: [],
       Rotas: [],
     });
-    expect(first.lists[2]?.left.map((l) => l.name)).toEqual(["Field / EVA", "network / ana"]);
+    expect(first.lists[2]?.left.map((l) => l.name)).toEqual(["network / ana"]);
+    expect(first.lists[2]?.waiting).toBe(1);
     expect(first.folder).toBe("/clients/Acme/mini-added-2026-12-29-101500");
     const kept =
       made
@@ -199,6 +244,19 @@ describe("a client's lists added to their instance", () => {
     const second = await load();
     expect(second).toMatchObject({ added: [], folder: null, complete: true });
     expect(posted).toEqual(["u_map: mail / Field", "u_map: phones / Field"]);
+  });
+
+  it("add who is there already to a new team only after a yes, which the loader is told", async () => {
+    const { load, marks } = await acme({
+      Teams: [["Field", "eva", ""]],
+      Members: [
+        ["Field", "eva"],
+        ["Field", "l.marti"],
+      ],
+    });
+    const { lists } = await load({ joins: ["Field / eva"] });
+    expect(lists[2]).toMatchObject({ added: ["Field / eva"], left: [], waiting: 1 });
+    expect(marks).toEqual(["u_group: ", "u_member: true"]);
   });
 
   it("go on after a row the instance refuses, and name it", async () => {

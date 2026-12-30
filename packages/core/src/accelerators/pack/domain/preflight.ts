@@ -6,9 +6,10 @@ export { olderThan };
 // Whether a pack's modules can be installed on an instance, from the mirror's component
 // inventory alone (ADR-0026: check reads no instance). Pure.
 
-// available: a store application the instance lacks and the store offers (spec 011, I3).
+// available: a store application the store offers and the instance lacks, or holds inactive, as a
+// server that stops during an install leaves it (spec 011, I3).
 // upgradable: a store application older than the module needs, which the store offers new
-// enough, on an instance where the install may upgrade it (ADR-0070).
+// enough, on an instance where the install may update it (ADR-0088).
 export type ComponentState =
   "active" | "inactive" | "available" | "missing" | "too-old" | "upgradable";
 // Most serious first: a module takes the first that applies.
@@ -28,6 +29,8 @@ export interface AvailableApp {
   readonly scope: string;
   // The store's latest version: the one an install gets.
   readonly version: string;
+  // The version installed now, where it is: the mirror may be older than a stopped install's updates.
+  readonly installed?: string;
   // The store refuses to install it on this instance.
   readonly blocked: boolean;
 }
@@ -40,10 +43,12 @@ export interface ComponentCheck {
   readonly version: string | null;
   readonly minVersion: string | null;
   readonly entitlement: Component["entitlement"];
-  // upgradable: the store's version, which the install upgrades it to (ADR-0070).
+  // upgradable: the store's version, which the install updates it to (ADR-0088).
   readonly upgradeTo?: string;
   // too-old application: the store's version, where the store offers one it may install here.
   readonly offered?: string;
+  // available: it is there, inactive, and is installed again.
+  readonly again?: true;
 }
 
 export interface CapabilityReport {
@@ -73,9 +78,9 @@ const offers = (required: Component, offer: AvailableApp | undefined): offer is 
   !offer.blocked &&
   (required.minVersion === null || !olderThan(offer.version, required.minVersion));
 
-// An installed application older than the module needs: upgraded to the store's version where the
-// store offers one new enough and the install may upgrade; otherwise too old, with what the store
-// offers, so the plan can say why (ADR-0070).
+// An installed application older than the module needs: updated to the store's version where the
+// store offers one new enough and the install may update; otherwise too old, with what the store
+// offers, so the plan can say why (ADR-0088).
 function olderApp(
   base: Omit<ComponentCheck, "state" | "version">,
   installed: InstalledComponent,
@@ -113,6 +118,11 @@ function checkComponent(
       ? { ...base, state: "available", version: offer.version }
       : { ...base, state: "missing", version: null };
   }
+  if (required.kind === "app" && !installed.active) {
+    return offers(required, offer)
+      ? { ...base, state: "available", version: offer.version, again: true }
+      : { ...base, state: "inactive", version: installed.version };
+  }
   const old = required.minVersion !== null && olderThan(installed.version, required.minVersion);
   if (old && required.kind === "app") return olderApp(base, installed, offer, upgrades);
   const state = old ? "too-old" : installed.active ? "active" : "inactive";
@@ -127,7 +137,7 @@ function ownState(components: readonly ComponentCheck[]): CapabilityState {
 }
 
 // Active, or what the install gets through the platform's installer: an inactive plugin it
-// activates, a store application the store offers or offers new enough (ADR-0070).
+// activates, a store application the store offers or offers new enough (ADR-0088).
 const activatedByInstall = (c: ComponentCheck) =>
   c.state === "active" ||
   c.state === "available" ||
@@ -140,9 +150,7 @@ function nextSteps(components: readonly ComponentCheck[], instance: string): str
       return [`snagentic plugins activate ${instance} ${c.id} --confirm`];
     }
     if (c.state === "upgradable") {
-      return [
-        `snagentic apps install ${instance} ${c.id} --version ${c.upgradeTo} --upgrade --confirm`,
-      ];
+      return [`snagentic apps update ${instance} --only ${c.id}`];
     }
     return c.state === "available"
       ? [`snagentic apps install ${instance} ${c.id} --version ${c.version} --confirm`]
@@ -176,8 +184,8 @@ export function preflight(input: {
   readonly components: readonly InstalledComponent[];
   // Store applications the store offers; empty where it was not read (accelerator check).
   readonly available?: readonly AvailableApp[];
-  // Whether the install may upgrade an application older than a module needs: an install plan
-  // for a development instance (ADR-0070, ADR-0012). Absent: it may not.
+  // Whether the install may update an application older than a module needs: an install plan
+  // for a development instance (ADR-0088, ADR-0012). Absent: it may not.
   readonly upgrades?: boolean;
   readonly snagentic: string;
   readonly instance: string;
@@ -185,8 +193,12 @@ export function preflight(input: {
   readonly family?: string | null;
 }): PreflightReport {
   const keyOf = (c: { readonly kind: string; readonly id: string }) => `${c.kind}:${c.id}`;
-  const installed = new Map(input.components.map((c) => [keyOf(c), c]));
   const store = new Map((input.available ?? []).map((a) => [a.scope, a]));
+  const now = (c: InstalledComponent): InstalledComponent => {
+    const version = c.kind === "app" ? store.get(c.id)?.installed : undefined;
+    return version === undefined ? c : { ...c, version };
+  };
+  const installed = new Map(input.components.map((c) => [keyOf(c), now(c)]));
   const states = new Map<string, CapabilityState>();
   const installable = new Map<string, boolean>();
   const capabilities = input.selected.flatMap((id) => {

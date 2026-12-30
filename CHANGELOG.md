@@ -4,12 +4,33 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- `snagentic apps update <instance>` lists every installed store application with a newer version and,
+  with `--confirm`, updates them all in one ServiceNow batch, which ServiceNow can roll back together
+  for some days. `accelerator install` does it before anything else on a development instance, as part
+  of the plan the admin approves, and then brings what its new applications add to the latest version
+  too; `--keep-apps` leaves the applications as they are, except those a
+  module needs newer. The report lists the versions, for test and production to take (ADR-0088).
+
 ### Changed
 
 - A client's own data only adds (ADR-0092). A load marks the pack's demo rows, and only those update
   a record that is there. Rows that would change what the client has are listed for a person. A row
   the instance refuses no longer stops the others, and `accelerator load` reports each record it
   added with its id. Its output says `complete` where it said `stopped`.
+
+### Fixed
+
+- An application that a stopped server left half installed is installed again, with the parts it
+  depends on. `accelerator install` stopped there and sent the person to Application Manager, and
+  `apps install` said it was already installed. An install that was cut, and that ServiceNow lists as
+  running for ever, no longer blocks every later run (ADR-0038).
+
+### Removed
+
+- `apps install --upgrade`, replaced by `apps update`. It could not find the new version of most
+  installed applications: ServiceNow's store list leaves them out.
 
 ## [2.43.0] - 2026-12-29
 

@@ -67,7 +67,7 @@ function deps(extra: { offer?: readonly AvailableApp[] } = {}) {
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
     updateSets: { open: async () => [] },
-    catalog: { available: async () => extra.offer ?? OFFER },
+    catalog: { available: async () => extra.offer ?? OFFER, installed: async () => [] },
     templates: {
       tracked: async () => false,
       read: async () => null,

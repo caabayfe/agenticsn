@@ -15,8 +15,12 @@ export const LIMITS: Readonly<Record<Limit, Words>> = {
     hint: "ServiceNow cannot turn a plugin off again.",
   },
   "store-apps": {
-    label: "Install or upgrade the store applications they need",
-    hint: "An upgrade cannot be undone.",
+    label: "Install or update the store applications they need",
+    hint: "An installed application is removed in ServiceNow, not here.",
+  },
+  "app-updates": {
+    label: "Bring every other store application to its latest version",
+    hint: "It can change what people see. ServiceNow can undo them together for some days.",
   },
   settings: {
     label: "Set ServiceNow settings that nobody has changed",

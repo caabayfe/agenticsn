@@ -1,5 +1,6 @@
 import { namedValues } from "../../plan/application/setting-lookup";
-import type { InstallPlan, InstallRecord } from "../../plan/domain/install-plan";
+import type { InstallPlan } from "../../plan/domain/install-plan";
+import type { InstallRecord } from "../../plan/domain/install-record";
 import { modulesBefore } from "../../plan/domain/install-requirements";
 import {
   decideSetting,

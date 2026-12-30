@@ -48,9 +48,8 @@ export async function installTime(
   return estimateInstall(
     {
       modules: fresh.length,
-      components: plan.components.filter((c) =>
-        ["activate", "install", "upgrade"].includes(c.action),
-      ).length,
+      components: plan.components.filter((c) => ["activate", "install"].includes(c.action)).length,
+      updates: plan.updates?.length ?? 0,
       data: plan.data.entities.length > 0,
     },
     await workspace.installReports(plan.pack),

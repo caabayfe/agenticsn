@@ -1,11 +1,12 @@
-import type { ActivationProgress } from "../../plugins/index";
+import type { AppUpdate } from "../../kernel/app-updates";
+import type { ActivationProgress, StoreUpdateOutcome } from "../../plugins/index";
 import type { RowProblem, RowsLeft } from "../data/domain/row-problems";
 import type { ImportStatus } from "../data/ports";
 import type { ListFact, ListState } from "../layouts/domain/ensure";
 import type { FormFieldFact, SectionState } from "../layouts/domain/ensure-form";
 import type { PlatformAction } from "../pack/domain/manifest-types";
 import type { OpenSet } from "../plan/domain/earlier-sets";
-import type { InstallRecord } from "../plan/domain/install-plan";
+import type { InstallRecord } from "../plan/domain/install-record";
 import type { PlannedDeletion } from "../plan/domain/module-deletions";
 import type { AffectedCounter, SettingRow } from "../plan/ports";
 import type { StopKind } from "./domain/install-stop";
@@ -23,14 +24,9 @@ interface ComponentSteps {
     demoData: boolean,
     signal: AbortSignal,
   ): Promise<{ readonly seconds: number }>;
-  // Upgrades an installed store application to this version over the one it has, and waits for
-  // the platform's installer (ADR-0070). An application already at this version or newer is left
-  // as it is: a resumed upgrade asks for nothing.
-  upgradeApp(
-    scope: string,
-    version: string,
-    signal: AbortSignal,
-  ): Promise<{ readonly seconds: number }>;
+  // Brings these applications to the versions named, in one batch, and waits for the platform's
+  // installer (ADR-0088). Those the instance refused are named; the others are updated.
+  updateApps(updates: readonly AppUpdate[], signal: AbortSignal): Promise<StoreUpdateOutcome>;
   // The instance's progress for a component change an earlier run lost (spec 011, I3 c).
   progress(progressId: string, signal: AbortSignal): Promise<ActivationProgress>;
 }

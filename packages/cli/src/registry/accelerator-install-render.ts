@@ -4,6 +4,7 @@
 import { type ExistingView, existingLines } from "./accelerator-install-existing";
 import { delivered, leftOut, leftOutLines } from "./accelerator-install-left-out";
 import { stopLines, timeLine, type UnattendedView } from "./accelerator-install-unattended-text";
+import { updateLine } from "./apps-update";
 
 interface MissingFieldView {
   readonly field: string;
@@ -47,12 +48,7 @@ interface InstallView extends UnattendedView {
     readonly demoData: boolean;
     readonly modules: readonly string[];
   }[];
-  readonly upgrades: readonly {
-    readonly id: string;
-    readonly from: string;
-    readonly to: string;
-    readonly modules: readonly string[];
-  }[];
+  readonly updates: readonly Parameters<typeof updateLine>[0][];
   readonly demoOnly: readonly string[];
   readonly skipped: readonly { readonly id: string; readonly reason: string }[];
   readonly missingFields: readonly MissingFieldView[];
@@ -142,8 +138,8 @@ function contentSections(view: InstallView): string[] {
       ),
     ),
     ...section(
-      `Upgrades (${view.upgrades.length})`,
-      view.upgrades.map((c) => `  ${c.id} ${c.from} to ${c.to}   for ${c.modules.join(", ")}`),
+      `Store applications updated first (${view.updates.length}): --keep-apps leaves them`,
+      view.updates.map((u) => `  ${updateLine(u)}`),
     ),
     ...section(
       `Demo modules left out (${view.demoOnly.length}): install them with --demo`,

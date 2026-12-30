@@ -40,7 +40,9 @@ export function fakeSteps(
     // What activating a plugin or installing an application throws, when it does.
     activateFails?: Error;
     installFails?: Error;
-    upgradeFails?: Error;
+    updateFails?: Error;
+    // The applications the instance refuses to update, with its reason (ADR-0088).
+    updatesRefused?: readonly { scope: string; reason: string }[];
     // The instance's answers to progress reads, in order.
     progress?: ActivationProgress[];
     // The instance's settings, which writeSetting changes (ADR-0064).
@@ -67,10 +69,12 @@ export function fakeSteps(
       if (options.installFails !== undefined) throw options.installFails;
       return { seconds: 4 };
     },
-    upgradeApp: async (scope, version) => {
-      calls.push(`upgrade ${scope} ${version}`);
-      if (options.upgradeFails !== undefined) throw options.upgradeFails;
-      return { seconds: 4 };
+    updateApps: async (updates) => {
+      calls.push(`update ${updates.map((u) => `${u.scope} ${u.to}`).join(", ")}`);
+      if (options.updateFails !== undefined) throw options.updateFails;
+      const refused = options.updatesRefused ?? [];
+      const updated = updates.length - refused.length;
+      return { updated, refused, progressId: "batch", seconds: 4 };
     },
     progress: async (progressId) => {
       calls.push(`progress ${progressId}`);

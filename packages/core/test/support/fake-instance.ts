@@ -1,5 +1,6 @@
 import {
   AccessDeniedError,
+  type BatchItem,
   type ConnectionStats,
   InstanceError,
   type InstanceReader,
@@ -7,6 +8,7 @@ import {
   type PluginActivator,
   type Row,
   type ServerCostReader,
+  type StoreAppBatches,
   type StoreAppInstaller,
   type TableFingerprint,
   type TableName,
@@ -177,6 +179,8 @@ function withPasswordField(rows: readonly Row[]): Row[] {
   return has ? [...rows] : [...rows, PLATFORM_PASSWORD_FIELD];
 }
 
+const NEVER = new AbortController().signal;
+
 export function fakeInstance(
   tables: Record<string, Row[]>,
   denied: readonly string[] = [],
@@ -190,6 +194,7 @@ export function fakeInstance(
   const activations: string[] = [];
   // Store application installs started, as "<scope> <version>". They succeed at once.
   const installs: string[] = [];
+  const batch: BatchItem[] = [];
   // Aggregate requests other than fingerprints, as their queries.
   const counted: string[] = [];
   const rowsOf = (table: string): Row[] =>
@@ -206,6 +211,7 @@ export function fakeInstance(
     ServerCostReader & {
       plugins: PluginActivator;
       apps: StoreAppInstaller;
+      appBatches: StoreAppBatches;
       writer: InstanceWriter;
     } = {
     writer,
@@ -290,6 +296,16 @@ export function fakeInstance(
         message: "",
         error: "",
       }),
+    },
+    // Batches of updates, as "<sys_id> <version>". Each application asked for is installed.
+    appBatches: {
+      start: async (_name, packages) => {
+        installs.push(...packages.map((p) => `${p.sysId} ${p.version}`));
+        batch.push(...packages.map((p) => ({ id: p.sysId, state: "Installed", message: "" })));
+        return { progress: await reader.apps.progress("batch", NEVER), resultsId: "results" };
+      },
+      progress: (progressId, signal) => reader.apps.progress(progressId, signal),
+      results: async () => batch,
     },
     plugins: {
       activate: async (pluginId: string) => {

@@ -1,0 +1,89 @@
+import {
+  type AuthoringWorkspace,
+  applyDevelopmentSettings,
+  changedRecords,
+  completeUpdateSets,
+  DEMO_SETTINGS_SET,
+  DEVELOPMENT_SETTINGS_SET,
+  type FormFieldFact,
+  findExisting,
+  installedStoreApps,
+  installSettings,
+  installSettingWriter,
+  type ListFact,
+  openUpdateSets,
+  readLayouts,
+  readProgress,
+  readSections,
+  storeOffers,
+  type TransformTarget,
+} from "@snagentic/core";
+import type { connectForWrite } from "./connect";
+import { affectedCounter } from "./platform-actions";
+
+// The install steps that read or write the instance directly, through the open connection.
+export type Connection = Awaited<ReturnType<typeof connectForWrite>>;
+
+export function connectedSteps(
+  connection: Connection,
+  workspace: AuthoringWorkspace,
+  now: () => Date,
+) {
+  const { pager, reader, profile } = connection;
+  return {
+    completeUpdateSets: (sets: readonly { readonly sysId: string }[], signal: AbortSignal) =>
+      completeUpdateSets(
+        reader.writer,
+        sets.map((s) => s.sysId),
+        signal,
+      ),
+    developmentSettings: (
+      values: Readonly<Record<string, string>>,
+      signal: AbortSignal,
+      purpose: "tests" | "demo",
+    ) =>
+      applyDevelopmentSettings(
+        { reader, writer: reader.writer, signal },
+        profile.auth.username,
+        values,
+        purpose === "demo" ? DEMO_SETTINGS_SET : DEVELOPMENT_SETTINGS_SET,
+      ),
+    writeSetting: installSettingWriter({ reader, writer: reader.writer }, profile.auth.username),
+    changedThere: (records: readonly TransformTarget[], signal: AbortSignal) =>
+      changedRecords({ reader, workspace, signal }, String(profile.name), records),
+    // Plugin activations and store installs share the CI/CD progress resource.
+    progress: (progressId: string, signal: AbortSignal) =>
+      readProgress(
+        { pager, now, progress: (id, s) => reader.plugins.progress(id, s) },
+        progressId,
+        signal,
+      ),
+    layouts: (facts: readonly ListFact[], signal: AbortSignal) =>
+      readLayouts(reader, facts, signal),
+    sections: (facts: readonly FormFieldFact[], signal: AbortSignal) =>
+      readSections(reader, facts, signal),
+  };
+}
+
+// What the plan reads live on the instance: update sets in progress (ADR-0018), the store's
+// offer for the pack's applications (spec 011, I3), the settings the modules name (ADR-0064) and
+// the records the client's rows name (ADR-0087).
+export function liveFacts(connection: Connection, now: () => Date) {
+  const { reader, pager } = connection;
+  return {
+    updateSets: {
+      open: (signal: AbortSignal) => openUpdateSets({ pager, statistics: reader, now }, signal),
+    },
+    catalog: {
+      available: (scopes: readonly string[], signal: AbortSignal) =>
+        storeOffers(pager, scopes, signal),
+      installed: (signal: AbortSignal) => installedStoreApps(pager, signal),
+    },
+    settings: installSettings(reader),
+    affected: affectedCounter(pager),
+    existing: {
+      find: (table: string, field: string, values: readonly string[], signal: AbortSignal) =>
+        findExisting(pager, table, field, values, signal),
+    },
+  };
+}

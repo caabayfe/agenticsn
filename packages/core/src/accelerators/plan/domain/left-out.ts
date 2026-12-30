@@ -1,4 +1,5 @@
-import type { InstallPlan, InstallRecord, SkippedModule } from "./install-plan";
+import type { InstallPlan, SkippedModule } from "./install-plan";
+import type { InstallRecord } from "./install-record";
 
 // The modules an install leaves out while it runs, with those that depend on them: for a component
 // the instance refused, or for a record someone changed there (ADR-0082). Pure.

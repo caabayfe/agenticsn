@@ -1,6 +1,8 @@
 // A pack's client workshop (ADR-0091), as its workshop.yaml says it: the sessions a consultant leads,
 // what to show in each, what to ask, and where each answer goes. Pure data.
 
+import type { SessionStory } from "./story";
+
 // How a cell of a data file is made from what the client said.
 export const CONVERSIONS = [
   // A choice's stored value, from the label people see.
@@ -104,6 +106,8 @@ export interface Session {
   // It is always held; a client can do without the others.
   readonly always: boolean;
   readonly shows: readonly Story[];
+  // The process as a client is shown it (ADR-0093).
+  readonly story: SessionStory | null;
   readonly questions: readonly Question[];
 }
 
@@ -141,3 +145,6 @@ export interface Workshop {
   readonly sessions: readonly Session[];
   readonly lists: readonly WorkshopList[];
 }
+
+export const questionsOf = (workshop: Workshop): readonly Question[] =>
+  workshop.sessions.flatMap((session) => session.questions);

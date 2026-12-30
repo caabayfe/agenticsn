@@ -1204,6 +1204,8 @@ Options:
 - `--answer <answer>`: the answer, of those the question takes (one of: yes, no, accept, change, provided, none, discuss)
 - `--value <value>`: the client's own value, with change or provided
 - `--comment <comment>`: what they said; with discuss, who settles it and when
+- `--offer <offer>`: the answer as a story offers it, in its words; in the place of --answer
+- `--words <words...>`: what the client calls the things a story names, such as service=Email
 - `--list <list>`: the list the rows are for, by its name
 - `--rows <rows>`: rows copied from a spreadsheet, with or without the list's headings
 - `--row <row>`: the row the rows take the place of, from 1; no rows removes it (range: 0–9007199254740991)

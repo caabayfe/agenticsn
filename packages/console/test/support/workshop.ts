@@ -49,6 +49,7 @@ const session = (
   always: false,
   held: true,
   shows: [],
+  story: null,
   decided: questions.filter((q) => q.decided).length,
   questions,
   ...overrides,
@@ -186,3 +187,103 @@ export const onWorkshop = (client: ClientWorkshop | null = ACME, from: State = o
 
 export const inSession = (id: string, client: ClientWorkshop = ACME): State =>
   play([{ type: "workshop-session", session: id }], onWorkshop(client)).state;
+
+type Told = NonNullable<WorkshopSession["story"]>;
+type Scene = Told["scenes"][number];
+
+const picture = (
+  kind: Scene["picture"]["kind"],
+  overrides: Partial<Scene["picture"]> = {},
+): Scene["picture"] => ({
+  kind,
+  title: `A ${kind}`,
+  note: null,
+  rows: [],
+  buttons: [],
+  days: [],
+  ...overrides,
+});
+
+const row = (name: string, text: string, share: number | null = null, mark = false) => ({
+  name,
+  text,
+  share,
+  mark,
+});
+
+const scene = (title: string, overrides: Partial<Scene>): Scene => ({
+  title,
+  who: "Carmen",
+  when: "Tuesday",
+  says: `${title}.`,
+  text: "It is told.",
+  picture: picture("ticket"),
+  asks: null,
+  notes: null,
+  built: null,
+  module: null,
+  ...overrides,
+});
+
+const offers = (chosen: number | null) =>
+  ["1 day", "7 days"].map((say, i) => ({ say, ours: i === 1, chosen: i === chosen }));
+
+// One scene for each picture, and one question in each state.
+export const STORY: Told = {
+  title: "Something is broken",
+  words: [
+    { id: "service", say: "A service", value: "Payroll", choices: ["Email"] },
+    { id: "team", say: "Its team", value: "Apps", choices: [] },
+  ],
+  scenes: [
+    scene("Asks", {
+      picture: picture("form", { rows: [row("About", "Pay <roll>")], buttons: ["Send"] }),
+      notes: "Ask the agent",
+      built: "ServiceNow's form",
+      module: "incident",
+    }),
+    scene("Routed", { picture: picture("route", { rows: [row("Slow", "Apps")] }) }),
+    scene("Clock", {
+      picture: picture("clock", {
+        note: "Working hours",
+        rows: [row("Warning", "Wednesday", 50), row("Late", "Friday")],
+      }),
+      asks: {
+        question: "I1",
+        say: "How long?",
+        topic: "Time to solve",
+        state: "open",
+        offers: offers(null),
+        own: null,
+      },
+    }),
+    scene("Teams", { picture: picture("ticket", { rows: [row("Net", "fine", null, true)] }) }),
+    scene("Waits", {
+      picture: picture("days", { days: ["Wednesday", "Thursday"] }),
+      asks: {
+        question: "I2",
+        say: "When?",
+        topic: "Comes back",
+        state: "theirs",
+        offers: offers(0),
+        own: null,
+      },
+    }),
+    scene("Ends", {
+      picture: picture("email", { rows: [row("", "Fixed")], buttons: ["Accept"] }),
+      asks: {
+        question: "I3",
+        say: "Tell them?",
+        topic: "Tell them",
+        state: "later",
+        offers: offers(null),
+        own: null,
+      },
+    }),
+  ],
+};
+
+export const WITH_STORY: ClientWorkshop = {
+  ...ACME,
+  sessions: ACME.sessions.map((s) => (s.id === "incident" ? { ...s, story: STORY } : s)),
+};

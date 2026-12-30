@@ -161,4 +161,12 @@ describe("workshop", () => {
     await expect(show()).rejects.toThrow(broken);
     expect(await readFile(broken, "utf8")).toBe("{ not json");
   });
+
+  it("keeps the words a story uses, and refuses what is not one", async () => {
+    const { save } = await computer();
+    await expect(save({ words: ["Email"] })).rejects.toThrow("a word is given as name=text");
+    await expect(save({ words: ["service=Email"] })).rejects.toThrow("no story uses the word");
+    await expect(save({ question: "I2", offer: "1 day" })).rejects.toThrow("no story asks I2");
+    await expect(save({ offer: "1 day" })).rejects.toThrow("saved with its --question");
+  });
 });

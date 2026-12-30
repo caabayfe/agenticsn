@@ -31,6 +31,7 @@ export { ANSWER_WORDS, type AnswersChange } from "./domain/answers";
 export { ClientFolderError } from "./domain/errors";
 export { LIST_KINDS, type LoadRow } from "./domain/list-load";
 export type { SheetCells, SheetToWrite } from "./domain/sheets";
+export { PICTURES } from "./domain/story";
 export { WorkbookUnreadableError } from "./domain/workbook-errors";
 export { WORKSHOP_KINDS } from "./domain/workshop";
 export type { ClientFolders, Workbooks } from "./ports";

@@ -20,13 +20,14 @@ export async function collectConsoleAssets(directory: string): Promise<ConsoleAs
     format: "esm",
     minify: true,
   });
+  const styles = ["app.css", "story.css"].map((name) => Bun.file(join(page, name)).text());
   const [script] = built.outputs;
   if (!built.success || script === undefined) {
     throw new Error(`the console's page does not build: ${built.logs.join("; ")}`);
   }
   return {
     "index.html": await Bun.file(join(page, "index.html")).text(),
-    "app.css": await Bun.file(join(page, "app.css")).text(),
+    "app.css": (await Promise.all(styles)).join("\n"),
     "app.js": await script.text(),
   };
 }

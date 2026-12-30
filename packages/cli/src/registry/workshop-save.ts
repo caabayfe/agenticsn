@@ -2,6 +2,7 @@ import { ANSWER_WORDS, type AnswersChange, InvalidInputError, saveAnswers } from
 import { z } from "zod";
 import { defineUseCase, type UseCaseContext } from "./use-case";
 import { HELP_GROUPS } from "./use-case-help";
+import { wordsOf } from "./workshop-story";
 import { ClientWorkshopView, renderClient, workshopDependencies } from "./workshop-view";
 
 const Input = z.object({
@@ -11,6 +12,14 @@ const Input = z.object({
   answer: z.enum(ANSWER_WORDS).optional().describe("the answer, of those the question takes"),
   value: z.string().optional().describe("the client's own value, with change or provided"),
   comment: z.string().optional().describe("what they said; with discuss, who settles it and when"),
+  offer: z
+    .string()
+    .optional()
+    .describe("the answer as a story offers it, in its words; in the place of --answer"),
+  words: z
+    .array(z.string())
+    .optional()
+    .describe("what the client calls the things a story names, such as service=Email"),
   list: z.string().optional().describe("the list the rows are for, by its name"),
   rows: z
     .string()
@@ -36,11 +45,20 @@ type Input = z.output<typeof Input>;
 
 function questionOf(input: Input): AnswersChange["question"] {
   const { question: id, answer, value = "", comment = "" } = input;
+  if (input.offer !== undefined) return undefined;
   if (id === undefined && answer === undefined) return undefined;
   if (id === undefined || answer === undefined) {
     throw new InvalidInputError("an answer is saved with its --question and its --answer");
   }
   return { id, answer, value, comment };
+}
+
+function offerOf({ question, answer, offer: say }: Input): AnswersChange["offer"] {
+  if (say === undefined) return undefined;
+  if (question === undefined || answer !== undefined) {
+    throw new InvalidInputError("an --offer is saved with its --question, and no --answer");
+  }
+  return { question, say };
 }
 
 function renameOf({ rename: from, to, list }: Input): AnswersChange["rename"] {
@@ -115,13 +133,15 @@ export const workshopSave = defineUseCase({
   arguments: ["pack", "client"],
   async handle(input, context) {
     const [question, list, session] = [questionOf(input), listOf(input, context), sessionOf(input)];
-    const rename = renameOf(input);
+    const [rename, offer, words] = [renameOf(input), offerOf(input), wordsOf(input.words)];
     const deps = await workshopDependencies(context);
     return saveAnswers(deps, input, {
       ...(question === undefined ? {} : { question }),
       ...(list === undefined ? {} : { list }),
       ...(session === undefined ? {} : { session }),
       ...(rename === undefined ? {} : { rename }),
+      ...(offer === undefined ? {} : { offer }),
+      ...(words === undefined ? {} : { words }),
     });
   },
   render: renderClient,

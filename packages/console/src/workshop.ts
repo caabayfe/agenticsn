@@ -24,9 +24,25 @@ export type Draft =
       readonly cells: readonly string[];
     }
   // Rows copied from a spreadsheet.
-  | { readonly kind: "paste"; readonly list: string; readonly text: string };
+  | { readonly kind: "paste"; readonly list: string; readonly text: string }
+  // What the client calls the things a story names, by the word's id.
+  | { readonly kind: "words"; readonly words: Readonly<Record<string, string>> };
+
+// Showing a session to the client as its story (ADR-0093).
+export type StoryAction =
+  | { readonly type: "workshop-story"; readonly session: string }
+  | { readonly type: "workshop-story-close" }
+  | { readonly type: "workshop-story-scene"; readonly at: number }
+  | {
+      readonly type: "workshop-story-offer";
+      readonly question: string;
+      readonly offer: string;
+    }
+  | { readonly type: "workshop-story-later"; readonly question: string }
+  | { readonly type: "workshop-story-words" };
 
 export type WorkshopAction =
+  | StoryAction
   // Opens the workshop where the person left it.
   | { readonly type: "workshop" }
   | { readonly type: "workshop-clients" }
@@ -46,6 +62,7 @@ export type WorkshopAction =
       readonly text: string;
     }
   | { readonly type: "workshop-cell"; readonly at: number; readonly text: string }
+  | { readonly type: "workshop-word"; readonly word: string; readonly text: string }
   | { readonly type: "workshop-save"; readonly replace?: boolean }
   | { readonly type: "workshop-cancel" }
   | { readonly type: "workshop-defaults"; readonly on: boolean }
@@ -59,6 +76,8 @@ export interface WorkshopPlace {
   readonly name: string;
   // The session that is open; null for all of them.
   readonly session: string | null;
+  // The scene of its story the client is shown; null while they are shown none.
+  readonly scene: number | null;
   readonly draft: Draft | null;
   // Whether our defaults stand for what nobody answered.
   readonly takeDefaults: boolean;
@@ -75,6 +94,7 @@ export const NO_WORKSHOP: WorkshopPlace = {
   client: null,
   name: "",
   session: null,
+  scene: null,
   draft: null,
   takeDefaults: false,
   made: null,

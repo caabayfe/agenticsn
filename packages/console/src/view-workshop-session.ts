@@ -109,8 +109,11 @@ function questionCard(state: State, client: ClientWorkshop, question: WorkshopQu
 }
 
 function stories(state: State, session: WorkshopSession): Markup {
-  if (session.shows.length === 0 && session.built === null) return NOTHING;
+  if (session.shows.length === 0 && session.built === null && session.story === null) {
+    return NOTHING;
+  }
   return html`<section class="part"><h2>Show</h2>
+    ${session.story === null ? NOTHING : html`<p>Start with the story: people, no technical words, and the first questions asked where they matter. Nothing else is on the screen.</p><p><button type="button" id="ws-story" class="primary" data-do="workshop-story" data-value="${session.id}"${whileWorking(state)}>Show it to the client</button></p>`}
     ${
       session.shows.length === 0
         ? NOTHING

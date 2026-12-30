@@ -1,10 +1,14 @@
 // Whether a workshop fits its own pack: everything it names exists, so that an answer never goes
 // nowhere. Pure.
 import type { DataEntity, Manifest } from "../../pack/domain/manifest-types";
-import type { Question, Workshop, WorkshopList, Write } from "./workshop";
-
-export const questionsOf = (workshop: Workshop): readonly Question[] =>
-  workshop.sessions.flatMap((session) => session.questions);
+import { storyProblems } from "./check-story";
+import {
+  type Question,
+  questionsOf,
+  type Workshop,
+  type WorkshopList,
+  type Write,
+} from "./workshop";
 
 const repeated = (what: string, names: readonly string[]): string[] =>
   [...new Set(names.filter((name, i) => names.indexOf(name) !== i))].map(
@@ -142,6 +146,7 @@ export function workshopProblems(workshop: Workshop, manifest: Manifest): readon
         ? []
         : [`session ${s.id}: the pack has no module ${s.built}`],
     ),
+    ...workshop.sessions.flatMap((s) => storyProblems(s, workshop, modules)),
     ...questions.flatMap((q) => questionProblems(q, manifest, lists, entities)),
     ...workshop.lists.flatMap((l) => listProblems(l, [...lists.keys()], asked, entities)),
   ];

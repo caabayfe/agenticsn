@@ -13,7 +13,16 @@ import {
   runIn,
   workspaceIn,
 } from "../src/dom-actions";
-import { type Action, type Effect, INITIAL, type Painted, step, tint, view } from "../src/index";
+import {
+  type Action,
+  type Effect,
+  INITIAL,
+  type Painted,
+  step,
+  storyKey,
+  tint,
+  view,
+} from "../src/index";
 import { drawDiagrams, lightOnPointing } from "./diagram";
 import { jumpWithinPage, measureHeader } from "./jumps";
 
@@ -98,6 +107,20 @@ function pressing(down: boolean): void {
   setTimeout(paint, 0);
 }
 
+// What had the keyboard when the console went to work: it is disabled until the answer is in.
+let held = "";
+
+function keyboardOn(): string {
+  const { activeElement: on } = document;
+  return on === null || on === document.body ? held : on.id;
+}
+
+function keepKeyboard(id: string): void {
+  const before = id === "" ? null : document.getElementById(id);
+  if (before !== document.activeElement) before?.focus();
+  held = before === null || before === document.activeElement ? "" : id;
+}
+
 // Replaces only the regions whose markup changed, and keeps the keyboard where it was.
 function paint(): void {
   if (press.down) {
@@ -105,7 +128,7 @@ function paint(): void {
     return;
   }
   const next = view(state);
-  const focused = document.activeElement?.id ?? "";
+  const focused = keyboardOn();
   // How far the person had read in the panel: its next stage may repaint what they read.
   const read = document.querySelector(".dbody")?.scrollTop ?? 0;
   // The panel slides in when it opens and not at each repaint: a click would miss what moves.
@@ -125,9 +148,7 @@ function paint(): void {
   const wanted = document.querySelector("[autofocus]")?.id ?? "";
   const appeared = wanted !== "" && wanted !== asking.field;
   asking.field = wanted;
-  if (!appeared && focused !== "" && document.activeElement?.id !== focused) {
-    document.getElementById(focused)?.focus();
-  }
+  keepKeyboard(appeared ? "" : focused);
   place();
 }
 
@@ -318,7 +339,9 @@ document.addEventListener("input", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && state.panel !== null) dispatch({ type: "close-panel" });
+  if (event.key === "Escape" && state.panel !== null) return dispatch({ type: "close-panel" });
+  const led = event.target instanceof HTMLInputElement ? null : storyKey(state, event.key);
+  if (led !== null) dispatch(led);
 });
 
 type Submitted =

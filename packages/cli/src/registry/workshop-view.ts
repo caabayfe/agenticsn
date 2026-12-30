@@ -9,6 +9,7 @@ import {
 import { z } from "zod";
 import { resolvePath } from "./init";
 import type { UseCaseContext } from "./use-case";
+import { StoryView } from "./workshop-story";
 
 // The workshop with a client, as show and save give it and the console draws it (ADR-0091).
 
@@ -58,6 +59,7 @@ const Session = z.object({
   always: z.boolean(),
   held: z.boolean().describe("whether this client takes it"),
   shows: z.array(z.object({ show: z.string(), notice: z.string() })).readonly(),
+  story: StoryView.nullable().describe("the process as a client is shown it (ADR-0093)"),
   decided: z.number(),
   questions: z.array(Question).readonly(),
 });

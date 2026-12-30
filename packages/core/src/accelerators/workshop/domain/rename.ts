@@ -2,8 +2,7 @@
 
 import { InvalidInputError } from "../../../kernel/errors";
 import type { AnswersChange, ClientAnswers, ListRow } from "./answers";
-import { questionsOf } from "./check-workshop";
-import type { Workshop, WorkshopList } from "./workshop";
+import { questionsOf, type Workshop, type WorkshopList } from "./workshop";
 
 type Rename = NonNullable<AnswersChange["rename"]>;
 
@@ -54,8 +53,14 @@ export function renamed(workshop: Workshop, said: ClientAnswers, change: Rename)
       ? [[id, { ...answer, value: to }] as const]
       : [];
   });
+  // What a story calls it (ADR-0093).
+  const words = workshop.sessions
+    .flatMap((session) => session.story?.words ?? [])
+    .filter((word) => word.list === name && same(said.words[word.id], from))
+    .map((word) => [word.id, to] as const);
   return {
     ...said,
+    words: { ...said.words, ...Object.fromEntries(words) },
     answers: { ...said.answers, ...Object.fromEntries(answers) },
     lists: { ...said.lists, ...Object.fromEntries(lists) },
   };

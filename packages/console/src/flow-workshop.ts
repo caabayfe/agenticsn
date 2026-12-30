@@ -4,6 +4,7 @@
 
 import { outputOf, type WorkshopSaveInput } from "./api";
 import { listsStep, readRows } from "./flow-lists";
+import { isStoryAction, storyStep, wordsKept } from "./flow-story";
 import { only, run, type State, type Step } from "./state";
 import {
   type AnswerWord,
@@ -52,6 +53,7 @@ function save(state: State, change: Change, client = place(state).client?.client
 function kept(state: State): Change | null {
   const { client, draft } = place(state);
   if (client === null || draft === null || draft.kind === "paste") return null;
+  if (draft.kind === "words") return wordsKept(state, draft);
   if (draft.kind === "row") {
     const { list, row, cells } = draft;
     const before = row === null ? [] : (listIn(client, list)?.rows[row - 1] ?? []);
@@ -108,6 +110,9 @@ function written(draft: Draft | null, action: WorkshopAction): Draft | null {
   if (action.type === "workshop-cell" && draft?.kind === "row") {
     return { ...draft, cells: draft.cells.map((c, i) => (i === action.at ? action.text : c)) };
   }
+  if (action.type === "workshop-word" && draft?.kind === "words") {
+    return { ...draft, words: { ...draft.words, [action.word]: action.text } };
+  }
   if (action.type !== "workshop-write") return draft;
   if (draft?.kind === "paste" && action.at === "text") return { ...draft, text: action.text };
   if (draft?.kind !== "answer" || action.at === "text") return draft;
@@ -155,13 +160,14 @@ const opened = (state: State, client: string): Step =>
 
 // What moves on from the answer being written.
 function moved(state: State, action: WorkshopAction): Step {
+  if (isStoryAction(action)) return storyStep(state, action, save);
   switch (action.type) {
     case "workshop-clients":
       return toClients(state);
     case "workshop-open":
       return opened(state, action.client);
     case "workshop-session":
-      return only(at(state, { session: action.session }));
+      return only(at(state, { session: action.session, scene: null }));
     case "workshop-held":
       return save(
         state,
@@ -200,6 +206,7 @@ export function workshopStep(state: State, action: WorkshopAction): Step {
       return start(state);
     case "workshop-write":
     case "workshop-cell":
+    case "workshop-word":
       return only(at(state, { draft: written(place(state).draft, action) }));
     case "workshop-save":
       return pressed(state, action.replace === true);

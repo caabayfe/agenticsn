@@ -6,6 +6,7 @@ import type { CheckedAnswers, OpenPoint } from "./check-answers";
 import { HOURS_HINT } from "./check-values";
 import type { DataFile } from "./data-files";
 import { type ListKind, listKind } from "./list-load";
+import { type ToldStory, toldStory } from "./tell-story";
 import type {
   ListColumn,
   Question,
@@ -48,8 +49,9 @@ interface QuestionView {
   readonly open: readonly string[];
 }
 
-interface SessionView extends Omit<Session, "questions" | "shows"> {
+interface SessionView extends Omit<Session, "questions" | "shows" | "story"> {
   readonly shows: readonly Story[];
+  readonly story: ToldStory | null;
   // Whether this client takes it.
   readonly held: boolean;
   readonly decided: number;
@@ -129,6 +131,7 @@ function asksValue(question: Question, names: Names): ValueAsked | null {
 }
 
 export interface Examined {
+  readonly client: string;
   readonly workshop: Workshop;
   readonly files: readonly DataFile[];
   readonly said: ClientAnswers;
@@ -192,6 +195,7 @@ export function workshopView(examined: Examined): WorkshopView {
     const questions = session.questions.map((q) => questionView(q, examined, names));
     return {
       ...session,
+      story: session.story === null ? null : toldStory(session.story, { ...examined, names }),
       held: !said.without.includes(session.id),
       decided: questions.filter((q) => q.decided).length,
       questions,

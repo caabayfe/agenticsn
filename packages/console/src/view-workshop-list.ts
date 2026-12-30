@@ -77,7 +77,8 @@ export function listEditor(state: State, list: WorkshopList): Markup {
   const { draft, lists } = state.workshop;
   const { incoming } = lists;
   const busy = whileWorking(state);
-  const mine = draft !== null && draft.kind !== "answer" && draft.list === list.name ? draft : null;
+  const listed = draft?.kind === "row" || draft?.kind === "paste" ? draft : null;
+  const mine = listed?.list === list.name ? listed : null;
   const id = list.name.replaceAll(/\W+/g, "-");
   return html`<section class="ws-list"><h4>${list.name} <span class="hint">${list.rows.length === 0 ? "empty" : counted(list.rows.length, "row")}</span></h4>
     <p class="hint">${list.say}.</p>${rows(state, list)}

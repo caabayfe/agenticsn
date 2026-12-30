@@ -18,6 +18,7 @@ import {
   WorkshopOpenError,
 } from "../domain/errors";
 import { type ListFile, listFiles } from "../domain/list-files";
+import { withOffer, withWords } from "../domain/offers";
 import { decisionsPage, handWorkPage } from "../domain/pages";
 import { renamed } from "../domain/rename";
 import { type Examined, type WorkshopView, workshopView } from "../domain/view";
@@ -60,9 +61,10 @@ function examine({ workshop, files }: PackWorkshop, said: ClientAnswers) {
   return { now: look(false), withDefaults: look(true) };
 }
 
-function viewOf(pack: PackWorkshop, said: ClientAnswers): WorkshopView {
+function viewOf(pack: PackWorkshop, client: string, said: ClientAnswers): WorkshopView {
   const { now, withDefaults } = examine(pack, said);
   const examined: Examined = {
+    client,
     workshop: pack.workshop,
     files: pack.files,
     said,
@@ -93,7 +95,7 @@ const shown = (
 ): ClientWorkshop => ({
   client,
   file: deps.clients.file(deps.folder, pack.pack, client),
-  ...viewOf(pack, said),
+  ...viewOf(pack, client, said),
 });
 
 // The pack's workshop, and the clients it was started with on this computer.
@@ -149,9 +151,11 @@ export async function saveAnswers(
   change: AnswersChange,
 ): Promise<ClientWorkshop> {
   const { pack, client, said } = await opened(deps, query);
+  const { rename, offer, words } = change;
   const changed = changedAnswers(pack.workshop, said ?? NO_ANSWERS, change);
-  const { rename } = change;
-  const next = rename === undefined ? changed : renamed(pack.workshop, changed, rename);
+  const named = rename === undefined ? changed : renamed(pack.workshop, changed, rename);
+  const offered = offer === undefined ? named : withOffer(pack.workshop, named, offer);
+  const next = words === undefined ? offered : withWords(pack.workshop, offered, words);
   return keepAnswers(deps, { pack, client, said: next });
 }
 

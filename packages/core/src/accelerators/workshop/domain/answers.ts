@@ -2,9 +2,8 @@
 // that is incomplete is kept too: check-answers.ts says what is still open. Pure.
 import { InvalidInputError } from "../../../kernel/errors";
 import { fieldsOf, trimmedText } from "../../../kernel/untyped";
-import { questionsOf } from "./check-workshop";
 import { AnswersUnreadableError } from "./errors";
-import type { Question, Workshop, WorkshopList } from "./workshop";
+import { type Question, questionsOf, type Workshop, type WorkshopList } from "./workshop";
 
 const ANSWERS_VERSION = 1;
 
@@ -38,9 +37,17 @@ export interface ClientAnswers {
   readonly without: readonly string[];
   // Names their ServiceNow has and no row gives, by list: rows may name them (ADR-0092).
   readonly known: Readonly<Record<string, readonly string[]>>;
+  // What they call the things a story names (ADR-0093), by the word's id.
+  readonly words: Readonly<Record<string, string>>;
 }
 
-export const NO_ANSWERS: ClientAnswers = { answers: {}, lists: {}, without: [], known: {} };
+export const NO_ANSWERS: ClientAnswers = {
+  answers: {},
+  lists: {},
+  without: [],
+  known: {},
+  words: {},
+};
 
 export function optionsOf({ kind, none }: Question): readonly AnswerWord[] {
   if (kind === "confirm") return ["yes", "no"];
@@ -93,6 +100,7 @@ export function answersFrom(document: unknown, file: string): ClientAnswers {
     lists: Object.fromEntries(lists),
     without: Array.isArray(without) ? without.map(trimmedText) : [],
     known: Object.fromEntries(known),
+    words: rowFrom(fields?.["words"]),
   };
 }
 
@@ -120,6 +128,10 @@ export interface AnswersChange {
     readonly replace: boolean;
   };
   readonly session?: { readonly id: string; readonly held: boolean };
+  // An answer given inside a story, by the words it is offered in (ADR-0093).
+  readonly offer?: { readonly question: string; readonly say: string };
+  // What the client calls the things the stories name, by the word's id.
+  readonly words?: Readonly<Record<string, string>>;
   // A name of a list as ServiceNow has it: every row that uses the first one then uses it.
   readonly rename?: { readonly list: string; readonly from: string; readonly to: string };
 }

@@ -29,6 +29,7 @@ export {
   type PluginInventory,
   type StoreApp,
 } from "./application/list-plugins";
+export { type ProgressDependencies, readProgress } from "./application/read-progress";
 export {
   installedStoreApps,
   type StoreUpdateDependencies,

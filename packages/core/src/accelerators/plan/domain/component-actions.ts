@@ -56,7 +56,9 @@ export function actionOf(check: ComponentCheck): ComponentDecision {
     case "available":
       return {
         action: "install",
-        reason: `in the store, not installed: installed by the install at ${check.version ?? ""}`,
+        reason: check.again
+          ? `there but inactive, as an install that was cut leaves it: installed again by the install at ${check.version ?? ""}`
+          : `in the store, not installed: installed by the install at ${check.version ?? ""}`,
       };
     case "missing":
       return blocked(
@@ -67,6 +69,8 @@ export function actionOf(check: ComponentCheck): ComponentDecision {
     case "inactive":
       return check.kind === "plugin"
         ? { action: "activate", reason: "installed, inactive: activated by the install" }
-        : blocked("an inactive store application: activate it in Application Manager (spike S-F)");
+        : blocked(
+            "inactive, and the store does not offer it to this instance: repair it in Application Manager",
+          );
   }
 }

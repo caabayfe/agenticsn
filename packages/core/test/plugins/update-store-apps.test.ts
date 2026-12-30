@@ -107,8 +107,8 @@ describe("updateStoreApps (ADR-0088)", () => {
       {
         name: "snagentic: updates",
         packages: [
-          { sysId: "id-a", version: "2.0.0" },
-          { sysId: "id-b", version: "1.1.0" },
+          { sysId: "id-a", scope: "sn_a", version: "2.0.0" },
+          { sysId: "id-b", scope: "sn_b", version: "1.1.0" },
         ],
       },
     ]);

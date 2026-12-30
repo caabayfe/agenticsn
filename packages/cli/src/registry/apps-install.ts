@@ -56,7 +56,13 @@ export const appsInstall = defineUseCase({
       throw new ConfirmationRequiredError(`installing ${input.scope}`);
     }
     const { name, pager, reader } = await connectForWrite(context, input.instance, run.signal);
-    const deps = { pager, installer: reader.apps, sleep: context.sleep, now: context.clock };
+    const deps = {
+      pager,
+      installer: reader.apps,
+      batches: reader.appBatches,
+      sleep: context.sleep,
+      now: context.clock,
+    };
     const outcome = await installStoreApp(
       deps,
       name,

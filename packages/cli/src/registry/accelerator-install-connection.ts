@@ -13,6 +13,7 @@ import {
   type ListFact,
   openUpdateSets,
   readLayouts,
+  readProgress,
   readSections,
   storeOffers,
   type TransformTarget,
@@ -23,8 +24,12 @@ import { affectedCounter } from "./platform-actions";
 // The install steps that read or write the instance directly, through the open connection.
 export type Connection = Awaited<ReturnType<typeof connectForWrite>>;
 
-export function connectedSteps(connection: Connection, workspace: AuthoringWorkspace) {
-  const { reader, profile } = connection;
+export function connectedSteps(
+  connection: Connection,
+  workspace: AuthoringWorkspace,
+  now: () => Date,
+) {
+  const { pager, reader, profile } = connection;
   return {
     completeUpdateSets: (sets: readonly { readonly sysId: string }[], signal: AbortSignal) =>
       completeUpdateSets(
@@ -48,7 +53,11 @@ export function connectedSteps(connection: Connection, workspace: AuthoringWorks
       changedRecords({ reader, workspace, signal }, String(profile.name), records),
     // Plugin activations and store installs share the CI/CD progress resource.
     progress: (progressId: string, signal: AbortSignal) =>
-      reader.plugins.progress(progressId, signal),
+      readProgress(
+        { pager, now, progress: (id, s) => reader.plugins.progress(id, s) },
+        progressId,
+        signal,
+      ),
     layouts: (facts: readonly ListFact[], signal: AbortSignal) =>
       readLayouts(reader, facts, signal),
     sections: (facts: readonly FormFieldFact[], signal: AbortSignal) =>

@@ -184,7 +184,7 @@ export const acceleratorInstall = defineUseCase({
               { root, instance: name, pack: input.pack },
               callerFor(context, run),
             ),
-            ...connectedSteps(connection, context.authoring(root).workspace),
+            ...connectedSteps(connection, context.authoring(root).workspace, context.clock),
           },
           journal: context.installJournal(root, name),
           actions: platformActions(connection, { clock: context.clock, sleep: context.sleep }),

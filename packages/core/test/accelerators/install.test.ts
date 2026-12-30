@@ -385,7 +385,7 @@ describe("deciding what the install does with each component", () => {
     ]);
     expect(decided({ kind: "app", state: "inactive" })).toEqual([
       "blocked",
-      "an inactive store application: activate it in Application Manager (spike S-F)",
+      "inactive, and the store does not offer it to this instance: repair it in Application Manager",
     ]);
     expect(decided({ state: "inactive" })[0]).toBe("activate");
   });

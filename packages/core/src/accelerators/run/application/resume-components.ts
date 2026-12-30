@@ -28,6 +28,11 @@ export async function resumeLost(
         const detail = `finished on the instance after the run lost it (progress ${progressId})`;
         return { outcome: "done", detail };
       }
+      // Not done, so the run asks for it again.
+      if (p.status === "cut") {
+        const detail = `cut short on the instance, which no longer works on it (progress ${progressId}): asked again`;
+        return { outcome: "skipped", detail };
+      }
       if (p.status === "pending" || p.status === "running")
         throw new ComponentChangeRunningError(name, p.status, p.percent, progressId);
       throw new ComponentChangeFailedError(name, p.status, p.error || p.message, progressId);

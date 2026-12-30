@@ -6,7 +6,8 @@ export { olderThan };
 // Whether a pack's modules can be installed on an instance, from the mirror's component
 // inventory alone (ADR-0026: check reads no instance). Pure.
 
-// available: a store application the instance lacks and the store offers (spec 011, I3).
+// available: a store application the store offers and the instance lacks, or holds inactive, as a
+// server that stops during an install leaves it (spec 011, I3).
 // upgradable: a store application older than the module needs, which the store offers new
 // enough, on an instance where the install may update it (ADR-0088).
 export type ComponentState =
@@ -46,6 +47,8 @@ export interface ComponentCheck {
   readonly upgradeTo?: string;
   // too-old application: the store's version, where the store offers one it may install here.
   readonly offered?: string;
+  // available: it is there, inactive, and is installed again.
+  readonly again?: true;
 }
 
 export interface CapabilityReport {
@@ -114,6 +117,11 @@ function checkComponent(
     return offers(required, offer)
       ? { ...base, state: "available", version: offer.version }
       : { ...base, state: "missing", version: null };
+  }
+  if (required.kind === "app" && !installed.active) {
+    return offers(required, offer)
+      ? { ...base, state: "available", version: offer.version, again: true }
+      : { ...base, state: "inactive", version: installed.version };
   }
   const old = required.minVersion !== null && olderThan(installed.version, required.minVersion);
   if (old && required.kind === "app") return olderApp(base, installed, offer, upgrades);

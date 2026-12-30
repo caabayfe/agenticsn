@@ -65,7 +65,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
       { table: "pa_indicators", reason: "permission denied", records: ["ACC MTTR"], action: "a" },
     ],
   },
-  load: { entities: [], stopped: false },
+  load: { entities: [], complete: true },
   "take-over": {
     taken: [
       {

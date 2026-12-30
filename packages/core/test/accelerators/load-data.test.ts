@@ -59,12 +59,15 @@ const templates = (files = TEMPLATES): DataTemplates => ({
 
 function importer(
   statusOf: (table: string, row: Record<string, string>) => ImportStatus = () => "inserted",
+  message?: string,
 ) {
   const posted: { table: string; row: Record<string, string> }[] = [];
   const writer: ImportSetWriter = {
     post: async (table, row) => {
       posted.push({ table, row: { ...row } });
-      return { status: statusOf(table, { ...row }), sysId: "s" };
+      const status = statusOf(table, { ...row });
+      const said = status === "error" && message !== undefined ? { message } : {};
+      return { status, sysId: `id of ${row["name"]}`, ...said };
     },
   };
   return { writer, posted };
@@ -95,30 +98,36 @@ describe("accelerator load (ADR-0026, item 3)", () => {
         {
           entity: "company",
           counts: { inserted: 1, updated: 1, ignored: 0, skipped: 0, error: 0 },
+          added: [{ key: "Acme", sysId: "id of Acme" }],
+          left: [],
           failed: [],
           problems: [],
         },
         {
           entity: "location",
           counts: { inserted: 1, updated: 0, ignored: 0, skipped: 0, error: 0 },
+          added: [{ key: "Sydney", sysId: "id of Sydney" }],
+          left: [],
           failed: [],
           problems: [],
         },
       ],
-      stopped: false,
+      complete: true,
     });
   });
 
-  it("stops after the first entity with rows the instance did not take, naming them by key only", async () => {
+  it("goes on after a row the instance did not take, and names it by key only", async () => {
     const { writer, posted } = importer((_t, row) =>
       row["name"] === "Acme" ? "error" : "inserted",
     );
     const result = await loadData({ packs, templates: templates(), importer: writer }, QUERY);
-    expect(result.stopped).toBe(true);
-    expect(result.entities).toEqual([
+    expect(result.complete).toBe(false);
+    expect(result.entities.slice(0, 1)).toEqual([
       {
         entity: "company",
         counts: { inserted: 1, updated: 0, ignored: 0, skipped: 0, error: 1 },
+        added: [{ key: "Globex", sysId: "id of Globex" }],
+        left: [],
         failed: ["Acme"],
         problems: [
           {
@@ -129,8 +138,35 @@ describe("accelerator load (ADR-0026, item 3)", () => {
         ],
       },
     ]);
-    expect(posted.some((p) => p.table === "imp_location")).toBe(false);
+    expect(posted.some((p) => p.table === "imp_location")).toBe(true);
     expect(JSON.stringify(result)).not.toContain("secret");
+  });
+
+  it("leaves to a person a row that would change what the client has, and is still complete", async () => {
+    const { writer } = importer(
+      (_t, row) => (row["name"] === "Acme" ? "error" : "inserted"),
+      "Transform error: ACC_LEFT: the group is not one the pack created",
+    );
+    const result = await loadData({ packs, templates: templates(), importer: writer }, QUERY);
+    expect(result.complete).toBe(true);
+    expect(result.entities[0]).toEqual({
+      entity: "company",
+      counts: { inserted: 1, updated: 0, ignored: 0, skipped: 0, error: 0 },
+      added: [{ key: "Globex", sysId: "id of Globex" }],
+      left: [{ reason: "the group is not one the pack created", rows: ["Acme"] }],
+      failed: [],
+      problems: [],
+    });
+  });
+
+  it("marks only the pack's demo rows, which alone may update a record that is there", async () => {
+    const marks = async (source: { kind: "demo" } | typeof QUERY.source) => {
+      const { writer, posted } = importer();
+      await loadData({ packs, templates: templates(), importer: writer }, { ...QUERY, source });
+      return new Set(posted.map((p) => p.row["u_demo"]));
+    };
+    expect(await marks({ kind: "demo" })).toEqual(new Set(["true"]));
+    expect(await marks(QUERY.source)).toEqual(new Set([undefined]));
   });
 
   it("loads nothing until every template passes", async () => {
@@ -152,7 +188,7 @@ describe("accelerator load (ADR-0026, item 3)", () => {
       "imp_company Demo company",
       "imp_location Demo city",
     ]);
-    expect(result.stopped).toBe(false);
+    expect(result.complete).toBe(true);
   });
 
   it("needs confirmation, and stops when cancelled", async () => {

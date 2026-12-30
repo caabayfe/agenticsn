@@ -13,6 +13,13 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   too; `--keep-apps` leaves the applications as they are, except those a
   module needs newer. The report lists the versions, for test and production to take (ADR-0088).
 
+### Changed
+
+- A client's own data only adds (ADR-0092). A load marks the pack's demo rows, and only those update
+  a record that is there. Rows that would change what the client has are listed for a person. A row
+  the instance refuses no longer stops the others, and `accelerator load` reports each record it
+  added with its id. Its output says `complete` where it said `stopped`.
+
 ### Fixed
 
 - An application that a stopped server left half installed is installed again, with the parts it

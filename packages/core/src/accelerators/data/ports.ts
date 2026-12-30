@@ -14,7 +14,7 @@ export interface DataTemplates {
 export type ImportStatus = "inserted" | "updated" | "ignored" | "skipped" | "error";
 
 // The Import Set API on a development instance (spike S-B): one request per row, transformed
-// synchronously. Never retried: a row whose outcome is unknown fails, and the load stops.
+// synchronously. Never retried: a row whose outcome is unknown fails.
 export interface ImportSetWriter {
   post(
     table: string,

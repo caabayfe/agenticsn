@@ -47,6 +47,14 @@ describe("Import Set API writer", () => {
     });
   });
 
+  it("keeps both of the platform's messages, because either may hold the pack's reason", async () => {
+    const { poster } = api([
+      { status: "error", status_message: "Row failed", error_message: "ACC_LEFT: not ours" },
+    ]);
+    const { message } = await new ImportSetApiWriter(poster).post("t", {}, signal);
+    expect(message).toBe("Row failed ACC_LEFT: not ours");
+  });
+
   it("takes an answer without a known status as an error", async () => {
     expect(
       await new ImportSetApiWriter(api([{ status: "odd" }]).poster).post("t", {}, signal),

@@ -66,7 +66,7 @@ describe("accelerator load", () => {
     expect(posted).toEqual(["imp_location Sydney HQ", "imp_location Melbourne"]);
     expect(output).toMatchObject({
       instance: "pdi",
-      stopped: true,
+      complete: false,
       entities: [{ entity: "location", failed: ["Melbourne"] }],
     });
     const text = acceleratorLoad.render(output as never, "text");
@@ -74,10 +74,17 @@ describe("accelerator load", () => {
     expect(text).toContain(
       "  not taken (1): the transform failed it\n    rows: Melbourne\n    fix: ",
     );
+    expect(text).toContain("not complete: fix the rows not taken");
     expect(acceleratorLoad.exitCode(output as never)).toBe(1);
-    const done = { ...(output as never as Record<string, unknown>), stopped: false, entities: [] };
+    const done = { ...(output as never as Record<string, unknown>), complete: true, entities: [] };
     expect(acceleratorLoad.render(done as never, "text")).toBe("loaded into pdi");
     expect(acceleratorLoad.exitCode(done as never)).toBe(0);
+    const [entity] = (output as { entities: readonly object[] }).entities;
+    const left = [{ reason: "the group is not one the pack created", rows: ["Network / ana"] }];
+    const person = { ...done, entities: [{ ...entity, left, problems: [] }] };
+    expect(acceleratorLoad.render(person as never, "text")).toContain(
+      "  left to a person (1): the group is not one the pack created\n    rows: Network / ana",
+    );
   });
 
   it("refuses a connection that cannot load through import sets", async () => {

@@ -22,9 +22,9 @@ export class ImportSetApiWriter implements ImportSetWriter {
     const first: unknown = Array.isArray(result) ? result[0] : undefined;
     const status = String(fieldOf(first, "status") ?? "");
     // A row the transform skips or fails carries its reason (status_message or error_message).
-    const message = String(
-      fieldOf(first, "status_message") ?? fieldOf(first, "error_message") ?? "",
-    );
+    const message = [fieldOf(first, "status_message"), fieldOf(first, "error_message")]
+      .filter((part) => typeof part === "string" && part !== "")
+      .join(" ");
     return {
       status: STATUSES.find((s) => s === status) ?? "error",
       sysId: String(fieldOf(first, "sys_id") ?? ""),

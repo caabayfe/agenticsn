@@ -93,6 +93,10 @@ the developer's own project.
   page of the project while it is built, in the sandboxed worker, and the answer of a background
   script, which snagentic never runs. The worst case is a build that is slow or stops on the
   developer's own computer.
+- **`glob` 14.0.9** (2026-12-31, two advisories published that night): ignore patterns that leave out
+  too much or too little. It comes with the SDK's `@fastify/static`, which accepts `^14`; the only fix
+  is 15.0.14, a new major. Only that package's file server calls it, to list the folder it serves, and
+  snagentic never starts a server of the SDK: it calls `build` and `transform`.
 
 ## Register
 
@@ -106,3 +110,5 @@ the developer's own project.
 | GHSA-f3vc-4w2g-4762 | domutils | 3.2.2 | `@servicenow/sdk`, `@servicenow/sdk-api` | moderate | accepted | Stack overflow in text extraction, used only on a background script's answer, which snagentic never runs; same fix | 2027-03-25 |
 | GHSA-5pwf-qwq7-cwxj | domutils | 3.2.2 | `@servicenow/sdk`, `@servicenow/sdk-api` | moderate | accepted | Stack overflow in findOne(), used only on a background script's answer, which snagentic never runs; same fix | 2027-03-25 |
 | GHSA-pvqx-4ghw-x6gp | domutils | 3.2.2 | `@servicenow/sdk`, `@servicenow/sdk-api` | moderate | accepted | Slow comparison of nested nodes' positions, which nothing here calls; same fix | 2027-03-25 |
+| GHSA-ph72-6qx5-m2gq | glob | 14.0.9 | `@servicenow/sdk`, `@servicenow/sdk-api` | moderate | accepted | An option (`includeChildMatches: false`) that nothing here sets, in a file server snagentic never starts; the only fix is a new major the SDK's @fastify/static does not accept; see above | 2027-03-31 |
+| GHSA-w4g8-mp59-hhc3 | glob | 14.0.9 | `@servicenow/sdk`, `@servicenow/sdk-api` | low | accepted | An ignored folder is still read when the pattern names it literally, in a file server snagentic never starts; same fix | 2027-03-31 |

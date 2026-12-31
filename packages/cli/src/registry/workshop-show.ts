@@ -21,6 +21,10 @@ const Output = z.object({
     .array(z.object({ id: z.string(), title: z.string(), lists: Texts }))
     .readonly()
     .describe("the Excel files of a client's lists: everything, and each session's"),
+  made: z
+    .array(z.object({ client: z.string(), at: z.string(), folder: z.string() }))
+    .readonly()
+    .describe("the files made for an install, the newest first"),
   client: ClientWorkshopView.nullable(),
 });
 
@@ -72,6 +76,7 @@ export const workshopShow = defineUseCase({
       folder: summary.folder,
       clients: summary.clients,
       files: summary.files,
+      made: summary.made,
       client: client === undefined ? null : await clientWorkshop(deps, { pack, client }),
     };
   },

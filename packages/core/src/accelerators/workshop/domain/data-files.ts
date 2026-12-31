@@ -12,9 +12,10 @@ import {
 } from "./check-answers";
 import { rangeOf } from "./check-values";
 import { columnNames } from "./check-workshop";
+import { csv, type Row } from "./csv-text";
+import { lengthFrom, minutesIn, NO_TIME, retitled } from "./length";
+import { workingDays } from "./working-hours";
 import type { CellSource, Question, Workshop, WorkshopList, Write } from "./workshop";
-
-type Row = Readonly<Record<string, string>>;
 
 // A data file the pack loads, with the rows every client starts from.
 export interface DataFile {
@@ -51,14 +52,6 @@ export const dataFile = (
   return { entity, header, rows };
 };
 
-const quoted = (cell: string): string =>
-  /[",\n\r]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell;
-
-const csv = (header: readonly string[], rows: readonly Row[]): string =>
-  [header, ...rows.map((row) => header.map((name) => row[name] ?? ""))]
-    .map((cells) => `${cells.map(quoted).join(",")}\n`)
-    .join("");
-
 // The value a choice is stored with, from the label people see.
 export const codeOf = (label: string): string =>
   label
@@ -68,15 +61,6 @@ export const codeOf = (label: string): string =>
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_|_$/g, "")
     .slice(0, 40);
-
-const inHours = (text: string): number => Number(text.replace(",", "."));
-
-// A target's name with other hours in its brackets: "P3 (4 business hours)" with 6.
-function retitled(name: string, hours: number): string {
-  const unit = name.includes("business") ? "business hours" : "h";
-  const shown = hours < 1 ? `${Math.round(hours * 60)} min` : `${hours} ${unit}`;
-  return name.replace(/\([^)]*\)$/, `(${shown})`);
-}
 
 // What is being put together.
 interface Work {
@@ -89,6 +73,8 @@ interface Work {
   readonly hand: HandWork[];
   // The label each stored value came from.
   readonly codes: Map<string, string>;
+  // The minutes of a working day, theirs and ours.
+  readonly day: ReturnType<typeof workingDays>;
 }
 
 // One row by its key: a later one completes it, as a load does.
@@ -137,8 +123,8 @@ function cell(
   }
   if (as === "dayStart") return `${text} 00:00:00`;
   if (as === "dayEnd") return `${text} 23:59:59`;
-  if (as === "minutes") return String(Math.round(inHours(text) * 60));
-  if (as === "retitled") return retitled(text, inHours(value(by ?? "")));
+  if (as === "minutes") return String(minutesIn(lengthFrom(text) ?? NO_TIME, work.day.theirs));
+  if (as === "retitled") return retitled(text, lengthFrom(value(by ?? "")) ?? NO_TIME);
   if (as === null || place === null) return text;
   return as === "code" ? stored(work, text, place) : placeIn(work, text, place);
 }
@@ -187,14 +173,40 @@ function writeList(work: Work, list: WorkshopList, question: string): void {
   }
 }
 
+// Our own targets in working days, where the client's day is not as long as ours: a business day in
+// ServiceNow is a number of minutes (ADR-0094). A row of theirs says its own.
+function writeDays(work: Work, list: WorkshopList, question: string): void {
+  const [target] = list.columns;
+  if (target === undefined || work.day.theirs === work.day.ours) return;
+  const said = (work.checked.lists.get(list.name) ?? []).map(({ cells }) => cells[target.label]);
+  for (const { label, days } of list.columns) {
+    for (const [name, count] of Object.entries(days ?? {})) {
+      if (said.includes(name)) continue;
+      const row = { row: 0, cells: { [target.label]: name, [label]: `${count} days` } };
+      for (const made of writesOf(work, { question, list, row })) put(work, made.file, made.row);
+    }
+  }
+}
+
+// What the answer leaves to a person, with what the client said.
+function leaveToHand(work: Work, { id, topic, lists }: Question, hand: string, said: Decision) {
+  const words = [said.value, said.comment].filter((text) => text !== "");
+  work.hand.push({
+    title: `${id} ${topic}`,
+    say: [`${hand}.`, ...words.map((text) => `The client says: ${text}`)],
+    rows: lists.flatMap((name) => (work.checked.lists.get(name) ?? []).map(({ cells }) => cells)),
+  });
+}
+
 function writeAnswer(work: Work, question: Question, decision: Decision): void {
+  const none = decision.answer === "none" ? (question.ifNone?.hand ?? null) : null;
+  if (none !== null) leaveToHand(work, question, none, decision);
   if (decision.answer !== "change" && decision.answer !== "provided") return;
-  const { setting, id, topic, hand } = question;
+  const { setting, hand } = question;
   if (setting !== null && decision.setting !== setting.shipped) {
     work.settings.push({ property: setting.property, value: decision.setting });
   }
   const value = setting === null ? decision.value : decision.setting;
-  const title = `${id} ${topic}`;
   for (const write of question.writes) {
     put(
       work,
@@ -202,15 +214,7 @@ function writeAnswer(work: Work, question: Question, decision: Decision): void {
       rowFor(work, write, () => value, null),
     );
   }
-  if (hand === null) return;
-  const said = [decision.value, decision.comment].filter((text) => text !== "");
-  work.hand.push({
-    title,
-    say: [`${hand}.`, ...said.map((text) => `The client says: ${text}`)],
-    rows: question.lists.flatMap((name) =>
-      (work.checked.lists.get(name) ?? []).map(({ cells }) => cells),
-    ),
-  });
+  if (hand !== null) leaveToHand(work, question, hand, decision);
 }
 
 const started = (
@@ -226,6 +230,7 @@ const started = (
   open: [],
   hand: [],
   codes: new Map(),
+  day: workingDays(workshop, checked),
 });
 
 // What each row of the lists alone gives, for a load that adds them without an install (ADR-0092).
@@ -263,7 +268,9 @@ export function prepareFiles(
   const asked = askedOf(workshop, said);
   for (const list of workshop.lists) {
     const question = asked.find((q) => q.lists.includes(list.name));
-    if (question !== undefined) writeList(work, list, question.id);
+    if (question === undefined) continue;
+    writeList(work, list, question.id);
+    writeDays(work, list, question.id);
   }
   for (const question of asked) {
     const decision = checked.decided.get(question.id);

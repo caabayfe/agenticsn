@@ -2,7 +2,7 @@
 // answered, each list with its rows, and what is still open. Pure.
 import type { AnswerWord, ClientAnswers } from "./answers";
 import { optionsOf } from "./answers";
-import type { CheckedAnswers, OpenPoint } from "./check-answers";
+import { type CheckedAnswers, type OpenPoint, unfitted } from "./check-answers";
 import { HOURS_HINT } from "./check-values";
 import type { DataFile } from "./data-files";
 import { type ListKind, listKind } from "./list-load";
@@ -45,6 +45,8 @@ interface QuestionView {
   readonly value: string;
   readonly comment: string;
   readonly decided: boolean;
+  // Why our own answer does not fit this client, from another answer of theirs.
+  readonly unfit: string | null;
   // Why it is still open, the rows of its lists apart.
   readonly open: readonly string[];
 }
@@ -102,7 +104,10 @@ const SHAPES = {
 type Names = (list: string) => readonly string[];
 
 const asksCell = (column: ListColumn, names: Names): ValueAsked => ({
-  hint: column.is === null ? null : SHAPES[column.is],
+  hint:
+    column.is === null
+      ? null
+      : `${SHAPES[column.is]}${column.days === null ? "" : ", or of working days, such as 2 days"}`,
   choices:
     column.answers !== null
       ? Object.keys(column.answers)
@@ -141,7 +146,11 @@ export interface Examined {
   readonly openWithDefaults: number;
 }
 
-function questionView(question: Question, { said, checked, open }: Examined, names: Names) {
+function questionView(
+  question: Question,
+  { workshop, said, checked, open }: Examined,
+  names: Names,
+) {
   const mine = open.filter((point) => point.question === question.id);
   const answer = said.answers[question.id];
   const { id, topic, kind, why, who, module, exception, lists, marks } = question;
@@ -155,6 +164,7 @@ function questionView(question: Question, { said, checked, open }: Examined, nam
     value: answer?.value ?? "",
     comment: answer?.comment ?? "",
     decided: checked.decided.has(id) && mine.length === 0,
+    unfit: unfitted(workshop, said).get(id) ?? null,
     open: mine.filter((point) => point.list === null).map((point) => point.what),
   };
 }

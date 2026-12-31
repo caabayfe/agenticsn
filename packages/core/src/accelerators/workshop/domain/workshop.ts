@@ -84,6 +84,13 @@ export interface Question {
   readonly hand: string | null;
   // "None" is an answer too.
   readonly none: boolean;
+  // What None brings (ADR-0094); null where it brings nothing.
+  readonly ifNone: {
+    // What an administrator then does by hand.
+    readonly hand: string | null;
+    // The questions whose own answer of ours needs what the client does not have.
+    readonly rulesOut: readonly string[];
+  } | null;
 }
 
 export interface Story {
@@ -119,6 +126,9 @@ export interface ListColumn {
   // A row of this list.
   readonly in: string | null;
   readonly is: "date" | "email" | "hours" | null;
+  // Hours that may be working days too: how many our own targets have, by the row's first column
+  // (ADR-0094). A row it does not name counts hours only.
+  readonly days: Readonly<Record<string, number>> | null;
 }
 
 export interface WorkshopList {

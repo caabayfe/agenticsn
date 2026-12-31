@@ -4,6 +4,23 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+### Added
+
+- An accelerator's workshop can say what an answer of None brings (`ifNone`): work for a person, and
+  the answers of ours that no longer fit. It can also give targets in working days (`days`), which are
+  as long as the client's own working hours. A pack that uses them needs this version (ADR-0094).
+- The install's form lists the files made in the workshop, by client and day, and starts from the ones
+  just made. `workshop show` lists them too.
+
+### Fixed
+
+- A client whose instance is already in use can finish the workshop: No to a condition is decided once
+  a note says who assessed it and what they decided.
+- On the workshop's page, why a condition is asked and the names of other clients are folded: the
+  client often reads the same screen.
+- An empty progress bar no longer looks full in the dark theme, and a process nobody has read yet says
+  *not read yet* in place of *not ready*.
+
 ## [2.45.0] - 2026-12-31
 
 ### Added

@@ -1,6 +1,8 @@
 // A session told as a story (ADR-0093): scenes about people, with the session's own questions asked
 // inside the scenes they change. As workshop.yaml says it. Pure data.
 
+import type { Length } from "./length";
+
 export const PICTURES = ["form", "route", "clock", "ticket", "days", "email"] as const;
 export type PictureKind = (typeof PICTURES)[number];
 
@@ -76,7 +78,7 @@ interface StoryWord {
 // A time of the client's working hours: ours, unless a row of a list says otherwise.
 export interface StoryTime {
   readonly id: string;
-  readonly hours: number;
+  readonly long: Length;
   readonly list: string | null;
   readonly where: Readonly<Record<string, string>>;
   readonly column: string | null;

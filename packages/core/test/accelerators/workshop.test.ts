@@ -249,7 +249,7 @@ describe("what a client answers", () => {
 
   it("is kept while it is incomplete, and says why it is open", async () => {
     const cases: [Said, string][] = [
-      [["K1", "no"], "K1: answered No: talk to the architect before anything starts"],
+      [["K1", "no"], "K1: answered No: write who assessed it and what they decided"],
       [["I2", "change", "7 days"], "I2: must be a whole number from 1 to 60, without the unit"],
       [["I2", "change", "61"], "I2: must be a whole number from 1 to 60, without the unit"],
       [["I2", "change"], "I2: the value is missing"],

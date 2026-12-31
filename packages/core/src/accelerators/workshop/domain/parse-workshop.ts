@@ -53,6 +53,13 @@ function marksOf(value: unknown, say: Say): Question["marks"] {
   };
 }
 
+function ifNoneOf(value: unknown, say: Say): Question["ifNone"] {
+  if (value === undefined) return null;
+  const fields = fieldsOf(value) ?? {};
+  known(fields, ["hand", "rulesOut"], say);
+  return { hand: optional(fields, "hand"), rulesOut: texts(fields["rulesOut"]) };
+}
+
 const isKind = (text: string): text is QuestionKind => WORKSHOP_KINDS.some((k) => k === text);
 
 function kindOf(fields: Fields, say: Say): QuestionKind {
@@ -64,7 +71,7 @@ function kindOf(fields: Fields, say: Say): QuestionKind {
 
 const QUESTION = [
   ..."id topic question kind default why who module exception".split(" "),
-  ..."setting hours marks list writes hand none".split(" "),
+  ..."setting hours marks list writes hand none ifNone".split(" "),
 ];
 
 function questionOf(value: unknown, all: Say): Question {
@@ -89,6 +96,7 @@ function questionOf(value: unknown, all: Say): Question {
     writes: parseWrites(fields["writes"], say),
     hand: optional(fields, "hand"),
     none: fields["none"] === true,
+    ifNone: ifNoneOf(fields["ifNone"], say),
   };
 }
 

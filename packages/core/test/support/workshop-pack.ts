@@ -315,6 +315,10 @@ export function workshopWorld(workshop: unknown = WORKSHOP, modules = MODULES) {
       made.set(`${folder}/${client}/${name}`, files);
       return `${folder}/${client}/${name}`;
     },
+    folders: async (folder, client) =>
+      [...made.keys()]
+        .filter((path) => path.startsWith(`${folder}/${client}/`))
+        .map((path) => ({ name: path.split("/").at(-1) ?? "", path })),
     isInsideGitRepository: async () => world.git,
   };
   const deps = {

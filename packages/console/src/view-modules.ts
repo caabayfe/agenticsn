@@ -77,12 +77,13 @@ export function bar(counts: Tally): Markup {
 }
 
 function left(state: State, counts: Tally): Markup {
-  const { total, installed, ready, licensed } = counts;
+  const { total, installed, ready, licensed, unread } = counts;
   if (installed === total)
     return html`<span class="pill all">${icon("check", 14)}All installed</span>`;
   if (ready > 0) {
     return html`<span class="pill can"><b>${ready}</b> ${canInstall(state) ? "can be installed" : "not installed"}</span>`;
   }
+  if (unread > 0) return html`<span class="pill">${unread} not read yet</span>`;
   return licensed > 0
     ? html`<span class="pill">${icon("lock", 13)}Needs a licence</span>`
     : html`<span class="pill">${total - installed} not ready</span>`;

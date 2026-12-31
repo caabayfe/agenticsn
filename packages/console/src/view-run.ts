@@ -24,6 +24,7 @@ const TITLES: Readonly<Record<RunName, string>> = {
   checklist: "Checking what is left to do",
   saveDone: "Saving your ticks",
   workshop: "Reading the workshop",
+  madeFiles: "Looking for the files made",
   saveWorkshop: "Keeping the answer",
   finishWorkshop: "Making the files",
   exportLists: "Making the Excel file",

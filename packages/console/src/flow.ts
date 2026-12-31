@@ -3,7 +3,7 @@
 // all come from the use cases' output. A step is pure: it gives the next state and the use
 // cases to run, as data.
 
-import type { RunEvent, RunName } from "./api";
+import type { Failure, RunEvent, RunName } from "./api";
 import type { ListsAction } from "./client-data";
 import { ARRANGING, type BoardAction, boardStep, isBoardAction } from "./flow-board";
 import { type ChecklistAction, checklistStep, isChecklistAction } from "./flow-checklist";
@@ -139,17 +139,22 @@ function about(state: State, module: string | null): Step {
 const closed = (state: State): Step =>
   only(state.screen.kind === "sheet" ? { ...state, screen: { kind: state.screen.from } } : state);
 
-function onEvent(state: State, asked: RunName, event: RunEvent): Step {
+function failed(state: State, asked: RunName, event: Failure): Step {
+  // The install's form offers no files then, and its folder is still typed.
+  if (asked === "madeFiles") return only(state);
   const following = state.working?.asked === asked ? state.working : null;
+  // A run the person stopped ended as they asked: nothing failed.
+  const stopped = following?.stopping === true && event.code === "cancelled";
+  const working = following === null ? state.working : null;
+  const ended = { ...state, failure: stopped ? null : event, working };
+  if (asked === "saveWorkshop") return only(workshopFailed(ended));
+  return asked === "install" ? lost(ended) : only(ended);
+}
+
+function onEvent(state: State, asked: RunName, event: RunEvent): Step {
   if (event.type === "result") return RESULTS[asked](state, event.output, event.text);
-  if (event.type === "error") {
-    // A run the person stopped ended as they asked: nothing failed.
-    const stopped = following?.stopping === true && event.code === "cancelled";
-    const working = following === null ? state.working : null;
-    const ended = { ...state, failure: stopped ? null : event, working };
-    if (asked === "saveWorkshop") return only(workshopFailed(ended));
-    return asked === "install" ? lost(ended) : only(ended);
-  }
+  if (event.type === "error") return failed(state, asked, event);
+  const following = state.working?.asked === asked ? state.working : null;
   if (following === null) return only(state);
   const working =
     event.type === "secret"

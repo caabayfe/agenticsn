@@ -42,6 +42,7 @@ function howDecided(question: Question, { answer, value, silent }: Decision): [s
     return [question.default ?? "", silent ? "Our default, by silence" : "Our default, accepted"];
   }
   if (answer === "yes") return ["Yes", "The client's"];
+  if (answer === "no") return ["No", "The client's"];
   if (answer === "none") return ["None", "The client's"];
   const lists = [...question.lists, ...(question.marks === null ? [] : [question.marks.list])];
   const elsewhere = lists.length > 0 ? `See ${listsInWords(lists)}` : "See the comment";

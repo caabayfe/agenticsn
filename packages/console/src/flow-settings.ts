@@ -47,11 +47,12 @@ function opened(state: State): Step {
   return pack === undefined || !free ? only(state) : readBoard({ ...state, pack });
 }
 
-// What an install's questions start from. They are still asked: the person sees each answer.
+// What an install's questions start from. They are still asked: the person sees each answer. The
+// files the workshop made a moment ago come before the folder of all clients.
 export const remembered = (state: State): Answers => ({
   ...NO_ANSWERS,
   licences: savedLicences(state) ?? [],
-  folder: state.settings?.data ?? "",
+  folder: state.workshop.made?.folder ?? state.settings?.data ?? "",
 });
 
 const formOf = (state: State, settings: Settings): SettingsForm => ({

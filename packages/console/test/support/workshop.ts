@@ -26,6 +26,7 @@ export const question = (
   value: "",
   comment: "",
   decided: false,
+  unfit: null,
   open: ["not answered"],
   ...overrides,
 });
@@ -160,6 +161,7 @@ export const GUIDE: WorkshopGuide = {
     { id: "all", title: "Everything", lists: ["Teams"] },
     { id: "incident", title: "Incident", lists: ["Teams"] },
   ],
+  made: [],
   client: null,
 };
 

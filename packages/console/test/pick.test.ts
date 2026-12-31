@@ -1,15 +1,18 @@
 import { describe, expect, it } from "bun:test";
-import type { Choice, RunEvent, Status } from "../src/api";
+import type { Choice, RunEvent, Settings, Status } from "../src/api";
 import { changed, clicked } from "../src/dom-actions";
 import type { Action } from "../src/flow";
 import type { State } from "../src/state";
 import { view } from "../src/view";
+import { NO_WORKSHOP } from "../src/workshop";
 import { module, NEEDS, onBoard, PLAN, play, result, STOPPED } from "./support/samples";
+import { GUIDE, MADE } from "./support/workshop";
 
 // Choosing what to install by process (ADR-0080): what the page asks the console, and how it words
 // the answer. What a choice comes to is the core's (ADR-0084; core/test/.../choice-rows.test.ts).
 
-const event = (asked: "choice" | "plan" | "install" | "signIn", e: RunEvent): Action => ({
+type Asked = "choice" | "plan" | "install" | "signIn" | "madeFiles";
+const event = (asked: Asked, e: RunEvent): Action => ({
   type: "event",
   asked,
   event: e,
@@ -366,6 +369,61 @@ describe("the one form of an install", () => {
     expect(play([done], folder).effects).toEqual([]);
     expect(play([data({ folder: "/data/acme" }), done], folder).last).toMatchObject({
       input: { data: "/data/acme", domain: "TOP" },
+    });
+  });
+
+  describe("the client's own data", () => {
+    const FILES = [
+      { client: "Acme", at: "2027-01-05 09:08", folder: "/clients/Acme/itsm-install-2" },
+      { client: "Bolt", at: "2027-01-04 10:00", folder: "/clients/Bolt/itsm-install-1" },
+    ];
+    const made = (files: typeof FILES) => event("madeFiles", result({ ...GUIDE, made: files }));
+    const parent = data({ data: "folder", folder: "/clients" });
+    const settings: Settings = {
+      file: "/settings.json",
+      workspaces: { folder: "/snagentic", from: "default", saved: null },
+      accelerators: { saved: null, packs: [] },
+      data: "/clients",
+      licences: [],
+      done: [],
+    };
+    const asking = () => ({ ...asked(SIGNED), settings });
+    const folderOf = (state: State) =>
+      state.panel?.kind === "form" ? state.panel.answers.folder : null;
+
+    it("asks which files the workshop made, and offers them by client and day", () => {
+      const packs = (onBoard().packs ?? []).map((p) => ({ ...p, workshop: true }));
+      const opened = play([{ type: "choose-install" }], { ...onBoard(), packs });
+      expect(opened.effects).toMatchObject([
+        { asked: "madeFiles", useCase: "workshop show", input: { pack: "itsm" } },
+        { asked: "choice" },
+      ]);
+      const { state } = play([parent, made(FILES)], asking());
+      // The folder of all clients is nobody's data: the person chooses one of them.
+      expect(folderOf(state)).toBe("");
+      expect(panel(state)).toContain(
+        '<option value="/clients/Acme/itsm-install-2">Acme, 2027-01-05 09:08</option>',
+      );
+      const chosen = play([data({ folder: FILES[1]?.folder ?? "" })], state).state;
+      expect(panel(chosen)).toContain('<option value="/clients/Bolt/itsm-install-1" selected>');
+    });
+
+    it("keeps what the person typed, and the saved folder where no files were made", () => {
+      const typed = play([data({ data: "folder", folder: "/mine" }), made(FILES)], asking()).state;
+      expect(folderOf(typed)).toBe("/mine");
+      const none = play([parent, made([])], asking()).state;
+      expect(folderOf(none)).toBe("/clients");
+      expect(panel(none)).not.toContain("made-files");
+    });
+
+    it("starts from the files made a moment ago", () => {
+      const state = { ...onBoard(), settings, workshop: { ...NO_WORKSHOP, made: MADE } };
+      expect(folderOf(play([{ type: "choose-install" }], state).state)).toBe(MADE.folder);
+    });
+
+    it("does not stop an install when the workshop cannot be read", () => {
+      const failed = { type: "error", code: "x", message: "no", hint: "", exitCode: 1 } as const;
+      expect(play([event("madeFiles", failed)], asking()).state.failure).toBeNull();
     });
   });
 

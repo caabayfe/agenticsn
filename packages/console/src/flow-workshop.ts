@@ -84,7 +84,8 @@ function answered(state: State, question: string, answer: AnswerWord): Step {
   // Another answer to the question being written keeps what was written.
   const { value, comment } = draft?.kind === "answer" ? draft : said;
   const own = answer === "change" || answer === "provided";
-  const writes = answer === "discuss" || (own && said.asks !== null);
+  // Settling later and No say who, and what about it.
+  const writes = answer === "discuss" || answer === "no" || (own && said.asks !== null);
   return writes
     ? only(at(state, { draft: { kind: "answer", question, answer, value, comment } }))
     : save(state, { question, answer, value: "", comment });

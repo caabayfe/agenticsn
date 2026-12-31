@@ -1,7 +1,7 @@
 // Whether a session's story fits its workshop (ADR-0093): it asks only what the session asks, offers
 // only what the question takes, and uses only words something gives. Pure.
 import { optionsOf } from "./answers";
-import { cellValue, settingValue } from "./check-values";
+import { cellValue, notInDays, settingValue } from "./check-values";
 import {
   namesIn,
   namesUsed,
@@ -51,6 +51,7 @@ function rowProblems(list: WorkshopList | undefined, row: Readonly<Record<string
       const cell = cellValue(column, row[column.label] ?? "");
       return cell.ok ? [] : [`${column.label} ${cell.why}`];
     }),
+    ...notInDays(list, row),
   ];
 }
 

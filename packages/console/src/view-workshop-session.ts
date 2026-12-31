@@ -22,13 +22,21 @@ const SAYS: Readonly<Record<AnswerWord, string>> = {
   discuss: "Settle later",
 };
 
+// What the note is for, where the answer needs one.
+const NOTE: Readonly<Partial<Record<AnswerWord, string>>> = {
+  discuss: "Who settles it, and by when?",
+  no: "Who assessed it, and what did they decide?",
+};
+
 type Answering = Extract<Draft, { readonly kind: "answer" }>;
 
 // Why a question is still open, the rows of its lists too. One nobody answered says nothing: it
-// has no answer to look at.
+// has no answer to look at, unless ours does not fit them.
 export function questionOpen(client: ClientWorkshop, question: WorkshopQuestion): Markup {
   const rows = question.lists.flatMap((name) => listIn(client, name)?.open ?? []).length;
-  const said = question.answer === null ? [] : question.open;
+  const { unfit } = question;
+  const unasked = unfit === null ? [] : [unfit];
+  const said = question.answer === null ? unasked : question.open;
   const all = [...said, ...(rows === 0 ? [] : [`${rows} to correct in its list`])];
   return all.length === 0
     ? NOTHING
@@ -61,7 +69,7 @@ function answerForm(state: State, question: WorkshopQuestion, draft: Answering):
   const busy = whileWorking(state);
   return html`<form data-form="workshop-save" class="ws-form">
     ${valued && question.asks !== null ? valueField(question.asks, draft.value) : NOTHING}
-    <label class="field" for="ws-comment">${draft.answer === "discuss" ? "Who settles it, and by when?" : "Note, in their words"}</label>
+    <label class="field" for="ws-comment">${NOTE[draft.answer] ?? "Note, in their words"}</label>
     <input type="text" id="ws-comment"${flag("autofocus", !valued)} data-set="workshop-write:comment" value="${draft.comment}" autocomplete="off">
     <div class="actions"><button type="submit" class="primary"${busy}>Save</button>
       <button type="button" class="quiet" data-do="workshop-cancel"${busy}>Cancel</button></div></form>`;
@@ -84,11 +92,26 @@ function lists(state: State, client: ClientWorkshop, question: WorkshopQuestion)
   })}`;
 }
 
+const REASON: Readonly<Record<WorkshopQuestion["kind"], string>> = {
+  confirm: "",
+  provide: "",
+  standard: "Raise it if: ",
+  default: "Change it if: ",
+};
+
+// Why a question is asked. Of a condition it is for the consultant: the client reads this page too.
+const reason = ({ id, kind, why }: WorkshopQuestion): Markup =>
+  why === null
+    ? NOTHING
+    : kind === "confirm"
+      ? html`<details class="for-you" id="ws-${id}-why"><summary>Why we ask <span class="hint">For you, not for the client</span></summary><p>${why}</p></details>`
+      : html`<p class="hint">${REASON[kind]}${why}</p>`;
+
 // Ours, and when it does not fit.
-function offered({ kind, why, default: ours }: WorkshopQuestion): Markup {
-  const reason = kind === "confirm" ? "" : kind === "standard" ? "Raise it if: " : "Change it if: ";
+function offered(question: WorkshopQuestion): Markup {
+  const { kind, default: ours, answer, unfit } = question;
   return html`${ours === null ? NOTHING : html`<p class="ws-ours"><b>${kind === "standard" ? "How it works" : "Our default"}:</b> ${ours}</p>`}
-    ${why === null ? NOTHING : html`<p class="hint">${reason}${why}</p>`}`;
+    ${unfit === null || answer !== null ? NOTHING : html`<p class="left-to">Look at this one: ${unfit}.</p>`}${reason(question)}`;
 }
 
 function source(state: State, { id, who, module }: WorkshopQuestion): Markup {

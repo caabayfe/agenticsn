@@ -19,6 +19,7 @@ interface Asking {
   readonly answers: Answers;
   // A run is followed: the questions wait for it.
   readonly held: boolean;
+  readonly made: State["madeFiles"];
 }
 
 // A held fieldset disables every control in it.
@@ -50,10 +51,23 @@ const licences = (all: Status["licences"], { answers, held }: Asking): Markup =>
 const named = (ids: readonly string[]): Markup[] =>
   ids.map((id, index) => html`${index === 0 ? "" : ", "}<code>${id}</code>`);
 
+// The files the workshop made, by client and day.
+const madeFiles = (made: State["madeFiles"], folder: string): Markup =>
+  made.length === 0
+    ? NOTHING
+    : html`<label class="field" for="made-files">The files made in the workshop</label>
+    <select id="made-files" data-set="folder">
+      <option value=""${flag("selected", !made.some((m) => m.folder === folder))}>Choose…</option>
+      ${made.map(
+        (m) =>
+          html`<option value="${m.folder}"${flag("selected", m.folder === folder)}>${m.client}, ${m.at}</option>`,
+      )}
+    </select>`;
+
 // The client's own data: its folder, and the demo modules that cannot come with it.
-function ownData(need: Need, answers: Answers): Markup {
+function ownData(need: Need, { answers, made }: Asking): Markup {
   const demo = demoModules(need);
-  return html`<label class="field" for="folder">The folder with the data templates, outside the workspace</label>
+  return html`${madeFiles(made, answers.folder)}<label class="field" for="folder">The folder with the data templates, outside the workspace</label>
     <input type="text" id="folder" data-set="folder" value="${answers.folder}" size="60" required>
     ${
       demo.length === 0
@@ -88,7 +102,7 @@ function demoData(need: Need, asking: Asking): Markup {
 const data = (need: Need, asking: Asking): Markup => {
   const { answers } = asking;
   return html`<label class="choice"><input type="radio" id="data-folder" name="data" data-set="data" value="folder"${flag("checked", answers.data === "folder")}> The client's own data, from a folder on this computer</label>
-    ${answers.data === "folder" ? ownData(need, answers) : NOTHING}
+    ${answers.data === "folder" ? ownData(need, asking) : NOTHING}
     <label class="choice"><input type="radio" id="data-demo" name="data" data-set="data" value="demo"${flag("checked", answers.data === "demo")}> The accelerator's demo data: fictional people, records and history</label>
     <p class="hint">Only for a demo instance of your own, never for a client's instance.</p>
     ${answers.data === "demo" ? demoData(need, asking) : NOTHING}`;
@@ -150,7 +164,7 @@ export function formView(
   const { answers, asks, chosen } = panel;
   if (board === null || asks === null) return { body: NOTHING, foot: NOTHING };
   const held = working !== null && working.asked !== "choice";
-  const asking = { status: board, answers, held };
+  const asking = { status: board, answers, held, made: state.madeFiles };
   const { needs, selected, total, unknown } = asks;
   const byProcess = answers.picks !== null;
   return {

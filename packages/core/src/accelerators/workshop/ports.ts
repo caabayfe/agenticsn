@@ -18,6 +18,11 @@ export interface ClientFolders {
     name: string,
     files: ReadonlyMap<string, string>,
   ): Promise<string>;
+  // The folders beside a client's answers.
+  folders(
+    folder: string,
+    client: string,
+  ): Promise<readonly { readonly name: string; readonly path: string }[]>;
   isInsideGitRepository(folder: string): Promise<boolean>;
 }
 

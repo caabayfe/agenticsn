@@ -117,6 +117,7 @@ export const FAKE_CONTEXT: UseCaseContext = {
       read: async () => null,
       write: async () => {},
       make: async (folder, client, name) => `${folder}/${client}/${name}`,
+      folders: async () => [],
       isInsideGitRepository: async () => false,
     },
   },

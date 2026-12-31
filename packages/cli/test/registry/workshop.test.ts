@@ -64,6 +64,38 @@ async function computer() {
 
 const answer = (question: string, said: string, value = "") => ({ question, answer: said, value });
 
+describe("the files made for an install", () => {
+  it("are listed with their client and day, the newest first, and only this accelerator's", async () => {
+    const { save, show, finish, folder } = await computer();
+    const made = async () => (await show({ pack: "mini" })).output["made"];
+    expect(await made()).toEqual([]);
+    await save({ leaveOut: "incident" });
+    for (const [question, said, value] of [
+      ["K1", "yes", ""],
+      ["S2", "provided", "Desk"],
+    ] as const) {
+      await save(answer(question, said, value));
+    }
+    await save({ list: "People", rows: "ana\tana@example.com" });
+    await save({ list: "Teams", rows: "Desk\tana\tNo" });
+    await finish({ acceptDefaults: true });
+    const older = join(folder, "Acme", "mini-install-2026-12-31-101500");
+    await mkdir(older);
+    for (const other of ["other-install-2027-01-05-090807", "mini-install-notes"]) {
+      await mkdir(join(folder, "Acme", other));
+    }
+    await writeFile(join(folder, "Acme", "mini-install-2027-01-01-000000"), "a file");
+    expect(await made()).toEqual([
+      {
+        client: "Acme",
+        at: "2027-01-05 09:08",
+        folder: join(folder, "Acme", "mini-install-2027-01-05-090807"),
+      },
+      { client: "Acme", at: "2026-12-31 10:15", folder: older },
+    ]);
+  });
+});
+
 describe("workshop", () => {
   it("starts a client in a folder of their own, and lists them", async () => {
     const { save, show, folder } = await computer();

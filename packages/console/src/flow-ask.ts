@@ -1,11 +1,12 @@
 // What the install panel asks (ADR-0077): which modules, and the person's answers. Which questions
 // there are is `accelerator status`' to say.
 import type { Answers } from "./answers";
-import type { Status } from "./api";
+import { outputOf, type Status } from "./api";
 import { remembered } from "./flow-settings";
 import { groupsOf } from "./groups";
 import type { Panel } from "./panel";
 import {
+  asking,
   canInstall,
   only,
   run,
@@ -25,7 +26,25 @@ export function openForm(
   first = false,
 ): Step {
   const panel: Panel = { kind: "form", chosen, answers, asks: null, again: false, first };
-  return askChoice({ ...state, failure: null, how: null, panel }, answers);
+  const step = askChoice({ ...state, failure: null, how: null, panel, madeFiles: [] }, answers);
+  const { pack } = state;
+  // Which files the workshop made for this accelerator: read beside the rest, never waited for.
+  return state.packs?.find((p) => p.id === pack)?.workshop === true
+    ? { ...step, effects: [asking(state, "madeFiles", { pack }), ...step.effects] }
+    : step;
+}
+
+// The files there are to choose from. The folder of all clients is then nobody's data: what the
+// person typed, and the files just made, stay.
+export function filesListed(state: State, output: Record<string, unknown>): Step {
+  const { made } = outputOf("madeFiles", output);
+  const next: State = { ...state, madeFiles: made };
+  const { panel } = next;
+  if (panel?.kind !== "form" || made.length === 0) return only(next);
+  const { answers } = panel;
+  return answers.folder !== state.settings?.data
+    ? only(next)
+    : only({ ...next, panel: { ...panel, answers: { ...answers, folder: "" } } });
 }
 
 // Installs the modules the person named.

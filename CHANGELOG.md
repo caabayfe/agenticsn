@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.45.0] - 2026-12-31
+
 ### Added
 
 - The console shows a client a process as a story (ADR-0093): *Show it to the client* in a session

@@ -1,5 +1,5 @@
-import { ensureFilePath } from "../../layouts/domain/ensure";
 import { formRecordPath } from "../../layouts/domain/ensure-form-record";
+import { writtenFiles } from "../../plan/application/foreign-source";
 import type { InstallPlan, PlannedModule } from "../../plan/domain/install-plan";
 import type { InstallRecord } from "../../plan/domain/install-record";
 import { modulesBefore } from "../../plan/domain/install-requirements";
@@ -36,10 +36,7 @@ const stepChanges = (plan: InstallPlan, modules: readonly PlannedModule[]) => ({
     released: plan.changes?.released ?? [],
   },
   dropped: plan.dropped.removed.map((file) => file.path),
-  files: [
-    ...plan.modules.flatMap((m) => [...m.files, ensureFilePath(m.id)]),
-    ...plan.dropped.modules.map((m) => ensureFilePath(m.id)),
-  ],
+  files: writtenFiles(plan.modules, plan.dropped),
 });
 
 // Each new module goes into its own update set, in dependency order. Modules already in the

@@ -16,6 +16,9 @@ export interface PackWorkspace {
   // The pack's modules the committed install reports show installed on the instance, at any
   // version, each with the report that shows it (ADR-0068, decision 4).
   installedModules(pack: string, instance: string): Promise<readonly InstalledModule[]>;
+  // The pack's record of the form sections its installs restated on an instance, as text; null
+  // before the first.
+  formRecord(pack: string, instance: string): Promise<string | null>;
   // Which of these workspace paths the working branch holds (tracked in git).
   present(paths: readonly string[]): Promise<readonly string[]>;
   // What the pack's last add wrote and kept; both empty before its first add.

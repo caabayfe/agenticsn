@@ -22,7 +22,8 @@ export function memoryRehearsal(facts: Partial<VersionFacts> = {}) {
 }
 
 // A workspace whose files are all as the pack's last add left them.
-export const unedited: Pick<PackWorkspace, "edited" | "branch" | "copyWith"> = {
+export const unedited: Pick<PackWorkspace, "edited" | "branch" | "copyWith" | "formRecord"> = {
+  formRecord: async () => null,
   edited: async () => [],
   branch: (pack) => `accelerator/${pack}/dev`,
   // Nothing to build: the version touches no project.

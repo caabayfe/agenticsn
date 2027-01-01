@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   differsOnlyInSdk,
+  formRecordPath,
   type InstalledModule,
   InstallStopError,
   InstanceName,
@@ -124,6 +125,10 @@ export class GitPackWorkspace implements PackWorkspace {
     if (last === null) return [];
     const changed = new Set(await changedSince(this.root, last));
     return (await this.present(paths)).filter((path) => changed.has(path));
+  }
+
+  formRecord(pack: string, instance: string): Promise<string | null> {
+    return readFile(join(this.root, formRecordPath(instance, pack)), "utf8").catch(() => null);
   }
 
   copyWith(versions: readonly SourceVersion[]): Promise<SourceCopy> {

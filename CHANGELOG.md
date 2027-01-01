@@ -21,8 +21,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Changed
 
-- Making an install plan takes 15 to 40 seconds more for a large pack: it builds the new version first,
+- Making an install plan takes up to a minute more for a large pack: it builds the new version first,
   so a version that does not build is found before you approve anything.
+- The install plan stops when the workspace holds source that is not the pack's and that no push
+  delivered yet, and names the files. Before, the install stopped there after you approved the plan.
 
 ### Fixed
 

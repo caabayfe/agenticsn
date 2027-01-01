@@ -45,6 +45,14 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(await packs.includes(mirror ?? "")).toBe(true);
   });
 
+  it("reads the form sections a pack's installs restated, and null before the first", async () => {
+    const { root, packs } = await workspace();
+    expect(await packs.formRecord("minimal", "pdi")).toBeNull();
+    mkdirSync(join(root, "accelerators/installs/pdi"), { recursive: true });
+    writeFileSync(join(root, "accelerators/installs/pdi/minimal-form-sections.json"), "{}\n");
+    expect(await packs.formRecord("minimal", "pdi")).toBe("{}\n");
+  });
+
   it("commits the pack's source on the mirror with plumbing, then merges it at its workspace paths", async () => {
     const { root, packs } = await workspace();
     const mirror = (await packs.mirrorCommit()) ?? "";

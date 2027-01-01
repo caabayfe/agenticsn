@@ -61,16 +61,24 @@ instance, with the version it left there.
    A file goes with the module it came with: if the plan leaves that module out, or the install does
    while it runs, the file waits. The branch's commits now say which module each file came with.
    `accelerator add` by hand keeps them, as before.
-5. **The first page** opens the plan's document, its text in the terminal and the console's install
+5. **Only the pack's own source counts.** When the workspace holds source that no push delivered yet
+   and that is not this pack's, the plan stops and names the files and whose they are. Without this, a
+   rule that the client's team took out of its own source would be on the first page as one of ours.
+   Each step makes the same check again before it delivers.
+6. **The first page** opens the plan's document, its text in the terminal and the console's install
    panel. It has the same five lines everywhere, from one place in the code: what we add, what we
    change of ServiceNow's, what we delete, what cannot be undone, and what is left to a person. The
    long lists come after it. Records go by what a person calls them and by their name.
 
 ## Consequences
 
-- A pack carries no notes about earlier versions. Leaving a record out of a version is enough.
-- Planning takes longer: it builds each project the version touches, which is 15 to 40 seconds for the
-  ITSM pack.
+- A pack carries no notes about earlier versions. Leaving a record out of a version is enough, with
+  one exception: a flow that loses its only step of a kind. The ledger holds a flow as one record,
+  steps included, so the plan does not see the step, and the SDK does not remove it. The install stops
+  at that flow unless the source deletes the step with a `Now.del`.
+- Planning takes longer: it builds each project the version touches, and reads the records the new
+  version no longer has. The ITSM pack takes about 15 seconds on an empty instance, and about a minute
+  on one that has all of it (67 modules, pdi15, 2027-01-01).
 - A version that does not build is found before anything is approved.
 - A deletion the instance took, but that the install could not confirm before it stopped, is finished
   by the next plan: the record is gone and its update set holds the deletion.

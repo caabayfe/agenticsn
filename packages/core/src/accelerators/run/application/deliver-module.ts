@@ -1,11 +1,11 @@
 import type { Adoption } from "../../add/domain/materialize";
 import type { EnsureFact } from "../../layouts/domain/ensure";
+import { foreignSource } from "../../plan/application/foreign-source";
 import { deliveredDetail } from "../../plan/domain/earlier-sets";
 import type { PlannedRemovals } from "../../plan/domain/planned-changes";
 import { InstallStopError } from "../domain/install-stop";
 import type { FormDelivery } from "./ensure-forms";
 import { ensureLayouts } from "./ensure-layouts";
-import { foreignSource } from "./foreign-source";
 import type { InstallRunDependencies } from "./install-step";
 
 // A module's out-of-box records become this branch's only where the client never changed them:

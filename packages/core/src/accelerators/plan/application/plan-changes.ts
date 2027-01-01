@@ -15,6 +15,7 @@ import {
 import type { Manifest } from "../../pack/domain/manifest-types";
 import type { PlannedModule } from "../domain/install-plan";
 import { type PlannedChanges, plannedChanges } from "../domain/planned-changes";
+import { foreignSource, writtenFiles } from "./foreign-source";
 import type { InstallPlanDependencies, InstallQuery } from "./install-query";
 
 // What the version the plan installs changes on the instance, and the files it takes away from
@@ -150,12 +151,18 @@ export async function plannedVersion(
   const found = await deps.rehearsal.compare(version, aside, query.signal);
   const unbuilt = found.problems.some((p) => p.kind === "build");
   const adoptions = modules.flatMap((m) => m.adoptions);
+  const foreign = await foreignSource(deps, {
+    pack: manifest.id,
+    instance: query.instance.name,
+    files: writtenFiles(modules, files),
+  });
   return {
     changes: unbuilt ? null : plannedChanges(found, adoptions),
     dropped: files,
     problems: [
       ...[...edited].sort().map((path) => changedFileProblem(path, branch)),
       ...found.problems.map((p) => p.reason),
+      ...(foreign === null ? [] : [foreign]),
     ],
   };
 }

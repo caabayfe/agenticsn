@@ -1060,24 +1060,33 @@ describe("a step's push deletes only what the approved install plan lists", () =
     };
   };
 
-  it("stops before adding or pushing anything when another pack's source is not delivered yet", async () => {
-    const { steps, calls } = fakeSteps();
-    const ready = withPending(steps, [AI_FILE, "source/global/src/fluent/imports.now.ts"]);
-    const plan = await planInstall(ready, QUERY);
-    const result = await installPack(ready, { ...QUERY, confirm: plan.planId });
-    expect(result.stopped?.step).toBe("modules already installed: foundation");
-    expect(result.stopped?.detail).toContain(`ai: ${AI_FILE}`);
-    expect(calls.filter((c) => /^(add|plan|push)/.test(c))).toEqual([]);
+  it("says in the plan when another pack's source is not delivered yet, and whose it is", async () => {
+    const pending = [AI_FILE, "source/global/src/fluent/imports.now.ts"];
+    const plan = await planInstall(withPending(fakeSteps().steps, pending), QUERY);
+    expect(plan.problems.join()).toContain(`(ai: ${AI_FILE})`);
   });
 
-  it("stops on source no pack wrote that no push delivered yet", async () => {
+  // The client's team took a rule of their own out of its file, and has not pushed it: the version
+  // does not build it, and it is not ours to delete.
+  it("stops planning on source no pack wrote that no push delivered yet, naming the file", async () => {
+    const own = "source/global/src/fluent/my-rule.now.ts";
+    const plan = await planInstall(withPending(fakeSteps().steps, [own]), QUERY);
+    expect(plan.problems.join()).toContain(`(not from a pack: ${own})`);
+  });
+
+  it("stops before adding or pushing when such source arrives after the plan", async () => {
     const { steps, calls } = fakeSteps();
     const own = "source/global/src/fluent/my-rule.now.ts";
-    const ready = withPending(steps, [own]);
-    const plan = await planInstall(ready, QUERY);
-    const result = await installPack(ready, { ...QUERY, confirm: plan.planId });
+    const plan = await planInstall(withPending(steps, []), QUERY);
+    // Nothing is pending while the install reads its plan again; it is when the step starts.
+    let reads = 0;
+    const base = withPending(steps, []);
+    const pendingSource = async () => (reads++ === 0 ? [] : [own]);
+    const late = { ...base, workspace: { ...base.workspace, pendingSource } };
+    const result = await installPack(late, { ...QUERY, confirm: plan.planId });
+    expect(result.stopped?.step).toBe("modules already installed: foundation");
     expect(result.stopped?.detail).toContain(`not from a pack: ${own}`);
-    expect(calls.some((c) => c.startsWith("push"))).toBe(false);
+    expect(calls.filter((c) => /^(add|plan|push)/.test(c))).toEqual([]);
   });
 
   // The add took them out of the workspace and the step stopped before its push.
@@ -1122,13 +1131,17 @@ describe("a step's push deletes only what the approved install plan lists", () =
       ],
     });
 
+  const withSections = <T extends { readonly workspace: PackWorkspace }>(
+    base: T,
+    records: Readonly<Record<string, string>>,
+  ) => ({
+    ...base,
+    workspace: { ...base.workspace, formRecord: async (pack: string) => records[pack] ?? null },
+  });
+
   it("delivers the form sections a stopped install of this pack restated", async () => {
-    const { steps, calls } = fakeSteps({
-      workspace: {
-        "accelerators/installs/pdi2/itsm-form-sections.json": sectionRecord("incident"),
-      },
-    });
-    const ready = withPending(steps, [ensured]);
+    const { steps, calls } = fakeSteps();
+    const ready = withSections(withPending(steps, [ensured]), { itsm: sectionRecord("incident") });
     const plan = await planInstall(ready, QUERY);
     const result = await installPack(ready, { ...QUERY, confirm: plan.planId });
     expect(result.stopped).toBeNull();
@@ -1136,14 +1149,9 @@ describe("a step's push deletes only what the approved install plan lists", () =
   });
 
   it("stops on a form section another pack's install restated, naming that pack", async () => {
-    const { steps, calls } = fakeSteps({
-      workspace: { "accelerators/installs/pdi2/ai-form-sections.json": sectionRecord("assist") },
-    });
-    const ready = withPending(steps, [ensured]);
-    const plan = await planInstall(ready, QUERY);
-    const result = await installPack(ready, { ...QUERY, confirm: plan.planId });
-    expect(result.stopped?.detail).toContain(`ai: ${ensured}`);
-    expect(calls.some((c) => c.startsWith("push"))).toBe(false);
+    const ready = withPending(fakeSteps().steps, [ensured]);
+    const plan = await planInstall(withSections(ready, { ai: sectionRecord("assist") }), QUERY);
+    expect(plan.problems.join()).toContain(`(ai: ${ensured})`);
   });
 
   it("names the deletions it left pending when nothing else of the step needs pushing", async () => {

@@ -112,6 +112,7 @@ export {
   droppedElements,
   type FormSectionRecord,
   formRecordOf,
+  formRecordPath,
   formRecordText,
 } from "./layouts/domain/ensure-form-record";
 export { checkFields } from "./pack/application/check-fields";

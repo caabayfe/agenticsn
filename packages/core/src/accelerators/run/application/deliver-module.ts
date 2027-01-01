@@ -87,9 +87,10 @@ export async function deliverAs(
   if (added.conflicts.length > 0) {
     throw new InstallStopError("merge-conflict", `merge conflicts: ${added.conflicts.join(", ")}`);
   }
-  // The generated layout files first, so their records get keys with the module's (SN-MNT-010).
+  // The generated layout files first, so their records get keys with the module's (SN-MNT-010). A
+  // project that only loses a file needs it too: its keys then say the record is deleted.
   const layouts = await ensureLayouts(deps, changes.pack, changes.ensures, changes.forms, signal);
-  await deps.steps.keys([...added.copied, ...layouts.written], signal);
+  await deps.steps.keys([...added.copied, ...changes.dropped, ...layouts.written], signal);
   await takeOver(deps, [...changes.adoptions, ...layouts.adoptions], signal);
   const planned = await deps.steps.planPush(label, signal, own, {
     removals: changes.removals,

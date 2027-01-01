@@ -1648,6 +1648,31 @@ describe("files an earlier version wrote that this one no longer has (ADR-0095)"
     expect(calls).toContain(`add incident dropping ${FLUENT}, ${SCRIPT}`);
   });
 
+  // The build marks the IDs of a source that is gone as deleted. A project that only loses a file
+  // gets nothing copied, so the file it lost is what names it.
+  it("refreshes the keys of a project they were the last source of", async () => {
+    const LAST = "source/sn_admin_center/src/fluent/hubs.now.ts";
+    const keyed: string[] = [];
+    const steps: InstallSteps = {
+      ...fakeSteps().steps,
+      keys: async (paths) => {
+        keyed.push(...paths);
+      },
+    };
+    const previous = async () => ({
+      written: [INCIDENT, LAST],
+      kept: [],
+      owners: new Map([
+        [INCIDENT, "incident"],
+        [LAST, "incident"],
+      ]),
+    });
+    const ready = droppedDeps([INCIDENT, LAST], { previous }, steps);
+    const plan = await planInstall(ready, QUERY);
+    await installPack(ready, { ...QUERY, confirm: plan.planId });
+    expect(keyed).toContain(LAST);
+  });
+
   it("stops and names one somebody changed in the workspace", async () => {
     const edited = async () => [FLUENT];
     const plan = await planInstall(droppedDeps([FLUENT, SCRIPT], { edited }), QUERY);

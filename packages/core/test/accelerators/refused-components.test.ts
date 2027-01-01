@@ -5,12 +5,12 @@ import { withoutRefused } from "../../src/accelerators/plan/domain/refused-compo
 
 const module = (id: string, dependsOn: readonly string[] = []): PlannedModule => ({
   id,
+  name: id,
   label: id,
   dependsOn,
   files: [],
   adoptions: [],
   ensures: [],
-  deletions: [],
 });
 
 // Only the parts withoutRefused reads; the rest of the plan passes through unchanged.

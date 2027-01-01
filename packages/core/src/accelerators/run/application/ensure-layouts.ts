@@ -2,6 +2,7 @@ import type { Adoption } from "../../add/domain/materialize";
 import {
   type EnsureFact,
   ensureEntryId,
+  ensureFilePath,
   ensureSource,
   factStatus,
   isFormFieldFact,
@@ -38,7 +39,7 @@ export async function ensureLayouts(
   readonly written: readonly string[];
   readonly recheckUnits: readonly string[];
 }> {
-  const lists = await ensureLists(deps, pack, facts.filter(isListFact), signal);
+  const lists = await ensureLists(deps, pack, facts.filter(isListFact), delivery.modules, signal);
   const forms = await ensureForms(deps, pack, facts.filter(isFormFieldFact), delivery, signal);
   return {
     adoptions: [...lists.adoptions, ...forms.adoptions],
@@ -60,6 +61,7 @@ async function ensureLists(
   deps: { readonly steps: ListSteps },
   pack: string,
   facts: readonly ListFact[],
+  modules: readonly string[],
   signal: AbortSignal,
 ): Promise<{
   readonly adoptions: Adoption[];
@@ -70,7 +72,8 @@ async function ensureLists(
     facts.length === 0
       ? { written: [], recheckUnits: [] }
       : await writeEntries(deps, pack, facts, signal);
-  const removed = await removeContainerFiles(deps);
+  const empty = modules.filter((id) => !facts.some((fact) => fact.capability === id));
+  const removed = [...(await removeContainerFiles(deps)), ...(await removeLists(deps, empty))];
   if (written.length + removed.length > 0) {
     await deps.steps.commit(
       [...written, ...removed],
@@ -99,7 +102,7 @@ async function writeEntries(
       resolved.filter((r) => r.fact.capability === module),
     );
     if (source.text === "") continue;
-    const path = `${FLUENT}/ensure-${module}.now.ts`;
+    const path = ensureFilePath(module);
     await deps.steps.writeFile(path, source.text);
     written.push(path);
   }
@@ -112,6 +115,21 @@ async function writeEntries(
 
 const FLUENT = "source/global/src/fluent";
 const CONTAINER_FILE = /^ensure-list-[0-9a-f]{32}\.now\.ts$/;
+
+// The generated files of modules that no longer add a related list: with the file, its entries
+// leave the build, and the approved plan deletes them (ADR-0095).
+async function removeLists(
+  deps: { readonly steps: Pick<ListSteps, "removeFile" | "readFile"> },
+  modules: readonly string[],
+): Promise<string[]> {
+  const removed: string[] = [];
+  for (const path of modules.map(ensureFilePath)) {
+    if ((await deps.steps.readFile(path)) === null) continue;
+    await deps.steps.removeFile(path);
+    removed.push(path);
+  }
+  return removed;
+}
 
 // The container files snagentic 2.15 and earlier generated beside the entries: all of them, as
 // the workspace also holds modules this install does not deliver (pdi2, 2026-11-07). Removing one

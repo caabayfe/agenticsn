@@ -114,6 +114,26 @@ export const PLAN: Plan = {
   pack: "itsm",
   version: "0.25.0",
   instance: "pdi",
+  page: {
+    title: "Incident, itsm 0.25.0 on pdi (development)",
+    lines: [
+      { part: "add", title: "We add", text: "12 records of ours: 12 that do the work" },
+      { part: "change", title: "We change", text: "nothing of ServiceNow's" },
+      {
+        part: "delete",
+        title: "We delete",
+        text: "1 of ours, which version 0.25.0 no longer has",
+        items: ['the rule "Copy the <location>"'],
+      },
+      { part: "no-undo", title: "Can't be undone:", text: "the 2 ServiceNow apps we switch on" },
+      {
+        part: "afterwards",
+        title: "You do afterwards:",
+        text: "1 thing",
+        steps: [{ text: "name your mail gateway", module: "incident" }],
+      },
+    ],
+  },
   activates: [{ id: "com.snc.incident.mim", modules: ["incident"] }],
   installs: [{ id: "sn_dex", version: "5.3.2", demoData: true, modules: ["incident"] }],
   updates: [{ scope: "sn_ex_sp", name: "Portal", from: "44.2.3", to: "45.0.1", major: true }],

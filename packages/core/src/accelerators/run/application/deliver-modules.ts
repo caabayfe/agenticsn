@@ -19,24 +19,20 @@ async function installedBefore(
   return plan.modules.filter((m) => m.files.some((f) => present.has(f)));
 }
 
-// What a step delivers for its modules: their records, and only the deletions the approved plan
-// lists for them. The files of every module the plan installs are the pack's own source.
-const stepChanges = (
-  plan: InstallPlan,
-  modules: readonly PlannedModule[],
-  record: InstallRecord,
-) => ({
+// What a step delivers for its modules, and what the approved plan lets every step delete. The
+// files of every module the plan installs are the pack's own source, and so are those it drops.
+const stepChanges = (plan: InstallPlan, modules: readonly PlannedModule[]) => ({
   pack: plan.pack,
-  unread: record.limits !== undefined,
   instance: plan.instance.name,
   adoptions: modules.flatMap((m) => m.adoptions),
   ensures: modules.flatMap((m) => m.ensures),
   forms: {
-    modules: modules.map((m) => m.id),
+    modules: [...modules.map((m) => m.id), ...plan.dropped.modules],
     record: formRecordPath(plan.instance.name, plan.pack),
   },
-  deletions: modules.flatMap((m) => m.deletions),
-  files: plan.modules.flatMap((m) => m.files),
+  deletions: (plan.changes?.deletions ?? []).map((d) => d.approved),
+  dropped: plan.dropped.removed,
+  files: [...plan.modules.flatMap((m) => m.files), ...plan.dropped.removed],
 });
 
 // Each new module goes into its own update set, in dependency order. Modules already in the
@@ -60,7 +56,7 @@ export async function deliver(
   const own = [...plan.modules.map((m) => m.label), upgradeSet];
   const upgrade = `${UPGRADE_STEP}${done.join(", ")}`;
   if (before.length > 0 && !finished.has(upgrade)) {
-    const changes = stepChanges(plan, before, record.current);
+    const changes = stepChanges(plan, before);
     const place = { first: 1, last: before.length, total: plan.modules.length };
     await step(
       deps,
@@ -78,7 +74,7 @@ export async function deliver(
     worked = true;
     // Every module up to this one: a later add never drops an earlier module's files.
     const ids = [...done];
-    const changes = stepChanges(plan, [module], record.current);
+    const changes = stepChanges(plan, [module]);
     const place = { first: ids.length, last: ids.length, total: plan.modules.length };
     await step(
       deps,

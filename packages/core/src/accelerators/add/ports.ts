@@ -20,6 +20,13 @@ export interface PackWorkspace {
   present(paths: readonly string[]): Promise<readonly string[]>;
   // What the pack's last add wrote and kept; both empty before its first add.
   previous(pack: string): Promise<PreviousAdd>;
+  // Those of these paths the workspace holds otherwise than the pack's last add left them.
+  edited(pack: string, paths: readonly string[]): Promise<readonly string[]>;
+  // A copy of the workspace's source, in a folder of its own, as adding these versions would leave
+  // it: the workspace, its index and its branches stay as they are.
+  copyWith(versions: readonly SourceVersion[]): Promise<SourceCopy>;
+  // The branch that holds what the pack's adds wrote for this instance.
+  branch(pack: string): string;
   // Fluent source files (workspace paths, deleted ones included, generated keys left out) changed
   // since the last push to this instance, or since the last of each branch of pushes merged here:
   // what the next push of the workspace would deliver.
@@ -38,6 +45,24 @@ export interface PackWorkspace {
   // without conflicts that sets a property twice in a Fluent file is left uncommitted, as a
   // conflict is, with what it repeated.
   merge(pack: string): Promise<PackMerge>;
+}
+
+// A pack's modules as an install would leave them in the workspace.
+export interface SourceVersion {
+  readonly pack: string;
+  readonly files: readonly MaterializedFile[];
+  // Workspace paths it takes away.
+  readonly removed: readonly string[];
+  // Files the install generates, written again from what the workspace holds; null removes one.
+  readonly rewritten: ReadonlyMap<string, (text: string) => string | null>;
+}
+
+export interface SourceCopy {
+  readonly root: string;
+  // The projects those versions write to or take files from (source/<scope>), sorted.
+  readonly projects: readonly string[];
+  // Removes the copy.
+  close(): Promise<void>;
 }
 
 export interface InstalledModule {

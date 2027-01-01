@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { createHash } from "node:crypto";
 import { type ExistingRecords, installPlanDocument, planInstall } from "@snagentic/core";
 import { memoryPacks, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // The plan says which of the client's rows find a record that is already on the instance, before
 // anything is approved (ADR-0087).
@@ -43,6 +44,7 @@ function deps(entities: readonly unknown[], rows: Rows, existing?: ExistingRecor
     inventory: { read: async () => [] },
     workspace: {
       mirrorCommit: async () => "m1",
+      ...unedited,
       installReports: async () => [],
       installedModules: async () => [],
       includes: async () => true,
@@ -53,6 +55,7 @@ function deps(entities: readonly unknown[], rows: Rows, existing?: ExistingRecor
       commit: async () => "c",
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
+    rehearsal: memoryRehearsal().rehearsal,
     updateSets: { open: async () => [] },
     catalog: { available: async () => [], installed: async () => [] },
     templates: {

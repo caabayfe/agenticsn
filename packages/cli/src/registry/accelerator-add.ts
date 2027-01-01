@@ -71,7 +71,7 @@ export const acceleratorAdd = defineUseCase({
   flags: { readOnly: false, destructive: false, requiresDevelopmentInstance: false },
   mcp: false,
   arguments: ["pack", "instance"],
-  async handle(input, context) {
+  async handle(input, context, run) {
     const root = await workspaceRoot(context);
     const name = InstanceName.parse(input.instance);
     return addPack(
@@ -86,6 +86,7 @@ export const acceleratorAdd = defineUseCase({
         snagentic: VERSION,
         demo: input.demo,
         ...selectionOf(input),
+        ...(run.droppedFiles === undefined ? {} : { drop: run.droppedFiles }),
       },
     );
   },
@@ -101,7 +102,7 @@ export const acceleratorAdd = defineUseCase({
             `demo modules left out (${output.demoOnly.length}): ${output.demoOnly.join(", ")}; add them with --demo`,
           ];
     const removed = output.removed.map(
-      (r) => `no longer in the pack, kept: ${r} (snagentic never deletes; remove it yourself)`,
+      (r) => `no longer in the pack, kept: ${r} (an install takes it out)`,
     );
     const adopt = output.adoptions.map(
       (a) =>

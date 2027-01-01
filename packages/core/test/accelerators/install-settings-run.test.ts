@@ -15,6 +15,7 @@ import {
   memorySettings,
 } from "../support/install-fakes";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // The install sets the ServiceNow settings its modules name, after the data, in each module's
 // own update set, keeping a value the instance chose (ADR-0064).
@@ -91,6 +92,7 @@ function deps(
       inventory: { read: async () => [] },
       workspace: {
         mirrorCommit: async () => "m1",
+        ...unedited,
         installReports: async () => [],
         installedModules: async () => [],
         includes: async () => true,
@@ -101,6 +103,7 @@ function deps(
         commit: async () => "c",
         merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
       },
+      rehearsal: memoryRehearsal().rehearsal,
       updateSets: { open: async () => [] },
       catalog: { available: async () => [], installed: async () => [] },
       templates: {

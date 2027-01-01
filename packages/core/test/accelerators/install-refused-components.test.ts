@@ -10,6 +10,7 @@ import {
 } from "@snagentic/core";
 import { fakeSteps, memoryJournal } from "../support/install-fakes";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // A licensed application the store offers, which the installer then refuses (pdi2, 2026-11-07:
 // "Unable to download app package"): the install says so and goes on (owner, 2026-11-08).
@@ -73,6 +74,7 @@ function deps(steps: InstallSteps = fakeSteps().steps, journal = memoryJournal()
     },
     workspace: {
       mirrorCommit: async () => "m1",
+      ...unedited,
       installReports: async () => [],
       installedModules: async () => [],
       includes: async () => true,
@@ -83,6 +85,7 @@ function deps(steps: InstallSteps = fakeSteps().steps, journal = memoryJournal()
       commit: async () => "c",
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
+    rehearsal: memoryRehearsal().rehearsal,
     updateSets: { open: async () => [] },
     catalog: {
       available: async () => [

@@ -223,7 +223,10 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     const property = (value: string) => file(PROPERTY, `Record({ on: ${value} })\n`);
     await packs.commit("minimal", mirror, [...files("a"), property("true")], "1.0.0", []);
     await packs.merge("minimal");
-    expect(await packs.previous("minimal")).toEqual({ written: [CONFIG, APP, PROPERTY], kept: [] });
+    expect(await packs.previous("minimal")).toMatchObject({
+      written: [CONFIG, APP, PROPERTY],
+      kept: [],
+    });
     // 1.0.1 changes the property and drops the application file.
     const next = [file(CONFIG, '{ "scope": "x_min" }\n'), property("false")];
     await packs.commit("minimal", mirror, next, "1.0.1", [APP]);
@@ -234,7 +237,57 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     });
     expect(read(root, APP)).toBe("Record({ value: 'a' })\n");
     expect(read(root, PROPERTY)).toBe("Record({ on: false })\n");
-    expect(await packs.previous("minimal")).toEqual({ written: [CONFIG, PROPERTY], kept: [APP] });
+    expect(await packs.previous("minimal")).toMatchObject({
+      written: [CONFIG, PROPERTY],
+      kept: [APP],
+    });
+  });
+
+  it("remembers the module each file came with, for the files a later version drops (ADR-0095)", async () => {
+    const { packs } = await workspace();
+    const mirror = (await packs.mirrorCommit()) ?? "";
+    const of = (path: string, capability: string) => ({ path, text: "// x\n", capability });
+    const all = [of(APP, "incident"), of(PROPERTY, "foundation"), of(CONFIG, "foundation")];
+    await packs.commit("minimal", mirror, all, "1.0.0", []);
+    const owners = new Map([
+      [CONFIG, "foundation"],
+      [PROPERTY, "foundation"],
+      [APP, "incident"],
+    ]);
+    expect(await packs.previous("minimal")).toEqual({
+      written: [CONFIG, PROPERTY, APP],
+      kept: [],
+      owners,
+    });
+    await packs.commit("minimal", mirror, [of(CONFIG, "foundation")], "1.0.1", [APP, PROPERTY]);
+    expect((await packs.previous("minimal")).owners).toEqual(owners);
+  });
+
+  it("takes out a dropped file nobody changed when the pack's branch no longer keeps it", async () => {
+    const { root, packs } = await workspace();
+    const mirror = (await packs.mirrorCommit()) ?? "";
+    await packs.commit("minimal", mirror, [...files("a"), file(PROPERTY, "// p\n")], "1", []);
+    await packs.merge("minimal");
+    await packs.commit("minimal", mirror, files("a"), "2", []);
+    expect((await packs.merge("minimal")).conflicts).toEqual([]);
+    expect(await packs.present([APP, PROPERTY])).toEqual([APP]);
+    expect(await git(root, "status", "--porcelain")).toBe("");
+  });
+
+  it("names the files the workspace changed since the pack's last add, committed or not", async () => {
+    const { root, packs } = await workspace();
+    expect(await packs.edited("minimal", [APP])).toEqual([]);
+    const mirror = (await packs.mirrorCommit()) ?? "";
+    await packs.commit("minimal", mirror, [...files("a"), file(PROPERTY, "// p\n")], "1", []);
+    await packs.merge("minimal");
+    expect(await packs.edited("minimal", [APP, PROPERTY])).toEqual([]);
+    writeFileSync(join(root, APP), "Record({ value: 'ours' })\n");
+    expect(await packs.edited("minimal", [APP, PROPERTY])).toEqual([APP]);
+    await git(root, "commit", "-qam", "ours");
+    expect(await packs.edited("minimal", [APP, PROPERTY])).toEqual([APP]);
+    // One taken out already is not a change to keep.
+    await git(root, "rm", "-q", PROPERTY);
+    expect(await packs.edited("minimal", [APP, PROPERTY])).toEqual([APP]);
   });
 
   // A PDI's mirror tree holds about a million files: an index rewrite per file made an add of 48

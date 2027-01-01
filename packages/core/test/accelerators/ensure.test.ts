@@ -7,6 +7,7 @@ import {
   factStatus,
   isListFact,
   type ListState,
+  withoutDropped,
 } from "@snagentic/core";
 
 // ADR-0042: a module states facts about layouts it does not own, found by table and view.
@@ -141,6 +142,20 @@ describe("the Fluent a module's facts become", () => {
       { fact: { ...FACT, table: "problem" }, state: state([], null) },
     ]);
     expect(none).toEqual({ text: "" });
+  });
+
+  it("loses the entries no fact names any more, and goes when none is left (ADR-0095)", () => {
+    const other = { ...FACT, list: "REL:6e7493c9f6816bf9a6e71b9603029dac" };
+    const lists = state([]);
+    const both = ensureSource("itsm", "incident-relations", [
+      { fact: FACT, state: lists },
+      { fact: other, state: lists },
+    ]).text;
+    const one = ensureSource("itsm", "incident-relations", [{ fact: FACT, state: lists }]).text;
+    const otherId = ensureEntryId("itsm", other);
+    expect(withoutDropped(both, new Set([OURS, otherId]))).toBe(both);
+    expect(withoutDropped(both, new Set([OURS]))).toBe(one);
+    expect(withoutDropped(both, new Set())).toBeNull();
   });
 
   it("keeps an entry id the module gave before, so moving a list to ensure.yaml recreates nothing", () => {

@@ -20,6 +20,7 @@ import {
 } from "@snagentic/core";
 import { fakeSteps, memoryJournal } from "../support/install-fakes";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // The ITSM shape, small: a foundation with data and a component, and a module that needs it.
 const PACK: PackFixture = {
@@ -83,6 +84,7 @@ const workspace = (
 ): PackWorkspace => ({
   pendingSource: async () => [],
   mirrorCommit: async () => mirror,
+  ...unedited,
   installReports: async () => reports,
   installedModules: async () => [],
   includes: async () => true,
@@ -109,6 +111,7 @@ const deps = (
     packs: memoryPacks({ itsm: packFiles(PACK) }),
     inventory: inventory(states),
     workspace: workspace(extra.mirror, [], extra.reports),
+    rehearsal: memoryRehearsal().rehearsal,
     updateSets: { open: async () => extra.open ?? [] },
     catalog: { available: async () => [], installed: async () => [] },
     templates,
@@ -122,6 +125,13 @@ const deps = (
       return new Date(clock.ms);
     },
   };
+};
+
+// A rule of ours the new version no longer has, as the plan finds it on the instance.
+const LOCATION_RULE = {
+  table: "sys_script",
+  name: "Copy the location to the ticket",
+  approved: { table: "sys_script", sysId: "fb44f61c7063b8ebf489767e236ae1f0", version: "v1" },
 };
 
 const WITH_ADOPT: PackFixture = {
@@ -169,39 +179,62 @@ describe("planning an install (ADR-0038, items 2 and 3)", () => {
     expect(plan.problems).toEqual([]);
   });
 
-  it("lists the records each module's source deletes, and says it deletes only those", async () => {
-    const plain = installPlanDocument(await planInstall(deps(ACTIVE), QUERY));
-    expect(plain).toContain(
+  it("names the records the new version no longer has, and says it deletes only those", async () => {
+    const plain = await planInstall(deps(ACTIVE), QUERY);
+    expect(installPlanDocument(plain)).toContain("- **We delete** nothing");
+    expect(installPlanDocument(plain)).toContain(
       "**It will not:** delete a record other than the form element of a field a module no longer adds,",
     );
-    expect(plain).not.toContain("Records the modules delete");
-    const retiring: PackFixture = {
-      ...PACK,
-      files: {
-        ...PACK.files,
-        "modules/incident/source/global/src/fluent/incident.now.ts": [
-          "// a test step replaced, and a model the module no longer ships",
-          "Now.del('sys_atf_step', '079dcd30a3ae5c432ce8a67babe65c1a')",
-          'Now.del("prb_model", "dc6e1da1dee511cd23fa0de321d02c93")',
-          "Now.del('sys_ui_list', { name: 'incident' })",
-        ].join("\n"),
-      },
-    };
-    const plan = await planInstall(
-      { ...deps(ACTIVE), packs: memoryPacks({ itsm: packFiles(retiring) }) },
-      QUERY,
-    );
-    expect(plan.modules.find((m) => m.id === "incident")?.deletions).toEqual([
-      { table: "sys_atf_step", sysId: "079dcd30a3ae5c432ce8a67babe65c1a" },
-      { table: "prb_model", sysId: "dc6e1da1dee511cd23fa0de321d02c93" },
-      { table: "sys_ui_list", keys: { name: "incident" } },
-    ]);
+    const rehearsal = memoryRehearsal({ deletions: [LOCATION_RULE] }).rehearsal;
+    const plan = await planInstall({ ...deps(ACTIVE), rehearsal }, QUERY);
+    expect(plan.problems).toEqual([]);
+    // Another plan: the one somebody approved deleted nothing.
+    expect(plan.planId).not.toBe(plain.planId);
     const document = installPlanDocument(plan);
     expect(document).toContain(
-      '**It will not:** delete a record other than those listed under "Records the modules delete"',
+      '- **We delete** 1 of ours, which version 0.1.0 no longer has\n  - the rule "Copy the location to the ticket"',
     );
-    expect(document).toContain("| incident | sys_atf_step | 079dcd30a3ae5c432ce8a67babe65c1a |");
-    expect(document).toContain("| incident | sys_ui_list | by keys: name incident |");
+    expect(document).toContain("| rule | Copy the location to the ticket | sys_script |");
+    expect(document).toContain(
+      '**It will not:** delete a record other than those under "Our records it deletes"',
+    );
+  });
+
+  it("stops when a record the version no longer has was changed on the instance", async () => {
+    const reason = '"Copy the location to the ticket" was changed on the instance';
+    const rehearsal = memoryRehearsal({ problems: [{ kind: "record", reason }] }).rehearsal;
+    const plan = await planInstall({ ...deps(ACTIVE), rehearsal }, QUERY);
+    expect(plan.problems).toEqual([reason]);
+    expect(installPlanDocument(plan)).toContain(`**It cannot start yet:**\n\n- ${reason}`);
+  });
+
+  it("counts nothing when the version does not build, and says what stops it", async () => {
+    const reason = "source/global does not build with this version: no such table";
+    const rehearsal = memoryRehearsal({ problems: [{ kind: "build", reason }] }).rehearsal;
+    const plan = await planInstall({ ...deps(ACTIVE), rehearsal }, QUERY);
+    expect(plan.changes).toBeNull();
+    expect(plan.problems).toEqual([reason]);
+    expect(installPlanDocument(plan)).toContain("- **We delete** not known");
+  });
+
+  it("builds the version as the install will leave it, and looks for what moved in the other installed modules", async () => {
+    const { rehearsal, asked } = memoryRehearsal();
+    const base = deps(ACTIVE);
+    const workspace: PackWorkspace = {
+      ...base.workspace,
+      installedModules: async () => [
+        { module: "foundation", report: "r.md" },
+        { module: "incident", report: "r.md" },
+      ],
+    };
+    await planInstall({ ...base, rehearsal, workspace }, { ...QUERY, modules: ["foundation"] });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.version.files.map((f) => f.path)).toEqual([
+      "source/global/src/fluent/imports.now.ts",
+    ]);
+    expect(asked[0]?.installed.map((v) => [v.pack, v.files.map((f) => f.path)])).toEqual([
+      ["itsm", ["source/global/src/fluent/incident.now.ts"]],
+    ]);
   });
 
   it("names an unknown process and every template problem as blocking", async () => {
@@ -480,7 +513,7 @@ describe("deciding what the install does with each component", () => {
     const ready = { ...deps(ACTIVE, { steps }), packs: memoryPacks({ itsm: packFiles(creates) }) };
     const plan = await planInstall(ready, QUERY);
     expect(installPlanDocument(plan)).toContain(
-      `| foundation | contract_sla ${"a".repeat(32)} | a demo SLA, restated inactive (created where the instance lacks it) |`,
+      `| foundation | contract_sla | ${"a".repeat(32)} | a demo SLA, restated inactive (created where the instance lacks it) |`,
     );
     const result = await installPack(ready, { ...QUERY, confirm: plan.planId });
     expect(result.stopped).toBeNull();
@@ -533,7 +566,7 @@ describe("deciding what the install does with each component", () => {
       },
     ]);
     expect(installPlanDocument(plan)).toContain(
-      `| foundation | sys_properties ${"a".repeat(32)} | set the value to true |`,
+      `| foundation | sys_properties | ${"a".repeat(32)} | set the value to true |`,
     );
   });
 });
@@ -651,24 +684,6 @@ describe("running an install (ADR-0038, item 2)", () => {
       confirm: plan.planId,
     });
     expect(second.settings).toEqual([]);
-  });
-
-  it("reports a record it deleted although someone changed it on the instance (ADR-0063)", async () => {
-    const { journal } = memoryJournal();
-    const plan = await planInstall(deps(READY), QUERY);
-    const fake = fakeSteps({
-      changedDeletions: { incident: ["sys_properties acc.old_threshold"] },
-    });
-    const done = await installPack(deps(READY, { steps: fake.steps, journal }), {
-      ...QUERY,
-      confirm: plan.planId,
-    });
-    const details = done.steps.map((s) => s.detail);
-    expect(details).toContainEqual(
-      expect.stringMatching(
-        /^deleted although changed on the instance since it last agreed with source: sys_properties acc\.old_threshold; 5 unit\(s\) into snagentic: /,
-      ),
-    );
   });
 
   it("counts the modules an earlier run finished when it resumes", async () => {
@@ -998,29 +1013,19 @@ describe("running an install (ADR-0038, item 2)", () => {
 // workspace and deleted five records of the ai pack, whose add had put its Now.dels in the shared
 // project. The approved install plan listed none of them.
 describe("a step's push deletes only what the approved install plan lists", () => {
-  const FOUNDATION_ID = "fb44f61c7063b8ebf489767e236ae1f0";
-  const INCIDENT_ID = "079dcd30a3ae5c432ce8a67babe65c1a";
-  const RETIRING: PackFixture = {
-    ...PACK,
-    files: {
-      ...PACK.files,
-      "modules/foundation/source/global/src/fluent/imports.now.ts": `Now.del('sys_properties', '${FOUNDATION_ID}')`,
-      "modules/incident/source/global/src/fluent/incident.now.ts": `Now.del('sys_atf_step', '${INCIDENT_ID}')`,
-    },
-  };
   const upgrading = (steps: InstallSteps) => ({
     ...deps(ACTIVE, { steps }),
-    packs: memoryPacks({ itsm: packFiles(RETIRING) }),
+    rehearsal: memoryRehearsal({ deletions: [LOCATION_RULE] }).rehearsal,
     workspace: workspace("m1", ["source/global/src/fluent/imports.now.ts"]),
   });
 
-  it("allows each step only the deletions of its own modules", async () => {
+  it("allows every step the approved deletions: each goes with the first build that lacks it", async () => {
     const { steps, approved } = fakeSteps();
     const plan = await planInstall(upgrading(steps), QUERY);
     await installPack(upgrading(steps), { ...QUERY, confirm: plan.planId });
     expect(Object.fromEntries(approved)).toEqual({
-      "itsm 0.1.0 upgrade": [{ table: "sys_properties", sysId: FOUNDATION_ID }],
-      "ITSM: incident 0.1.0": [{ table: "sys_atf_step", sysId: INCIDENT_ID }],
+      "itsm 0.1.0 upgrade": [LOCATION_RULE.approved],
+      "ITSM: incident 0.1.0": [LOCATION_RULE.approved],
     });
   });
 
@@ -1042,7 +1047,7 @@ describe("a step's push deletes only what the approved install plan lists", () =
     return {
       ...base,
       packs: memoryPacks({
-        itsm: packFiles(RETIRING),
+        itsm: packFiles(PACK),
         ai: packFiles({ ...PACK, pack: { ...PACK.pack, id: "ai" } }),
       }),
       workspace: {
@@ -1553,57 +1558,61 @@ describe("fields a module adds to shipped forms (ADR-0042 form_field)", () => {
   });
 });
 
-describe("files an earlier version wrote that this one no longer ships (ADR-0026, M8)", () => {
-  const OLD = "source/global/src/fluent/incident-lists.now.ts";
-  const leftoverDeps = (held: readonly string[]) => {
-    const base = deps(ACTIVE);
-    return {
-      ...base,
-      workspace: {
-        ...workspace("m1", held),
-        previous: async () => ({
-          written: ["source/global/src/fluent/incident.now.ts", OLD],
-          kept: [],
-        }),
-      },
-    };
-  };
-
-  it("names each one the workspace still holds and blocks the plan until it is removed, deleting nothing", async () => {
-    const plan = await planInstall(leftoverDeps([OLD]), QUERY);
-    expect(plan.leftovers).toEqual([OLD]);
-    expect(plan.problems).toContain(
-      `the workspace still holds 1 file this version no longer ships: remove it (git rm ${OLD}), commit, then plan again`,
-    );
-    const document = installPlanDocument(plan);
-    expect(document).toContain("**Files this version no longer ships**");
-    expect(document).toContain(`| \`${OLD}\` |`);
+describe("files an earlier version wrote that this one no longer has (ADR-0095)", () => {
+  const FLUENT = "source/global/src/fluent/incident-lists.now.ts";
+  const SCRIPT = "source/global/src/server/incident/old-rule.js";
+  const INCIDENT = "source/global/src/fluent/incident.now.ts";
+  const droppedDeps = (
+    held: readonly string[],
+    more: Partial<PackWorkspace> = {},
+    steps = fakeSteps().steps,
+  ) => ({
+    ...deps(ACTIVE, { steps }),
+    workspace: {
+      ...workspace("m1", held),
+      previous: async () => ({
+        written: [INCIDENT, FLUENT, SCRIPT],
+        kept: [],
+        owners: new Map([
+          [INCIDENT, "incident"],
+          [FLUENT, "incident"],
+          [SCRIPT, "incident"],
+        ]),
+      }),
+      ...more,
+    },
   });
 
-  it("lets a dropped script wait until after the install, naming it for removal then", async () => {
-    const SCRIPT = "source/global/src/server/incident/old-rule.js";
-    const base = deps(ACTIVE);
-    const scripts = {
-      ...base,
-      workspace: {
-        ...workspace("m1", [SCRIPT]),
-        previous: async () => ({
-          written: ["source/global/src/fluent/incident.now.ts", SCRIPT],
-          kept: [],
-        }),
-      },
-    };
-    const plan = await planInstall(scripts, QUERY);
-    expect(plan.leftovers).toEqual([SCRIPT]);
+  it("takes them out of the workspace by itself, once the plan is approved", async () => {
+    const { steps, calls } = fakeSteps();
+    const ready = droppedDeps([INCIDENT, FLUENT, SCRIPT], {}, steps);
+    const plan = await planInstall(ready, QUERY);
+    expect(plan.dropped).toEqual({ removed: [FLUENT, SCRIPT], waiting: [], modules: [] });
     expect(plan.problems).toEqual([]);
     const document = installPlanDocument(plan);
-    expect(document).toContain("**Scripts this version no longer ships**");
-    expect(document).toContain(`| \`${SCRIPT}\` |`);
-    expect(document).not.toContain("**Files this version no longer ships**");
+    expect(document).toContain("**Files this version no longer has**");
+    expect(document).toContain(`| \`${FLUENT}\` |`);
+    await installPack(ready, { ...QUERY, confirm: plan.planId });
+    expect(calls).toContain(`add incident dropping ${FLUENT}, ${SCRIPT}`);
   });
 
-  it("never counts a file another pack's last add wrote: both packs ship it (itsm and ai share a scope's project files)", async () => {
-    const base = leftoverDeps([OLD]);
+  it("stops and names one somebody changed in the workspace", async () => {
+    const edited = async () => [FLUENT];
+    const plan = await planInstall(droppedDeps([FLUENT, SCRIPT], { edited }), QUERY);
+    expect(plan.problems).toEqual([
+      `${FLUENT} was changed in this workspace, and this version no longer has it: keep what was changed if somebody needs it, then remove the file (git rm ${FLUENT}) or put it back as it was (git checkout accelerator/itsm/dev -- ${FLUENT}), commit, and plan again`,
+    ]);
+  });
+
+  it("leaves one whose module the plan does not hold: the workspace still uses it", async () => {
+    const plan = await planInstall(droppedDeps([FLUENT]), { ...QUERY, modules: ["foundation"] });
+    expect(plan.dropped).toEqual({ removed: [], waiting: [FLUENT], modules: [] });
+    expect(plan.problems).toEqual([]);
+    expect(installPlanDocument(plan)).toContain("**Files that stay for now**");
+  });
+
+  it("never counts a file another pack's last add wrote: both packs ship it", async () => {
+    const base = droppedDeps([FLUENT]);
     const shared = {
       ...base,
       packs: memoryPacks({ itsm: packFiles(PACK), ai: packFiles(PACK) }),
@@ -1611,32 +1620,26 @@ describe("files an earlier version wrote that this one no longer ships (ADR-0026
         ...base.workspace,
         previous: async (pack: string) =>
           pack === "itsm"
-            ? { written: ["source/global/src/fluent/incident.now.ts", OLD], kept: [] }
-            : { written: [OLD], kept: [] },
+            ? { written: [INCIDENT, FLUENT], kept: [] }
+            : { written: [FLUENT], kept: [] },
       },
     };
     const plan = await planInstall(shared, QUERY);
-    expect(plan.leftovers).toEqual([]);
-    expect(plan.problems).toEqual([]);
+    expect(plan.dropped).toEqual({ removed: [], waiting: [], modules: [] });
   });
 
-  // pdi15, 2026-12-08: the ai plan 1aa93b91375c9651 named source/sn_std_tkt/now.config.json and
-  // package.json for removal, while itsm's installed incident-quality still ships them. itsm's
-  // last add (change-core, incident-task) had not written them, so only its modules know.
+  // pdi15, 2026-12-08: the ai plan 1aa93b91375c9651 named a file of source/sn_std_tkt for removal,
+  // while itsm's installed incident-quality still ships it. itsm's last add (change-core,
+  // incident-task) had not written it, so only its modules know.
   it("never counts a file a module of another installed pack still ships, whatever that pack's last add wrote", async () => {
-    const CONFIG = "source/sn_std_tkt/now.config.json";
-    const PACKAGE = "source/sn_std_tkt/package.json";
+    const QUALITY = "source/sn_std_tkt/src/fluent/quality.now.ts";
     const ai: PackFixture = {
       ...PACK,
       pack: { ...PACK.pack, id: "ai" },
       modules: { quality: { label: "AI: quality", components: [] } },
-      files: {
-        [`modules/quality/${CONFIG}`]: "{}",
-        [`modules/quality/${PACKAGE}`]: "{}",
-        "modules/quality/source/sn_std_tkt/src/fluent/quality.now.ts": "// quality",
-      },
+      files: { [`modules/quality/${QUALITY}`]: "// quality" },
     };
-    const base = leftoverDeps([CONFIG, PACKAGE]);
+    const base = droppedDeps([QUALITY]);
     const shared = {
       ...base,
       packs: memoryPacks({ itsm: packFiles(PACK), ai: packFiles(ai) }),
@@ -1644,27 +1647,25 @@ describe("files an earlier version wrote that this one no longer ships (ADR-0026
         ...base.workspace,
         previous: async (pack: string) =>
           pack === "itsm"
-            ? { written: ["source/global/src/fluent/incident.now.ts", CONFIG, PACKAGE], kept: [] }
+            ? { written: [INCIDENT, QUALITY], kept: [] }
             : { written: ["source/global/src/fluent/other.now.ts"], kept: [] },
         installedModules: async (pack: string) =>
           pack === "ai" ? [{ module: "quality", report: "r.md" }] : [],
       },
     };
-    const plan = await planInstall(shared, QUERY);
-    expect(plan.leftovers).toEqual([]);
+    expect((await planInstall(shared, QUERY)).dropped.removed).toEqual([]);
 
-    // Once no installed module of it ships them, they are the installing pack's leftovers.
+    // Once no installed module of it ships the file, it is the installing pack's to take away.
     const gone = {
       ...shared,
       workspace: { ...shared.workspace, installedModules: async () => [] },
     };
-    expect((await planInstall(gone, QUERY)).leftovers).toEqual([CONFIG, PACKAGE]);
+    expect((await planInstall(gone, QUERY)).dropped.removed).toEqual([QUALITY]);
   });
 
-  it("is clear once the file is removed, and never counts a file the pack still ships", async () => {
-    const plan = await planInstall(leftoverDeps([]), QUERY);
-    expect(plan.leftovers).toEqual([]);
-    expect(plan.problems).toEqual([]);
-    expect(installPlanDocument(plan)).not.toContain("no longer ships");
+  it("is clear once the file is gone", async () => {
+    const plan = await planInstall(droppedDeps([]), QUERY);
+    expect(plan.dropped).toEqual({ removed: [], waiting: [], modules: [] });
+    expect(installPlanDocument(plan)).not.toContain("no longer has");
   });
 });

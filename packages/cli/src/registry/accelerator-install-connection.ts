@@ -17,9 +17,11 @@ import {
   readSections,
   storeOffers,
   type TransformTarget,
+  versionRehearsal,
 } from "@snagentic/core";
 import type { connectForWrite } from "./connect";
 import { affectedCounter } from "./platform-actions";
+import type { RunControl, UseCaseContext } from "./use-case";
 
 // The install steps that read or write the instance directly, through the open connection.
 export type Connection = Awaited<ReturnType<typeof connectForWrite>>;
@@ -67,10 +69,26 @@ export function connectedSteps(
 
 // What the plan reads live on the instance: update sets in progress (ADR-0018), the store's
 // offer for the pack's applications (spec 011, I3), the settings the modules name (ADR-0064) and
-// the records the client's rows name (ADR-0087).
-export function liveFacts(connection: Connection, now: () => Date) {
-  const { reader, pager } = connection;
+// the records the client's rows name (ADR-0087); and, from a build of the version beside the
+// workspace, what it changes there (ADR-0095).
+export function liveFacts(
+  connection: Connection,
+  context: UseCaseContext,
+  run: Pick<RunControl, "progress">,
+) {
+  const { reader, pager, root, profile } = connection;
+  const { authoring, decodeCapture, clock: now } = context;
   return {
+    rehearsal: versionRehearsal({
+      root,
+      instance: String(profile.name),
+      copies: context.packWorkspace(root, profile.name),
+      authoring,
+      reader,
+      decodeCapture,
+      started: () =>
+        run.progress({ message: "building this version to see what it adds, changes and deletes" }),
+    }),
     updateSets: {
       open: (signal: AbortSignal) => openUpdateSets({ pager, statistics: reader, now }, signal),
     },

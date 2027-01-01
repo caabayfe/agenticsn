@@ -40,4 +40,6 @@ export interface InstallApproval {
   readonly content: string;
   // The updates approved, as updateKey names them: a resumed run makes no other (ADR-0088).
   readonly updates?: readonly string[];
+  // The deletions approved, as deletionKeys names them; absent when none (ADR-0095).
+  readonly deletions?: readonly string[];
 }

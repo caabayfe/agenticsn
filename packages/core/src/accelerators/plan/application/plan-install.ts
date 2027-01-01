@@ -1,12 +1,13 @@
 import { sha256Hex } from "../../../kernel/sha256";
 import { materialize } from "../../add/domain/materialize";
-import { leftoverProblem } from "../../add/domain/upgrade";
 import type { DataDomain } from "../../data/domain/data-domain";
 import { manifestOf } from "../../pack/application/check-pack";
+import type { Selection } from "../../pack/domain/choice";
 import { demoDataWarnings, demoSettings, loadsDemoData } from "../../pack/domain/demo-modules";
 import type { Manifest } from "../../pack/domain/manifest-types";
 import { moduleOf } from "../../pack/domain/pack-layout";
 import type { PreflightReport } from "../../pack/domain/preflight";
+import { leavesSteps, sheetPath } from "../../pack/domain/sheet-summary";
 import { earlierSets, recordedSets } from "../domain/earlier-sets";
 import { actionWarnings } from "../domain/install-actions";
 import {
@@ -18,14 +19,13 @@ import {
   plannedComponents,
   skippedModules,
 } from "../domain/install-plan";
-import { deletionsOf } from "../domain/module-deletions";
 import { warningsOf } from "../domain/plan-warning";
 import { plannedUpdates } from "../domain/planned-updates";
 import type { InstallPlanDependencies, InstallQuery } from "./install-query";
 import { plannedAffected } from "./plan-affected";
+import { plannedVersion } from "./plan-changes";
 import { plannedData } from "./plan-data";
 import { plannedFields } from "./plan-fields";
-import { plannedLeftovers } from "./plan-leftovers";
 import { plannedRequirements } from "./plan-requires";
 import { plannedSelection } from "./plan-selection";
 import { plannedSettings } from "./plan-settings";
@@ -53,6 +53,15 @@ async function plannedEarlierSets(
   return earlierSets(naming, await deps.updateSets.open(signal));
 }
 
+// What the plan installs, as its first page names it: the processes picked, or the modules.
+function planTitle(manifest: Manifest, { processes }: Selection, ids: readonly string[]): string {
+  const picked = manifest.processes.filter((p) => processes?.includes(p.id));
+  const names =
+    picked.length > 0 ? picked.map((p) => p.label) : ids.map((id) => labelOf(manifest, id));
+  const what = names.length > 0 && names.length < 4 ? names.join("; ") : `${ids.length} modules`;
+  return `${what}, ${manifest.id} ${manifest.version}`;
+}
+
 // What each selected module writes on its own, and its update set's label.
 function plannedModules(
   manifest: Manifest,
@@ -64,15 +73,19 @@ function plannedModules(
   const modules = selected.map((id) => {
     const result = materialize({ selected: [id], files, parse });
     problems.push(...result.problems);
-    const { dependsOn = [], setup, actions } = manifest.capabilities.find((c) => c.id === id) ?? {};
+    const module = manifest.capabilities.find((c) => c.id === id);
+    const { dependsOn = [], setup, actions, settings = [] } = module ?? {};
+    const own = settings.filter((s) => s.own === true);
     return {
       id,
+      name: labelOf(manifest, id),
       label: `${labelOf(manifest, id)} ${manifest.version}`,
       dependsOn: dependsOn.filter((d) => selected.includes(d)),
       files: result.files.map((f) => f.path),
       adoptions: result.adoptions,
       ensures: result.ensures,
-      deletions: result.files.flatMap((f) => deletionsOf(f.text)),
+      ...(own.length === 0 ? {} : { own: own.map((s) => ({ ...s, module: id })) }),
+      ...(leavesSteps(files.get(sheetPath(id))) ? { clientSteps: true as const } : {}),
       ...(setup === undefined ? {} : { setup }),
       ...(actions === undefined ? {} : { actions }),
     };
@@ -186,8 +199,7 @@ export async function planInstall(
     domain: planned.data.domain,
   });
   const demo = withDemoData(manifest, selected, components, query);
-  const leftovers = await plannedLeftovers(deps, manifest, files, query.instance.name);
-  const leftover = leftoverProblem(leftovers);
+  const version = await plannedVersion(deps, query, manifest, built.modules);
   const problems = [
     ...picked.problems,
     ...blockingProblems(report, { kept: selected, skipped, asked: query.modules }),
@@ -195,11 +207,12 @@ export async function planInstall(
     ...built.problems,
     ...planned.problems,
     ...named.problems,
-    ...(leftover === null ? [] : [leftover]),
+    ...version.problems,
   ];
   const plan = {
     pack: manifest.id,
     version: manifest.version,
+    title: planTitle(manifest, selection, selected),
     instance: { name: query.instance.name, kind: query.instance.kind },
     selection,
     ...(query.licences === undefined ? {} : { licences: [...new Set(query.licences)].sort() }),
@@ -215,7 +228,8 @@ export async function planInstall(
     fields: required.fields,
     earlierSets: await plannedEarlierSets(deps, manifest, query.signal),
     data: planned.data,
-    leftovers,
+    changes: version.changes,
+    dropped: version.dropped,
     problems,
     warnings: planWarnings({ licensed, report, required, demo }, built.modules),
     basis: {

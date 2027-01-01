@@ -10,6 +10,7 @@ import {
 } from "@snagentic/core";
 import { fakeSteps, memoryJournal } from "../support/install-fakes";
 import { memoryPacks, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // The install plan decides the domain the data goes into, from the mirror's domains and
 // --domain, and checks the templates and fields as the load will use them (spec 011, §15).
@@ -60,6 +61,7 @@ const templates: DataTemplates = {
   },
 };
 const workspace: PackWorkspace = {
+  ...unedited,
   installReports: async () => [],
   installedModules: async () => [],
   mirrorCommit: async () => "m1",
@@ -76,6 +78,7 @@ const deps = (domains: readonly Record<string, string>[] | null, company: boolea
   inventory: inventory(domains),
   workspace,
   templates,
+  rehearsal: memoryRehearsal().rehearsal,
   updateSets: { open: async () => [] },
   catalog: { available: async () => [], installed: async () => [] },
   schema: schema(company),

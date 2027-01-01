@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { type InstallProgress, InstallSyncConfirmedError, installPack } from "@snagentic/core";
 import { fakeSteps, memoryJournal } from "../support/install-fakes";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // --sync (ADR-0071): the plan is made from the instance as it is now, without a pull by hand.
 const PACK: PackFixture = {
@@ -43,6 +44,7 @@ function world() {
     workspace: {
       pendingSource: async () => [],
       mirrorCommit: async () => (pulled() ? "m2" : null),
+      ...unedited,
       installReports: async () => [],
       installedModules: async () => [],
       includes: async () => true,
@@ -52,6 +54,7 @@ function world() {
       commit: async () => "c",
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
+    rehearsal: memoryRehearsal().rehearsal,
     updateSets: { open: async () => [] },
     catalog: { available: async () => [], installed: async () => [] },
     templates: {

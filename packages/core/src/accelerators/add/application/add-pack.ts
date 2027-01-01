@@ -14,6 +14,9 @@ export interface AddQuery extends Selection {
   readonly snagentic: string;
   // Whether the pack's demo modules are added too (--demo, ADR-0048).
   readonly demo: boolean;
+  // Files this version dropped that an install takes away (ADR-0095); absent for an add by hand,
+  // which keeps them.
+  readonly drop?: readonly string[];
 }
 
 export interface AddResult {
@@ -90,6 +93,7 @@ export async function addPack(
   const { keep, removed } = carried(
     await deps.workspace.previous(query.pack),
     result.files.map((f) => f.path),
+    query.drop,
   );
   const commit = await deps.workspace.commit(query.pack, mirror, result.files, message, keep);
   const { branch, conflicts, repeated } = await deps.workspace.merge(query.pack);

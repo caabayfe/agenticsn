@@ -21,8 +21,6 @@ export function fakeSteps(
     leftRows?: { reason: string; rows: string[] };
     refused?: Record<string, { table: string; reason: string; records: string[]; action: string }>;
     nothingFor?: string[];
-    // Records each module's plan deletes although someone changed them on the instance (ADR-0063).
-    changedDeletions?: Record<string, string[]>;
     // Deletions each module's plan left pending, as its approved plan does not list them.
     withheld?: Record<string, string[]>;
     // Records changed on the instance since the workspace delivered them.
@@ -99,8 +97,10 @@ export function fakeSteps(
       calls.push(`setting ${target.property.sysId} in ${target.label}`);
       options.instanceSettings?.write(target.property.sysId, target.value);
     },
-    add: async (modules) => {
-      calls.push(`add ${modules.join("+")}`);
+    add: async (modules, drop) => {
+      calls.push(
+        `add ${modules.join("+")}${drop.length === 0 ? "" : ` dropping ${drop.join(", ")}`}`,
+      );
       return { copied: [`source/global/src/fluent/${modules.at(-1)}.now.ts`], conflicts: [] };
     },
     keys: async (paths) => {
@@ -131,15 +131,12 @@ export function fakeSteps(
       const withheld =
         Object.entries(options.withheld ?? {}).find(([m]) => label.includes(m))?.[1] ?? [];
       const nothing = (options.nothingFor ?? []).some((m) => label.includes(m));
-      const changedDeletions =
-        Object.entries(options.changedDeletions ?? {}).find(([m]) => label.includes(m))?.[1] ?? [];
       return {
         planId: `p-${label}`,
         ready: !nothing,
         units: nothing ? 0 : 5,
         problems: [],
         stop: "other",
-        changedDeletions,
         withheld,
       };
     },

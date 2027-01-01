@@ -12,12 +12,15 @@ import {
   type PackWorkspace,
   type PreviousAdd,
   type RepeatedProperty,
+  type SourceCopy,
+  type SourceVersion,
 } from "@snagentic/core";
 import { repeatedProperties } from "../fluent/repeated-properties";
 import { GitCommandFailedError, runGit, runGitOrThrow } from "../git/run-git";
 import { fromYamlStrings } from "../yaml/own-style";
 import { type Plumbing, packTree, plumbing } from "./pack-tree";
 import { pendingSource } from "./pending-source";
+import { changedSince, copySource } from "./source-copy";
 
 // Pack commits are snagentic's, as mirror commits are (ADR-0007).
 const IDENTITY = {
@@ -29,6 +32,29 @@ const IDENTITY = {
 
 const WRITTEN = "Pack-Written";
 const KEPT = "Pack-Kept";
+// The module the paths after it came with, up to the next one (ADR-0095).
+const MODULE = "Pack-Module";
+
+// What this add wrote and kept, for the next version's `previous`: the kept paths whose module
+// nobody recorded come first, then each module with its own.
+function trailersOf(
+  files: readonly MaterializedFile[],
+  keep: readonly string[],
+  owners: ReadonlyMap<string, string>,
+): string[] {
+  const lines = [
+    ...files.map((f) => ({ module: f.capability, line: `${WRITTEN}: ${f.path}` })),
+    ...keep.map((k) => ({ module: owners.get(k) ?? "", line: `${KEPT}: ${k}` })),
+  ];
+  const modules = [...new Set(lines.map((l) => l.module))].sort();
+  return modules.flatMap((module) => [
+    ...(module === "" ? [] : [`${MODULE}: ${module}`]),
+    ...lines
+      .filter((l) => l.module === module)
+      .map((l) => l.line)
+      .sort(),
+  ]);
+}
 
 // One instance's pack branches in a workspace (ADR-0026, item 2): accelerator/<pack>/<instance>,
 // built with plumbing on the instance's mirror, merged into the working branch. File paths are
@@ -44,7 +70,7 @@ export class GitPackWorkspace implements PackWorkspace {
     this.remote = instancePaths(InstanceName.parse(instance)).remoteBranch;
   }
 
-  private branch(pack: string): string {
+  branch(pack: string): string {
     return `accelerator/${pack}/${this.instance}`;
   }
 
@@ -114,12 +140,30 @@ export class GitPackWorkspace implements PackWorkspace {
     const head = await this.head(pack);
     const body =
       head === null ? "" : await this.git(this.root, ["log", "-1", "--format=%B", head], {});
-    const trailer = (name: string) =>
-      body
-        .split("\n")
-        .filter((line) => line.startsWith(`${name}: `))
-        .map((line) => line.slice(name.length + 2));
-    return { written: trailer(WRITTEN), kept: trailer(KEPT) };
+    const written: string[] = [];
+    const kept: string[] = [];
+    const owners = new Map<string, string>();
+    let owner = "";
+    for (const line of body.split("\n")) {
+      const [, name, value = ""] = /^(Pack-\w+): (.+)$/.exec(line) ?? [];
+      if (name === MODULE) owner = value;
+      if (name !== WRITTEN && name !== KEPT) continue;
+      (name === WRITTEN ? written : kept).push(value);
+      if (owner !== "") owners.set(value, owner);
+    }
+    return { written, kept, ...(owners.size === 0 ? {} : { owners }) };
+  }
+
+  // Changed or removed since the pack's last add, in the working tree.
+  async edited(pack: string, paths: readonly string[]): Promise<readonly string[]> {
+    const head = await this.head(pack);
+    if (head === null) return [];
+    const changed = new Set(await changedSince(this.root, head));
+    return (await this.present(paths)).filter((path) => changed.has(path));
+  }
+
+  copyWith(versions: readonly SourceVersion[]): Promise<SourceCopy> {
+    return copySource(this.root, versions, (pack) => this.head(pack));
   }
 
   pendingSource(): Promise<readonly string[]> {
@@ -142,11 +186,7 @@ export class GitPackWorkspace implements PackWorkspace {
     ) {
       return head;
     }
-    // Trailers record what this add wrote and kept, for the next version's `previous`.
-    const trailers = [
-      ...files.map((f) => `${WRITTEN}: ${f.path}`).sort(),
-      ...keep.map((k) => `${KEPT}: ${k}`),
-    ];
+    const trailers = trailersOf(files, keep, (await this.previous(pack)).owners ?? new Map());
     const parents = [...(head === null ? [] : ["-p", head]), "-p", mirror];
     const commit = await this.git(
       this.root,

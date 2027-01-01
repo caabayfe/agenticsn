@@ -48,3 +48,17 @@ export function summaryOf(markdown: string | undefined): string | null {
   const text = plain(block.map((line) => line.replace(/^\s*>\s?/, "")).join(" "));
   return text === "" ? null : text;
 }
+
+const CLIENT_STEPS = /^##\s+(\d+[.)]\s*)?client steps\s*$/i;
+
+// Whether a module's sheet leaves something to the client: a section for it that says more than
+// that there is none.
+export function leavesSteps(markdown: string | undefined): boolean {
+  const lines = (markdown ?? "").split(/\r?\n/);
+  const start = lines.findIndex((line) => CLIENT_STEPS.test(line));
+  if (start === -1) return false;
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((line) => /^##?\s/.test(line));
+  const text = (end === -1 ? rest : rest.slice(0, end)).join(" ").trim();
+  return text !== "" && !/^none\.?$/i.test(text);
+}

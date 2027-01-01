@@ -10,6 +10,7 @@ import type {
   InstanceSettings,
   OpenUpdateSets,
   StoreCatalog,
+  VersionRehearsal,
 } from "../ports";
 
 // What an install plan is asked for, and what it reads (ADR-0038, item 2.1).
@@ -31,6 +32,8 @@ export interface InstallPlanDependencies {
   readonly packs: PackSource;
   readonly inventory: InventoryReader;
   readonly workspace: PackWorkspace;
+  // What the version adds, changes and deletes, from a build of it (ADR-0095).
+  readonly rehearsal: VersionRehearsal;
   readonly templates: DataTemplates;
   // The mirror's tables, for the platform fields the modules read (plan gap G13).
   readonly schema: SchemaReader;

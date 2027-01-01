@@ -16,6 +16,7 @@ import { appsInstall } from "./apps-install";
 import { appsUpdate } from "./apps-update";
 import { runUseCase } from "./execute";
 import { fluentKeys } from "./fluent-keys";
+import type { InstallHints } from "./install-hints";
 import { integrate } from "./integrate";
 import { type PlanOutput, planPush } from "./plan-push";
 import { pluginsActivate } from "./plugins-activate";
@@ -28,7 +29,7 @@ import type { RunControl, UseCase, UseCaseContext } from "./use-case";
 export type CallUseCase = <I extends z.ZodObject, O extends z.ZodObject>(
   useCase: UseCase<I, O>,
   input: z.input<I>,
-  observations?: Pick<RunControl, "recheckUnits" | "approvedDeletions">,
+  hints?: InstallHints,
 ) => Promise<z.output<O>>;
 
 // What each use case does for an install, in the admin's words.
@@ -52,12 +53,12 @@ const RESTATED = new Set(["plan-push", "push"]);
 // a sub-step of the install's step; its own progress goes one level deeper.
 export const callerFor =
   (context: UseCaseContext, run: RunControl): CallUseCase =>
-  (useCase, input, observations) => {
+  (useCase, input, hints) => {
     const named = [useCase.group, useCase.name].filter(Boolean).join(" ");
     run.progress({ message: DOING[useCase.name] ?? named, depth: 2 });
     const nested: RunControl = {
       signal: run.signal,
-      ...observations,
+      ...hints,
       progress: (event) => {
         if (!RESTATED.has(useCase.name)) run.progress({ ...event, depth: 3 });
       },
@@ -74,8 +75,9 @@ const ownedBy = (own: readonly string[], set: string) => own.some((label) => inB
 // keep them.
 const addModules =
   (call: CallUseCase, pack: string, instance: string): InstallSteps["add"] =>
-  async (modules) => {
-    const out = await call(acceleratorAdd, { pack, instance, modules: [...modules], demo: true });
+  async (modules, drop) => {
+    const input = { pack, instance, modules: [...modules], demo: true };
+    const out = await call(acceleratorAdd, input, { droppedFiles: drop });
     const repeated = out.repeated.map(repeatedLine);
     return { copied: out.copied, conflicts: [...out.conflicts, ...repeated] };
   };
@@ -123,7 +125,6 @@ function planAnswer(out: z.output<typeof PlanOutput>, collisionsAllowed: boolean
     units: out.units.length,
     problems,
     stop: planStop({ ...out, held: out.collisions.length > 0 && !collisionsAllowed }),
-    changedDeletions: changedDeletionsOf(out.units),
     withheld: (out.withheld ?? []).map((u) => `${u.table} ${u.name}`),
   };
 }
@@ -135,7 +136,7 @@ function deliverySteps(
 ): Pick<InstallSteps, "planPush" | "push"> {
   const allowed = new Set<string>();
   // What the install observed for each label's step, carried into its plan and its push alike.
-  const observed = new Map<string, Pick<RunControl, "recheckUnits" | "approvedDeletions">>();
+  const observed = new Map<string, InstallHints>();
   return {
     async planPush(label, _signal, own, scope) {
       observed.set(label, {
@@ -192,13 +193,6 @@ async function projectFor(
   const made = await workspace.scaffold(scope);
   const files = ["now.config.json", "package.json", ".gitignore"];
   return { path: made.path, written: files.map((f) => `${made.path}/${f}`) };
-}
-
-// The records a plan deletes although someone changed them on the instance (ADR-0063).
-function changedDeletionsOf(
-  units: readonly { table: string; name: string; changedOnInstance?: true | undefined }[],
-): string[] {
-  return units.filter((u) => u.changedOnInstance).map((u) => `${u.table} ${u.name}`);
 }
 
 // The records this workspace's ledgers hold whose stamp in the mirror moved since.

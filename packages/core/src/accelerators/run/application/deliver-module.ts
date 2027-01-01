@@ -1,7 +1,7 @@
 import type { Adoption } from "../../add/domain/materialize";
 import type { EnsureFact } from "../../layouts/domain/ensure";
 import { deliveredDetail } from "../../plan/domain/earlier-sets";
-import type { PlannedDeletion } from "../../plan/domain/module-deletions";
+import type { ApprovedRecord } from "../../plan/domain/planned-changes";
 import { InstallStopError } from "../domain/install-stop";
 import type { FormDelivery } from "./ensure-forms";
 import { ensureLayouts } from "./ensure-layouts";
@@ -63,15 +63,16 @@ export async function deliverAs(
   ids: readonly string[],
   changes: {
     readonly pack: string;
-    // Limits approved the plan: nobody read what it deletes (ADR-0082).
-    readonly unread: boolean;
     // The instance installed on: where the packs' records of form sections are.
     readonly instance: string;
     readonly adoptions: readonly Adoption[];
     readonly ensures: readonly EnsureFact[];
     readonly forms: FormDelivery;
-    // The records the approved plan lists for the step's modules: the only ones it may delete.
-    readonly deletions: readonly PlannedDeletion[];
+    // The records the approved plan lists: the only ones a step may delete, each in the first step
+    // whose build no longer has it.
+    readonly deletions: readonly ApprovedRecord[];
+    // Files this version dropped, taken out of the workspace (ADR-0095).
+    readonly dropped: readonly string[];
     // Every file the approved plan's modules write: the pack's own pending source.
     readonly files: readonly string[];
   },
@@ -81,7 +82,7 @@ export async function deliverAs(
   const { label, own } = labels;
   const foreign = await foreignSource(deps, changes);
   if (foreign !== null) throw new Error(foreign);
-  const added = await deps.steps.add(ids, signal);
+  const added = await deps.steps.add(ids, changes.dropped, signal);
   if (added.conflicts.length > 0) {
     throw new InstallStopError("merge-conflict", `merge conflicts: ${added.conflicts.join(", ")}`);
   }
@@ -102,10 +103,6 @@ export async function deliverAs(
   if (!planned.ready) {
     throw new InstallStopError(planned.stop, `plan not ready: ${planned.problems.join("; ")}`);
   }
-  if (changes.unread && planned.changedDeletions.length > 0) {
-    const records = planned.changedDeletions.join(", ");
-    throw new InstallStopError("changed-there", `would delete what someone changed: ${records}`);
-  }
   const pushed = await deps.steps.push(planned.planId, label, signal);
   if (pushed.notApplied + pushed.notCaptured > 0) throw new Error(undelivered(pushed));
   return {
@@ -115,21 +112,8 @@ export async function deliverAs(
 }
 
 // What the report says before the update sets, which a resumed install reads back from the
-// detail's end: deletions that lost a change (ADR-0063), and those left to another install.
-function notes(planned: {
-  readonly changedDeletions: readonly string[];
-  readonly withheld: readonly string[];
-}): string {
-  const line = (label: string, records: readonly string[]) =>
-    records.length === 0 ? "" : `${label}: ${records.join(", ")}; `;
-  return (
-    line(
-      "deleted although changed on the instance since it last agreed with source",
-      planned.changedDeletions,
-    ) +
-    line(
-      "not deleted, as the approved plan does not list them (left for the install that does)",
-      planned.withheld,
-    )
-  );
+// detail's end: the deletions left to another install.
+function notes(planned: { readonly withheld: readonly string[] }): string {
+  if (planned.withheld.length === 0) return "";
+  return `not deleted, as the approved plan does not list them (left for the install that does): ${planned.withheld.join(", ")}; `;
 }

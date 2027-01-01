@@ -58,6 +58,15 @@ describe("reading the layouts the facts name (ADR-0042)", () => {
       `sys_ui_related_list_entry_${ensureEntryId("itsm", facts[0] ?? fact("Default view"))}`,
     ]);
   });
+  it("takes out the generated file of a delivered module that adds no list any more, and commits it (ADR-0095)", async () => {
+    const path = "source/global/src/fluent/ensure-incident-relations.now.ts";
+    const other = "source/global/src/fluent/ensure-problem-core.now.ts";
+    const { steps, files } = fakeSteps({ workspace: { [path]: "// lists", [other]: "// lists" } });
+    const delivery = { modules: ["incident-relations", "incident-core"], record: "sections.json" };
+    await ensureLayouts({ steps }, "itsm", [], delivery, signal);
+    expect([...files.keys()]).toEqual([other]);
+  });
+
   it("finds the default view's container in the global domain, with its entries", async () => {
     const [state] = await readLayouts(instance().reader, [fact("Default view")], signal);
     expect(state).toEqual({

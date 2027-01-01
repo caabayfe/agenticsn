@@ -41,13 +41,15 @@ describe("the install panel (ADR-0077): what it asks", () => {
     expect(view(onNeeds()).main).toContain('<section class="board">');
   });
 
-  it("says what a plan makes, and nothing of what it does not", () => {
-    const made = (settings: Plan["settings"], modules: readonly string[]) =>
-      view(onPlan({ ...PLAN, settings, modules })).panel;
-    expect(made([], ["incident"])).toContain("<p>1 update set.</p>");
-    expect(made(PLAN.settings, ["foundation", "incident"])).toContain(
-      "1 update set, one update set for what is already there, brought up to this version and 1 setting.",
+  it("shows the plan's first page before anything else of the plan", () => {
+    const markup = panel(onPlan());
+    expect(markup).toContain("<h3>Incident, itsm 0.25.0 on pdi (development)</h3>");
+    expect(markup).toContain("<b>We change</b> nothing of ServiceNow&#39;s");
+    expect(markup).toContain("<li>the rule &quot;Copy the &lt;location&gt;&quot;</li>");
+    expect(markup).toContain(
+      'name your mail gateway <button type="button" class="link" data-do="how" data-value="incident"',
     );
+    expect(markup.indexOf('class="page"')).toBeLessThan(markup.indexOf("Before it installs"));
   });
 
   it("lists what the install covers: chosen, needed, and what is already there", () => {
@@ -198,20 +200,24 @@ describe("the install panel: what was chosen and is left out (ADR-0078)", () => 
 });
 
 describe("the install panel: what it confirms", () => {
-  it("shows in the open what cannot be undone, what is left out and what is done by hand", () => {
+  it("shows in the open what cannot be undone, what goes and what is left out", () => {
     const markup = panel(onPlan());
     const open = markup.slice(0, markup.indexOf("<details>"));
-    expect(open).toContain("As in ServiceNow, this cannot be undone.");
-    expect(open).toContain("Activates <code>com.snc.incident.mim</code>");
-    expect(open).toContain("Installs <code>sn_dex</code> 5.3.2 from the store with its demo data");
+    expect(open).toContain("<b>Can&#39;t be undone:</b> the 2 ServiceNow apps we switch on");
+    expect(open).toContain("<b>We delete</b> 1 of ours");
     expect(open).toContain("<code>predictive</code>: needs the licence ITSM Professional");
     expect(open).toContain("<code>incident-demo</code>: a demo module");
-    expect(open).toContain("ITSM: train the model");
   });
 
   it("folds the rest under its count, with all the text the command prints", () => {
     const markup = panel(onPlan());
-    expect(markup).toContain("Store updates, settings, warnings and missing fields (4)");
+    expect(markup).toContain(
+      "Plugins, store applications, settings, warnings and missing fields (6)",
+    );
+    expect(markup).toContain("Activates <code>com.snc.incident.mim</code>");
+    expect(markup).toContain(
+      "Installs <code>sn_dex</code> 5.3.2 from the store with its demo data",
+    );
     expect(markup).toContain("<code>sn_ex_sp</code> 44.2.3 to 45.0.1, a major version");
     expect(markup).toContain("<code>incident.problem_id</code>");
     expect(markup).toContain("2 update sets of this pack are still in progress");

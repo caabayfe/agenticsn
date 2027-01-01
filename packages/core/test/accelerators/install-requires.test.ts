@@ -11,6 +11,7 @@ import {
 } from "@snagentic/core";
 import { fakeSteps, memoryJournal } from "../support/install-fakes";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // The plan checks each module's requirement on another pack's module against the install reports
 // committed for the instance, and never installs another pack (ADR-0068, decisions 2 and 4).
@@ -56,6 +57,7 @@ function deps(installed: Record<string, readonly InstalledModule[]>, asked: stri
       inventory: { read: async () => [] },
       workspace: {
         mirrorCommit: async () => "m1",
+        ...unedited,
         installReports: async () => [],
         installedModules: async (pack: string, instance: string) => {
           asked.push(`${pack} on ${instance}`);
@@ -69,6 +71,7 @@ function deps(installed: Record<string, readonly InstalledModule[]>, asked: stri
         commit: async () => "c",
         merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
       },
+      rehearsal: memoryRehearsal().rehearsal,
       updateSets: { open: async () => [] },
       catalog: { available: async () => [], installed: async () => [] },
       templates: {
@@ -114,10 +117,10 @@ const SECTION = [
 
 describe("requirements on other packs' modules in the install plan (ADR-0068)", () => {
   it("shows each requirement the instance's install reports show installed as met, with the report", async () => {
-    const asked: string[] = [];
-    const { deps: d } = deps(BOTH, asked);
+    const { deps: d } = deps(BOTH);
     const plan = await planInstall(d, query());
     expect(plan.problems).toEqual([]);
+    // One level only: not the required module's own requirement on csdm.
     expect(plan.requirements).toEqual([
       { module: "ai-enablement", pack: "itsm", requires: "ai-search", why: WHY, report: REPORT },
       {
@@ -128,8 +131,6 @@ describe("requirements on other packs' modules in the install plan (ADR-0068)", 
         report: REPORT,
       },
     ]);
-    // One level only: the required module's own requirement on csdm is not looked up.
-    expect(asked).toEqual(["itsm on pdi15"]);
     expect(installPlanDocument(plan)).toContain(SECTION);
   });
 

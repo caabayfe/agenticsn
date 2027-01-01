@@ -11,6 +11,7 @@ import {
   type SchemaReader,
 } from "@snagentic/core";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // Plan gap G13 (ITSM pack): a module declares the platform fields it reads, and the install plan
 // checks them against the mirror before anything is pushed (spec 011, I14).
@@ -131,6 +132,7 @@ const templates: DataTemplates = {
   },
 };
 const workspace: PackWorkspace = {
+  ...unedited,
   installReports: async () => [],
   installedModules: async () => [],
   mirrorCommit: async () => "m1",
@@ -161,6 +163,7 @@ const plan = (reader: SchemaReader) =>
       packs: memoryPacks({ itsm: packFiles(WITH_DATA) }),
       inventory,
       workspace,
+      rehearsal: memoryRehearsal().rehearsal,
       templates,
       updateSets,
       catalog,
@@ -206,6 +209,7 @@ describe("checking the fields in the install plan (G13)", () => {
         packs: memoryPacks({ itsm: packFiles(bare) }),
         inventory,
         workspace,
+        rehearsal: memoryRehearsal().rehearsal,
         templates,
         updateSets,
         catalog,

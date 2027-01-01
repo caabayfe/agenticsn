@@ -1,0 +1,156 @@
+import { type Materialized, materialize } from "../../add/domain/materialize";
+import {
+  changedFileProblem,
+  type DroppedFiles,
+  droppedFiles,
+  noLongerShipped,
+} from "../../add/domain/upgrade";
+import type { SourceVersion } from "../../add/ports";
+import {
+  ensureEntryId,
+  ensureFilePath,
+  isListFact,
+  withoutDropped,
+} from "../../layouts/domain/ensure";
+import type { Manifest } from "../../pack/domain/manifest-types";
+import type { PlannedModule } from "../domain/install-plan";
+import { type PlannedChanges, plannedChanges } from "../domain/planned-changes";
+import type { InstallPlanDependencies, InstallQuery } from "./install-query";
+
+// What the version the plan installs changes on the instance, and the files it takes away from
+// the workspace (ADR-0095). It reads; nothing is written.
+
+interface PlannedVersion {
+  // Null where the version could not be built: a problem says why.
+  readonly changes: PlannedChanges | null;
+  readonly dropped: DroppedFiles;
+  readonly problems: readonly string[];
+}
+
+// What these modules of a pack write, as the pack has them now.
+async function shippedBy(
+  deps: InstallPlanDependencies,
+  pack: string,
+  modules: readonly string[],
+): Promise<Materialized["files"]> {
+  if (modules.length === 0) return [];
+  const files = await deps.packs.files(pack);
+  return materialize({ selected: modules, files, parse: (t) => deps.packs.parse(t) }).files;
+}
+
+// Each pack, and its modules the install reports show on the instance.
+type Installed = ReadonlyMap<string, readonly string[]>;
+
+async function installedIn(deps: InstallPlanDependencies, instance: string): Promise<Installed> {
+  const installed = new Map<string, readonly string[]>();
+  for (const pack of await deps.packs.ids()) {
+    const modules = await deps.workspace.installedModules(pack, instance);
+    installed.set(
+      pack,
+      modules.map((m) => m.module),
+    );
+  }
+  return installed;
+}
+
+// What another pack holds in the workspace: what its adds wrote and kept, and what the modules
+// its install reports show installed on the instance ship. Its last add may have covered fewer
+// modules than are installed (pdi15, 2026-12-08: itsm's add of change-core and incident-task
+// wrote no sn_std_tkt config, which its installed incident-quality ships).
+async function heldBy(deps: InstallPlanDependencies, pack: string, installed: readonly string[]) {
+  const { written, kept } = await deps.workspace.previous(pack);
+  // A pack never added to this workspace holds none of its files.
+  if (written.length + kept.length === 0) return [];
+  const shipped = await shippedBy(deps, pack, installed);
+  return [...written, ...kept, ...shipped.map((f) => f.path)];
+}
+
+// Files the pack's last add wrote that no module of this version ships, still in the workspace. A
+// file another pack holds is that pack's (packs share a scope's project files, as itsm and ai
+// share sn_std_tkt's): removing it would break that pack.
+async function dropped(
+  deps: InstallPlanDependencies,
+  manifest: Manifest,
+  planned: readonly string[],
+  installed: Installed,
+): Promise<DroppedFiles> {
+  const all = manifest.capabilities.map((c) => c.id);
+  const previous = await deps.workspace.previous(manifest.id);
+  const others = [...installed].filter(([id]) => id !== manifest.id);
+  const theirs = await Promise.all(others.map(([id, modules]) => heldBy(deps, id, modules)));
+  const shipped = (await shippedBy(deps, manifest.id, all)).map((f) => f.path);
+  const gone = noLongerShipped(previous, [...shipped, ...theirs.flat()]);
+  const present = gone.length === 0 ? [] : await deps.workspace.present(gone);
+  return droppedFiles(present, {
+    owners: previous.owners ?? new Map(),
+    planned,
+    shipped: all,
+    installed: installed.get(manifest.id) ?? [],
+    elsewhere: others.flatMap(([, modules]) => modules),
+  });
+}
+
+// The generated file of each module's related lists, without those its facts no longer name; gone
+// for a module this version no longer has.
+function rewritten(
+  pack: string,
+  modules: readonly PlannedModule[],
+  gone: readonly string[],
+): SourceVersion["rewritten"] {
+  const files = new Map<string, (text: string) => string | null>();
+  for (const { id, ensures } of modules) {
+    const ids = new Set(ensures.filter(isListFact).map((fact) => ensureEntryId(pack, fact)));
+    files.set(ensureFilePath(id), (text) => withoutDropped(text, ids));
+  }
+  for (const id of gone) files.set(ensureFilePath(id), () => null);
+  return files;
+}
+
+// The modules installed on the instance that the plan leaves out, of every pack.
+async function leftAside(
+  deps: InstallPlanDependencies,
+  pack: string,
+  planned: readonly string[],
+  installed: Installed,
+): Promise<SourceVersion[]> {
+  const versions: SourceVersion[] = [];
+  for (const [id, modules] of installed) {
+    const aside = id === pack ? modules.filter((m) => !planned.includes(m)) : modules;
+    const files = await shippedBy(deps, id, aside);
+    if (files.length > 0) versions.push({ pack: id, files, removed: [], rewritten: new Map() });
+  }
+  return versions;
+}
+
+export async function plannedVersion(
+  deps: InstallPlanDependencies,
+  query: InstallQuery,
+  manifest: Manifest,
+  modules: readonly PlannedModule[],
+): Promise<PlannedVersion> {
+  const installed = await installedIn(deps, query.instance.name);
+  const planned = modules.map((m) => m.id);
+  const files = await dropped(deps, manifest, planned, installed);
+  const edited = new Set(
+    files.removed.length === 0 ? [] : await deps.workspace.edited(manifest.id, files.removed),
+  );
+  const branch = deps.workspace.branch(manifest.id);
+  const version: SourceVersion = {
+    pack: manifest.id,
+    files: await shippedBy(deps, manifest.id, planned),
+    removed: files.removed.filter((path) => !edited.has(path)),
+    rewritten: rewritten(manifest.id, modules, files.modules),
+  };
+  const aside = await leftAside(deps, manifest.id, planned, installed);
+  const found = await deps.rehearsal.compare(version, aside, query.signal);
+  const unbuilt = found.problems.some((p) => p.kind === "build");
+  const adoptions = modules.flatMap((m) => m.adoptions);
+  return {
+    changes: unbuilt ? null : plannedChanges(found, adoptions),
+    dropped: files,
+    problems: [
+      ...[...edited].sort().map((path) => changedFileProblem(path, branch)),
+      ...found.problems.map((p) => p.reason),
+    ],
+  };
+}

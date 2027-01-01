@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   type DataTemplates,
+  ensureEntryId,
   formFieldId,
   InstallBlockedError,
   type InstallJournal,
@@ -1292,6 +1293,27 @@ describe("layouts a module adds to (ADR-0042)", () => {
     expect(installPlanDocument(plan)).toContain(
       "| incident | incident, Default view | related list incident_task.incident | Incident Tasks on the incident form |",
     );
+  });
+
+  // The plan then sees which related lists the install takes off a form (ADR-0095).
+  it("builds the version with the generated lists as the install leaves them", async () => {
+    const { rehearsal, asked } = memoryRehearsal();
+    const ready = ensureDeps(fakeSteps().steps);
+    const installed = ["foundation", "incident", "retired"].map((module) => ({
+      module,
+      report: "r.md",
+    }));
+    const report = { ...ready.workspace, installedModules: async () => installed };
+    const plan = await planInstall({ ...ready, rehearsal, workspace: report }, QUERY);
+    expect(plan.dropped.modules).toMatchObject([{ id: "retired" }]);
+    const rewritten = asked[0]?.version.rewritten;
+    const own = rewritten?.get("source/global/src/fluent/ensure-incident.now.ts");
+    const entry = (id: string) => `Record({\n    $id: '${id}',\n})\n`;
+    const lists = plan.modules.flatMap((m) => m.ensures).filter((fact) => "list" in fact);
+    const kept = lists.map((fact) => entry(ensureEntryId("itsm", fact))).join("");
+    expect(own?.(`// lists\n${kept}${entry("0".repeat(32))}`)).toBe(`// lists\n${kept}`);
+    const gone = rewritten?.get("source/global/src/fluent/ensure-retired.now.ts");
+    expect(gone?.(kept)).toBeNull();
   });
 
   it("reads the layout when the module is delivered, then writes and commits its entries alone", async () => {

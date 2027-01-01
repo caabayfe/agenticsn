@@ -224,6 +224,24 @@ describe("a record of ours the new version no longer has", () => {
     expect((await changesOf(deps)).problems).toHaveLength(1);
   });
 
+  it("stops when what its history holds cannot be read", async () => {
+    const row = onInstance({ sys_mod_count: "4", sys_updated_by: "admin" });
+    const deps = versions({
+      after: [],
+      row,
+      savedBy: ["admin"],
+      ledger: { content: await contentThen() },
+    });
+    const reader: VersionDependencies["reader"] = {
+      ...deps.reader,
+      query: async (query, asked) => {
+        if (query.fields.includes("payload")) throw new Error("403");
+        return deps.reader.query(query, asked);
+      },
+    };
+    expect((await changesOf({ ...deps, reader })).problems).toHaveLength(1);
+  });
+
   it("is nothing when the instance no longer holds it", async () => {
     const { deletions, problems, returned } = await changesOf(versions({ after: [], row: null }));
     expect({ deletions, problems, returned }).toEqual({

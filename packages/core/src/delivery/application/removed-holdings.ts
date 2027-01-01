@@ -4,6 +4,7 @@ import { chunks } from "../../kernel/chunks";
 import type { Row } from "../../kernel/row";
 import { KeysetPager, readRows } from "../../sync/index";
 import { NAME_FIELDS, recordOf } from "../domain/unit-plan";
+import type { CaptureDecoder } from "../ports";
 import { SHIPPED_SOURCES } from "./restore-shipped";
 
 // What the instance holds for definitions that left the source, and whose each record is. A
@@ -83,20 +84,33 @@ export async function holdings(
   return held;
 }
 
+// When ServiceNow keeps no earlier version of a record that we delete (a column), it writes one from
+// our record and dates it at its last upgrade. That upgrade cannot have brought a record created
+// after it. One whose copy cannot be read counts as ServiceNow's, so it is never deleted.
+function wroteFromOurs(version: Row, decode: CaptureDecoder | undefined): boolean {
+  const copy = decode?.(version["name"] ?? "", version["payload"] ?? "")?.unit.head.fields;
+  return (copy?.["sys_created_on"] ?? "") > (version["sys_created_on"] ?? "");
+}
+
 // Which of these the instance received with a store app, a plugin or an upgrade: ServiceNow's own
 // records, whatever package holds them. Null when its version history cannot be read.
 export async function shippedAmong(
-  reader: InstanceReader,
+  context: {
+    readonly reader: InstanceReader;
+    readonly signal: AbortSignal;
+    readonly decode?: CaptureDecoder | undefined;
+  },
   updateNames: readonly string[],
-  signal: AbortSignal,
 ): Promise<ReadonlySet<string> | null> {
   if (updateNames.length === 0) return new Set();
   const sources = `^source_tableIN${SHIPPED_SOURCES.join(",")}`;
   const rows = await found(
-    reader,
-    { table: "sys_update_version", fields: ["sys_id", "name"] },
+    context.reader,
+    { table: "sys_update_version", fields: ["sys_id", "name", "sys_created_on", "payload"] },
     listed("name", updateNames).map((base) => `${base}${sources}`),
-    signal,
+    context.signal,
   );
-  return rows === null ? null : new Set(rows.map((row) => row["name"] ?? ""));
+  if (rows === null) return null;
+  const shipped = rows.filter((version) => !wroteFromOurs(version, context.decode));
+  return new Set(shipped.map((version) => version["name"] ?? ""));
 }

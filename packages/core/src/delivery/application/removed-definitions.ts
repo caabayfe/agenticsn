@@ -92,14 +92,13 @@ async function ownersOf(
   context: RemovalContext,
   held: ReadonlyMap<string, Row | null>,
 ): Promise<(name: string) => Removed> {
-  const { reader, signal, project } = context;
+  const { project } = context;
   const packageOf = (name: string) => held.get(name)?.["sys_package"] ?? "";
   const elsewhere = (name: string) => !["", "global", project.scopeId].includes(packageOf(name));
   const mine = [...held].filter(([name, row]) => row !== null && !elsewhere(name));
   const shipped = await shippedAmong(
-    reader,
+    context,
     mine.map(([name]) => name),
-    signal,
   );
   return (name) => {
     if (!held.has(name)) return "refuse";

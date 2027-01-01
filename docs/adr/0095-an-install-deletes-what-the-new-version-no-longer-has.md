@@ -49,7 +49,9 @@ instance, with the version it left there.
    wrote is still there: the installer itself saves a scheduled job that it runs once. A save by
    anybody else counts as a change, because it may have set a field our source does not name.
    A record in the `global` package is ServiceNow's when its version history says ServiceNow shipped
-   it. When the history cannot be read, the plan stops.
+   it. When the history cannot be read, the plan stops. A version dated before the record was
+   created does not count: ServiceNow writes one from our own record, dated at its last upgrade, when
+   it deletes a column it has no earlier version of (pdi15, 2027-01-01).
 3. **The approved plan is the limit.** A step deletes only the records the plan lists, each in the
    version the plan saw. One changed after that stops the step. It also gives back to ServiceNow, and
    stops holding in the ledger, only the records the plan lists. Any other it leaves as it is: the

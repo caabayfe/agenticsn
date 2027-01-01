@@ -292,7 +292,8 @@ snagentic push --instance dev --plan <planId> --confirm
 - **Deleting** is explicit: `Now.del('<table>', { <keys> })`. Removing a definition from source
   deletes nothing, and the plan refuses it until you add the `Now.del` or restore it. An
   accelerator's install is the exception (ADR-0095): it deletes what the new version no longer has,
-  each record named in the plan you approve.
+  each record named in the plan you approve. A record you adopt from 2.46.0 on
+  stays yours, and is never deleted that way.
 - **plan-push** builds every project and compares each unit (one update: a record, or a list or
   section with its rows) with the instance's live copy. It lists what each load changes and what
   the SDK also sets (`losses`), and refuses a unit someone changed on the instance since it last

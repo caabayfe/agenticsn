@@ -41,20 +41,26 @@ instance, with the version it left there.
    | is ours, and somebody changed it on the instance | stops before it starts, and names it |
    | is ServiceNow's | puts ServiceNow's newest version back (ADR-0061) |
    | has no application scope | leaves it, as data (ADR-0060) |
+   | was the client's before it was in the source (`adopt`) | stops before it starts, and names it |
    | still comes with another installed module | leaves it: it only moved |
 
-   *As we left it* is the version the ledger holds, or the same content saved again. A record in the
-   `global` package is ServiceNow's when its version history says ServiceNow shipped it. A history
-   that cannot be read stops the plan.
+   *As we left it* is the version the ledger holds. It is also a later version, when the record's
+   version history shows that only the account that installed it saved it since, and everything we
+   wrote is still there: the installer itself saves a scheduled job that it runs once. A save by
+   anybody else counts as a change, because it may have set a field our source does not name.
+   A record in the `global` package is ServiceNow's when its version history says ServiceNow shipped
+   it. When the history cannot be read, the plan stops.
 3. **The approved plan is the limit.** A step deletes only the records the plan lists, each in the
-   version the plan saw. One changed after that stops the step. The deletions are part of the plan id.
-   An install that resumes may not delete anything the approved plan did not list. An install inside
-   limits (ADR-0082) never deletes without a person's yes.
+   version the plan saw. One changed after that stops the step. It also gives back to ServiceNow, and
+   stops holding in the ledger, only the records the plan lists. Any other it leaves as it is: the
+   record may have moved to a module of a later step, or belong to another accelerator. The whole list
+   is part of the plan id. An install that resumes may not do anything to a record that the approved
+   plan did not list. An install inside limits (ADR-0082) never deletes without a person's yes.
 4. **Files a version drops go too.** The pack's branch stops keeping them, so the merge takes out of
    the workspace the ones nobody changed there. One somebody changed stops the plan, which names it.
-   A file goes with the module it came with: if the plan leaves that module out, the file waits. The
-   branch's commits now say which module each file came with. `accelerator add` by hand keeps them,
-   as before.
+   A file goes with the module it came with: if the plan leaves that module out, or the install does
+   while it runs, the file waits. The branch's commits now say which module each file came with.
+   `accelerator add` by hand keeps them, as before.
 5. **The first page** opens the plan's document, its text in the terminal and the console's install
    panel. It has the same five lines everywhere, from one place in the code: what we add, what we
    change of ServiceNow's, what we delete, what cannot be undone, and what is left to a person. The
@@ -66,6 +72,13 @@ instance, with the version it left there.
 - Planning takes longer: it builds each project the version touches, which is 15 to 40 seconds for the
   ITSM pack.
 - A version that does not build is found before anything is approved.
+- A deletion the instance took, but that the install could not confirm before it stopped, is finished
+  by the next plan: the record is gone and its update set holds the deletion.
+- One change is not seen: somebody signs in with the account that installs, and sets a field our
+  source does not name. An account used only for installing avoids it.
+- The ledger says which records were adopted from this version on. For one adopted earlier the plan
+  cannot tell, and would list it as ours. This matters only when its source is taken out later, and
+  the plan names it before anything goes.
 - Records put on an instance from another workspace are not in this workspace's ledger. An install
   neither deletes them nor names them.
 - Who decides when both sides changed a record is not part of this decision. Until it is, the

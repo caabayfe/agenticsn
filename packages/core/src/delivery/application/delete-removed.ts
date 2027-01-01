@@ -37,8 +37,9 @@ export interface Kept {
 }
 
 // A record somebody changed on the instance stops the install: whoever owns the instance decides.
+// Saving it again as it was does not help: that is a save by somebody else too.
 const CHANGED =
-  "this version no longer has it. Keep what was changed if somebody needs it, then delete the record on the instance or put it back as it was, and plan again";
+  "this version no longer has it. Keep what was changed if somebody needs it, then delete the record on the instance, and plan again";
 
 export const changedReason = (name: string, since: string): string =>
   `"${name}" was changed on the instance since ${since}, and ${CHANGED}`;

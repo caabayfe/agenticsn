@@ -116,6 +116,18 @@ describe("the first page of an install plan", () => {
     });
   });
 
+  // pdi15, 2027-01-01: the page named a field's label and an access rule's role by their tables.
+  it("calls what goes with a field and an access rule by what it is", () => {
+    const deletions = [
+      gone("sys_documentation", "Backup group"),
+      gone("sys_security_acl_role", "incident.u_backup.admin"),
+    ];
+    expect(page({ deletions })["delete"]?.items).toEqual([
+      'the field label "Backup group"',
+      'the role on an access rule "incident.u_backup.admin"',
+    ]);
+  });
+
   it("counts them by kind when they are too many to read, and points to the list", () => {
     const deletions = Array.from({ length: 9 }, (_, i) => gone("sys_script", `Rule ${i}`));
     const line = page({ deletions })["delete"];

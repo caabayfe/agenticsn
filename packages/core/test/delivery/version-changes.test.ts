@@ -172,6 +172,8 @@ describe("a record of ours the new version no longer has", () => {
     expect(problems[0]?.reason).toContain(
       '"Copy the location to the ticket" was changed on the instance since we installed it',
     );
+    // Saving it by hand as it was is one more save by somebody else: it would stop again.
+    expect(problems[0]?.reason).toContain("then delete the record on the instance, and plan again");
   });
 
   // What the record held when it was installed, as the ledger keeps it.

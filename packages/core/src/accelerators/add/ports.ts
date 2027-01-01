@@ -54,7 +54,7 @@ export interface PackWorkspace {
 export interface SourceVersion {
   readonly pack: string;
   readonly files: readonly MaterializedFile[];
-  // Workspace paths it takes away.
+  // Workspace paths it takes away, and those an earlier add already took from a project still there.
   readonly removed: readonly string[];
   // Files the install generates, written again from what the workspace holds; null removes one.
   readonly rewritten: ReadonlyMap<string, (text: string) => string | null>;

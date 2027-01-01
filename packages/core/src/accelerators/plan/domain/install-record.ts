@@ -1,4 +1,5 @@
 import type { AgreedLimits, InstallRequest } from "./install-request";
+import type { PlannedRemovals } from "./planned-changes";
 
 // What an install in progress keeps, from its approval to its report. Pure.
 
@@ -40,7 +41,8 @@ export interface InstallApproval {
   readonly content: string;
   // The updates approved, as updateKey names them: a resumed run makes no other (ADR-0088).
   readonly updates?: readonly string[];
-  // What was approved for the records the version no longer has, as removalKeys names it; absent
-  // when none (ADR-0095).
-  readonly removals?: readonly string[];
+  // What was approved for the records the version no longer has; absent when none (ADR-0095). Every
+  // step works with these, in a resumed run too: the plan that run makes lists what it still finds,
+  // and a record it missed would stay as it was with nothing said.
+  readonly removals?: PlannedRemovals;
 }

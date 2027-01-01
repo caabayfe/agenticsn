@@ -185,7 +185,8 @@ describe("resuming an install runs the approved plan (spec 014, F7)", () => {
   });
   async function stoppedDeleting() {
     const { journal } = memoryJournal();
-    const both = deleting(gone("one"), gone("two"));
+    const deletions = [gone("one"), gone("two")];
+    const both = memoryRehearsal({ deletions, released: ["sys_script_back"] });
     const plan = await planInstall({ ...deps(), ...both }, QUERY);
     const { steps } = fakeSteps({ notApplied: { incident: 1 } });
     const confirmed = { ...QUERY, confirm: plan.planId };
@@ -197,6 +198,18 @@ describe("resuming an install runs the approved plan (spec 014, F7)", () => {
     const { journal, confirmed } = await stoppedDeleting();
     const left = { ...deps({ journal }), ...deleting(gone("two")) };
     expect((await installPack(left, confirmed)).stopped).toBeNull();
+  });
+
+  // pdi15, 2027-01-01: the plan made again no longer saw a record still to give back, so the step
+  // left it, and the install said it was done.
+  it("lets its steps handle every record approved, though the plan made again lists fewer", async () => {
+    const { journal, confirmed } = await stoppedDeleting();
+    const { steps, approved } = fakeSteps();
+    await installPack({ ...deps({ steps, journal }), ...deleting() }, confirmed);
+    expect(approved.get("ITSM: incident 0.1.0")).toEqual({
+      deletions: [gone("one").approved, gone("two").approved],
+      released: ["sys_script_back"],
+    });
   });
 
   it("refuses to resume when it would delete a record nobody approved (ADR-0095)", async () => {

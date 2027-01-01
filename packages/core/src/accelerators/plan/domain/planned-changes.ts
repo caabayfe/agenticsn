@@ -172,13 +172,19 @@ export function plannedChanges(
   };
 }
 
-// What a plan does with the records its version no longer has, as its id and its approval hold it:
+// What a plan does with the records its version no longer has: what approving it approves.
+export const removalsOf = (changes: PlannedChanges | null): PlannedRemovals => ({
+  deletions: (changes?.deletions ?? []).map((d) => d.approved),
+  released: changes?.released ?? [],
+});
+
+// The same as its id holds it, and as two approvals are compared:
 // each deletion by the record and, where it was read, its version then; each record it gives up by
 // its name. In a fixed order.
-export const removalKeys = (changes: PlannedChanges | null): string[] =>
+export const removalKeys = ({ deletions, released }: PlannedRemovals): string[] =>
   [
-    ...(changes?.deletions ?? []).map(({ approved: a }) =>
+    ...deletions.map((a) =>
       [a.table, "sysId" in a ? a.sysId : canonicalJson({ ...a.keys }), a.version ?? ""].join(" "),
     ),
-    ...(changes?.released ?? []).map((name) => `leave ${name}`),
+    ...released.map((name) => `leave ${name}`),
   ].sort();

@@ -1025,8 +1025,8 @@ describe("a step's push deletes only what the approved install plan lists", () =
     const plan = await planInstall(upgrading(steps), QUERY);
     await installPack(upgrading(steps), { ...QUERY, confirm: plan.planId });
     expect(Object.fromEntries(approved)).toEqual({
-      "itsm 0.1.0 upgrade": [LOCATION_RULE.approved],
-      "ITSM: incident 0.1.0": [LOCATION_RULE.approved],
+      "itsm 0.1.0 upgrade": { deletions: [LOCATION_RULE.approved], released: [] },
+      "ITSM: incident 0.1.0": { deletions: [LOCATION_RULE.approved], released: [] },
     });
   });
 
@@ -1671,6 +1671,52 @@ describe("files an earlier version wrote that this one no longer has (ADR-0095)"
     const plan = await planInstall(ready, QUERY);
     await installPack(ready, { ...QUERY, confirm: plan.planId });
     expect(keyed).toContain(LAST);
+  });
+
+  // A run cut between taking it away and writing the keys: the next one finds no file to take away,
+  // and the push refuses keys that still name what the file declared (SN-MNT-010).
+  it("refreshes those keys too when an earlier run already took the file away", async () => {
+    const LAST = "source/sn_admin_center/src/fluent/hubs.now.ts";
+    const DELIVERED = "source/sn_std_tkt/src/fluent/old.now.ts";
+    const project = (path: string) => `${path.split("/src/")[0]}/now.config.json`;
+    const keyed: string[] = [];
+    const steps: InstallSteps = {
+      ...fakeSteps().steps,
+      keys: async (paths) => {
+        keyed.push(...paths);
+      },
+    };
+    const ready = droppedDeps(
+      [INCIDENT, project(LAST), project(DELIVERED)],
+      {
+        previous: async () => ({ written: [INCIDENT], kept: [], dropped: [DELIVERED, LAST] }),
+        pendingSource: async () => [LAST],
+      },
+      steps,
+    );
+    const plan = await planInstall(ready, QUERY);
+    await installPack(ready, { ...QUERY, confirm: plan.planId });
+    expect(keyed).toContain(LAST);
+    // What a push delivered already has its keys: building that project again is time for nothing.
+    expect(keyed).not.toContain(DELIVERED);
+  });
+
+  // pdi15, 2027-01-01: the step took the last file of sn_admin_center away and stopped before its
+  // push. The next plan no longer looked at that project, so ServiceNow's rule stayed changed.
+  it("still looks at the project of one a stopped install took away, and at no other's", async () => {
+    const LAST = "source/sn_admin_center/src/fluent/hubs.now.ts";
+    const UNUSED = "source/sn_gone/src/fluent/old.now.ts";
+    const planned = async (held: readonly string[], dropped: readonly string[]) => {
+      const previous = async () => ({ written: [INCIDENT], kept: [], dropped });
+      const { rehearsal, asked } = memoryRehearsal();
+      await planInstall({ ...droppedDeps(held, { previous }), rehearsal }, QUERY);
+      return asked[0]?.version.removed;
+    };
+    const project = "source/sn_admin_center/now.config.json";
+    // A project whose folder is gone too has nothing to build, and a file this version ships again,
+    // or somebody wrote again, is not one it lost.
+    expect(await planned([project], [LAST, UNUSED, INCIDENT])).toEqual([LAST]);
+    expect(await planned([project, LAST], [LAST])).toEqual([]);
   });
 
   it("stops and names one somebody changed in the workspace", async () => {

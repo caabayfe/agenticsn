@@ -18,6 +18,7 @@ import { type PlannedChanges, plannedChanges } from "../domain/planned-changes";
 import { foreignSource, writtenFiles } from "./foreign-source";
 import type { InstallPlanDependencies, InstallQuery } from "./install-query";
 import { plannedOnForms } from "./plan-on-forms";
+import { takenBefore } from "./taken-before";
 
 // What the version the plan installs changes on the instance, and the files it takes away from
 // the workspace (ADR-0095). It reads; nothing is written.
@@ -138,10 +139,16 @@ export async function plannedVersion(
     removed.length === 0 ? [] : await deps.workspace.edited(manifest.id, removed),
   );
   const branch = deps.workspace.branch(manifest.id);
+  const shipped = await shippedBy(deps, manifest.id, planned);
+  const before = await takenBefore(
+    deps,
+    manifest.id,
+    shipped.map((f) => f.path),
+  );
   const version: SourceVersion = {
     pack: manifest.id,
-    files: await shippedBy(deps, manifest.id, planned),
-    removed: removed.filter((path) => !edited.has(path)),
+    files: shipped,
+    removed: [...removed.filter((path) => !edited.has(path)), ...before],
     rewritten: rewritten(
       manifest.id,
       modules,

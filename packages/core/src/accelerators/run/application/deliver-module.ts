@@ -1,6 +1,7 @@
 import type { Adoption } from "../../add/domain/materialize";
 import type { EnsureFact } from "../../layouts/domain/ensure";
 import { foreignSource } from "../../plan/application/foreign-source";
+import { takenNotDelivered } from "../../plan/application/taken-before";
 import { deliveredDetail } from "../../plan/domain/earlier-sets";
 import type { PlannedRemovals } from "../../plan/domain/planned-changes";
 import { InstallStopError } from "../domain/install-stop";
@@ -68,7 +69,7 @@ export async function deliverAs(
     readonly adoptions: readonly Adoption[];
     readonly ensures: readonly EnsureFact[];
     readonly forms: FormDelivery;
-    // The records the approved plan lists: the only ones a step may delete or give back, each in
+    // The records the person approved: the only ones a step may delete or give back, each in
     // the first step whose build no longer has it.
     readonly removals: PlannedRemovals;
     // Files this version dropped, taken out of the workspace (ADR-0095).
@@ -88,9 +89,11 @@ export async function deliverAs(
     throw new InstallStopError("merge-conflict", `merge conflicts: ${added.conflicts.join(", ")}`);
   }
   // The generated layout files first, so their records get keys with the module's (SN-MNT-010). A
-  // project that only loses a file needs it too: its keys then say the record is deleted.
+  // project that only loses a file needs it too, in this run or in one that stopped before its push:
+  // its keys then say the record is deleted.
   const layouts = await ensureLayouts(deps, changes.pack, changes.ensures, changes.forms, signal);
-  await deps.steps.keys([...added.copied, ...changes.dropped, ...layouts.written], signal);
+  const taken = [...changes.dropped, ...(await takenNotDelivered(deps, changes.pack))];
+  await deps.steps.keys([...added.copied, ...new Set(taken), ...layouts.written], signal);
   await takeOver(deps, [...changes.adoptions, ...layouts.adoptions], signal);
   const planned = await deps.steps.planPush(label, signal, own, {
     removals: changes.removals,

@@ -5,6 +5,17 @@ import { z } from "zod";
 import { replaceFile } from "../fs/replace-file";
 import { parseStateFile, readStateText } from "./state-file";
 
+const Deletion = z.object({ table: z.string(), version: z.string().exactOptional() });
+const Removals = z.object({
+  deletions: z.array(
+    z.union([
+      Deletion.extend({ sysId: z.string() }),
+      Deletion.extend({ keys: z.record(z.string(), z.string()) }),
+    ]),
+  ),
+  released: z.array(z.string()),
+});
+
 // Fields it doesn't know are kept, for a journal a newer version wrote.
 const InstallFile: z.ZodType<InstallRecord> = z.looseObject({
   planId: z.string(),
@@ -29,7 +40,7 @@ const InstallFile: z.ZodType<InstallRecord> = z.looseObject({
       modules: z.array(z.string()),
       content: z.string(),
       updates: z.array(z.string()).exactOptional(),
-      removals: z.array(z.string()).exactOptional(),
+      removals: Removals.exactOptional(),
     })
     .exactOptional(),
   // Absent from journals written by 2.36 and earlier (ADR-0071).

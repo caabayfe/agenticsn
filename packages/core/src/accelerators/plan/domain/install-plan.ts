@@ -15,7 +15,7 @@ import type { ExistingCount } from "./existing-records";
 import type { MetRequirement } from "./install-requirements";
 import type { PlannedSetting } from "./install-settings";
 import type { PlanWarning } from "./plan-warning";
-import { type PlannedChanges, removalKeys } from "./planned-changes";
+import { type PlannedChanges, removalKeys, removalsOf } from "./planned-changes";
 import { updateKey } from "./planned-updates";
 
 // The install plan a platform admin approves by its id before anything changes (ADR-0038,
@@ -200,6 +200,7 @@ export const selectionContent = (selection: Selection) => ({
 
 // The plan's id: its content and the facts it was built from, so any change makes a new plan.
 export function installPlanId(plan: Omit<InstallPlan, "planId">): string {
+  const removals = removalKeys(removalsOf(plan.changes));
   const material = canonicalJson({
     pack: plan.pack,
     version: plan.version,
@@ -235,7 +236,7 @@ export function installPlanId(plan: Omit<InstallPlan, "planId">): string {
       ...(plan.data.domain.separated ? { domain: plan.data.domain.sysId } : {}),
     },
     // Absent when none, so those plans keep the ids they had.
-    ...(removalKeys(plan.changes).length === 0 ? {} : { removals: removalKeys(plan.changes) }),
+    ...(removals.length === 0 ? {} : { removals }),
     basis: { mirrorCommit: plan.basis.mirrorCommit, content: plan.basis.content },
   });
   return sha256Hex(material).slice(0, 16);

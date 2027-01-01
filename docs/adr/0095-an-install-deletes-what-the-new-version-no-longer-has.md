@@ -56,8 +56,11 @@ instance, with the version it left there.
    version the plan saw. One changed after that stops the step. It also gives back to ServiceNow, and
    stops holding in the ledger, only the records the plan lists. Any other it leaves as it is: the
    record may have moved to a module of a later step, or belong to another accelerator. The whole list
-   is part of the plan id. An install that resumes may not do anything to a record that the approved
-   plan did not list. An install inside limits (ADR-0082) never deletes without a person's yes.
+   is part of the plan id. An install that resumes works from the approved list, which its journal
+   keeps, and not from the one its new plan makes: it may do nothing to any other record, and it
+   cannot say it is done with one of these still pending. Its new plan also looks at the projects
+   that the stopped run took the last file of. An install inside limits (ADR-0082) never deletes
+   without a person's yes.
 4. **Files a version drops go too.** The pack's branch stops keeping them, so the merge takes out of
    the workspace the ones nobody changed there. One somebody changed stops the plan, which names it.
    A file goes with the module it came with: if the plan leaves that module out, or the install does

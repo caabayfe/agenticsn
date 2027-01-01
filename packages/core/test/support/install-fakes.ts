@@ -1,6 +1,5 @@
 import type {
   ActivationProgress,
-  ApprovedDeletion,
   FormFieldFact,
   InstallJournal,
   InstallRecord,
@@ -10,6 +9,8 @@ import type {
   SavedRecord,
   SectionState,
 } from "@snagentic/core";
+
+type Removals = Parameters<InstallSteps["planPush"]>[3]["removals"];
 
 // An install's steps and journal in memory: each step is recorded as a call, in order.
 export function fakeSteps(
@@ -50,7 +51,7 @@ export function fakeSteps(
   const calls: string[] = [];
   const owned: string[] = [];
   // The deletions each plan was allowed, by update set label.
-  const approved = new Map<string, readonly ApprovedDeletion[]>();
+  const approved = new Map<string, Removals>();
   // Development settings asked for, apart from `calls` (ADR-0047).
   const settings: string[] = [];
   // Demo modules' settings asked for (ADR-0049); `calls` records only that they were.
@@ -127,7 +128,7 @@ export function fakeSteps(
     planPush: async (label, _signal, own, scope) => {
       calls.push(`plan ${label}`);
       owned.push(...own);
-      approved.set(label, scope.removals.deletions);
+      approved.set(label, scope.removals);
       const withheld =
         Object.entries(options.withheld ?? {}).find(([m]) => label.includes(m))?.[1] ?? [];
       const nothing = (options.nothingFor ?? []).some((m) => label.includes(m));

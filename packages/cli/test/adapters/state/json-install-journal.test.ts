@@ -58,7 +58,17 @@ describe("the install journal (ADR-0038, item 2.5)", () => {
       modules: ["incident-core"],
       content: "c".repeat(64),
       updates: ["sn_sow 7.1.0"],
-      removals: ["sys_script fb44f61c7063b8ebf489767e236ae1f0 1|2026-10-16 06:30:48"],
+      removals: {
+        deletions: [
+          {
+            table: "sys_script",
+            sysId: "fb44f61c7063b8ebf489767e236ae1f0",
+            version: "1|2026-10-16 06:30:48",
+          },
+          { table: "sys_ui_related_list", keys: { name: "incident", view: "Default view" } },
+        ],
+        released: ["sys_script_0ce84229cfb6c310df173a6e5d851caf"],
+      },
     };
     await journal.write({ planId: "p", startedAt: "s", steps: [], approved });
     expect((await journal.read())?.approved).toEqual(approved);

@@ -29,6 +29,7 @@ const InstallFile: z.ZodType<InstallRecord> = z.looseObject({
       modules: z.array(z.string()),
       content: z.string(),
       updates: z.array(z.string()).exactOptional(),
+      removals: z.array(z.string()).exactOptional(),
     })
     .exactOptional(),
   // Absent from journals written by 2.36 and earlier (ADR-0071).

@@ -341,6 +341,31 @@ describe("a field of ours the new version no longer has", () => {
   });
 });
 
+describe("a list layout of ours the new version no longer has", () => {
+  const layout = (updateName: string, view: string) => {
+    const deps = versions({ after: [], row: null, keyed: updateName });
+    const row = { sys_update_name: updateName, name: "incident", view, sys_domain: "global" };
+    deps.tables["sys_ui_list"] = [onInstance(row)];
+    return changesOf(deps);
+  };
+
+  it("is a deletion in the default view", async () => {
+    const { deletions, problems } = await layout("sys_ui_list_incident_null", "");
+    expect(problems).toEqual([]);
+    expect(deletions).toMatchObject([{ table: "sys_ui_list", name: "incident" }]);
+  });
+
+  // The instance takes the view for its name, makes an empty view called that, and records the
+  // deletion under it, which deletes nothing where it is promoted to (pdi15, 2027-01-01).
+  it("stops and names it in any other view", async () => {
+    const { deletions, problems } = await layout("sys_ui_list_incident_night", "d".repeat(32));
+    expect(deletions).toEqual([]);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]?.reason).toContain('"incident"');
+    expect(problems[0]?.reason).toContain("delete it on the instance");
+  });
+});
+
 describe("a record a Now.del names", () => {
   const byId: BuiltUnit = {
     ...SHIPPED,

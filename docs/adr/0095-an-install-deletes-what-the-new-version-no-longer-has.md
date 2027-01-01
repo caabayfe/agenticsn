@@ -84,6 +84,10 @@ instance, with the version it left there.
 - A version that does not build is found before anything is approved.
 - A deletion the instance took, but that the install could not confirm before it stopped, is finished
   by the next plan: the record is gone and its update set holds the deletion.
+- A list layout of ours in a view other than the default stops the plan, which names it: ServiceNow
+  would record its deletion under another name. No pack has one.
+- A table of ours that goes leaves the labels ServiceNow gave its system fields ("Sys ID"). Nothing
+  uses them.
 - One change is not seen: somebody signs in with the account that installs, and sets a field our
   source does not name. An account used only for installing avoids it.
 - The ledger says which records were adopted from this version on. For one adopted earlier the plan

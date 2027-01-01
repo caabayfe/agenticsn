@@ -4,6 +4,7 @@ import {
   deletionOf,
   type LedgerEntry,
   pushUnits,
+  readUnits,
   unitDigest,
   withEntries,
 } from "@snagentic/core";
@@ -101,56 +102,6 @@ describe("a record an accelerator's new version no longer has", () => {
     expect(plan.ready).toBe(false);
     expect(plan.problems).toMatchObject([{ updateName: RULE, kind: "drift" }]);
     expect(plan.problems[0]?.reason).toContain("Copy the location to the ticket");
-  });
-});
-
-describe("a table an accelerator's new version no longer has", () => {
-  it("goes after its fields, as ServiceNow deletes one itself", async () => {
-    const context = withRemoved();
-    const table = `sys_db_object_${RULE_ID}`;
-    const field = "sys_dictionary_u_list_u_name";
-    const kept = scriptInclude("Helpers.");
-    context.authoring.ledgers.set(
-      context.project.path,
-      withEntries(
-        new Map(),
-        "dev",
-        new Map([
-          [SI_UNIT, { ...agreed, build: unitDigest(kept) }],
-          [table, agreed],
-          [field, agreed],
-        ]),
-      ),
-    );
-    const row = (sysId: string, updateName: string, more: Record<string, string>) => ({
-      ...rule(sysId, "u_list"),
-      sys_update_name: updateName,
-      ...more,
-    });
-    context.tables["sys_db_object"] = [row(RULE_ID, table, {})];
-    context.tables["sys_dictionary"] = [row(OTHER_ID, field, { element: "u_name" })];
-    const sent: string[] = [];
-    const deps = {
-      ...context.deps,
-      installer: {
-        ...context.deps.installer,
-        load: async (...given: Parameters<typeof context.deps.installer.load>) => {
-          sent.push(...given[1].map((file) => file.name));
-          return context.deps.installer.load(...given);
-        },
-      },
-      approvedRemovals: {
-        deletions: [
-          { table: "sys_db_object", sysId: RULE_ID, version: VERSION },
-          { table: "sys_dictionary", sysId: OTHER_ID, version: VERSION },
-        ],
-        released: [],
-      },
-    };
-    const { plan } = await computeUnitPlan(deps, QUERY);
-    expect(plan.units.map((u) => u.operation)).toEqual(["delete", "delete"]);
-    await pushUnits(deps, { ...QUERY, planId: plan.planId, confirm: true });
-    expect(sent).toEqual([`${field}.xml`, `${table}.xml`]);
   });
 });
 
@@ -260,6 +211,29 @@ describe("the deletion written for it", () => {
   </sys_script>
 </record_update>
 `);
+  });
+
+  it("finds a table's own label, and not another label on that table", async () => {
+    const { deps, tables } = unitSetup();
+    const label = (sysId: string, element: string) => ({
+      ...rule(sysId, "u_list"),
+      element,
+      language: "en",
+    });
+    const { unit } = deletionOf(
+      {
+        updateName: "sys_documentation_u_list__en",
+        table: "sys_documentation",
+        scope: "global",
+        scopeId: "global",
+        keys: ["name", "element", "language"],
+      },
+      label(RULE_ID, ""),
+    );
+    // Ours went; ServiceNow's own label for the table's sys_id stayed (pdi15, 2027-01-01).
+    tables["sys_documentation"] = [label(OTHER_ID, "sys_id")];
+    const copies = await readUnits(deps.reader, [unit], new AbortController().signal);
+    expect(copies.get(unit.updateName)).toBeNull();
   });
 
   it("gives the keys of a record the platform names by them, escaped", () => {

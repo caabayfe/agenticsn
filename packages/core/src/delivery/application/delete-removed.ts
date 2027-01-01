@@ -44,6 +44,17 @@ const CHANGED =
 export const changedReason = (name: string, since: string): string =>
   `"${name}" was changed on the instance since ${since}, and ${CHANGED}`;
 
+// A list layout in a view of its own. The platform reads the view's name from its deletion and the
+// record holds the view's id: it makes an empty view called that, and records the deletion under it,
+// which deletes nothing where the update set is promoted to (pdi15, 2027-01-01).
+const LAYOUTS: ReadonlySet<string> = new Set(["sys_ui_list", "sys_ui_related_list"]);
+
+const inOwnView = ({ record, row }: Kept): boolean =>
+  LAYOUTS.has(record.table) && (row?.["view"] ?? "") !== "";
+
+const ownViewReason = (name: string): string =>
+  `the list layout of "${name}" in a view of its own is no longer in this version, and an install cannot delete it: delete it on the instance, and plan again`;
+
 // The rule of an install's step: `withinApproved` then keeps only what the approved plan lists.
 export const asPlanned: RemovalRule = async () => null;
 
@@ -121,7 +132,7 @@ export async function deletedUnits(
     // Gone between the two reads: the next plan forgets it.
     if (copy === null) continue;
     const record = removedRecord(kept, built.unit, copy);
-    const reason = await rule(record);
+    const reason = inOwnView(kept) ? ownViewReason(record.name) : await rule(record);
     if (reason === null) units.push(deletionUnit(project, built, record));
     else
       problems.push({

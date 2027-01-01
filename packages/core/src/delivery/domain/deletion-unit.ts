@@ -36,6 +36,7 @@ const APPLIED = { ...DELETE, apply_defaults: "true" };
 // The platform reads the name of these from the attributes, not from the fields: without them a
 // column goes and its update set says sys_dictionary_null_null, which deletes nothing where it is
 // promoted to (pdi15, 2027-01-01). Each as the SDK writes its Now.del.
+// A list's is the default view: no install deletes one in another (delete-removed.ts).
 const SHAPES: Readonly<Record<string, (held: (field: string) => string) => Shape>> = {
   sys_dictionary: (held) => ({
     update: attribute("table", "sys_dictionary"),
@@ -62,14 +63,14 @@ const SHAPES: Readonly<Record<string, (held: (field: string) => string) => Shape
       parent: held("parent"),
       relationship: held("relationship"),
       sys_domain: held("sys_domain"),
-      view: held("view"),
+      view: "",
     })}`,
     record: attributes(APPLIED),
   }),
   sys_ui_related_list: (held) => ({
     around: `sys_ui_related${attributes({
       table: held("name"),
-      view: held("view"),
+      view: "",
       sys_domain: held("sys_domain"),
       version: "2",
     })}`,
@@ -100,9 +101,8 @@ export function deletionOf(
 ): { readonly unit: BuiltUnit; readonly xml: string } {
   const { table, updateName, scope, scopeId } = record;
   const sysId = held["sys_id"] ?? "";
-  const keys = (record.keys ?? [])
-    .map((field) => [field, held[field] ?? ""] as const)
-    .filter(([, value]) => value !== "");
+  // An empty key says something too: a table's own label is the one with no field.
+  const keys = (record.keys ?? []).map((field) => [field, held[field] ?? ""] as const);
   const fields = {
     sys_id: sysId,
     sys_scope: scopeId,
@@ -114,7 +114,8 @@ export function deletionOf(
   // load ("name" is null, pdi15, 2027-01-01). It does not find the record, so the unit has none.
   const name = held["name"] ?? "";
   const told = name === "" ? fields : { ...fields, name };
-  const lines = Object.entries(told).map(([field, value]) => {
+  const said = Object.entries(told).filter(([, value]) => value !== "");
+  const lines = said.map(([field, value]) => {
     const shown = field === "sys_scope" ? attribute("display_value", scope) : "";
     return `    <${field}${shown}>${escapeXml(value)}</${field}>`;
   });

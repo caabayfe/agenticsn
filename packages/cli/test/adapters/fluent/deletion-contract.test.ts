@@ -23,14 +23,22 @@ const RECORDS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   sys_choice_set: { name: "incident", element: "u_x" },
   sys_ui_list: {
     name: "incident",
-    view: VIEW,
+    view: "",
     parent: "NULL",
     relationship: "NULL",
     sys_domain: "global",
   },
-  sys_ui_related_list: { name: "incident", view: VIEW, sys_domain: "global" },
+  sys_ui_related_list: { name: "incident", view: "", sys_domain: "global" },
   sys_ui_section: { name: "incident", view: VIEW, caption: "x & y", sys_domain: "global" },
 };
+
+// The default view has no record: a Now.del names it.
+const DEFAULT_VIEW = "Now.ref('sys_ui_view', 'Default view', { name: 'NULL' })";
+
+const keysOf = (keys: Readonly<Record<string, string>>) =>
+  Object.entries(keys)
+    .map(([key, value]) => `${key}: ${value === "" ? DEFAULT_VIEW : JSON.stringify(value)}`)
+    .join(", ");
 
 async function builtBySdk(): Promise<readonly string[]> {
   const root = mkdtempSync(join(tmpdir(), "snagentic-deletions-"));
@@ -40,7 +48,7 @@ async function builtBySdk(): Promise<readonly string[]> {
   writeFileSync(join(dir, "now.config.json"), JSON.stringify(config));
   writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "g", version: "0.0.1" }));
   const lines = Object.entries(RECORDS).map(
-    ([table, keys]) => `Now.del('${table}', ${JSON.stringify(keys)})`,
+    ([table, keys]) => `Now.del('${table}', { ${keysOf(keys)} })`,
   );
   writeFileSync(join(dir, "src/fluent/gone.now.ts"), `${lines.join("\n")}\n`);
   const outcome = await new SdkToolchain(root, loadInProcessRuntime).build(GLOBAL);

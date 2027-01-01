@@ -86,6 +86,8 @@ function versions(options: {
   readonly ledger?: Partial<LedgerEntry>;
   // What the modules installed outside the plan still have.
   readonly installed?: readonly BuiltUnit[];
+  // Another name the ledger holds, for a record the platform names by its keys.
+  readonly keyed?: string;
   // Who saved the record since it was installed.
   readonly savedBy?: readonly string[];
 }) {
@@ -101,6 +103,7 @@ function versions(options: {
     new Map([
       [SI_UNIT, { build: unitDigest(helpers), instance: VERSION, losses: [] }],
       [RULE, entry],
+      ...(options.keyed === undefined ? [] : [[options.keyed, entry] as const]),
     ]),
   );
   const workspaceOf = (units: readonly BuiltUnit[]) => {
@@ -114,6 +117,7 @@ function versions(options: {
   return {
     reader: context.deps.reader,
     queries: context.fake.queries,
+    tables: context.tables,
     signal,
     decodeCapture: context.deps.decodeCapture,
     after: workspaceOf([helpers, ...options.after]),
@@ -279,6 +283,60 @@ describe("a record of ours the new version no longer has", () => {
     );
     expect(deletions).toEqual([]);
     expect(problems).toMatchObject([{ kind: "removed", updateName: RULE }]);
+  });
+});
+
+describe("a record of ours that ServiceNow keeps a copy of, dated at its last upgrade", () => {
+  // ServiceNow writes one when it deletes a column it has no earlier version of (pdi15, 2027-01-01).
+  const copied = (createdOn: string) => {
+    const deps = versions({ after: [] });
+    const fields = { ...SHIPPED.head.fields, sys_created_on: createdOn };
+    return {
+      ...deps,
+      decodeCapture: (name: string, payload: string) =>
+        payload === "copy"
+          ? { unit: { ...SHIPPED, head: { ...SHIPPED.head, fields } }, published: true }
+          : (deps.decodeCapture?.(name, payload) ?? null),
+      copy: {
+        sys_id: "copy",
+        name: RULE,
+        payload: "copy",
+        source_table: "sys_upgrade_history",
+        sys_created_on: "2026-09-30 10:33:32",
+        sys_recorded_at: "0",
+      },
+    };
+  };
+
+  it("is a deletion: the record was created after that upgrade", async () => {
+    const { copy, tables, ...deps } = copied("2026-10-16 06:30:48");
+    tables["sys_update_version"]?.push(copy);
+    const { deletions, returned } = await changesOf(deps);
+    expect(deletions.map((d) => d.name)).toEqual(["Copy the location to the ticket"]);
+    expect(returned).toEqual([]);
+  });
+
+  it("is ServiceNow's when the record is older than the upgrade", async () => {
+    const { copy, tables, ...deps } = copied("2011-03-02 09:00:00");
+    tables["sys_update_version"]?.push(copy);
+    const { deletions, returned } = await changesOf(deps);
+    expect(deletions).toEqual([]);
+    expect(returned.map((r) => r.name)).toEqual(["Copy the location to the ticket"]);
+  });
+});
+
+describe("a field of ours the new version no longer has", () => {
+  it("is a deletion that says which table it is on", async () => {
+    const field = "sys_dictionary_incident_u_old";
+    const deps = versions({ after: [], row: null, ledger: {}, keyed: field });
+    deps.tables["sys_dictionary"] = [
+      onInstance({ sys_update_name: field, name: "incident", element: "u_old", sys_name: "Old" }),
+    ];
+    const { deletions, problems } = await changesOf(deps);
+    expect(problems).toEqual([]);
+    expect(deletions).toMatchObject([
+      { table: "sys_dictionary", name: "Old", column: { table: "incident", field: "u_old" } },
+    ]);
   });
 });
 

@@ -170,6 +170,49 @@ describe("the first page of an install plan", () => {
     );
   });
 
+  it("names a table that goes once, and not each of its fields", () => {
+    const column = (table: string, field: string, name: string) => ({
+      ...gone("sys_dictionary", name),
+      column: { table, field },
+    });
+    const deletions = [
+      gone("sys_db_object", "Import: articles"),
+      column("u_acc_imp_article", "", "u_acc_imp_article"),
+      column("u_acc_imp_article", "u_name", "Name"),
+      column("incident", "u_old", "Old reason"),
+    ];
+    const lines = page({ deletions });
+    expect(lines["no-undo"]?.text).toBe(
+      'the data in the table "Import: articles" and the field "Old reason"',
+    );
+    expect(lines["delete"]?.items).toEqual([
+      'the table "Import: articles"',
+      'the table\'s own entry "u_acc_imp_article"',
+      'the field "Name"',
+      'the field "Old reason"',
+    ]);
+  });
+
+  it("counts the fields that lose their data when they are too many to read", () => {
+    const deletions = Array.from({ length: 9 }, (_, i) => gone("sys_dictionary", `Field ${i}`));
+    expect(page({ deletions })["no-undo"]?.text).toBe("the data in 9 fields");
+  });
+
+  it("calls the parts of a form and a list by what they are", () => {
+    const deletions = [
+      gone("sys_ui_view", "Night shift"),
+      gone("sys_ui_section", "Hand-over"),
+      gone("sys_ui_list", "incident"),
+      gone("sys_choice_set", "u_reason"),
+    ];
+    expect(page({ deletions })["delete"]?.items).toEqual([
+      'the view "Night shift"',
+      'the form section "Hand-over"',
+      'the list layout "incident"',
+      'the choice list "u_reason"',
+    ]);
+  });
+
   it("lists what is left to a person, each with the module that says how", () => {
     const own = {
       property: "acc.mail_gateway",

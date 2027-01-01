@@ -67,13 +67,15 @@ function addLine(changes: PlannedChanges | null): FirstPageLine {
 }
 
 // Records by kind, the largest first; the tables with no word of their own come last, together.
-function byKind(records: readonly { readonly table: string; readonly off?: boolean }[]): string {
-  const kinds = [...Map.groupBy(records, (r) => wordsOf(r.table).many)];
+function byKind(
+  records: readonly (Pick<PlannedDeletion, "table" | "column"> & { readonly off?: boolean })[],
+): string {
+  const kinds = [...Map.groupBy(records, (r) => wordsOf(r).many)];
   const rank = (many: string, n: number) => (many === "others" ? -1 : n);
   const parts = kinds
     .sort(([a, x], [b, y]) => rank(b, y.length) - rank(a, x.length))
     .map(([many, group]) => {
-      const one = many === "others" ? "other" : wordsOf(group[0]?.table ?? "").one;
+      const one = many === "others" ? "other" : wordsOf(group[0] ?? { table: "" }).one;
       const off = group.filter((r) => r.off === true).length;
       const said = counted(group.length, one, many);
       if (off === 0) return said;
@@ -82,7 +84,7 @@ function byKind(records: readonly { readonly table: string; readonly off?: boole
   return joined(parts);
 }
 
-const nameOrCount = (records: readonly { readonly table: string; readonly name: string }[]) =>
+const nameOrCount = (records: readonly Pick<PlannedDeletion, "table" | "name" | "column">[]) =>
   records.length > NAMED ? byKind(records) : joined(records.map(namedRecord));
 
 // What the modules put on ServiceNow's own forms and lists.
@@ -134,9 +136,17 @@ function deleteLine(plan: InstallPlan): FirstPageLine {
     : { ...line, text, items: deletions.map(namedRecord) };
 }
 
-// A field or a table of ours that goes takes the client's data with it.
-const withData = ({ table }: PlannedDeletion) =>
-  table === "sys_dictionary" || table === "sys_db_object";
+// A field or a table of ours that goes takes the client's data with it. The fields of a table that
+// goes are not named again.
+function losingData(deletions: readonly PlannedDeletion[]): PlannedDeletion[] {
+  const going = new Set(
+    deletions.flatMap(({ column }) => (column?.field === "" ? [column.table] : [])),
+  );
+  return deletions.filter(
+    ({ table, column }) =>
+      table === "sys_db_object" || (table === "sys_dictionary" && !going.has(column?.table ?? "")),
+  );
+}
 
 const SWITCHES: ReadonlySet<PlannedComponent["action"]> = new Set([
   "activate",
@@ -149,7 +159,7 @@ function undoLine(plan: InstallPlan): FirstPageLine {
     ...plan.components.filter((c) => SWITCHES.has(c.action)).map((c) => c.id),
     ...(plan.updates ?? []).map((u) => u.scope),
   ]);
-  const data = (plan.changes?.deletions ?? []).filter(withData);
+  const data = losingData(plan.changes?.deletions ?? []);
   const there = plan.components.filter((c) => c.action === "none").length;
   const parts = [
     ...(on.size === 0
@@ -159,7 +169,7 @@ function undoLine(plan: InstallPlan): FirstPageLine {
             on.size > NAMED ? "the list names them" : joined([...on])
           }`,
         ]),
-    ...(data.length === 0 ? [] : [`the data in ${joined(data.map(namedRecord))}`]),
+    ...(data.length === 0 ? [] : [`the data in ${nameOrCount(data)}`]),
   ];
   const has =
     there === 0

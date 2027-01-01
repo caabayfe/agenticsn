@@ -41,6 +41,8 @@ export interface PlannedRemovals {
 export interface PlannedDeletion {
   readonly table: string;
   readonly name: string;
+  // For a field: the table it is on, and its name there. A table has one of its own, with none.
+  readonly column?: { readonly table: string; readonly field: string };
   readonly approved: ApprovedRecord;
 }
 

@@ -1,6 +1,8 @@
 // What a person calls a ServiceNow record, by its table: the plan's first page names records
 // without their tables (ADR-0095). Pure.
 
+import type { PlannedDeletion } from "./planned-changes";
+
 interface RecordWords {
   readonly one: string;
   // Tables with the same plural are counted together.
@@ -33,6 +35,11 @@ const WORDS: Readonly<Record<string, RecordWords>> = {
   sys_db_object: both("table"),
   sys_dictionary: both("field"),
   sys_documentation: both("field label"),
+  sys_choice_set: both("choice list"),
+  sys_ui_view: both("view"),
+  sys_ui_section: both("form section"),
+  sys_ui_list: both("list layout"),
+  sys_ui_related_list: both("related list"),
   sys_ui_related_list_entry: both("related list"),
   sys_template: both("template"),
   sys_atf_test: both("test"),
@@ -43,9 +50,16 @@ const WORDS: Readonly<Record<string, RecordWords>> = {
   metric_definition: both("metric"),
 };
 
-export const wordsOf = (table: string): RecordWords =>
-  WORDS[table] ?? { one: `${table} record`, many: "others" };
+interface Named {
+  readonly table: string;
+  readonly column?: PlannedDeletion["column"];
+}
+
+export const wordsOf = ({ table, column }: Named): RecordWords => {
+  if (column?.field === "") return { one: "table's own entry", many: "others" };
+  return WORDS[table] ?? { one: `${table} record`, many: "others" };
+};
 
 // "the rule "Copy the location"": one record, by what it is and its name.
-export const namedRecord = (record: { readonly table: string; readonly name: string }): string =>
-  `the ${wordsOf(record.table).one} "${record.name}"`;
+export const namedRecord = (record: Named & { readonly name: string }): string =>
+  `the ${wordsOf(record).one} "${record.name}"`;

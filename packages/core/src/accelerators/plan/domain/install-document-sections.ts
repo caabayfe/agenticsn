@@ -136,7 +136,7 @@ export function deletionsSection({ changes }: InstallPlan): string[] {
     "",
     ...table(
       ["What", "Name", "Table"],
-      changes.deletions.map((d) => [wordsOf(d.table).one, d.name, d.table]),
+      changes.deletions.map((d) => [wordsOf(d).one, d.name, d.table]),
     ),
   ];
 }

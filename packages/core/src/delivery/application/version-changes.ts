@@ -9,7 +9,7 @@ import {
   unitDigest,
 } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
-import { type BuiltUnit, isDeletion } from "../../metadata/domain/unit";
+import { type BuiltUnit, type Fields, isDeletion } from "../../metadata/domain/unit";
 import type { ApprovedDeletion } from "../domain/approved-deletions";
 import { type PlannedUnit, recordName, type UnitProblem, unitName } from "../domain/unit-plan";
 import type { CaptureDecoder } from "../ports";
@@ -53,6 +53,8 @@ export interface VersionChanges {
   readonly deletions: readonly {
     readonly table: string;
     readonly name: string;
+    // For a field: the table it is on, and its name there.
+    readonly column?: { readonly table: string; readonly field: string };
     readonly approved: ApprovedDeletion;
   }[];
   // ServiceNow's records the version no longer changes: back to ServiceNow's newest version, or
@@ -68,6 +70,9 @@ export interface VersionChanges {
 }
 
 type Entries = ReadonlyMap<string, LedgerEntry>;
+
+const columnOf = (table: string, { name = "", element = "" }: Fields) =>
+  table === "sys_dictionary" ? { column: { table: name, field: element } } : {};
 
 // What the version's own Now.dels delete: each record the instance still holds.
 async function declaredDeletions(
@@ -96,15 +101,16 @@ async function declaredDeletions(
     const reason = await rule({ name, table, sysId, updateName, version, entry });
     const keys = coalesceValues(unit);
     const approved = { table, version, ...(keys === null ? { sysId } : { keys }) };
-    if (reason === null) deletions.push({ table, name, approved });
+    if (reason === null) deletions.push({ table, name, ...columnOf(table, copy.head), approved });
     else problems.push({ project: project.path, updateName, kind: "drift", reason });
   }
   return { deletions, deleting: new Set(present.map((p) => p.updateName)), problems };
 }
 
-const deletionOfUnit = ({ table, sysId, name, version }: PlannedUnit) => ({
+const deletionOfUnit = ({ table, sysId, name, version }: PlannedUnit, fields: Fields = {}) => ({
   table,
   name,
+  ...columnOf(table, fields),
   approved: { table, sysId, ...(version === null ? {} : { version }) },
 });
 
@@ -188,7 +194,9 @@ async function projectChanges(
       .map((unit) => ({ unit, name: unitName(unit), change: change(unit) })),
     deletions: [
       ...declared.deletions,
-      ...removed.units.filter((unit) => unit.operation === "delete").map(deletionOfUnit),
+      ...removed.units
+        .filter((unit) => unit.operation === "delete")
+        .map((unit) => deletionOfUnit(unit, removed.built.get(unit.updateName)?.unit.head.fields)),
     ],
     returned: removed.units
       .filter((unit) => unit.released === "shipped")

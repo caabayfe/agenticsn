@@ -1,7 +1,8 @@
 import { unitSpec } from "../../authoring/index";
-import { type BuiltUnit, isDeletion } from "../../metadata/domain/unit";
+import type { BuiltUnit } from "../../metadata/domain/unit";
 import type { ApprovedDeletion } from "../domain/approved-deletions";
-import type { PlannedUnit } from "../domain/unit-plan";
+import type { PlannedUnit, UnitProblem } from "../domain/unit-plan";
+import { changedReason } from "./delete-removed";
 import type { ProjectLoad } from "./plan-project";
 
 // Whether the approved deletion names this built deletion. Keys compare on the fields the
@@ -19,9 +20,19 @@ function names(approved: ApprovedDeletion, unit: BuiltUnit): boolean {
   return compared.length > 0 && compared.every((field) => keys[field] === fields[field]);
 }
 
-// A unit an install's step may send: anything but a deletion, or a deletion its plan lists.
-function approvedUnit(unit: BuiltUnit, approved: readonly ApprovedDeletion[]): boolean {
-  return !isDeletion(unit) || approved.some((a) => names(a, unit));
+// A deletion an install's step may send: the approved one that names it, in the version the plan
+// saw; "changed" when somebody changed the record since. Null when the plan does not list it.
+function approval(
+  unit: PlannedUnit,
+  built: BuiltUnit | undefined,
+  approved: readonly ApprovedDeletion[],
+): "approved" | "changed" | null {
+  if (built === undefined) return null;
+  const listed = approved.filter((a) => names(a, built));
+  if (listed.length === 0) return null;
+  const agrees = ({ version }: ApprovedDeletion) =>
+    version === undefined || version === unit.version;
+  return listed.some(agrees) ? "approved" : "changed";
 }
 
 // An install's step pushes the whole workspace's build, which other packs' adds and other
@@ -32,15 +43,31 @@ function approvedUnit(unit: BuiltUnit, approved: readonly ApprovedDeletion[]): b
 export function withinApproved(
   loads: readonly ProjectLoad[],
   approved: readonly ApprovedDeletion[] | undefined,
-): { readonly loads: readonly ProjectLoad[]; readonly withheld?: readonly PlannedUnit[] } {
-  if (approved === undefined) return { loads };
+): {
+  readonly loads: readonly ProjectLoad[];
+  readonly withheld?: readonly PlannedUnit[];
+  readonly problems: readonly UnitProblem[];
+} {
+  if (approved === undefined) return { loads, problems: [] };
   const withheld: PlannedUnit[] = [];
+  const problems: UnitProblem[] = [];
   const scoped = loads.map((load) => {
-    const held = load.units.filter((unit) => {
-      const built = load.built.get(unit.updateName)?.unit;
-      return unit.operation === "delete" && (built === undefined || !approvedUnit(built, approved));
-    });
-    withheld.push(...held);
+    const held: PlannedUnit[] = [];
+    for (const unit of load.units.filter((u) => u.operation === "delete")) {
+      const answer = approval(unit, load.built.get(unit.updateName)?.unit, approved);
+      if (answer === "approved") continue;
+      held.push(unit);
+      if (answer === null) withheld.push(unit);
+      else {
+        const reason = changedReason(unit.name, "the install plan was made");
+        problems.push({
+          project: unit.project,
+          updateName: unit.updateName,
+          kind: "drift",
+          reason,
+        });
+      }
+    }
     const names = new Set(held.map((unit) => unit.updateName));
     return {
       ...load,
@@ -48,5 +75,5 @@ export function withinApproved(
       built: new Map([...load.built].filter(([name]) => !names.has(name))),
     };
   });
-  return { loads: scoped, withheld };
+  return { loads: scoped, withheld, problems };
 }

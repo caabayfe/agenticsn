@@ -67,6 +67,15 @@ function deletes(unit: BuiltUnit, row: Row): boolean {
   return match.every(([f, v]) => row[f] === v);
 }
 
+// A deletion no build made, read from its XML (ADR-0095).
+function deletionIn(file: { readonly name: string; readonly content: string }) {
+  const table = /<(\w+) action="DELETE"/.exec(file.content)?.[1];
+  const sysId = /<sys_id>([0-9a-f]{32})<\/sys_id>/.exec(file.content)?.[1];
+  if (table === undefined || sysId === undefined) return undefined;
+  const head = { table, sysId, action: "DELETE" as const, fields: {}, referenceNames: {} };
+  return { updateName: file.name.replace(/\.xml$/, ""), file: file.name, head, children: [] };
+}
+
 // fluent/load applied to the in-memory instance: each file's unit is written as built and
 // recorded in the target update set, as the platform does.
 function installer(
@@ -80,7 +89,7 @@ function installer(
     load: async (scopeId, files, updateSet) => {
       calls.push(`load ${scopeId} ${files.map((f) => f.name).join(",")} into ${updateSet}`);
       for (const file of files) {
-        const unit = units().find((u) => u.file === file.name);
+        const unit = units().find((u) => u.file === file.name) ?? deletionIn(file);
         if (unit === undefined) continue;
         const rows = tables[unit.head.table] ?? [];
         if (unit.head.action === "DELETE") {

@@ -24,6 +24,11 @@ export function versionOf(head: Fields, rows: readonly Fields[]): string {
 // ledger written before 2.27.0 agreed on an ATF step without its inputs (pdi15, 2026-12-04).
 export const agreedWithoutRows = (agreed: string) => !agreed.includes("|rows:");
 
+// Whether nobody saved the unit since that agreement, as far as its stamps say: one on the head
+// alone says nothing of the rows.
+export const sameVersion = (agreed: string, now: string) =>
+  agreed === now || (agreedWithoutRows(agreed) && now.startsWith(`${agreed}|rows:`));
+
 // The rows of `table` a build carries: not the SDK's delete_multiple instruction (a row with no
 // sys_id), nor the records of other tables it writes beside them (an ATF step's element mappings).
 export const builtRows = (unit: BuiltUnit, table: string) =>

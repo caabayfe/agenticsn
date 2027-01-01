@@ -1,6 +1,6 @@
 import { canonicalJson } from "../../kernel/canonical-json";
 import { sha256Hex } from "../../kernel/sha256";
-import type { BuiltUnit, Difference, LossId } from "../../metadata/domain/unit";
+import type { BuiltUnit, Difference, Fields, LossId } from "../../metadata/domain/unit";
 import type { GateResult } from "./gate";
 
 // What a plan does with each unit of the workspace's Fluent source (ADR-0033 item 4).
@@ -54,15 +54,18 @@ export interface UnitProblem {
   readonly cause?: "unfinished-delivery" | "uncommitted-source" | undefined;
 }
 
-const NAME_FIELDS = ["sys_name", "name", "api_name", "element", "title"];
+// The fields a record's name is read from, the first that has a value.
+export const NAME_FIELDS = ["sys_name", "name", "api_name", "element", "title"];
 
-export function unitName(unit: BuiltUnit): string {
+export function recordName(fields: Fields, updateName: string): string {
   for (const field of NAME_FIELDS) {
-    const value = unit.head.fields[field]?.trim();
+    const value = fields[field]?.trim();
     if (value) return value;
   }
-  return unit.updateName;
+  return updateName;
 }
+
+export const unitName = (unit: BuiltUnit): string => recordName(unit.head.fields, unit.updateName);
 
 // A record unit is named <table>_<sys_id>; units named by their keys (dictionary entries,
 // layouts) are not.

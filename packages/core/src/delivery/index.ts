@@ -63,9 +63,15 @@ export {
   type ShippedJob,
   shippedJob,
 } from "./application/run-job";
+export {
+  type VersionChanges,
+  type VersionDependencies,
+  versionChanges,
+} from "./application/version-changes";
 export type { AbandonedOutcome, AbandonedUnit } from "./domain/abandoned-delivery";
 export type { ApprovedDeletion } from "./domain/approved-deletions";
 export { inBatch } from "./domain/batch";
+export { deletionOf } from "./domain/deletion-unit";
 export {
   AssistantRefusedError,
   BranchNotPublishedError,

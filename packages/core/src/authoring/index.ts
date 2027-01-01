@@ -97,6 +97,7 @@ export {
   builtRows,
   contentAgrees,
   contentOf,
+  sameVersion,
   VERSION_FIELDS,
   versionOf,
 } from "./domain/unit-version";

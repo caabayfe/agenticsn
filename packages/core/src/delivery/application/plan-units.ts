@@ -207,7 +207,8 @@ export async function computeUnitPlan(
   problems.push(...scoped.problems);
   const valued = await withoutCutValues(deps.reader, scoped.loads, deps.signal);
   problems.push(...valued.problems);
-  const { loads, withheld } = withinApproved(valued.loads, deps.approvedDeletions);
+  const { loads, withheld, ...approval } = withinApproved(valued.loads, deps.approvedDeletions);
+  problems.push(...approval.problems);
   const units = loads.flatMap((load) => load.units);
   const base = (await deps.workspace.mirrorCommit()) ?? "HEAD";
   const loading = [...new Set(units.map((u) => u.project))];

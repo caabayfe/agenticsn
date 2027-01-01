@@ -95,7 +95,8 @@ skill only tells the agent the order; the gate stops a push in the wrong order.
 (`accelerator/<id>`) with plumbing, as pull does for the mirror (ADR-0007), and merges it into
 the working branch. A later version is a new commit on that branch, so the customer's edits
 and the pack's changes meet as an ordinary three-way merge. Records a version removes are
-reported, never deleted (spec 004, D2: deactivate instead).
+reported, never deleted (spec 004, D2: deactivate instead). *Amended by ADR-0095: an install takes out
+the files and records a version removes, by name and once its plan is approved.*
 
 ### 3. Data is loaded through the pack's import sets, on development instances only
 

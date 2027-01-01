@@ -290,7 +290,9 @@ snagentic push --instance dev --plan <planId> --confirm
   or `Record({ table, data })` for any table. Give every `$id` a stable `Now.ID['<name>']`, and
   keep scripts in `Now.include('./<name>.server.js')` files.
 - **Deleting** is explicit: `Now.del('<table>', { <keys> })`. Removing a definition from source
-  deletes nothing, and the plan refuses it until you add the `Now.del` or restore it.
+  deletes nothing, and the plan refuses it until you add the `Now.del` or restore it. An
+  accelerator's install is the exception (ADR-0095): it deletes what the new version no longer has,
+  each record named in the plan you approve.
 - **plan-push** builds every project and compares each unit (one update: a record, or a list or
   section with its rows) with the instance's live copy. It lists what each load changes and what
   the SDK also sets (`losses`), and refuses a unit someone changed on the instance since it last
@@ -409,7 +411,8 @@ It copies the pack's Fluent source into the projects under `source/`, and lists 
 out-of-box records the pack customizes: adopt each one, then make the change its note
 describes in the adopted source. snagentic never changes an out-of-box record for you. Adding
 the same version again changes nothing. A later version merges with your edits: conflicts are
-left for you, and a file the new version no longer ships is kept and reported, never deleted.
+left for you, and a file the new version no longer has is kept and reported. An install takes such a
+file out when nobody changed it, and stops and names it when somebody did.
 The gate blocks a planned project that a module no longer ready ships source into
 (SN-MNT-012).
 

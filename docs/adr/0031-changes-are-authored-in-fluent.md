@@ -65,6 +65,8 @@ were already recorded. The owner weighs consistency higher, and the SDK has grow
    - script rules run on the source scripts, with context from the built record.
 7. **Deletion is explicit.** A `configuration` project never deletes a record removed from
    source. A deletion is a `Now.del`, and the gate refuses a definition removed without one.
+   *Amended by ADR-0095: an accelerator's install deletes what its new version no longer has, by name
+   and once its plan is approved.*
 8. **Evidence:** spec 008's spikes passed on pdi2 (S16).
    - **F1, converting existing records:** passed, from the platform's XML.
    - **F2, load and capture:** passed. Records the project doesn't own and a new ACL were

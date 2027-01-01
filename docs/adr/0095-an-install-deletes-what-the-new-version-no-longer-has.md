@@ -1,0 +1,80 @@
+# 0095. An install deletes what the new version no longer has, and says so on its first page
+
+- Status: Accepted (2026-12-31, the product owner approved the design of the install plan)
+- Date: 2026-12-31
+- Requirements: G1, ASR-02, ASR-10, ASR-16
+- Amends: 0031 item 7 and 0033 item 5 (deletion is explicit), 0038 sections 2, 3 and 8 (the plan, and
+  what happens to records a version drops), 0026 (files a version drops are never deleted)
+- Relates to: 0060 (records without a scope), 0061 (shipped records get ServiceNow's version back),
+  0063 (a deletion of a record changed on the instance), 0082 (an install inside limits)
+
+## Context
+
+Two things made an accelerator's install plan hard to approve.
+
+**Nobody could read it.** The plan was a document of several hundred lines, with records by sys_id. The
+person who approves it wants to know what it adds, what it changes of ServiceNow's, what it deletes,
+what cannot be undone and what is left to them.
+
+**A deletion needed a note.** ADR-0031 says a record goes only with a `Now.del`, so that a definition
+deleted by mistake never deletes a record. In a workspace where people write their own source, that
+is right. In an accelerator nobody deletes a line by mistake: a version is released, tested and
+approved as a whole. The note then only repeats what the installer knows, and it can never be taken
+out, because some client may still come from an older version. The ITSM pack carried about 3,800 of
+them in 90 files, with tools and tests of their own. It also could not tell a client what would go:
+most of the notes name records that client never had.
+
+snagentic already knows. Each project's ledger is the list of everything the workspace put on each
+instance, with the version it left there.
+
+## Decision
+
+1. **An accelerator install works out by itself what the new version no longer has.** The plan builds
+   the version in a copy of the workspace's source, beside the workspace, and compares it with the
+   ledger. It does this for an accelerator's install only. In any other push a deletion still
+   needs its `Now.del`.
+2. **What happens to each record the version no longer has:**
+
+   | The record | The install |
+   |---|---|
+   | is ours, as we left it | deletes it. The plan names it, and it goes only once the plan is approved |
+   | is ours, and somebody changed it on the instance | stops before it starts, and names it |
+   | is ServiceNow's | puts ServiceNow's newest version back (ADR-0061) |
+   | has no application scope | leaves it, as data (ADR-0060) |
+   | still comes with another installed module | leaves it: it only moved |
+
+   *As we left it* is the version the ledger holds, or the same content saved again. A record in the
+   `global` package is ServiceNow's when its version history says ServiceNow shipped it. A history
+   that cannot be read stops the plan.
+3. **The approved plan is the limit.** A step deletes only the records the plan lists, each in the
+   version the plan saw. One changed after that stops the step. The deletions are part of the plan id.
+   An install that resumes may not delete anything the approved plan did not list. An install inside
+   limits (ADR-0082) never deletes without a person's yes.
+4. **Files a version drops go too.** The pack's branch stops keeping them, so the merge takes out of
+   the workspace the ones nobody changed there. One somebody changed stops the plan, which names it.
+   A file goes with the module it came with: if the plan leaves that module out, the file waits. The
+   branch's commits now say which module each file came with. `accelerator add` by hand keeps them,
+   as before.
+5. **The first page** opens the plan's document, its text in the terminal and the console's install
+   panel. It has the same five lines everywhere, from one place in the code: what we add, what we
+   change of ServiceNow's, what we delete, what cannot be undone, and what is left to a person. The
+   long lists come after it. Records go by what a person calls them and by their name.
+
+## Consequences
+
+- A pack carries no notes about earlier versions. Leaving a record out of a version is enough.
+- Planning takes longer: it builds each project the version touches, which is 15 to 40 seconds for the
+  ITSM pack.
+- A version that does not build is found before anything is approved.
+- Records put on an instance from another workspace are not in this workspace's ledger. An install
+  neither deletes them nor names them.
+- Who decides when both sides changed a record is not part of this decision. Until it is, the
+  install stops and names the record.
+
+## Alternatives
+
+- **Keep the notes, and write them with a tool.** They were. They still grew with every version, and
+  still named records the client never had.
+- **Never delete, and switch records off.** What is switched off stays in the client's instance for
+  ever, and somebody has to ask what it is.
+- **Delete without naming.** Nobody could approve that.

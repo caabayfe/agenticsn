@@ -141,7 +141,10 @@ every one of these:
 The push writes into its own update set, `snagentic: <branch> [<scope>]`, restores the user's
 current update set afterwards, journals each step before writing, verifies each write was
 captured, and never retries a write automatically. It deletes only what the source deletes
-(`Now.del`), and the plan lists each deletion.
+(`Now.del`), and the plan lists each deletion. An accelerator's install also deletes the records of
+its own that the new version no longer has. Its plan names each one, nothing goes before a person
+approves the plan, and a record somebody changed on the instance stops it
+([ADR-0095](../adr/0095-an-install-deletes-what-the-new-version-no-longer-has.md)).
 
 ## Enforcement layers
 

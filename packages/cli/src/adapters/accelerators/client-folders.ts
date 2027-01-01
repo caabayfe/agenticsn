@@ -42,5 +42,12 @@ export const clientFolders: ClientFolders = {
     for (const [file, text] of files) await writeFile(join(made, file), text);
     return made;
   },
+  async folders(folder, client) {
+    const at = join(folder, client);
+    const all = await readdir(at, { withFileTypes: true });
+    return all
+      .filter((entry) => entry.isDirectory())
+      .map(({ name }) => ({ name, path: join(at, name) }));
+  },
   isInsideGitRepository: (folder) => new FsWorkspaceStore().isInsideGitRepository(folder),
 };

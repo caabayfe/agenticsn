@@ -18,6 +18,7 @@ import {
   WorkshopOpenError,
 } from "../domain/errors";
 import { type ListFile, listFiles } from "../domain/list-files";
+import { madeAt, madeName } from "../domain/made-files";
 import { withOffer, withWords } from "../domain/offers";
 import { decisionsPage, handWorkPage } from "../domain/pages";
 import { renamed } from "../domain/rename";
@@ -45,6 +46,15 @@ export interface WorkshopSummary {
   readonly clients: readonly string[];
   // The Excel files a client's lists come in.
   readonly files: readonly ListFile[];
+  // The files made for an install, the newest first.
+  readonly made: readonly MadeFiles[];
+}
+
+interface MadeFiles {
+  readonly client: string;
+  // "2027-01-05 09:08"
+  readonly at: string;
+  readonly folder: string;
 }
 
 export interface ClientQuery {
@@ -98,6 +108,18 @@ const shown = (
   ...viewOf(pack, client, said),
 });
 
+async function madeFor(
+  { clients, folder }: WorkshopDependencies,
+  pack: string,
+  client: string,
+): Promise<readonly MadeFiles[]> {
+  const all = await clients.folders(folder, client);
+  return all.flatMap(({ name, path }) => {
+    const at = madeAt(pack, name);
+    return at === null ? [] : [{ client, at, folder: path }];
+  });
+}
+
 // The pack's workshop, and the clients it was started with on this computer.
 export async function workshopSummary(
   deps: WorkshopDependencies,
@@ -105,7 +127,12 @@ export async function workshopSummary(
 ): Promise<WorkshopSummary> {
   const { version, workshop, pack: id } = await readWorkshop(deps, pack);
   const clients = await deps.clients.clients(deps.folder, id);
-  return { pack: id, version, workshop, folder: deps.folder, clients, files: listFiles(workshop) };
+  const made = await Promise.all(clients.map((client) => madeFor(deps, id, client)));
+  return {
+    ...{ pack: id, version, workshop, folder: deps.folder, clients },
+    files: listFiles(workshop),
+    made: made.flat().toSorted((a, b) => b.at.localeCompare(a.at)),
+  };
 }
 
 // The pack's workshop and what this client said; null when it was never started with them.
@@ -173,7 +200,7 @@ export async function finishWorkshop(
   deps: WorkshopDependencies,
   query: ClientQuery & {
     readonly acceptDefaults: boolean;
-    // Names the folder made: YYYY-MM-DD-HHMM.
+    // Names the folder made: YYYY-MM-DD-HHMMSS.
     readonly at: string;
   },
 ): Promise<FinishedWorkshop> {
@@ -186,7 +213,7 @@ export async function finishWorkshop(
     ["decisions.md", decisionsPage(pack.workshop, client, said, checked)],
     ["hand-work.md", handWorkPage(prepared.hand)],
   ]);
-  const name = `${pack.pack}-install-${query.at}`;
+  const name = madeName(pack.pack, query.at);
   return {
     client,
     folder: await deps.clients.make(deps.folder, client, name, files),

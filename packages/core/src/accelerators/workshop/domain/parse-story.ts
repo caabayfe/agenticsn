@@ -1,5 +1,6 @@
 // Reads the story of a session of a workshop.yaml (ADR-0093), and names what is wrong with its shape.
 import { type Fields, fieldsOf, trimmedText } from "../../../kernel/untyped";
+import type { Length } from "./length";
 import { choices, entries, known, needed, optional, type Say, texts } from "./parse-parts";
 import {
   type Offer,
@@ -135,14 +136,19 @@ const wordsOf = (value: unknown, say: Say): SessionStory["words"] =>
     list: optional(word, "list"),
   }));
 
+function longOf(id: string, { hours, days }: Fields, say: Say): Length {
+  const given = (count: unknown): count is number => typeof count === "number" && count > 0;
+  if (given(hours) && days === undefined) return { count: hours, unit: "hour" };
+  if (given(days) && hours === undefined) return { count: days, unit: "day" };
+  say(`the time ${id} needs hours, or days: one of them`);
+  return { count: 1, unit: "hour" };
+}
+
 const timesOf = (value: unknown, say: Say): SessionStory["times"] =>
   byName(value).map(([id, time]) => {
-    const { hours } = time;
-    const given = typeof hours === "number" && hours > 0;
-    if (!given) say(`the time ${id} needs hours`);
     return {
       id,
-      hours: given ? hours : 1,
+      long: longOf(id, time, say),
       list: optional(time, "list"),
       where: choices(time, "where", say) ?? {},
       column: optional(time, "column"),

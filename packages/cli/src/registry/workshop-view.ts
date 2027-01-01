@@ -44,6 +44,7 @@ const Question = z.object({
   value: z.string(),
   comment: z.string(),
   decided: z.boolean(),
+  unfit: Text.describe("why our own answer does not fit this client"),
   open: z.array(z.string()).readonly().describe("why it is still open"),
 });
 

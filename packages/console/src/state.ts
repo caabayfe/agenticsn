@@ -16,6 +16,7 @@ import {
   type Sheet,
   type Status,
   USE_CASE,
+  type WorkshopGuide,
 } from "./api";
 import type { ConnectForm } from "./connect";
 import type { GroupBy, Show } from "./groups";
@@ -114,6 +115,8 @@ export interface State {
   readonly panel: Panel | null;
   readonly how: Sheet | null;
   readonly workshop: WorkshopPlace;
+  // The files the workshop made for an install, as last read for the install's form.
+  readonly madeFiles: WorkshopGuide["made"];
   readonly working: Working | null;
   // The console's run of the install that is going on: the page's address keeps it, so a reload
   // finds the install again.
@@ -146,6 +149,7 @@ export const INITIAL: State = {
   panel: null,
   how: null,
   workshop: NO_WORKSHOP,
+  madeFiles: [],
   working: null,
   following: null,
   failure: null,

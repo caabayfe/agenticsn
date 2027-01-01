@@ -1,6 +1,7 @@
 // Whether what a client wrote can be used, and as what. Pure: nothing is guessed, and a name that
 // is nearly another is named, not corrected.
-import type { Choices, ListColumn, QuestionSetting } from "./workshop";
+import { type Length, lengthFrom } from "./length";
+import type { Choices, ListColumn, QuestionSetting, WorkshopList } from "./workshop";
 
 export type Checked =
   { readonly ok: true; readonly value: string } | { readonly ok: false; readonly why: string };
@@ -98,10 +99,22 @@ function isDay(text: string): boolean {
 // A year of hours is more than any target.
 const MOST_HOURS = 8_760;
 
-const isHours = (text: string): boolean => {
-  const hours = Number(text.replace(",", "."));
-  return hours * 60 >= 1 && hours <= MOST_HOURS;
+const isLong = (length: Length | null, days: boolean): boolean => {
+  if (length === null || (length.unit === "day" && !days)) return false;
+  return length.count * 60 >= 1 && length.count <= MOST_HOURS;
 };
+
+const HOURS_ONLY = "must be a number of hours, such as 4 or 0.5";
+
+// A row whose length is in working days, for a target that counts every hour.
+export function notInDays({ columns }: WorkshopList, cells: Readonly<Record<string, string>>) {
+  const target = cells[columns[0]?.label ?? ""] ?? "";
+  return columns.flatMap(({ label, days }) =>
+    days === null || days[target] !== undefined || lengthFrom(cells[label] ?? "")?.unit !== "day"
+      ? []
+      : [`${target} does not count working days: write hours`],
+  );
+}
 
 const SHAPES = {
   date: { fits: isDay, why: "must be a date such as 2027-05-01" },
@@ -109,7 +122,6 @@ const SHAPES = {
     fits: (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text),
     why: "is not an email address",
   },
-  hours: { fits: isHours, why: "must be a number of hours, such as 4 or 0.5" },
 } as const;
 
 // A cell of a list by its own column, before the names of other lists are looked up.
@@ -120,6 +132,11 @@ export function cellValue(column: ListColumn, text: string): Checked {
     return label === undefined
       ? wrong(`must be ${inWords(Object.keys(column.answers), "or")}`)
       : good(label);
+  }
+  if (column.is === "hours") {
+    const days = column.days !== null;
+    const why = days ? `${HOURS_ONLY}, or of working days, such as 2 days` : HOURS_ONLY;
+    return isLong(lengthFrom(text), days) ? good(text) : wrong(why);
   }
   const shape = column.is === null ? null : SHAPES[column.is];
   return shape === null || shape.fits(text) ? good(text) : wrong(shape.why);

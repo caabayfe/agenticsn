@@ -46,10 +46,14 @@ function clients(state: State, guide: WorkshopGuide, name: string): Markup {
     ${
       guide.clients.length === 0
         ? NOTHING
-        : html`<section class="part"><h2>Go on with a client</h2><ul class="bare ws-clients">${guide.clients.map(
-            (client, i) =>
-              html`<li><button id="ws-client-${i}" data-do="workshop-open" data-value="${client}"${held}>${client}</button></li>`,
-          )}</ul></section>`
+        : forYou(
+            "ws-others",
+            "Go on with a client",
+            html`<ul class="bare ws-clients">${guide.clients.map(
+              (client, i) =>
+                html`<li><button id="ws-client-${i}" data-do="workshop-open" data-value="${client}"${held}>${client}</button></li>`,
+            )}</ul>`,
+          )
     }
     <form data-form="workshop-start" class="part"><h2>Start with a client</h2>
       <label class="field" for="ws-name">The client's name</label>
@@ -95,7 +99,7 @@ function made({ made: files }: WorkshopPlace): Markup {
   return html`<div class="notice" role="status"><h3>The files are ready</h3>
     <p>They are in <code>${files.folder}</code></p>
     <ol><li>Have the client sign <code>decisions.md</code>.</li>
-      <li>On the client's development instance, choose what to install and give this folder as the client's own data.</li>
+      <li>On the client's development instance, choose what to install. The page offers these files as the client's own data.</li>
       <li>${files.hand.length === 0 ? "Nothing is left to do by hand." : html`After the install, do the ${counted(files.hand.length, "thing")} in <code>hand-work.md</code>.`}</li></ol></div>`;
 }
 

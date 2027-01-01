@@ -2,7 +2,7 @@
 // come to, and in each scene what their answer to its question shows. Pure.
 import type { ClientAnswers } from "./answers";
 import type { CheckedAnswers } from "./check-answers";
-import { rangeOf } from "./check-values";
+import { lengthFrom, minutesIn } from "./length";
 import { askedIn, type Standing, standingOf } from "./offers";
 import {
   filled,
@@ -14,6 +14,7 @@ import {
   type StoryTime,
   WEEKDAYS,
 } from "./story";
+import { openHours } from "./working-hours";
 import {
   after,
   lengthInWords,
@@ -74,19 +75,17 @@ interface Teller {
   readonly names: (list: string) => readonly string[];
 }
 
-function openHours(story: SessionStory, { workshop, checked }: Teller): readonly [string, string] {
-  const ours = questionsOf(workshop).find((q) => q.id === story.hours)?.default ?? "";
-  const theirs = checked.decided.get(story.hours)?.value ?? "";
-  return rangeOf(theirs) ?? rangeOf(ours) ?? ["09:00", "18:00"];
-}
-
-// Our hours, unless the client's list has a row that says otherwise.
-function minutesOf({ hours, list, where, column }: StoryTime, { checked }: Teller): number {
+// Our length, unless the client's list has a row that says otherwise.
+function minutesOf(
+  { long, list, where, column }: StoryTime,
+  { checked }: Teller,
+  { opens, closes }: WorkingHours,
+): number {
   const row = (checked.lists.get(list ?? "") ?? []).find(({ cells }) =>
     Object.entries(where).every(([label, value]) => cells[label] === value),
   );
-  const theirs = Number((row?.cells[column ?? ""] ?? "").replace(",", "."));
-  return Math.round((theirs > 0 ? theirs : hours) * 60);
+  const theirs = lengthFrom(row?.cells[column ?? ""] ?? "");
+  return minutesIn(theirs !== null && theirs.count > 0 ? theirs : long, closes - opens);
 }
 
 function numberOf(id: string, { workshop, checked }: Teller): number {
@@ -104,10 +103,10 @@ interface Facts {
 }
 
 function factsOf(story: SessionStory, teller: Teller): Facts {
-  const [opens, closes] = openHours(story, teller);
+  const [opens, closes] = openHours(teller.workshop, teller.checked, story.hours);
   const hours: WorkingHours = { opens: minuteOf(opens), closes: minuteOf(closes) };
   const start = { day: story.starts.day, minute: minuteOf(story.starts.at) };
-  const minutes = new Map(story.times.map((time) => [time.id, minutesOf(time, teller)]));
+  const minutes = new Map(story.times.map((time) => [time.id, minutesOf(time, teller, hours)]));
   const counts = new Map(story.counts.map((c) => [c.id, numberOf(c.question, teller)]));
   const passed = (time: string, share: number) =>
     momentInWords(after(start, ((minutes.get(time) ?? 0) * share) / 100, hours), start);

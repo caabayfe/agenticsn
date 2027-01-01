@@ -96,6 +96,8 @@ export interface Asked extends TaskOutputs {
   readonly saveDone: Settings;
   // The workshop, with a client's answers when one is named.
   readonly workshop: WorkshopGuide;
+  // The same, for the files made for an install: read beside the install's form.
+  readonly madeFiles: WorkshopGuide;
   readonly saveWorkshop: ClientWorkshop;
   readonly finishWorkshop: WorkshopFiles;
   // A client's lists as an Excel file, and rows read from one, before and as they are taken.
@@ -132,6 +134,7 @@ export const USE_CASE: Readonly<Record<Exclude<RunName, "task">, string>> = {
   checklist: "accelerator checklist",
   saveDone: "settings save",
   workshop: "workshop show",
+  madeFiles: "workshop show",
   saveWorkshop: "workshop save",
   finishWorkshop: "workshop finish",
   exportLists: "workshop export",

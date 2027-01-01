@@ -7,7 +7,15 @@ import {
   optionsOf,
   type Answer as Said,
 } from "./answers";
-import { cellValue, HOURS_HINT, listsInWords, named, rangeOf, settingValue } from "./check-values";
+import {
+  cellValue,
+  HOURS_HINT,
+  listsInWords,
+  named,
+  notInDays,
+  rangeOf,
+  settingValue,
+} from "./check-values";
 import type { Question, Workshop, WorkshopList } from "./workshop";
 
 export interface OpenPoint {
@@ -47,6 +55,19 @@ export interface CheckedAnswers {
 export const askedOf = (workshop: Workshop, said: ClientAnswers): readonly Question[] =>
   workshop.sessions.filter((s) => !said.without.includes(s.id)).flatMap((s) => s.questions);
 
+// Why ours does not fit a question, by its id: it needs what the client says they do not have.
+export function unfitted(workshop: Workshop, said: ClientAnswers): ReadonlyMap<string, string> {
+  return new Map(
+    askedOf(workshop, said).flatMap(({ id, topic, ifNone }) =>
+      said.answers[id]?.answer === "none"
+        ? (ifNone?.rulesOut ?? []).map(
+            (other) => [other, `ours does not fit: ${id} (${topic}) was answered None`] as const,
+          )
+        : [],
+    ),
+  );
+}
+
 interface Reading {
   readonly rows: readonly CheckedRow[];
   readonly wrong: readonly (Pick<OpenPoint, "what" | "unknown"> & { readonly row: number })[];
@@ -57,12 +78,13 @@ function readRow(list: WorkshopList, row: number, said: ListRow): Reading {
     label: column.label,
     found: cellValue(column, said[column.label] ?? ""),
   }));
-  const cells = checked.map(({ label, found }) => [label, found.ok ? found.value : ""]);
+  const cells = Object.fromEntries(
+    checked.map(({ label, found }) => [label, found.ok ? found.value : ""]),
+  );
+  const wrong = checked.flatMap(({ label, found }) => (found.ok ? [] : [`${label} ${found.why}`]));
   return {
-    rows: [{ row, cells: Object.fromEntries(cells) }],
-    wrong: checked.flatMap(({ label, found }) =>
-      found.ok ? [] : [{ row, what: `${label} ${found.why}` }],
-    ),
+    rows: [{ row, cells }],
+    wrong: [...wrong, ...notInDays(list, cells)].map((what) => ({ row, what })),
   };
 }
 
@@ -178,27 +200,53 @@ function given(question: Question, said: Said, lists: Lists): Decision | string 
   return taken.ok ? { ...plainly, setting: taken.value } : taken.why;
 }
 
+// Nobody answered: ours is taken only when it is told to, and never where it does not fit.
+function unanswered(
+  { kind }: Question,
+  acceptDefaults: boolean,
+  unfit: string | null,
+): Decision | string {
+  if (unfit !== null) return unfit;
+  const ours = kind === "default" || kind === "standard";
+  return ours && acceptDefaults
+    ? { answer: "accept", value: "", setting: "", comment: "", silent: true }
+    : "not answered";
+}
+
+// Why an answer that brings no value of the client's leaves the question open; null when it settles
+// it.
+function unsettled(
+  question: Question,
+  { answer, comment }: Said,
+  lists: Lists,
+  unfit: string | null,
+): string | null {
+  if (answer === "discuss") return comment === "" ? "to settle" : `to settle: ${comment}`;
+  if (answer === "accept") return unfit;
+  if (answer === "no" && comment === "") {
+    return "answered No: write who assessed it and what they decided";
+  }
+  const marked = answer === "none" ? markedRows(question, lists) : 0;
+  return marked > 0
+    ? `says None, but ${marked} of the list ${question.marks?.list} say ${question.marks?.is}`
+    : null;
+}
+
 function decide(
   question: Question,
-  said: Said | undefined,
+  said: Said,
   lists: Lists,
-  acceptDefaults: boolean,
+  unfit: string | null,
 ): Decision | string {
-  if (said === undefined) {
-    const ours = question.kind === "default" || question.kind === "standard";
-    return ours && acceptDefaults
-      ? { answer: "accept", value: "", setting: "", comment: "", silent: true }
-      : "not answered";
-  }
   const { answer, comment } = said;
   if (!optionsOf(question).includes(answer)) return "answered before the question changed";
-  if (answer === "discuss") return comment === "" ? "to settle" : `to settle: ${comment}`;
-  if (answer === "no") return "answered No: talk to the architect before anything starts";
   if (answer === "change" || answer === "provided") return given(question, said, lists);
-  const marked = markedRows(question, lists);
-  return answer === "none" && marked > 0
-    ? `says None, but ${marked} of the list ${question.marks?.list} say ${question.marks?.is}`
-    : { answer, value: "", setting: "", comment, silent: false };
+  return (
+    unsettled(question, said, lists, unfit) ?? {
+      ...{ answer, value: "", setting: "", comment },
+      silent: false,
+    }
+  );
 }
 
 export function checkAnswers(
@@ -209,10 +257,16 @@ export function checkAnswers(
 ): CheckedAnswers {
   const asked = askedOf(workshop, said);
   const lists = readLists(workshop, said, asked);
+  const unfit = unfitted(workshop, said);
   const decided = new Map<string, Decision>();
   const open: OpenPoint[] = [];
   for (const question of asked) {
-    const found = decide(question, said.answers[question.id], lists, acceptDefaults);
+    const answer = said.answers[question.id];
+    const why = unfit.get(question.id) ?? null;
+    const found =
+      answer === undefined
+        ? unanswered(question, acceptDefaults, why)
+        : decide(question, answer, lists, why);
     if (typeof found === "string") {
       open.push({ question: question.id, list: null, row: null, what: found });
     } else decided.set(question.id, found);

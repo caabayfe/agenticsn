@@ -23,6 +23,7 @@ describe("the workshop's entry", () => {
 describe("the clients of a workshop", () => {
   it("offers those there are, a new one, and folds what is for the consultant", () => {
     const markup = main(onWorkshop(null));
+    expect(markup).toContain('<details class="for-you" id="ws-others">');
     expect(markup).toContain("Go on with a client");
     expect(button(markup, "ws-client-0")).toContain('data-value="Acme"');
     expect(markup).toContain('data-form="workshop-start"');
@@ -84,6 +85,52 @@ describe("a client's workshop", () => {
     expect(made(MADE)).toContain("/data/Acme/itsm-install-1");
     expect(made(MADE)).toContain("do the 1 thing in <code>hand-work.md</code>");
     expect(made({ ...MADE, hand: [] })).toContain("Nothing is left to do by hand");
+  });
+});
+
+describe("what a client must not read over the consultant's shoulder", () => {
+  const only = (q: ReturnType<typeof question>) => {
+    const [kickoff] = ACME.sessions;
+    if (kickoff === undefined) throw new Error("a session");
+    const sessions = [{ ...kickoff, questions: [q] }];
+    return card(main(inSession("kickoff", { ...ACME, sessions })), q.id);
+  };
+
+  it("is folded: why a condition is asked is for the consultant", () => {
+    const why = "Do not give a date";
+    const asked = only(question("K1", { kind: "confirm", default: null, why }));
+    expect(asked).toMatch(/<details class="for-you" id="ws-K1-why">[\s\S]*Do not give a date/);
+    expect(asked.replace(/<details[\s\S]*<\/details>/, "")).not.toContain(why);
+  });
+
+  it("says why only they can answer, and not when to change an answer we do not have", () => {
+    const asked = only(question("P1", { kind: "provide", default: null, why: "It is theirs" }));
+    expect(asked).toContain("It is theirs");
+    expect(asked).not.toContain("Change it if");
+  });
+});
+
+describe("a client who is not like the one we expect", () => {
+  it("answers No with a note of what was decided about it", () => {
+    const [kickoff, incident] = ACME.sessions;
+    if (kickoff === undefined || incident === undefined) throw new Error("two sessions");
+    const { state, effects } = play(
+      [{ type: "workshop-answer", question: "K1", answer: "no" }],
+      inSession("kickoff"),
+    );
+    expect(effects).toEqual([]);
+    expect(card(main(state), "K1")).toContain("Who assessed it, and what did they decide?");
+  });
+
+  it("sees that ours does not fit before it is answered, there and among what is open", () => {
+    const unfit = "ours does not fit: C1 (Board) was answered None";
+    const sessions = ACME.sessions.map((s) => ({
+      ...s,
+      questions: s.questions.map((q) => (q.id === "I1" ? { ...q, unfit } : q)),
+    }));
+    const client = { ...ACME, sessions };
+    expect(card(main(inSession("incident", client)), "I1")).toContain(unfit);
+    expect(main(onWorkshop(client))).toContain(unfit);
   });
 });
 

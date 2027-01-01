@@ -301,13 +301,22 @@ shows the questions, and the instance shows the process
    the client does without.
 3. **Answer each question** with a button: **Accept** takes our answer, **Change** asks for theirs,
    **Settle later** asks who settles it and by when. Each answer is kept at once. One that cannot be
-   used says why.
+   used says why. **No** to a condition asks who assessed it and what they decided: with that note
+   you can go on. An answer of **None** can leave one of ours without what it needs, such as a
+   change board. That question then says so, and waits for the client's own answer.
 4. **Fill the lists**, such as people and teams, a row at a time or with **Paste from a
    spreadsheet**. The page gives the headings to send to the client. Paste them with the rows, and
-   the columns can be in any order.
+   the columns can be in any order. Where a target of ours is in business days, write `2 days`: a
+   day is as long as the client's working hours
+   ([ADR-0094](../adr/0094-a-client-who-differs-can-finish-the-workshop.md)).
 5. **Make the files** when nothing is open. The new folder holds the client's data, `decisions.md`
    for them to sign and `hand-work.md` with what is left to do after the install. When you
-   [install](#install-a-module), choose the client's own data and give that folder.
+   [install](#install-a-module), choose the client's own data: the form lists the files made, by
+   client and day.
+
+**All at once, or step by step.** For a new client who takes everything, hold every session and make
+the files once. To start with one process, leave out the other sessions, make the files and install.
+Later bring a session back, answer it and make the files again: the first answers are still there.
 
 What is under *For you, not for the client* stays folded: the page is often on a shared screen.
 

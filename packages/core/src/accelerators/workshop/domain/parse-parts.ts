@@ -25,6 +25,18 @@ export const texts = (value: unknown): readonly string[] =>
 export const entries = (value: unknown): readonly Fields[] =>
   Array.isArray(value) ? value.map((entry) => fieldsOf(entry) ?? {}) : [];
 
+// Names with a number each.
+export function numbers(fields: Fields, key: string, say: Say): Record<string, number> | null {
+  if (fields[key] === undefined) return null;
+  const said = Object.entries(fieldsOf(fields[key]) ?? {});
+  const read = said.flatMap(([name, n]) => (typeof n === "number" && n > 0 ? [[name, n]] : []));
+  if (read.length === 0 || read.length < said.length) {
+    say(`${key} names each target and its number of working days`);
+    return null;
+  }
+  return Object.fromEntries(read);
+}
+
 export function choices(fields: Fields, key: string, say: Say): Choices | null {
   if (fields[key] === undefined) return null;
   const said = Object.entries(fieldsOf(fields[key]) ?? {});

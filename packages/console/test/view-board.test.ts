@@ -54,6 +54,19 @@ describe("the Modules page (ADR-0077)", () => {
     expect(groupOf(markup, "process:")).toContain("1 not ready");
   });
 
+  it("says a process was not read yet, and not that it is not ready", () => {
+    const board = onBoard().board;
+    if (board === null) throw new Error("a board");
+    const modules = board.modules.map((m) => ({
+      ...m,
+      installed: false,
+      state: "unknown" as const,
+    }));
+    const shared = groupOf(main(onBoard({ ...board, modules })), "process:shared");
+    expect(shared).toContain("1 not read yet");
+    expect(shared).not.toContain("not ready");
+  });
+
   it("says where the instance stands with the whole accelerator", () => {
     const markup = main(onBoard());
     expect(markup).toContain("<strong>1</strong> of 4 modules installed on pdi");

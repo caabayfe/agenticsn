@@ -71,11 +71,25 @@ function placeProblems(question: Question): string[] {
   ];
 }
 
+// None brings something only where it is an answer, and rules out only answers of ours.
+function noneProblems({ none, ifNone }: Question, all: readonly Question[]): string[] {
+  if (ifNone === null) return [];
+  return [
+    ...(none ? [] : ["it does not take None"]),
+    ...ifNone.rulesOut.flatMap((id) => {
+      const other = all.find((q) => q.id === id);
+      if (other === undefined) return [`there is no question ${id} for None to rule out`];
+      return other.default === null ? [`${id} has no answer of ours for None to rule out`] : [];
+    }),
+  ];
+}
+
 function questionProblems(
   question: Question,
   manifest: Manifest,
   lists: ReadonlyMap<string, WorkshopList>,
   entities: ReadonlyMap<string, DataEntity>,
+  all: readonly Question[],
 ): string[] {
   const { setting, marks } = question;
   const module = manifest.capabilities.find((c) => c.id === question.module);
@@ -94,8 +108,24 @@ function questionProblems(
       ? [`${marks.list} has no ${marks.column} that can be ${marks.is}`]
       : []),
     ...placeProblems(question),
+    ...noneProblems(question, all),
     ...question.writes.flatMap((write) => writeProblems(write, entities, ["answer"], false)),
   ].map((problem) => `${question.id}: ${problem}`);
+}
+
+// Working days are hours, of targets the list has, and as long as the hours a question asks for.
+function daysProblems(list: WorkshopList, hours: boolean): string[] {
+  const [target] = list.columns;
+  return list.columns.flatMap(({ label, is, days }) => {
+    if (days === null) return [];
+    return [
+      ...(is === "hours" ? [] : ["only hours can be days"]),
+      ...(hours ? [] : ["no question asks for the working hours"]),
+      ...Object.keys(days)
+        .filter((name) => target?.answers?.[name] === undefined)
+        .map((name) => `${target?.label ?? ""} cannot be ${name}`),
+    ].map((problem) => `${label}: ${problem}`);
+  });
 }
 
 function listProblems(
@@ -103,11 +133,13 @@ function listProblems(
   names: readonly string[],
   asked: readonly string[],
   entities: ReadonlyMap<string, DataEntity>,
+  hours: boolean,
 ): string[] {
   const labels = list.columns.map((c) => c.label);
   return [
     ...(asked.includes(list.name) ? [] : ["no question asks for it"]),
     ...repeated("column", labels),
+    ...daysProblems(list, hours),
     ...list.key.filter((k) => !labels.includes(k)).map((k) => `it has no column ${k}`),
     ...list.columns.flatMap((c) =>
       c.in === null || names.includes(c.in) ? [] : [`${c.label}: there is no list ${c.in}`],
@@ -126,6 +158,7 @@ export function workshopProblems(workshop: Workshop, manifest: Manifest): readon
     manifest.capabilities.flatMap((c) => c.data.map((entity) => [entity.entity, entity])),
   );
   const asked = questions.flatMap((q) => q.lists);
+  const hours = questions.some((q) => q.hours);
   const modules = manifest.capabilities.map((c) => c.id);
   return [
     ...repeated(
@@ -147,7 +180,7 @@ export function workshopProblems(workshop: Workshop, manifest: Manifest): readon
         : [`session ${s.id}: the pack has no module ${s.built}`],
     ),
     ...workshop.sessions.flatMap((s) => storyProblems(s, workshop, modules)),
-    ...questions.flatMap((q) => questionProblems(q, manifest, lists, entities)),
-    ...workshop.lists.flatMap((l) => listProblems(l, [...lists.keys()], asked, entities)),
+    ...questions.flatMap((q) => questionProblems(q, manifest, lists, entities, questions)),
+    ...workshop.lists.flatMap((l) => listProblems(l, [...lists.keys()], asked, entities, hours)),
   ];
 }

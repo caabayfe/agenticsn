@@ -1,5 +1,5 @@
 import { type Fields, fieldsOf, trimmedText } from "../../../kernel/untyped";
-import { choices, entries, known, needed, optional, type Say, texts } from "./parse-parts";
+import { choices, entries, known, needed, numbers, optional, type Say, texts } from "./parse-parts";
 import { parseWrites } from "./parse-writes";
 import type { ListColumn, WorkshopList } from "./workshop";
 
@@ -7,7 +7,7 @@ const isShape = (text: string): text is "date" | "email" | "hours" =>
   ["date", "email", "hours"].includes(text);
 
 function columnOf(fields: Fields, say: Say): ListColumn {
-  known(fields, ["label", "example", "required", "answers", "in", "is"], say);
+  known(fields, ["label", "example", "required", "answers", "in", "is", "days"], say);
   const shape = trimmedText(fields["is"]);
   if (shape !== "" && !isShape(shape)) say("is is date, email or hours");
   return {
@@ -17,6 +17,7 @@ function columnOf(fields: Fields, say: Say): ListColumn {
     answers: choices(fields, "answers", say),
     in: optional(fields, "in"),
     is: isShape(shape) ? shape : null,
+    days: numbers(fields, "days", say),
   };
 }
 

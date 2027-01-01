@@ -241,7 +241,8 @@ describe("a record of ours the new version no longer has", () => {
     const reader: VersionDependencies["reader"] = {
       ...deps.reader,
       query: async (query, asked) => {
-        if (query.fields.includes("payload")) throw new Error("403");
+        // Who saved it, and not whose record it is, which is read first.
+        if (query.fields.includes("sys_created_by")) throw new Error("403");
         return deps.reader.query(query, asked);
       },
     };

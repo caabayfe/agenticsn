@@ -104,6 +104,56 @@ describe("a record an accelerator's new version no longer has", () => {
   });
 });
 
+describe("a table an accelerator's new version no longer has", () => {
+  it("goes after its fields, as ServiceNow deletes one itself", async () => {
+    const context = withRemoved();
+    const table = `sys_db_object_${RULE_ID}`;
+    const field = "sys_dictionary_u_list_u_name";
+    const kept = scriptInclude("Helpers.");
+    context.authoring.ledgers.set(
+      context.project.path,
+      withEntries(
+        new Map(),
+        "dev",
+        new Map([
+          [SI_UNIT, { ...agreed, build: unitDigest(kept) }],
+          [table, agreed],
+          [field, agreed],
+        ]),
+      ),
+    );
+    const row = (sysId: string, updateName: string, more: Record<string, string>) => ({
+      ...rule(sysId, "u_list"),
+      sys_update_name: updateName,
+      ...more,
+    });
+    context.tables["sys_db_object"] = [row(RULE_ID, table, {})];
+    context.tables["sys_dictionary"] = [row(OTHER_ID, field, { element: "u_name" })];
+    const sent: string[] = [];
+    const deps = {
+      ...context.deps,
+      installer: {
+        ...context.deps.installer,
+        load: async (...given: Parameters<typeof context.deps.installer.load>) => {
+          sent.push(...given[1].map((file) => file.name));
+          return context.deps.installer.load(...given);
+        },
+      },
+      approvedRemovals: {
+        deletions: [
+          { table: "sys_db_object", sysId: RULE_ID, version: VERSION },
+          { table: "sys_dictionary", sysId: OTHER_ID, version: VERSION },
+        ],
+        released: [],
+      },
+    };
+    const { plan } = await computeUnitPlan(deps, QUERY);
+    expect(plan.units.map((u) => u.operation)).toEqual(["delete", "delete"]);
+    await pushUnits(deps, { ...QUERY, planId: plan.planId, confirm: true });
+    expect(sent).toEqual([`${field}.xml`, `${table}.xml`]);
+  });
+});
+
 describe("a record of ServiceNow's the new version no longer changes", () => {
   it("is never deleted, even where the global package holds it", async () => {
     const context = withRemoved();
@@ -188,7 +238,7 @@ describe("a deletion that arrived and was never confirmed", () => {
 });
 
 describe("the deletion written for it", () => {
-  it("is the one the SDK builds for a Now.del by sys_id", () => {
+  it("is the one the SDK builds for a Now.del by sys_id, with its name as the platform's own has it", () => {
     const { unit, xml } = deletionOf(
       { updateName: RULE, table: "sys_script", scope: "global", scopeId: "global" },
       { sys_id: RULE_ID, name: "Copy <it> & more" },
@@ -198,12 +248,15 @@ describe("the deletion written for it", () => {
       file: `${RULE}.xml`,
       head: { table: "sys_script", sysId: RULE_ID, action: "DELETE" },
     });
+    // The instance finds it by its sys_id, and not by its name.
+    expect(unit.head.fields["name"]).toBeUndefined();
     expect(xml).toBe(`<?xml version="1.0"?>
 <record_update table="sys_script">
   <sys_script action="DELETE" apply_defaults="true">
     <sys_id>${RULE_ID}</sys_id>
     <sys_scope display_value="global">global</sys_scope>
     <sys_update_name>${RULE}</sys_update_name>
+    <name>Copy &lt;it&gt; &amp; more</name>
   </sys_script>
 </record_update>
 `);

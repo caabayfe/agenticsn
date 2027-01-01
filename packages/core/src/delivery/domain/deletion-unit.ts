@@ -4,7 +4,7 @@ import type { BuiltUnit, Fields } from "../../metadata/domain/unit";
 // The deletion of a record whose definition an accelerator's new version no longer has
 // (ADR-0095). Nobody writes a Now.del for it, so snagentic writes the update the SDK builds for
 // one: the record's sys_id, scope and update name, and its keys where the platform names it by
-// them. Pure.
+// them. It adds the record's name. Pure.
 
 interface DeletedRecord {
   readonly updateName: string;
@@ -110,7 +110,11 @@ export function deletionOf(
     ...Object.fromEntries(keys),
   };
   const shape = shapeOf(table, held);
-  const lines = Object.entries(fields).map(([field, value]) => {
+  // Its name too, as in the platform's own deletion: without a table's the instance fails the whole
+  // load ("name" is null, pdi15, 2027-01-01). It does not find the record, so the unit has none.
+  const name = held["name"] ?? "";
+  const told = name === "" ? fields : { ...fields, name };
+  const lines = Object.entries(told).map(([field, value]) => {
     const shown = field === "sys_scope" ? attribute("display_value", scope) : "";
     return `    <${field}${shown}>${escapeXml(value)}</${field}>`;
   });

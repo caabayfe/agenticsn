@@ -38,6 +38,16 @@ function ensureUnmoved(
   }
 }
 
+// A table goes after everything else, as ServiceNow deletes one itself: its labels and fields first,
+// each with its own deletion in the update set.
+const goesLast = (unit: PlannedUnit) =>
+  unit.operation === "delete" && unit.table === "sys_db_object";
+
+const inLoadOrder = (units: readonly PlannedUnit[]) => [
+  ...units.filter((unit) => !goesLast(unit)),
+  ...units.filter(goesLast),
+];
+
 // The files one load sends: each planned unit's build, its head stamped as a save would.
 function filesFor(
   load: ProjectLoad,
@@ -45,7 +55,7 @@ function filesFor(
   copies: ReadonlyMap<string, InstanceCopy | null>,
   now: Date,
 ) {
-  return units.filter(loaded).map((unit) => {
+  return inLoadOrder(units.filter(loaded)).map((unit) => {
     const built = load.built.get(unit.updateName);
     const xml = built?.xml ?? "";
     const count = copies.get(unit.updateName)?.head["sys_mod_count"];

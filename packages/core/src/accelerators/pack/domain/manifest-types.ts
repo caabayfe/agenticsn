@@ -170,6 +170,8 @@ export interface Capability {
   readonly demo?: true;
   // A demo module's system properties and values, set with --demo on development (ADR-0049).
   readonly demoSettings?: Readonly<Record<string, string>>;
+  // What it leaves to the client once it is installed, in one sentence (ADR-0095).
+  readonly afterwards?: string;
   // Its setup jobs, in the order to run them; absent when it names none (ADR-0062).
   readonly setup?: readonly SetupJob[];
   // The ServiceNow settings it names, set by the install (ADR-0064); absent when it names none.

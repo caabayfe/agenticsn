@@ -2,8 +2,7 @@ import type { AppUpdate } from "../../kernel/app-updates";
 import type { ActivationProgress, StoreUpdateOutcome } from "../../plugins/index";
 import type { RowProblem, RowsLeft } from "../data/domain/row-problems";
 import type { ImportStatus } from "../data/ports";
-import type { ListFact, ListState } from "../layouts/domain/ensure";
-import type { FormFieldFact, SectionState } from "../layouts/domain/ensure-form";
+import type { LayoutReader } from "../layouts/ports";
 import type { PlatformAction } from "../pack/domain/manifest-types";
 import type { OpenSet } from "../plan/domain/earlier-sets";
 import type { InstallRecord } from "../plan/domain/install-record";
@@ -52,7 +51,7 @@ export interface PlatformActions {
 
 // The steps an install runs, each one an existing use case (ADR-0038, item 2): the install only
 // orders them, skips what is done and records what happened. Every write goes through these.
-export interface InstallSteps extends ComponentSteps {
+export interface InstallSteps extends ComponentSteps, LayoutReader {
   // pull, then integrate: the mirror (and its component inventory) catches up with the instance.
   refresh(signal: AbortSignal): Promise<void>;
   // The records this workspace delivered that the mirror shows saved on the instance since.
@@ -168,10 +167,6 @@ export interface InstallSteps extends ComponentSteps {
   // Sets these update sets (top-level) to complete on the development instance; their scope
   // children follow (spec 011, spike S-U).
   completeUpdateSets(sets: readonly OpenSet[], signal: AbortSignal): Promise<void>;
-  // The related-list layouts the facts name, read live, one per fact in order (ADR-0042).
-  layouts(facts: readonly ListFact[], signal: AbortSignal): Promise<readonly ListState[]>;
-  // The form sections the facts name, read live, one per fact in order (ADR-0042 form_field).
-  sections(facts: readonly FormFieldFact[], signal: AbortSignal): Promise<readonly SectionState[]>;
   // The workspace's project for an application scope, made when it has none (a workspace's
   // section belongs to the workspace application); the files it made, to commit.
   project(scope: {

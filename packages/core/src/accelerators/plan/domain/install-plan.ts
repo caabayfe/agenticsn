@@ -48,8 +48,8 @@ export interface PlannedModule {
   readonly ensures: readonly EnsureFact[];
   // The settings it ships itself, for the client to decide (ADR-0085); absent when none.
   readonly own?: readonly (ModuleSetting & { readonly module: string })[];
-  // Its sheet leaves something to the client.
-  readonly clientSteps?: true;
+  // What it leaves to the client, in one sentence; absent when nothing.
+  readonly afterwards?: string;
   // The on-demand jobs the admin runs once after the install, from its module.yaml (ADR-0062).
   // Not in the plan id: module.yaml is part of the content it hashes.
   readonly setup?: readonly SetupJob[];

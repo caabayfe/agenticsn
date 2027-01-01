@@ -2,6 +2,7 @@ import type { InventoryReader } from "../../../plugins/index";
 import type { PackWorkspace } from "../../add/ports";
 import type { DataSource } from "../../data/application/validate-data";
 import type { DataTemplates } from "../../data/ports";
+import type { LayoutReader } from "../../layouts/ports";
 import type { Selection } from "../../pack/domain/choice";
 import type { PackSource, SchemaReader } from "../../pack/ports";
 import type {
@@ -46,6 +47,8 @@ export interface InstallPlanDependencies {
   readonly settings?: InstanceSettings;
   // Counts the records the data jobs would change (ADR-0066); absent where the caller counts none.
   readonly affected?: AffectedCounter;
+  // The forms the modules add to (ADR-0095); absent where the caller reads none.
+  readonly layouts?: LayoutReader;
   // Finds the records a client's rows name (ADR-0087); absent where the caller reads none.
   readonly existing?: ExistingRecords;
 }

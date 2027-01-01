@@ -1,10 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import * as fc from "fast-check";
-import {
-  leavesSteps,
-  sheetPath,
-  summaryOf,
-} from "../../src/accelerators/pack/domain/sheet-summary";
+import { sheetPath, summaryOf } from "../../src/accelerators/pack/domain/sheet-summary";
 
 describe("a sheet's summary (ADR-0073)", () => {
   it("is the quote under the title, as one line", () => {
@@ -78,32 +74,5 @@ describe("a sheet's summary (ADR-0073)", () => {
   it("names where a module's sheet and a pack's are", () => {
     expect(sheetPath("incident-core")).toBe("modules/incident-core/README.md");
     expect(sheetPath()).toBe("README.md");
-  });
-});
-
-describe("what a sheet leaves to the client (ADR-0095)", () => {
-  const sheet = (...section: string[]) =>
-    [
-      "# incident-core",
-      "",
-      "> Purpose.",
-      "",
-      ...section,
-      "",
-      "## 7. Troubleshooting",
-      "",
-      "x",
-    ].join("\n");
-
-  it("is something when its client steps say more than that there are none", () => {
-    expect(leavesSteps(sheet("## 6. Client steps", "", "Name your mail gateway."))).toBe(true);
-    expect(leavesSteps(sheet("## Client steps", "", "- one", "", "### More", "", "x"))).toBe(true);
-  });
-
-  it("is nothing without the section, with an empty one, or with one that says none", () => {
-    expect(leavesSteps(undefined)).toBe(false);
-    expect(leavesSteps(sheet())).toBe(false);
-    expect(leavesSteps(sheet("## 6. Client steps"))).toBe(false);
-    expect(leavesSteps(sheet("## 6. Client steps", "", "None."))).toBe(false);
   });
 });

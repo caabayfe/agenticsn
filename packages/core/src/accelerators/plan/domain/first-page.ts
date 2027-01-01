@@ -1,6 +1,5 @@
-import { isListFact } from "../../layouts/domain/ensure";
 import type { InstallPlan, PlannedComponent } from "./install-plan";
-import type { PlannedChanges, PlannedDeletion, RecordCounts, TheirRecord } from "./planned-changes";
+import type { PlannedChanges, PlannedDeletion, RecordCounts } from "./planned-changes";
 import { namedRecord, wordsOf } from "./record-words";
 import { setupJobs } from "./setup-jobs";
 
@@ -87,16 +86,13 @@ function byKind(
 const nameOrCount = (records: readonly Pick<PlannedDeletion, "table" | "name" | "column">[]) =>
   records.length > NAMED ? byKind(records) : joined(records.map(namedRecord));
 
-// What the modules put on ServiceNow's own forms and lists.
-function formsText(plan: InstallPlan): string[] {
-  const facts = plan.modules.flatMap((m) => m.ensures);
-  const lists = facts.filter(isListFact).length;
-  const fields = facts.length - lists;
+// What the version puts on ServiceNow's own forms, and is not there yet.
+function formsText({ onForms: { fields, lists } }: PlannedChanges): string[] {
   const parts = [
     ...(fields > 0 ? [counted(fields, "field")] : []),
     ...(lists > 0 ? [counted(lists, "related list")] : []),
   ];
-  return parts.length === 0 ? [] : [`We put ${joined(parts)} on its forms`];
+  return parts.length === 0 ? [] : [`we put ${joined(parts)} on its forms`];
 }
 
 function returnedText({ returned }: PlannedChanges): string[] {
@@ -106,22 +102,34 @@ function returnedText({ returned }: PlannedChanges): string[] {
     ...(back.length === 0
       ? []
       : [`${nameOrCount(back)} ${back.length === 1 ? "goes" : "go"} back to ServiceNow's version`]),
-    ...(left.length === 0 ? [] : [`We no longer change ${nameOrCount(left)}`]),
+    ...(left.length === 0 ? [] : [`we no longer change ${nameOrCount(left)}`]),
   ];
 }
 
 const capital = (text: string) => `${text.slice(0, 1).toUpperCase()}${text.slice(1)}`;
 
+const stillChanged = (records: number) =>
+  records === 1
+    ? "The record we had already changed stays as it is"
+    : `The ${count(records)} records we had already changed stay as they are`;
+
 function changeLine(plan: InstallPlan): FirstPageLine {
   const { changes } = plan;
   const line = { part: "change", title: "We change" } as const;
   if (changes === null) return { ...line, text: UNKNOWN };
-  const theirs: readonly TheirRecord[] = changes.theirs;
-  const others = [...formsText(plan), ...returnedText(changes)].map(capital);
-  if (theirs.length === 0)
-    return { ...line, text: ["nothing of ServiceNow's", ...others].join(". ") };
-  const which = `${count(theirs.length)} of ServiceNow's records: ${byKind(theirs)}. The list says why for each one`;
-  return { ...line, text: [which, ...others].join(". ") };
+  const { true: before = [], false: theirs = [] } = Object.groupBy(changes.theirs, (r) =>
+    r.already ? "true" : "false",
+  );
+  const others = [...formsText(changes), ...returnedText(changes)];
+  const rest = before.length === 0 ? [] : [stillChanged(before.length)];
+  if (theirs.length > 0) {
+    const which = `${count(theirs.length)} of ServiceNow's records: ${byKind(theirs)}. The list says why for each one`;
+    return { ...line, text: [which, ...others.map(capital), ...rest].join(". ") };
+  }
+  const nothing = `nothing ${before.length === 0 ? "" : "new "}of ServiceNow's`;
+  const [first, ...more] = others;
+  const said = first === undefined ? nothing : `${nothing}, but ${first}`;
+  return { ...line, text: [said, ...more.map(capital), ...rest].join(". ") };
 }
 
 function deleteLine(plan: InstallPlan): FirstPageLine {
@@ -183,7 +191,7 @@ function undoLine(plan: InstallPlan): FirstPageLine {
 }
 
 // What the install leaves to a person: a setting nobody gave a value, a job to run once, and what
-// a module's sheet says the client does.
+// a module says the client does.
 function afterwards(plan: InstallPlan): Afterwards[] {
   const noted = new Map(plan.modules.flatMap((m) => (m.own ?? []).map((s) => [s.property, s])));
   const unset = (plan.changes?.unset ?? []).flatMap((property) => {
@@ -193,14 +201,14 @@ function afterwards(plan: InstallPlan): Afterwards[] {
   });
   const unnamed = (plan.settings ?? []).filter((s) => s.record === null);
   return [
-    ...[...unset, ...unnamed].map(({ note, module }) => ({ text: `give ${note}`, module })),
+    ...[...unset, ...unnamed].map(({ note, module }) => ({ text: `Give ${note}`, module })),
     ...setupJobs(plan.modules).map((j) => ({
-      text: `run the job "${j.job}" once (Execute Now): ${j.note}`,
+      text: `Run the job "${j.job}" once (Execute Now): ${j.note}`,
       module: j.modules[0] ?? "",
     })),
-    ...plan.modules
-      .filter((m) => m.clientSteps === true)
-      .map((m) => ({ text: `read what ${m.name} leaves to you`, module: m.id })),
+    ...plan.modules.flatMap(({ afterwards: text, id }) =>
+      text === undefined ? [] : [{ text, module: id }],
+    ),
   ];
 }
 

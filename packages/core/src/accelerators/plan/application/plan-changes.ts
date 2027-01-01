@@ -17,6 +17,7 @@ import type { PlannedModule } from "../domain/install-plan";
 import { type PlannedChanges, plannedChanges } from "../domain/planned-changes";
 import { foreignSource, writtenFiles } from "./foreign-source";
 import type { InstallPlanDependencies, InstallQuery } from "./install-query";
+import { plannedOnForms } from "./plan-on-forms";
 
 // What the version the plan installs changes on the instance, and the files it takes away from
 // the workspace (ADR-0095). It reads; nothing is written.
@@ -156,8 +157,18 @@ export async function plannedVersion(
     instance: query.instance.name,
     files: writtenFiles(modules, files),
   });
+  const onForms = await plannedOnForms(
+    deps.layouts,
+    unbuilt ? [] : modules.flatMap((m) => m.ensures),
+    {
+      pack: manifest.id,
+      installed: installed.get(manifest.id) ?? [],
+      built: found.built,
+    },
+    query.signal,
+  );
   return {
-    changes: unbuilt ? null : plannedChanges(found, adoptions),
+    changes: unbuilt ? null : plannedChanges(found, adoptions, onForms),
     dropped: files,
     problems: [
       ...[...edited].sort().map((path) => changedFileProblem(path, branch)),

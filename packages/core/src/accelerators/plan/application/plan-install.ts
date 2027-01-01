@@ -7,7 +7,6 @@ import { demoDataWarnings, demoSettings, loadsDemoData } from "../../pack/domain
 import type { Manifest } from "../../pack/domain/manifest-types";
 import { moduleOf } from "../../pack/domain/pack-layout";
 import type { PreflightReport } from "../../pack/domain/preflight";
-import { leavesSteps, sheetPath } from "../../pack/domain/sheet-summary";
 import { earlierSets, recordedSets } from "../domain/earlier-sets";
 import { actionWarnings } from "../domain/install-actions";
 import {
@@ -74,7 +73,7 @@ function plannedModules(
     const result = materialize({ selected: [id], files, parse });
     problems.push(...result.problems);
     const module = manifest.capabilities.find((c) => c.id === id);
-    const { dependsOn = [], setup, actions, settings = [] } = module ?? {};
+    const { dependsOn = [], afterwards, setup, actions, settings = [] } = module ?? {};
     const own = settings.filter((s) => s.own === true);
     return {
       id,
@@ -85,7 +84,7 @@ function plannedModules(
       adoptions: result.adoptions,
       ensures: result.ensures,
       ...(own.length === 0 ? {} : { own: own.map((s) => ({ ...s, module: id })) }),
-      ...(leavesSteps(files.get(sheetPath(id))) ? { clientSteps: true as const } : {}),
+      ...(afterwards === undefined ? {} : { afterwards }),
       ...(setup === undefined ? {} : { setup }),
       ...(actions === undefined ? {} : { actions }),
     };

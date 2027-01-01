@@ -1,13 +1,6 @@
-import {
-  type EnsureFact,
-  ensureEntryId,
-  factStatus,
-  isFormFieldFact,
-  isListFact,
-  type ListFact,
-} from "../../layouts/domain/ensure";
-import { type FormFieldFact, formFieldId, formFieldStatus } from "../../layouts/domain/ensure-form";
-import type { InstallSteps } from "../ports";
+import { factStatuses } from "../../layouts/application/fact-statuses";
+import { type EnsureFact, isListFact } from "../../layouts/domain/ensure";
+import type { LayoutReader } from "../../layouts/ports";
 
 // The install's last check (ADR-0042, section 4): every fact of the plan's modules read again
 // after the install, live like at delivery, since the mirror only shows what the last pull
@@ -21,38 +14,24 @@ interface EnsuredCheck {
   readonly skipped: readonly string[];
 }
 
-const listWhere = (f: ListFact) => `${f.table} ${f.view}: related list ${f.list} (${f.capability})`;
-const fieldWhere = (f: FormFieldFact) =>
-  `${f.table} ${f.view}${f.section === "" ? "" : ` "${f.section}"`}: field ${f.field} (${f.capability})`;
+function where(fact: EnsureFact): string {
+  const at = `${fact.table} ${fact.view}`;
+  if (isListFact(fact)) return `${at}: related list ${fact.list} (${fact.capability})`;
+  const section = fact.section === "" ? "" : ` "${fact.section}"`;
+  return `${at}${section}: field ${fact.field} (${fact.capability})`;
+}
 
 export async function checkEnsured(
-  deps: { readonly steps: Pick<InstallSteps, "layouts" | "sections"> },
+  deps: { readonly steps: LayoutReader },
   pack: string,
   facts: readonly EnsureFact[],
   signal: AbortSignal,
 ): Promise<EnsuredCheck> {
-  const lists = facts.filter(isListFact);
-  const fields = facts.filter(isFormFieldFact);
-  const layouts = lists.length === 0 ? [] : await deps.steps.layouts(lists, signal);
-  const sections = fields.length === 0 ? [] : await deps.steps.sections(fields, signal);
-  const statuses = [
-    ...lists.map((fact, i) => {
-      const state = layouts[i];
-      const status =
-        state === undefined ? "absent" : factStatus(fact, state, ensureEntryId(pack, fact));
-      return { status, where: listWhere(fact) };
-    }),
-    ...fields.map((fact, i) => {
-      const state = sections[i];
-      const status =
-        state === undefined ? "absent" : formFieldStatus(fact, state, formFieldId(pack, fact));
-      return { status, where: fieldWhere(fact) };
-    }),
-  ];
+  const statuses = await factStatuses(deps.steps, pack, facts, signal);
   return {
     held: statuses.filter((s) => s.status === "ours" || s.status === "present").length,
-    lost: statuses.filter((s) => s.status === "missing").map((s) => s.where),
-    skipped: statuses.filter((s) => s.status === "absent").map((s) => s.where),
+    lost: statuses.filter((s) => s.status === "missing").map((s) => where(s.fact)),
+    skipped: statuses.filter((s) => s.status === "absent").map((s) => where(s.fact)),
   };
 }
 

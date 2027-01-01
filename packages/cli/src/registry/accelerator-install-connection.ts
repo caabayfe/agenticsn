@@ -5,12 +5,12 @@ import {
   completeUpdateSets,
   DEMO_SETTINGS_SET,
   DEVELOPMENT_SETTINGS_SET,
-  type FormFieldFact,
   findExisting,
+  type InstanceReader,
   installedStoreApps,
   installSettings,
   installSettingWriter,
-  type ListFact,
+  type LayoutReader,
   openUpdateSets,
   readLayouts,
   readProgress,
@@ -60,12 +60,15 @@ export function connectedSteps(
         progressId,
         signal,
       ),
-    layouts: (facts: readonly ListFact[], signal: AbortSignal) =>
-      readLayouts(reader, facts, signal),
-    sections: (facts: readonly FormFieldFact[], signal: AbortSignal) =>
-      readSections(reader, facts, signal),
+    ...layoutReader(reader),
   };
 }
+
+// The forms and lists the modules add to, read live (ADR-0042).
+const layoutReader = (reader: InstanceReader): LayoutReader => ({
+  layouts: (facts, signal) => readLayouts(reader, facts, signal),
+  sections: (facts, signal) => readSections(reader, facts, signal),
+});
 
 // What the plan reads live on the instance: update sets in progress (ADR-0018), the store's
 // offer for the pack's applications (spec 011, I3), the settings the modules name (ADR-0064) and
@@ -99,6 +102,7 @@ export function liveFacts(
     },
     settings: installSettings(reader),
     affected: affectedCounter(pager),
+    layouts: layoutReader(reader),
     existing: {
       find: (table: string, field: string, values: readonly string[], signal: AbortSignal) =>
         findExisting(pager, table, field, values, signal),

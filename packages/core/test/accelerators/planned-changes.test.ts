@@ -83,8 +83,29 @@ describe("what a version changes of ServiceNow's", () => {
         sysId: sla.head.sysId,
         name: "Priority 1 resolution",
         off: true,
+        already: false,
         note: "replaced by the client's targets",
       },
+    ]);
+  });
+});
+
+describe("a record of ServiceNow's an earlier install changed", () => {
+  it("is already done while this version leaves it so, and new again when it changes it", () => {
+    const rule = unit("sys_script", { name: "Close children" });
+    const adoption = {
+      capability: "incident-core",
+      table: "sys_script",
+      sysId: rule.head.sysId,
+      note: "why",
+      whenAbsent: "stop" as const,
+    };
+    const already = (change: "new" | "changed" | "same") =>
+      changesOf(built([rule], change), [adoption]).theirs.map((r) => r.already);
+    expect([already("new"), already("changed"), already("same")]).toEqual([
+      [false],
+      [false],
+      [true],
     ]);
   });
 });

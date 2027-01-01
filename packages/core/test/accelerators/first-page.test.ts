@@ -12,6 +12,7 @@ const NOTHING: PlannedChanges = {
   released: [],
   returned: [],
   unset: [],
+  onForms: { fields: 0, lists: 0 },
 };
 
 const PLAN: InstallPlan = {
@@ -51,13 +52,14 @@ const page = (changes: Partial<PlannedChanges>, more: Partial<InstallPlan> = {})
   const { lines } = firstPage({ ...PLAN, changes: { ...NOTHING, ...changes }, ...more });
   return Object.fromEntries(lines.map((line) => [line.part, line]));
 };
-const theirs = (table: string, count: number, off = 0) =>
+const theirs = (table: string, count: number, off = 0, already = false) =>
   Array.from({ length: count }, (_, i) => ({
     module: "incident-core",
     table,
     sysId: String(i),
     name: `${table} ${i}`,
     off: i < off,
+    already,
     note: "why",
   }));
 const gone = (table: string, name: string) => ({ table, name, approved: { table, sysId: name } });
@@ -108,6 +110,29 @@ describe("the first page of an install plan", () => {
     );
   });
 
+  // pdi15, 2027-01-01: an install that changed nothing said "We change 62 of ServiceNow's records".
+  it("counts only what this version changes anew, and says that the rest stays changed", () => {
+    const before = theirs("contract_sla", 62, 0, true);
+    expect(page({ theirs: before })["change"]?.text).toBe(
+      "nothing new of ServiceNow's. The 62 records we had already changed stay as they are",
+    );
+    expect(
+      page({ theirs: [...before.slice(61), ...theirs("sys_script", 1)] })["change"]?.text,
+    ).toBe(
+      "1 of ServiceNow's records: 1 rule. The list says why for each one. The record we had already changed stays as it is",
+    );
+  });
+
+  it("says how many fields and lists it puts on ServiceNow's forms, the new ones only", () => {
+    expect(page({ onForms: { fields: 6, lists: 1 } })["change"]?.text).toBe(
+      "nothing of ServiceNow's, but we put 6 fields and 1 related list on its forms",
+    );
+    const changed = { theirs: theirs("sys_script", 2), onForms: { fields: 1, lists: 0 } };
+    expect(page(changed)["change"]?.text).toBe(
+      "2 of ServiceNow's records: 2 rules. The list says why for each one. We put 1 field on its forms",
+    );
+  });
+
   it("names each record of ours that goes, and why", () => {
     const line = page({ deletions: [gone("sys_script", "Copy the location to the ticket")] });
     expect(line["delete"]).toMatchObject({
@@ -140,7 +165,7 @@ describe("the first page of an install plan", () => {
   it("says which of ServiceNow's records go back to ServiceNow's version", () => {
     const returned = [{ table: "sys_script", name: "Close children", restored: true }];
     expect(page({ returned })["change"]?.text).toBe(
-      "nothing of ServiceNow's. The rule \"Close children\" goes back to ServiceNow's version",
+      "nothing of ServiceNow's, but the rule \"Close children\" goes back to ServiceNow's version",
     );
   });
 
@@ -222,14 +247,14 @@ describe("the first page of an install plan", () => {
     } as const;
     const modules = [
       module("incident-email", { own: [{ ...own, module: "incident-email" }] }),
-      module("indexes", { name: "Database indexes", clientSteps: true }),
+      module("on-call", { afterwards: "Say who is on call in each team" }),
       module("silent"),
     ];
     const line = page({ unset: ["acc.mail_gateway", "acc.unknown"] }, { modules })["afterwards"];
     expect(line?.text).toBe("2 things");
     expect(line?.steps).toEqual([
-      { text: "give the name of your mail gateway", module: "incident-email" },
-      { text: "read what Database indexes leaves to you", module: "indexes" },
+      { text: "Give the name of your mail gateway", module: "incident-email" },
+      { text: "Say who is on call in each team", module: "on-call" },
     ]);
   });
 

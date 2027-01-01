@@ -71,6 +71,13 @@ instance, with the version it left there.
    panel. It has the same five lines everywhere, from one place in the code: what we add, what we
    change of ServiceNow's, what we delete, what cannot be undone, and what is left to a person. The
    long lists come after it. Records go by what a person calls them and by their name.
+   It counts what this version is about to change. What an earlier install already changed of
+   ServiceNow's, and this version leaves so, is one sentence at the end of its line; a field or a list
+   that is already on a form is not counted. The forms of a module that is not installed yet are not
+   read: all of its fields count.
+7. **A module says itself what it leaves to the client**, in one sentence of its `module.yaml`
+   (`afterwards`), starting with what to do. The page prints it, with where the steps are. A module
+   without one leaves nothing, whatever sections its sheet has.
 
 ## Consequences
 

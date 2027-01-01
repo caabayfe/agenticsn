@@ -12,14 +12,22 @@ export interface RecordCounts {
   readonly tests: number;
 }
 
+// The fields and related lists the modules add to forms they do not own.
+export interface FormCounts {
+  readonly fields: number;
+  readonly lists: number;
+}
+
 // A record of ServiceNow's the version changes, and why.
-export interface TheirRecord {
+interface TheirRecord {
   readonly module: string;
   readonly table: string;
   readonly sysId: string;
   readonly name: string;
   // The version switches it off.
   readonly off: boolean;
+  // An earlier install left it as this version has it.
+  readonly already: boolean;
   readonly note: string;
 }
 
@@ -60,6 +68,8 @@ export interface PlannedChanges {
   // There already, and built otherwise by this version.
   readonly updated: RecordCounts;
   readonly theirs: readonly TheirRecord[];
+  // What it puts on ServiceNow's forms that is not there yet.
+  readonly onForms: FormCounts;
   readonly deletions: readonly PlannedDeletion[];
   readonly returned: readonly ReturnedRecord[];
   // The update names of every record it stops holding and leaves there: those, and data.
@@ -120,6 +130,7 @@ export function plannedChanges(
     readonly released: readonly string[];
   },
   adoptions: readonly Adoption[],
+  onForms: FormCounts = { fields: 0, lists: 0 },
 ): PlannedChanges {
   const units = version.built.map((b) => b.unit);
   const byKey = new Map(version.built.map((b) => [keyOf(b.unit.head.table, b.unit.head.sysId), b]));
@@ -145,9 +156,11 @@ export function plannedChanges(
         sysId: a.sysId,
         name: record?.name ?? a.sysId,
         off: record?.unit.head.fields["active"] === "false",
+        already: record?.change === "same",
         note: a.note,
       };
     }),
+    onForms,
     deletions: version.deletions,
     returned: version.returned,
     released: version.released,

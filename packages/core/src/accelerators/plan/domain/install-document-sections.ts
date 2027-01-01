@@ -87,10 +87,15 @@ function domainNote(plan: InstallPlan): string[] {
       ];
 }
 
+const marks = (of: readonly (string | false)[]) => {
+  const said = of.filter((mark) => mark !== false);
+  return said.length === 0 ? "" : ` (${said.join(", ")})`;
+};
+
 // ServiceNow's records the version changes, each with why; by their sys_id where it was not built.
 export function theirsSection(plan: InstallPlan): string[] {
   const adopted = plan.modules.flatMap((m) =>
-    m.adoptions.map((a) => ({ ...a, module: m.id, name: a.sysId, off: false })),
+    m.adoptions.map((a) => ({ ...a, module: m.id, name: a.sysId, off: false, already: false })),
   );
   const created = new Set(adopted.filter((a) => a.whenAbsent === "create").map((a) => a.sysId));
   return [
@@ -102,7 +107,7 @@ export function theirsSection(plan: InstallPlan): string[] {
       (plan.changes?.theirs ?? adopted).map((r) => [
         r.module,
         r.table,
-        `${r.name}${r.off ? " (switched off)" : ""}`,
+        r.name + marks([r.off && "switched off", r.already && "already done"]),
         created.has(r.sysId) ? `${r.note} (created where the instance lacks it)` : r.note,
       ]),
     ),

@@ -15,6 +15,84 @@ interface DeletedRecord {
   readonly keys?: readonly string[];
 }
 
+// What an update's file has around the record's fields: the attributes of the record's element and
+// of the update's, and the element between the two for a record the platform stores by what it lays
+// out or lists.
+interface Shape {
+  readonly update?: string;
+  readonly around?: string;
+  readonly record: string;
+}
+
+const attribute = (name: string, value: string) => ` ${name}="${escapeXmlAttribute(value)}"`;
+const attributes = (values: Readonly<Record<string, string>>) =>
+  Object.entries(values)
+    .map(([name, value]) => attribute(name, value))
+    .join("");
+
+const DELETE = { action: "DELETE" };
+const APPLIED = { ...DELETE, apply_defaults: "true" };
+
+// The platform reads the name of these from the attributes, not from the fields: without them a
+// column goes and its update set says sys_dictionary_null_null, which deletes nothing where it is
+// promoted to (pdi15, 2027-01-01). Each as the SDK writes its Now.del.
+const SHAPES: Readonly<Record<string, (held: (field: string) => string) => Shape>> = {
+  sys_dictionary: (held) => ({
+    update: attribute("table", "sys_dictionary"),
+    record: attributes({
+      ...DELETE,
+      element: held("element"),
+      table: held("name"),
+      apply_defaults: "true",
+    }),
+  }),
+  sys_choice_set: (held) => ({
+    around: `sys_choice_set${attributes({
+      action: "INSERT_OR_UPDATE",
+      field: held("element"),
+      table: held("name"),
+      version: "3",
+      apply_defaults: "true",
+    })}`,
+    record: attributes(APPLIED),
+  }),
+  sys_ui_list: (held) => ({
+    around: `sys_ui_list${attributes({
+      table: held("name"),
+      parent: held("parent"),
+      relationship: held("relationship"),
+      sys_domain: held("sys_domain"),
+      view: held("view"),
+    })}`,
+    record: attributes(APPLIED),
+  }),
+  sys_ui_related_list: (held) => ({
+    around: `sys_ui_related${attributes({
+      table: held("name"),
+      view: held("view"),
+      sys_domain: held("sys_domain"),
+      version: "2",
+    })}`,
+    record: attributes(APPLIED),
+  }),
+  sys_ui_section: (held) => ({
+    update: attribute("table", "sys_ui_section"),
+    around: `sys_ui_section${attributes({
+      ...DELETE,
+      section_id: held("sys_id"),
+      table: held("name"),
+    })}`,
+    record: attributes(DELETE),
+  }),
+};
+
+function shapeOf(table: string, row: Fields): Shape {
+  const held = (field: string) => (row[field] === "NULL" ? "" : (row[field] ?? ""));
+  return (
+    SHAPES[table]?.(held) ?? { update: attribute("table", table), record: attributes(APPLIED) }
+  );
+}
+
 // `held`: the record as the instance holds it.
 export function deletionOf(
   record: DeletedRecord,
@@ -23,7 +101,6 @@ export function deletionOf(
   const { table, updateName, scope, scopeId } = record;
   const sysId = held["sys_id"] ?? "";
   const keys = (record.keys ?? [])
-    .filter((field) => !field.startsWith("sys_"))
     .map((field) => [field, held[field] ?? ""] as const)
     .filter(([, value]) => value !== "");
   const fields = {
@@ -32,16 +109,19 @@ export function deletionOf(
     sys_update_name: updateName,
     ...Object.fromEntries(keys),
   };
+  const shape = shapeOf(table, held);
   const lines = Object.entries(fields).map(([field, value]) => {
-    const shown = field === "sys_scope" ? ` display_value="${escapeXmlAttribute(scope)}"` : "";
+    const shown = field === "sys_scope" ? attribute("display_value", scope) : "";
     return `    <${field}${shown}>${escapeXml(value)}</${field}>`;
   });
+  const element = [`  <${table}${shape.record}>`, ...lines, `  </${table}>`];
+  const closing = shape.around?.split(" ")[0];
+  const body =
+    shape.around === undefined ? element : [`  <${shape.around}>`, ...element, `  </${closing}>`];
   const xml = [
     '<?xml version="1.0"?>',
-    `<record_update table="${table}">`,
-    `  <${table} action="DELETE" apply_defaults="true">`,
-    ...lines,
-    `  </${table}>`,
+    `<record_update${shape.update ?? ""}>`,
+    ...body,
     "</record_update>",
     "",
   ].join("\n");

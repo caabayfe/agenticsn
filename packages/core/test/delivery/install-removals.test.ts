@@ -222,5 +222,7 @@ describe("the deletion written for it", () => {
     );
     expect(unit.head.fields).toMatchObject({ name: "u_list", element: "u_a&b" });
     expect(xml).toContain("<name>u_list</name>\n    <element>u_a&amp;b</element>");
+    // The platform names a column by these, not by its fields (pdi15, 2027-01-01).
+    expect(xml).toContain('<sys_dictionary action="DELETE" element="u_a&amp;b" table="u_list" ');
   });
 });

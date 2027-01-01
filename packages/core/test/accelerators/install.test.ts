@@ -1036,7 +1036,7 @@ describe("a step's push deletes only what the approved install plan lists", () =
     const done = await installPack(upgrading(steps), { ...QUERY, confirm: plan.planId });
     const upgrade = done.steps.find((s) => s.step === "modules already installed: foundation");
     expect(upgrade?.detail).toMatch(
-      /^not deleted, as the approved plan does not list them \(left for the install that does\): sys_properties sys_properties_2439fef67885caf4e0ed244eacd6a012; 5 unit\(s\) into snagentic: /,
+      /^left as they are, as the approved plan does not list them \(the install that does handles them\): sys_properties sys_properties_2439fef67885caf4e0ed244eacd6a012; 5 unit\(s\) into snagentic: /,
     );
   });
 
@@ -1077,6 +1077,28 @@ describe("a step's push deletes only what the approved install plan lists", () =
     const result = await installPack(ready, { ...QUERY, confirm: plan.planId });
     expect(result.stopped?.detail).toContain(`not from a pack: ${own}`);
     expect(calls.some((c) => c.startsWith("push"))).toBe(false);
+  });
+
+  // The add took them out of the workspace and the step stopped before its push.
+  it("goes on past the files its own earlier add took away", async () => {
+    const { steps } = fakeSteps();
+    const old = "source/global/src/fluent/incident-lists.now.ts";
+    const base = withPending(steps, [old]);
+    const previous = async (pack: string) =>
+      pack === "itsm" ? { written: [], kept: [], dropped: [old] } : { written: [], kept: [] };
+    const ready = { ...base, workspace: { ...base.workspace, previous } };
+    const plan = await planInstall(ready, QUERY);
+    const result = await installPack(ready, { ...QUERY, confirm: plan.planId });
+    expect(result.stopped).toBeNull();
+  });
+
+  // The step wrote them, or took them out, and stopped before its push.
+  it("goes on past the related lists an earlier run generated for its modules", async () => {
+    const { steps } = fakeSteps();
+    const ready = withPending(steps, ["source/global/src/fluent/ensure-incident.now.ts"]);
+    const plan = await planInstall(ready, QUERY);
+    const result = await installPack(ready, { ...QUERY, confirm: plan.planId });
+    expect(result.stopped).toBeNull();
   });
 
   it("delivers the pack's own source not delivered yet", async () => {
@@ -1587,7 +1609,7 @@ describe("files an earlier version wrote that this one no longer has (ADR-0095)"
     const { steps, calls } = fakeSteps();
     const ready = droppedDeps([INCIDENT, FLUENT, SCRIPT], {}, steps);
     const plan = await planInstall(ready, QUERY);
-    expect(plan.dropped).toEqual({ removed: [FLUENT, SCRIPT], waiting: [], modules: [] });
+    expect(plan.dropped.removed.map((f) => f.path)).toEqual([FLUENT, SCRIPT]);
     expect(plan.problems).toEqual([]);
     const document = installPlanDocument(plan);
     expect(document).toContain("**Files this version no longer has**");
@@ -1660,7 +1682,7 @@ describe("files an earlier version wrote that this one no longer has (ADR-0095)"
       ...shared,
       workspace: { ...shared.workspace, installedModules: async () => [] },
     };
-    expect((await planInstall(gone, QUERY)).dropped.removed).toEqual([QUALITY]);
+    expect((await planInstall(gone, QUERY)).dropped.removed).toEqual([{ path: QUALITY, with: [] }]);
   });
 
   it("is clear once the file is gone", async () => {

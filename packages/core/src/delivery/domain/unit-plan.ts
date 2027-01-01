@@ -39,6 +39,9 @@ export interface PlannedUnit {
   readonly replacesUnfinished?: true;
   // Why a removed definition of a shipped record is restored, or only released (ADR-0061).
   readonly reason?: string;
+  // Whose the record is that a removed definition leaves on the instance: ServiceNow's, or data
+  // (ADR-0060). Absent where the instance holds none, or another definition still has it.
+  readonly released?: "shipped" | "data";
   // A deletion of a record someone changed on the instance since it agreed with source (ADR-0063).
   readonly changedOnInstance?: true;
 }

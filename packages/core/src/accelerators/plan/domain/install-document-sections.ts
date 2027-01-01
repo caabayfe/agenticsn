@@ -233,7 +233,7 @@ export function droppedSection({ dropped }: InstallPlan): string[] {
   return [
     ...list(
       "**Files this version no longer has**: the install takes them out of the workspace.",
-      dropped.removed,
+      dropped.removed.map((file) => file.path),
     ),
     ...list(
       "**Files that stay for now**: this version no longer has them, and they go when a plan holds every installed module they came with.",

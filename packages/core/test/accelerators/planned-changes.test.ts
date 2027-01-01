@@ -19,7 +19,7 @@ const built = (units: readonly BuiltUnit[], change: "new" | "changed" | "same" =
 const changesOf = (
   records: Parameters<typeof plannedChanges>[0]["built"],
   adoptions: Parameters<typeof plannedChanges>[1] = [],
-) => plannedChanges({ built: records, deletions: [], returned: [] }, adoptions);
+) => plannedChanges({ built: records, deletions: [], returned: [], released: [] }, adoptions);
 
 describe("what a version adds", () => {
   it("counts apart what does the work, what loads the client's lists and the tests", () => {

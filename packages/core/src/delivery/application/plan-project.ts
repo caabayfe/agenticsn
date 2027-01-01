@@ -13,9 +13,10 @@ import {
 } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
 import { type BuiltUnit, isDeletion } from "../../metadata/domain/unit";
-import type { ApprovedDeletion } from "../domain/approved-deletions";
+import type { ApprovedRemovals } from "../domain/approved-deletions";
 import type { PlannedUnit, UnitProblem } from "../domain/unit-plan";
 import type { CaptureDecoder, PendingDelivery } from "../ports";
+import { arrivedDeletions } from "./arrived-deletions";
 import { asPlanned } from "./delete-removed";
 import { planCandidate } from "./plan-candidate";
 import {
@@ -35,7 +36,7 @@ interface ProjectDependencies {
   readonly decodeCapture?: CaptureDecoder;
   // An accelerator's install: what its new version no longer has is deleted, as its approved plan
   // lists it (ADR-0095).
-  readonly approvedDeletions?: readonly ApprovedDeletion[];
+  readonly approvedRemovals?: ApprovedRemovals;
   readonly signal: AbortSignal;
 }
 
@@ -46,6 +47,8 @@ export interface ProjectLoad {
   readonly units: readonly PlannedUnit[];
   // Built units and their XML, by update name, for the units planned.
   readonly built: ReadonlyMap<string, { readonly unit: BuiltUnit; readonly xml: string }>;
+  // Deletions an unfinished push sent without a definition, which this plan found done.
+  readonly arrived?: readonly string[];
 }
 
 const problem = (project: string, kind: UnitProblem["kind"], reason: string) => ({
@@ -113,17 +116,17 @@ function builtOf(
   ]);
 }
 
-// The ledger's definitions the build no longer makes; none while recovering pending deliveries.
+// The ledger's definitions the build no longer makes; while recovering pending deliveries, only
+// those whose deletion arrived.
 async function removedOf(
   deps: ProjectDependencies,
   project: SourceProject,
   entries: ReadonlyMap<string, LedgerEntry>,
   units: readonly BuiltUnit[],
   deleted: ReadonlyMap<string, string | null>,
-  recoverPending: boolean,
 ): Promise<RemovedDefinitions> {
-  if (recoverPending) return NOTHING_REMOVED;
-  const { reader, signal, decodeCapture: decode, approvedDeletions: approved } = deps;
+  if (entries.size === 0) return NOTHING_REMOVED;
+  const { reader, signal, decodeCapture: decode, approvedRemovals: approved } = deps;
   const rule = approved === undefined ? undefined : asPlanned;
   const context = { reader, signal, project, decode, rule };
   return removedDefinitions(context, entries, units, new Set(deleted.values()));
@@ -152,7 +155,13 @@ export async function planProject(
   );
   const copies = await readUnits(deps.reader, candidates, deps.signal);
   const deleted = deletionNames(candidates, copies);
-  const removed = await removedOf(deps, project, entries, build.units, deleted, recoverPending);
+  const { reader, signal, decodeCapture: decode } = deps;
+  const sent = await arrivedDeletions({ reader, signal, project, decode }, pending, build.units);
+  const arrived = sent.filter((name) => entries.has(name));
+  const removable = recoverPending
+    ? new Map([...entries].filter(([name]) => arrived.includes(name)))
+    : entries;
+  const removed = await removedOf(deps, project, removable, build.units, deleted);
   const units: PlannedUnit[] = [...removed.units];
   const problems = [...removed.problems];
   const draftSchemas = new Map<string, Promise<ReadonlySet<string>>>();
@@ -181,5 +190,5 @@ export async function planProject(
     else units.push(outcome);
   }
   const built = builtOf(candidates, build.files, removed.built);
-  return { load: { project, ledger, units, built }, problems };
+  return { load: { project, ledger, units, built, arrived }, problems };
 }

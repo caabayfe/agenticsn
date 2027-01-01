@@ -18,6 +18,7 @@ import {
 import { repeatedProperties } from "../fluent/repeated-properties";
 import { GitCommandFailedError, runGit, runGitOrThrow } from "../git/run-git";
 import { fromYamlStrings } from "../yaml/own-style";
+import { lastMergedAdd, recordedAdd, takenAway, trailersOf } from "./pack-history";
 import { type Plumbing, packTree, plumbing } from "./pack-tree";
 import { pendingSource } from "./pending-source";
 import { changedSince, copySource } from "./source-copy";
@@ -29,32 +30,6 @@ const IDENTITY = {
   GIT_COMMITTER_NAME: "snagentic",
   GIT_COMMITTER_EMAIL: "snagentic@localhost",
 };
-
-const WRITTEN = "Pack-Written";
-const KEPT = "Pack-Kept";
-// The module the paths after it came with, up to the next one (ADR-0095).
-const MODULE = "Pack-Module";
-
-// What this add wrote and kept, for the next version's `previous`: the kept paths whose module
-// nobody recorded come first, then each module with its own.
-function trailersOf(
-  files: readonly MaterializedFile[],
-  keep: readonly string[],
-  owners: ReadonlyMap<string, string>,
-): string[] {
-  const lines = [
-    ...files.map((f) => ({ module: f.capability, line: `${WRITTEN}: ${f.path}` })),
-    ...keep.map((k) => ({ module: owners.get(k) ?? "", line: `${KEPT}: ${k}` })),
-  ];
-  const modules = [...new Set(lines.map((l) => l.module))].sort();
-  return modules.flatMap((module) => [
-    ...(module === "" ? [] : [`${MODULE}: ${module}`]),
-    ...lines
-      .filter((l) => l.module === module)
-      .map((l) => l.line)
-      .sort(),
-  ]);
-}
 
 // One instance's pack branches in a workspace (ADR-0026, item 2): accelerator/<pack>/<instance>,
 // built with plumbing on the instance's mirror, merged into the working branch. File paths are
@@ -137,33 +112,22 @@ export class GitPackWorkspace implements PackWorkspace {
   }
 
   async previous(pack: string): Promise<PreviousAdd> {
-    const head = await this.head(pack);
-    const body =
-      head === null ? "" : await this.git(this.root, ["log", "-1", "--format=%B", head], {});
-    const written: string[] = [];
-    const kept: string[] = [];
-    const owners = new Map<string, string>();
-    let owner = "";
-    for (const line of body.split("\n")) {
-      const [, name, value = ""] = /^(Pack-\w+): (.+)$/.exec(line) ?? [];
-      if (name === MODULE) owner = value;
-      if (name !== WRITTEN && name !== KEPT) continue;
-      (name === WRITTEN ? written : kept).push(value);
-      if (owner !== "") owners.set(value, owner);
-    }
-    return { written, kept, ...(owners.size === 0 ? {} : { owners }) };
+    const last = await this.lastMerged(pack);
+    if (last === null) return { written: [], kept: [], dropped: [] };
+    const body = await this.git(this.root, ["log", "-1", "--format=%B", last], {});
+    return { ...recordedAdd(body), dropped: await takenAway(this.root, last, this.remote) };
   }
 
   // Changed or removed since the pack's last add, in the working tree.
   async edited(pack: string, paths: readonly string[]): Promise<readonly string[]> {
-    const head = await this.head(pack);
-    if (head === null) return [];
-    const changed = new Set(await changedSince(this.root, head));
+    const last = await this.lastMerged(pack);
+    if (last === null) return [];
+    const changed = new Set(await changedSince(this.root, last));
     return (await this.present(paths)).filter((path) => changed.has(path));
   }
 
   copyWith(versions: readonly SourceVersion[]): Promise<SourceCopy> {
-    return copySource(this.root, versions, (pack) => this.head(pack));
+    return copySource(this.root, versions, (pack) => this.lastMerged(pack));
   }
 
   pendingSource(): Promise<readonly string[]> {
@@ -178,7 +142,8 @@ export class GitPackWorkspace implements PackWorkspace {
     keep: readonly string[],
   ) {
     const head = await this.head(pack);
-    const kept = head === null ? [] : keep.map((k): [string, string] => [head, k]);
+    const last = await this.lastMerged(pack);
+    const kept = last === null ? [] : keep.map((k): [string, string] => [last, k]);
     const tree = await packTree(this.git, this.root, mirror, files, kept);
     if (
       head !== null &&
@@ -210,6 +175,12 @@ export class GitPackWorkspace implements PackWorkspace {
       this.root,
     );
     return found.exitCode === 0 ? found.stdout.trim() : null;
+  }
+
+  // The pack's last add the working branch holds; null before the first.
+  private async lastMerged(pack: string): Promise<string | null> {
+    const head = await this.head(pack);
+    return head === null ? null : lastMergedAdd(this.root, head, this.remote);
   }
 
   async merge(pack: string): Promise<PackMerge> {

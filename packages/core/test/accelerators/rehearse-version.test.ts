@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   type BuiltUnit,
   type FluentToolchain,
+  type LedgerEntry,
   type SourceVersion,
   unitDigest,
   versionRehearsal,
@@ -22,7 +23,10 @@ const version = (pack: string): SourceVersion => ({
 });
 
 // The workspace put HELPERS on the instance; each copy builds `builds(its versions)`.
-function rehearsing(builds: (packs: readonly string[]) => readonly BuiltUnit[] | string) {
+function rehearsing(
+  builds: (packs: readonly string[]) => readonly BuiltUnit[] | string,
+  ledger: Partial<LedgerEntry> = {},
+) {
   const context = unitSetup();
   const toolchainOf = (built: readonly BuiltUnit[] | string): FluentToolchain => {
     const units = typeof built === "string" ? [] : built;
@@ -46,9 +50,8 @@ function rehearsing(builds: (packs: readonly string[]) => readonly BuiltUnit[] |
     authoring: (root) => {
       const memory = memoryWorkspace();
       const project = memory.add("x_app", "a".repeat(32));
-      const entry = { build: unitDigest(HELPERS), instance: VERSION, losses: [] };
-      const ledger = withEntries(new Map(), "dev", new Map([[SI_UNIT, entry]]));
-      memory.ledgers.set(project.path, ledger);
+      const entry = { build: unitDigest(HELPERS), instance: VERSION, losses: [], ...ledger };
+      memory.ledgers.set(project.path, withEntries(new Map(), "dev", new Map([[SI_UNIT, entry]])));
       const packs = root.replace("/copy/", "").split("+");
       return { workspace: memory.workspace, toolchain: toolchainOf(builds(packs)) };
     },
@@ -79,6 +82,14 @@ describe("building a version beside the workspace", () => {
     const nothing = rehearsing(() => [HELPERS]);
     await nothing.rehearsal.compare(version("itsm"), [version("ai")], signal);
     expect(nothing.copies).toEqual(["/copy/itsm"]);
+  });
+
+  it("names the client's own record, adopted and then taken out of the source", async () => {
+    const { rehearsal } = rehearsing(() => [], { adopted: true });
+    const facts = await rehearsal.compare(version("itsm"), [], signal);
+    expect(facts.deletions).toEqual([]);
+    expect(facts.problems).toMatchObject([{ kind: "record" }]);
+    expect(facts.problems[0]?.reason).toStartWith(`${SI_UNIT}: its definition was removed`);
   });
 
   it("says which project does not build, and still removes the copy", async () => {

@@ -59,6 +59,16 @@ describe("ledger (ADR-0033 item 3)", () => {
     );
   });
 
+  it("keeps saying that a record was the client's, whoever delivers it next", () => {
+    const adopted = new Map([["u", { ...entry, adopted: true as const }]]);
+    const one = withEntries(EMPTY_LEDGER, "pdi2", adopted);
+    const pushed = withEntries(one, "pdi2", new Map([["u", { ...entry, build: "b2" }]]));
+    expect(ledgerDocument(pushed)).toEqual({
+      pdi2: { u: { adopted: true, build: "b2", instance: entry.instance } },
+    });
+    expect(ledgerOf(PATH, ledgerDocument(pushed))).toEqual(pushed);
+  });
+
   it("removes an entry, and an instance left without entries", () => {
     const one = withEntries(EMPTY_LEDGER, "pdi2", new Map([["u", entry]]));
     expect(ledgerDocument(withEntries(one, "pdi2", new Map([["u", undefined]])))).toEqual({});
@@ -84,6 +94,7 @@ describe("ledger (ADR-0033 item 3)", () => {
           content: fc.stringMatching(
             /^[0-9a-f]{6}( [0-9a-f]{6}){0,4} \/ ([0-9a-f]{6} ){0,2}x[0-9]$/,
           ),
+          adopted: fc.constant(true as const),
         },
         { requiredKeys: ["build", "instance", "losses"] },
       ),

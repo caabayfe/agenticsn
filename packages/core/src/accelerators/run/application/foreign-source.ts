@@ -5,7 +5,8 @@ import {
 } from "../../layouts/domain/ensure-form-record";
 import type { InstallRunDependencies } from "./install-step";
 
-// Whether a pending path is a pack's: a file its last add wrote or kept, or a form section its
+// Whether a pending path is a pack's: a file its last add wrote or kept, one an earlier add wrote
+// and a later one took away (its deletion is the pack's change), or a form section its
 // installs restated (ensure-forms), which the pack's record of sections names. A stopped install
 // commits those sections before its push; they are the pack's output, not someone else's
 // (pdi15, 2026-12-09).
@@ -15,7 +16,7 @@ async function claimsOf(
   pack: string,
 ): Promise<(path: string) => boolean> {
   const previous = await deps.workspace.previous(pack);
-  const files = new Set([...previous.written, ...previous.kept]);
+  const files = new Set([...previous.written, ...previous.kept, ...(previous.dropped ?? [])]);
   const record = await deps.steps.readFile(formRecordPath(instance, pack));
   const sections = new Set(formRecordOf(record).map((r) => r.sysId));
   return (path) => files.has(path) || sections.has(sectionOfFile(path) ?? "");

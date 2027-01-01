@@ -127,7 +127,7 @@ export function fakeSteps(
     planPush: async (label, _signal, own, scope) => {
       calls.push(`plan ${label}`);
       owned.push(...own);
-      approved.set(label, scope.deletions);
+      approved.set(label, scope.removals.deletions);
       const withheld =
         Object.entries(options.withheld ?? {}).find(([m]) => label.includes(m))?.[1] ?? [];
       const nothing = (options.nothingFor ?? []).some((m) => label.includes(m));

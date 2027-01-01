@@ -219,7 +219,7 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
   it("remembers what each add wrote, and keeps a dropped file as the last add wrote it (M8)", async () => {
     const { root, packs } = await workspace();
     const mirror = (await packs.mirrorCommit()) ?? "";
-    expect(await packs.previous("minimal")).toEqual({ written: [], kept: [] });
+    expect(await packs.previous("minimal")).toEqual({ written: [], kept: [], dropped: [] });
     const property = (value: string) => file(PROPERTY, `Record({ on: ${value} })\n`);
     await packs.commit("minimal", mirror, [...files("a"), property("true")], "1.0.0", []);
     await packs.merge("minimal");
@@ -249,6 +249,7 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     const of = (path: string, capability: string) => ({ path, text: "// x\n", capability });
     const all = [of(APP, "incident"), of(PROPERTY, "foundation"), of(CONFIG, "foundation")];
     await packs.commit("minimal", mirror, all, "1.0.0", []);
+    await packs.merge("minimal");
     const owners = new Map([
       [CONFIG, "foundation"],
       [PROPERTY, "foundation"],
@@ -257,9 +258,11 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect(await packs.previous("minimal")).toEqual({
       written: [CONFIG, PROPERTY, APP],
       kept: [],
+      dropped: [],
       owners,
     });
     await packs.commit("minimal", mirror, [of(CONFIG, "foundation")], "1.0.1", [APP, PROPERTY]);
+    await packs.merge("minimal");
     expect((await packs.previous("minimal")).owners).toEqual(owners);
   });
 
@@ -272,6 +275,40 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
     expect((await packs.merge("minimal")).conflicts).toEqual([]);
     expect(await packs.present([APP, PROPERTY])).toEqual([APP]);
     expect(await git(root, "status", "--porcelain")).toBe("");
+  });
+
+  it("names every file its adds took away, for an install that goes on after one", async () => {
+    const { packs } = await workspace();
+    const mirror = (await packs.mirrorCommit()) ?? "";
+    await packs.commit("minimal", mirror, [...files("a"), file(PROPERTY, "// p\n")], "1.0.0", []);
+    await packs.merge("minimal");
+    expect((await packs.previous("minimal")).dropped).toEqual([]);
+    await packs.commit("minimal", mirror, files("b"), "1.0.1", []);
+    await packs.merge("minimal");
+    expect((await packs.previous("minimal")).dropped).toEqual([PROPERTY]);
+    await packs.commit("minimal", mirror, files("c"), "1.0.2", []);
+    await packs.merge("minimal");
+    expect((await packs.previous("minimal")).dropped).toEqual([PROPERTY]);
+  });
+
+  // The merge of 1.0.1 stopped at what the user changed, and they took it back.
+  it("counts only the adds the workspace holds as its last one", async () => {
+    const { root, packs } = await workspace();
+    const mirror = (await packs.mirrorCommit()) ?? "";
+    await packs.commit("minimal", mirror, [...files("a"), file(PROPERTY, "// p\n")], "1.0.0", []);
+    expect(await packs.previous("minimal")).toEqual({ written: [], kept: [], dropped: [] });
+    await packs.merge("minimal");
+    writeFileSync(join(root, APP), "Record({ value: 'ours' })\n");
+    await git(root, "commit", "-qam", "the user's own value");
+    await packs.commit("minimal", mirror, files("b"), "1.0.1", []);
+    expect((await packs.merge("minimal")).conflicts).toEqual([APP]);
+    await git(root, "merge", "--abort");
+
+    expect((await packs.previous("minimal")).written).toContain(PROPERTY);
+    expect(await packs.edited("minimal", [APP, PROPERTY])).toEqual([APP]);
+    // The next version still keeps the file as the add the workspace holds wrote it.
+    await packs.commit("minimal", mirror, files("c"), "1.0.2", [PROPERTY]);
+    expect(await git(root, "show", `accelerator/minimal/pdi:${PROPERTY}`)).toBe("// p\n");
   });
 
   it("names the files the workspace changed since the pack's last add, committed or not", async () => {
@@ -304,6 +341,7 @@ describe("git pack workspace (ADR-0026, ADR-0031)", () => {
       file(`source/x_min/src/fluent/f${i}.now.ts`, `Record({ i: ${i} })\n`),
     );
     await packs.commit("minimal", mirror, [...files("a"), ...many], "1.0.0", []);
+    await packs.merge("minimal");
     calls.length = 0;
     const kept = [APP, "source/x_min/src/fluent/f3.now.ts", "source/x_min/never-written.ts"];
     const next = [file(CONFIG, '{ "scope": "x_min" }\n'), ...many.slice(10)];

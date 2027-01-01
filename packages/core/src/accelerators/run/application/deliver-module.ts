@@ -1,7 +1,7 @@
 import type { Adoption } from "../../add/domain/materialize";
 import type { EnsureFact } from "../../layouts/domain/ensure";
 import { deliveredDetail } from "../../plan/domain/earlier-sets";
-import type { ApprovedRecord } from "../../plan/domain/planned-changes";
+import type { PlannedRemovals } from "../../plan/domain/planned-changes";
 import { InstallStopError } from "../domain/install-stop";
 import type { FormDelivery } from "./ensure-forms";
 import { ensureLayouts } from "./ensure-layouts";
@@ -68,12 +68,13 @@ export async function deliverAs(
     readonly adoptions: readonly Adoption[];
     readonly ensures: readonly EnsureFact[];
     readonly forms: FormDelivery;
-    // The records the approved plan lists: the only ones a step may delete, each in the first step
-    // whose build no longer has it.
-    readonly deletions: readonly ApprovedRecord[];
+    // The records the approved plan lists: the only ones a step may delete or give back, each in
+    // the first step whose build no longer has it.
+    readonly removals: PlannedRemovals;
     // Files this version dropped, taken out of the workspace (ADR-0095).
     readonly dropped: readonly string[];
-    // Every file the approved plan's modules write: the pack's own pending source.
+    // Every file the approved plan's modules write, and the related lists generated for them: the
+    // pack's own pending source.
     readonly files: readonly string[];
   },
   labels: { readonly label: string; readonly own: readonly string[] },
@@ -91,7 +92,7 @@ export async function deliverAs(
   await deps.steps.keys([...added.copied, ...layouts.written], signal);
   await takeOver(deps, [...changes.adoptions, ...layouts.adoptions], signal);
   const planned = await deps.steps.planPush(label, signal, own, {
-    deletions: changes.deletions,
+    removals: changes.removals,
     recheckUnits: layouts.recheckUnits,
   });
   if (planned.units === 0 && planned.problems.length === 0) {
@@ -112,8 +113,8 @@ export async function deliverAs(
 }
 
 // What the report says before the update sets, which a resumed install reads back from the
-// detail's end: the deletions left to another install.
+// detail's end: the records left to another install.
 function notes(planned: { readonly withheld: readonly string[] }): string {
   if (planned.withheld.length === 0) return "";
-  return `not deleted, as the approved plan does not list them (left for the install that does): ${planned.withheld.join(", ")}; `;
+  return `left as they are, as the approved plan does not list them (the install that does handles them): ${planned.withheld.join(", ")}; `;
 }

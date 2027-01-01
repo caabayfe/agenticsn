@@ -164,6 +164,38 @@ describe("a licensed component the instance refuses while the install runs", () 
     ]);
   });
 
+  // Its new version never arrives, so the workspace's source for it still needs the file.
+  it("leaves in the workspace the files a left-out module's new version drops", async () => {
+    const files = {
+      experts: "source/global/src/fluent/old-experts.now.ts",
+      swarm: "source/global/src/fluent/old-swarm.now.ts",
+    };
+    const { steps, calls } = refusing({
+      sn_adv: new StoreAppInstallFailedError("sn_adv", "p1", REFUSED),
+    });
+    const base = deps(steps);
+    const ready = {
+      ...base,
+      workspace: {
+        ...base.workspace,
+        present: async (paths: readonly string[]) =>
+          paths.filter((path) => Object.values(files).includes(path)),
+        previous: async () => ({
+          written: Object.values(files),
+          kept: [],
+          owners: new Map(Object.entries(files).map(([module, path]) => [path, module])),
+        }),
+      },
+    };
+    const plan = await planInstall(ready, QUERY);
+    expect(plan.dropped.removed.map((f) => f.path)).toEqual([files.experts, files.swarm]);
+    const result = await installPack(ready, { ...QUERY, confirm: plan.planId });
+    expect(result.stopped).toBeNull();
+    const adds = calls.filter((c) => c.startsWith("add "));
+    expect(adds.some((c) => c.includes(files.swarm))).toBe(true);
+    expect(adds.some((c) => c.includes(files.experts))).toBe(false);
+  });
+
   it("skips the module of a licensed plugin whose activation the instance refuses", async () => {
     const { result } = await run({
       "com.snc.assist": new PluginActivationFailedError("com.snc.assist", "p2", "not entitled"),

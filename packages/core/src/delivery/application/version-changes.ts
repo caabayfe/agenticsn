@@ -1,12 +1,11 @@
 import {
   type AuthoringWorkspace,
+  type BuildOutcome,
   coalesceValues,
-  contentAgrees,
   type FluentToolchain,
   type LedgerEntry,
   readUnits,
   type SourceProject,
-  sameVersion,
   unitDigest,
 } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
@@ -14,8 +13,13 @@ import { type BuiltUnit, isDeletion } from "../../metadata/domain/unit";
 import type { ApprovedDeletion } from "../domain/approved-deletions";
 import { type PlannedUnit, recordName, type UnitProblem, unitName } from "../domain/unit-plan";
 import type { CaptureDecoder } from "../ports";
-import { changedReason, type RemovalRule } from "./delete-removed";
-import { type RemovedDefinitions, removedDefinitions } from "./removed-definitions";
+import type { RemovalRule } from "./delete-removed";
+import { asInstalled } from "./left-as-installed";
+import {
+  NOTHING_REMOVED,
+  type RemovedDefinitions,
+  removedDefinitions,
+} from "./removed-definitions";
 import { holdings, lookupOf } from "./removed-holdings";
 
 // What an accelerator's new version does on the instance (ADR-0095), read before anything is
@@ -31,8 +35,7 @@ export interface VersionDependencies {
   readonly reader: InstanceReader;
   readonly decodeCapture?: CaptureDecoder;
   readonly signal: AbortSignal;
-  // The workspace as it is, and as the new version would leave it.
-  readonly before: Authoring;
+  // The workspace as the new version would leave it.
   readonly after: Authoring;
   // With every installed module the plan leaves out besides: a record one of them still has only
   // moved. Absent when the plan leaves out none; built only when something would go.
@@ -59,36 +62,12 @@ export interface VersionChanges {
     readonly name: string;
     readonly restored: boolean;
   }[];
+  // The update names of every record the version stops holding and leaves there: those, and data.
+  readonly released: readonly string[];
   readonly problems: readonly UnitProblem[];
 }
 
 type Entries = ReadonlyMap<string, LedgerEntry>;
-
-// The units a project builds; none when the workspace has no such project, or it does not build.
-async function unitsOf({ workspace, toolchain }: Authoring, project: SourceProject) {
-  const found = (await workspace.projects()).find((p) => p.path === project.path);
-  if (found === undefined) return [];
-  const build = await toolchain.build(found);
-  return build.ok ? build.units : [];
-}
-
-// A record goes when it is as it was installed: the version the ledger holds, or the same content
-// saved again. What it held is compared on the fields its definition had, so the workspace is
-// built as it was for that, once.
-function asInstalled(deps: VersionDependencies, project: SourceProject): RemovalRule {
-  let installed: Promise<readonly BuiltUnit[]> | undefined;
-  return async ({ name, updateName, entry, version }) => {
-    if (entry === undefined || sameVersion(entry.instance, version)) return null;
-    if (entry.content !== undefined) {
-      installed ??= unitsOf(deps.before, project);
-      const unit = (await installed).find((u) => u.updateName === updateName);
-      const copies = unit === undefined ? null : await readUnits(deps.reader, [unit], deps.signal);
-      const copy = copies?.get(updateName) ?? null;
-      if (copy !== null && contentAgrees(entry.content, copy)) return null;
-    }
-    return changedReason(name, "we installed it");
-  };
-}
 
 // What the version's own Now.dels delete: each record the instance still holds.
 async function declaredDeletions(
@@ -129,8 +108,52 @@ const deletionOfUnit = ({ table, sysId, name, version }: PlannedUnit) => ({
   approved: { table, sysId, ...(version === null ? {} : { version }) },
 });
 
-const wouldGo = ({ units, problems }: RemovedDefinitions) =>
-  problems.length > 0 || units.some((unit) => unit.operation === "delete");
+// Whether the version changes a record it no longer has, or stops holding one.
+const letsGo = ({ units, problems }: RemovedDefinitions) =>
+  problems.length > 0 ||
+  units.some((unit) => unit.operation === "delete" || unit.released !== undefined);
+
+const notBuilt = (project: string, reason: string): UnitProblem => ({
+  project,
+  updateName: "",
+  kind: "build",
+  reason,
+});
+
+const withProblem = (problem: UnitProblem): VersionChanges => ({
+  built: [],
+  deletions: [],
+  returned: [],
+  released: [],
+  problems: [problem],
+});
+
+const NO_PROJECT = "the workspace has no Fluent project there: its now.config.json is missing";
+
+// What the installed modules the plan leaves out build in a project; nothing where they have none.
+async function builtAside(
+  { workspace, toolchain }: Authoring,
+  project: SourceProject,
+): Promise<BuildOutcome> {
+  const found = (await workspace.projects()).find((p) => p.path === project.path);
+  return found === undefined ? { ok: true, units: [], files: new Map() } : toolchain.build(found);
+}
+
+// The records the version no longer has. One an installed module outside the plan still has only
+// moved there. While those modules do not build nothing tells the two apart, and nothing may go.
+async function removedFrom(
+  deps: VersionDependencies,
+  project: SourceProject,
+  units: readonly BuiltUnit[],
+  removedWith: (units: readonly BuiltUnit[]) => Promise<RemovedDefinitions>,
+): Promise<RemovedDefinitions> {
+  const removed = await removedWith(units);
+  if (deps.installed === undefined || !letsGo(removed)) return removed;
+  const aside = await builtAside(await deps.installed(), project);
+  if (aside.ok) return removedWith([...units, ...aside.units]);
+  const reason = `with the installed modules this plan leaves out: ${aside.message}`;
+  return { ...NOTHING_REMOVED, problems: [notBuilt(project.path, reason)] };
+}
 
 async function projectChanges(
   deps: VersionDependencies,
@@ -138,14 +161,10 @@ async function projectChanges(
   instance: string,
 ): Promise<VersionChanges> {
   const build = await deps.after.toolchain.build(project);
-  if (!build.ok) {
-    const problem = { project: project.path, updateName: "", kind: "build" as const };
-    const problems = [{ ...problem, reason: build.message }];
-    return { built: [], deletions: [], returned: [], problems };
-  }
+  if (!build.ok) return withProblem(notBuilt(project.path, build.message));
   const entries: Entries =
     (await deps.after.workspace.readLedger(project)).get(instance) ?? new Map();
-  const rule = asInstalled(deps, project);
+  const rule = asInstalled(deps);
   const { reader, signal, decodeCapture: decode } = deps;
   const declared = await declaredDeletions(
     deps,
@@ -154,18 +173,10 @@ async function projectChanges(
     build.units.filter(isDeletion),
     rule,
   );
-  const removedWith = (units: readonly BuiltUnit[]) =>
-    removedDefinitions(
-      { reader, signal, project, decode, rule },
-      entries,
-      units,
-      declared.deleting,
-    );
-  const first = await removedWith(build.units);
-  const removed =
-    deps.installed !== undefined && wouldGo(first)
-      ? await removedWith([...build.units, ...(await unitsOf(await deps.installed(), project))])
-      : first;
+  const context = { reader, signal, project, decode, rule };
+  const removed = await removedFrom(deps, project, build.units, (units) =>
+    removedDefinitions(context, entries, units, declared.deleting),
+  );
   const change = (unit: BuiltUnit) => {
     const entry = entries.get(unit.updateName);
     if (entry === undefined) return "new" as const;
@@ -180,8 +191,11 @@ async function projectChanges(
       ...removed.units.filter((unit) => unit.operation === "delete").map(deletionOfUnit),
     ],
     returned: removed.units
-      .filter((unit) => unit.reason !== undefined)
+      .filter((unit) => unit.released === "shipped")
       .map(({ table, name, operation }) => ({ table, name, restored: operation === "restore" })),
+    released: removed.units
+      .filter((unit) => unit.released !== undefined)
+      .map((unit) => unit.updateName),
     problems: [...declared.problems, ...removed.problems],
   };
 }
@@ -192,15 +206,21 @@ export async function versionChanges(
   query: { readonly instance: string; readonly projects: readonly string[] },
 ): Promise<VersionChanges> {
   const all: VersionChanges[] = [];
-  for (const project of await deps.after.workspace.projects()) {
-    if (!query.projects.includes(project.path)) continue;
+  const projects = await deps.after.workspace.projects();
+  for (const path of query.projects) {
     deps.signal.throwIfAborted();
-    all.push(await projectChanges(deps, project, query.instance));
+    const project = projects.find((p) => p.path === path);
+    all.push(
+      project === undefined
+        ? withProblem(notBuilt(path, NO_PROJECT))
+        : await projectChanges(deps, project, query.instance),
+    );
   }
   return {
     built: all.flatMap((c) => c.built),
     deletions: all.flatMap((c) => c.deletions),
     returned: all.flatMap((c) => c.returned),
+    released: all.flatMap((c) => c.released),
     problems: all.flatMap((c) => c.problems),
   };
 }

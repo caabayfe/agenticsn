@@ -201,12 +201,15 @@ async function adoptInto(
   let conflicts: readonly string[] = [];
   if (base === null) await workspace.writeFiles(project, outcome.draft.files);
   else conflicts = await workspace.mergeFiles(project, base, outcome.draft.files);
-  const ledger = withEntries(
-    await workspace.readLedger(project),
-    input.instance,
-    new Map([...entries].map(([name, checked]) => [name, withoutKept(name, checked.entry, kept)])),
-  );
-  await workspace.writeLedger(project, ledger);
+  const ledger = await workspace.readLedger(project);
+  const known = ledger.get(input.instance);
+  // What the workspace did not hold yet was the client's, and stays so (ADR-0095).
+  const entryOf = (name: string, { entry }: Checked): LedgerEntry => ({
+    ...withoutKept(name, entry, kept),
+    ...(known?.has(name) === true ? {} : { adopted: true }),
+  });
+  const agreed = new Map([...entries].map(([name, checked]) => [name, entryOf(name, checked)]));
+  await workspace.writeLedger(project, withEntries(ledger, input.instance, agreed));
   const inProject = (file: string) => `${project.path}/${file}`;
   return {
     units: units.map((unit) => ({

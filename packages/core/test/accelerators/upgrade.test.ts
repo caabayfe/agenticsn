@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { carried, droppedFiles } from "@snagentic/core";
+import { carried, droppedFiles, withoutDelivery } from "@snagentic/core";
 
 describe("an add by hand never deletes (ADR-0026, M8)", () => {
   it("keeps the files the last add wrote that this version no longer has, and reports them once", () => {
@@ -43,7 +43,7 @@ describe("an install takes dropped files away (ADR-0095)", () => {
 
   it("takes those of the modules it brings to the new version, and leaves the others", () => {
     expect(droppedFiles(all, { ...plan, installed: ["incident", "problem"] })).toEqual({
-      removed: ["planned.ts"],
+      removed: [{ path: "planned.ts", with: ["incident"] }],
       waiting: ["left-out.ts", "retired.ts", "unknown.ts"],
       modules: [],
     });
@@ -51,10 +51,25 @@ describe("an install takes dropped files away (ADR-0095)", () => {
 
   it("takes those of no known module, or of one the pack no longer has, when nothing installed stays behind", () => {
     expect(droppedFiles(all, { ...plan, installed: ["incident", "retired"] })).toEqual({
-      removed: ["planned.ts", "retired.ts", "unknown.ts"],
+      removed: [
+        { path: "planned.ts", with: ["incident"] },
+        { path: "retired.ts", with: ["incident"] },
+        { path: "unknown.ts", with: ["incident"] },
+      ],
       waiting: ["left-out.ts"],
-      modules: ["retired"],
+      modules: [{ id: "retired", with: ["incident"] }],
     });
+  });
+
+  it("leaves, when a module is left out on the way, its files and those that went with every installed one", () => {
+    const planned = ["incident", "problem"];
+    const both = droppedFiles(all, { ...plan, planned, installed: [...planned, "retired"] });
+    expect(withoutDelivery(both, new Set(["problem"]))).toEqual({
+      removed: [{ path: "planned.ts", with: ["incident"] }],
+      waiting: ["left-out.ts", "retired.ts", "unknown.ts"],
+      modules: [],
+    });
+    expect(withoutDelivery(both, new Set(["brand-new"]))).toEqual(both);
   });
 
   it("never counts a module that moved to another pack installed there as gone", () => {

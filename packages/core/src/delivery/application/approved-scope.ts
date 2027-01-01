@@ -1,6 +1,6 @@
 import { unitSpec } from "../../authoring/index";
 import type { BuiltUnit } from "../../metadata/domain/unit";
-import type { ApprovedDeletion } from "../domain/approved-deletions";
+import type { ApprovedDeletion, ApprovedRemovals } from "../domain/approved-deletions";
 import type { PlannedUnit, UnitProblem } from "../domain/unit-plan";
 import { changedReason } from "./delete-removed";
 import type { ProjectLoad } from "./plan-project";
@@ -35,14 +35,36 @@ function approval(
   return listed.some(agrees) ? "approved" : "changed";
 }
 
+// What the approved plan says of a unit whose definition is gone: null for any other unit, which
+// the list does not limit.
+function answerFor(
+  unit: PlannedUnit,
+  load: ProjectLoad,
+  approved: ApprovedRemovals,
+): "approved" | "changed" | "unlisted" | null {
+  if (unit.operation === "delete") {
+    return approval(unit, load.built.get(unit.updateName)?.unit, approved.deletions) ?? "unlisted";
+  }
+  if (unit.released === undefined) return null;
+  return approved.released.includes(unit.updateName) ? "approved" : "unlisted";
+}
+
+const changedSincePlan = (unit: PlannedUnit): UnitProblem => ({
+  project: unit.project,
+  updateName: unit.updateName,
+  kind: "drift",
+  reason: changedReason(unit.name, "the install plan was made"),
+});
+
 // An install's step pushes the whole workspace's build, which other packs' adds and other
-// modules share. Only the deletions its approved install plan lists may go: any other deletion is
-// withheld, not sent and not forgotten, so its ledger entry keeps it pending for the install that
-// lists it (pdi15, 2026-12-08: the itsm step deleted ai records). Without a list (plan-push) the
-// plan the user approves is this one, and every deletion is in it.
+// modules share. Of the records the build no longer has, only those its approved install plan
+// lists may be deleted, given back to ServiceNow or forgotten. Any other is withheld: its ledger
+// entry keeps it pending for the install that lists it (pdi15, 2026-12-08: the itsm step deleted
+// ai records), or for the later step whose module the record moved to. Without a list (plan-push)
+// the plan the user approves is this one, and every removal is in it.
 export function withinApproved(
   loads: readonly ProjectLoad[],
-  approved: readonly ApprovedDeletion[] | undefined,
+  approved: ApprovedRemovals | undefined,
 ): {
   readonly loads: readonly ProjectLoad[];
   readonly withheld?: readonly PlannedUnit[];
@@ -52,22 +74,14 @@ export function withinApproved(
   const withheld: PlannedUnit[] = [];
   const problems: UnitProblem[] = [];
   const scoped = loads.map((load) => {
-    const held: PlannedUnit[] = [];
-    for (const unit of load.units.filter((u) => u.operation === "delete")) {
-      const answer = approval(unit, load.built.get(unit.updateName)?.unit, approved);
-      if (answer === "approved") continue;
-      held.push(unit);
-      if (answer === null) withheld.push(unit);
-      else {
-        const reason = changedReason(unit.name, "the install plan was made");
-        problems.push({
-          project: unit.project,
-          updateName: unit.updateName,
-          kind: "drift",
-          reason,
-        });
-      }
-    }
+    const answers = new Map(load.units.map((u) => [u.updateName, answerFor(u, load, approved)]));
+    const held = load.units.filter((u) =>
+      ["changed", "unlisted"].includes(answers.get(u.updateName) ?? ""),
+    );
+    withheld.push(...held.filter((u) => answers.get(u.updateName) === "unlisted"));
+    problems.push(
+      ...held.filter((u) => answers.get(u.updateName) === "changed").map(changedSincePlan),
+    );
     const names = new Set(held.map((unit) => unit.updateName));
     return {
       ...load,

@@ -10,7 +10,7 @@ import { TableName } from "../../kernel/table-name";
 import type { BuiltUnit } from "../../metadata/domain/unit";
 import { inBatch } from "../domain/batch";
 import type { UnitProblem } from "../domain/unit-plan";
-import type { PushJournal, PushJournalStore } from "../ports";
+import type { PendingDelivery, PushJournal, PushJournalStore } from "../ports";
 
 interface PendingPlanDependencies {
   readonly journal?: PushJournalStore;
@@ -23,6 +23,7 @@ interface PendingPlanDependencies {
 interface PendingProject {
   readonly project: { readonly path: string };
   readonly built: ReadonlyMap<string, { readonly unit: BuiltUnit }>;
+  readonly arrived?: readonly string[];
 }
 
 export function deliveryTarget(
@@ -117,12 +118,19 @@ export async function pendingJournal(
   return result(await pendingSets(deps, journal, label, recoverPending));
 }
 
+// A deletion an accelerator's install wrote has no definition to restore (ADR-0095).
+const orphanReason = ({ operation, removes, updateName }: PendingDelivery) =>
+  operation === "delete" && removes === updateName
+    ? `unfinished deletion no longer has its source definition, and its update set does not show that it arrived: ${ABANDON_PENDING_EXIT}`
+    : `unfinished delivery no longer has its source definition: restore the definition that was pushed (git) and plan again (${RECOVERY_GUIDE})`;
+
 export function orphanedPending(
   journal: PushJournal | null,
   loads: readonly PendingProject[],
 ): UnitProblem[] {
   return (journal?.pending ?? []).flatMap((entry) => {
     const load = loads.find((candidate) => candidate.project.path === entry.project);
+    if (load?.arrived?.includes(entry.updateName) === true) return [];
     const found = [...(load?.built.values() ?? [])].some(
       ({ unit }) =>
         unit.updateName === entry.updateName ||
@@ -138,7 +146,7 @@ export function orphanedPending(
             updateName: entry.updateName,
             kind: "unsafe" as const,
             cause: "unfinished-delivery" as const,
-            reason: `unfinished delivery no longer has its source definition: restore the definition that was pushed (git) and plan again (${RECOVERY_GUIDE})`,
+            reason: orphanReason(entry),
           },
         ];
   });

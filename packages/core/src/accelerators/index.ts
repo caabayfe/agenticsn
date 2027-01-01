@@ -15,6 +15,7 @@ export {
   type DroppedFiles,
   droppedFiles,
   type PreviousAdd,
+  withoutDelivery,
 } from "./add/domain/upgrade";
 export type {
   InstalledModule,

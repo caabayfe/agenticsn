@@ -86,6 +86,21 @@ describe("a copy of the workspace's source with a version in it", () => {
     await copy.close();
   });
 
+  // The install's add moved the pack's branch on and its merge stopped: git merge --abort.
+  it("starts from what the workspace holds, after an add whose merge was taken back", async () => {
+    const { root, packs } = await workspace(true);
+    writeFileSync(join(root, APP), job(7, 4));
+    await git(root, "commit", "-qam", "the user's own value");
+    const files = [file(CONFIG, "{}\n"), file(APP, job(0, 4)), file(OLD, "// newer\n")];
+    await packs.commit("minimal", (await packs.mirrorCommit()) ?? "", files, "1.0.1", []);
+    expect((await packs.merge("minimal")).conflicts).toEqual([APP]);
+    await git(root, "merge", "--abort");
+    const copy = await packs.copyWith([version({ files })]);
+    expect(readFileSync(join(copy.root, OLD), "utf8")).toBe("// newer\n");
+    expect(readFileSync(join(copy.root, APP), "utf8")).toBe(job(0, 4));
+    await copy.close();
+  });
+
   it("writes generated files again, or takes them out, and counts their projects", async () => {
     const { root, packs } = await workspace(true);
     mkdirSync(join(root, "source/global/src/fluent"), { recursive: true });

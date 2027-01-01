@@ -25,10 +25,17 @@ export interface TheirRecord {
 
 // What an install's step may delete: this record, in the version the plan saw, or, for one the
 // platform names by its keys, the record with these.
-export type ApprovedRecord = { readonly table: string; readonly version?: string } & (
+type ApprovedRecord = { readonly table: string; readonly version?: string } & (
   | { readonly sysId: string }
   | { readonly keys: Readonly<Record<string, string>> }
 );
+
+// What an install's step may do with the records its version no longer has: delete these, and
+// stop holding those, by their update names.
+export interface PlannedRemovals {
+  readonly deletions: readonly ApprovedRecord[];
+  readonly released: readonly string[];
+}
 
 // A record of ours that goes.
 export interface PlannedDeletion {
@@ -53,6 +60,8 @@ export interface PlannedChanges {
   readonly theirs: readonly TheirRecord[];
   readonly deletions: readonly PlannedDeletion[];
   readonly returned: readonly ReturnedRecord[];
+  // The update names of every record it stops holding and leaves there: those, and data.
+  readonly released: readonly string[];
   // The settings of ours it brings with no value: nothing uses them until someone gives one.
   readonly unset: readonly string[];
 }
@@ -106,6 +115,7 @@ export function plannedChanges(
     readonly built: readonly BuiltRecord[];
     readonly deletions: readonly PlannedDeletion[];
     readonly returned: readonly ReturnedRecord[];
+    readonly released: readonly string[];
   },
   adoptions: readonly Adoption[],
 ): PlannedChanges {
@@ -138,6 +148,7 @@ export function plannedChanges(
     }),
     deletions: version.deletions,
     returned: version.returned,
+    released: version.released,
     unset: ours
       .filter(({ unit, change }) => change === "new" && unit.head.table === "sys_properties")
       .filter(({ unit }) => (unit.head.fields["value"] ?? "").trim() === "")
@@ -146,11 +157,13 @@ export function plannedChanges(
   };
 }
 
-// Each deletion as a plan's id and its approval hold it: the record and, where it was read, its
-// version then. In a fixed order.
-export const deletionKeys = (changes: PlannedChanges | null): string[] =>
-  (changes?.deletions ?? [])
-    .map(({ approved: a }) =>
+// What a plan does with the records its version no longer has, as its id and its approval hold it:
+// each deletion by the record and, where it was read, its version then; each record it gives up by
+// its name. In a fixed order.
+export const removalKeys = (changes: PlannedChanges | null): string[] =>
+  [
+    ...(changes?.deletions ?? []).map(({ approved: a }) =>
       [a.table, "sysId" in a ? a.sysId : canonicalJson({ ...a.keys }), a.version ?? ""].join(" "),
-    )
-    .sort();
+    ),
+    ...(changes?.released ?? []).map((name) => `leave ${name}`),
+  ].sort();

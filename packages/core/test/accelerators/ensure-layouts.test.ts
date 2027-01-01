@@ -67,6 +67,32 @@ describe("reading the layouts the facts name (ADR-0042)", () => {
     expect([...files.keys()]).toEqual([other]);
   });
 
+  it("takes a list the module dropped out of its file, where somebody else adds the ones it keeps (ADR-0095)", async () => {
+    const path = "source/global/src/fluent/ensure-incident-relations.now.ts";
+    const kept = fact("Default view");
+    const dropped = { ...kept, list: "problem.first_reported_by_task" };
+    const entry = (f: ListFact) => `Record({\n    $id: '${ensureEntryId("itsm", f)}',\n})\n`;
+    const workspace = { [path]: `// Generated\n${entry(kept)}\n${entry(dropped)}` };
+    const { steps, files } = fakeSteps({ workspace });
+    const entries = [{ sysId: "f".repeat(32), relatedList: kept.list, position: 0 }];
+    const layouts = async () => [{ container: "a".repeat(32), view: "Default view", entries }];
+    const delivery = { modules: ["incident-relations"], record: "sections.json" };
+    const { written } = await ensureLayouts(
+      { steps: { ...steps, layouts } },
+      "itsm",
+      [kept],
+      delivery,
+      signal,
+    );
+    expect(files.get(path)).toBe(`// Generated\n${entry(kept)}`);
+    expect(written).toEqual([path]);
+
+    // Nothing of the module's is left in it: the file goes.
+    files.set(path, `// Generated\n${entry(dropped)}`);
+    await ensureLayouts({ steps: { ...steps, layouts } }, "itsm", [kept], delivery, signal);
+    expect(files.has(path)).toBe(false);
+  });
+
   it("finds the default view's container in the global domain, with its entries", async () => {
     const [state] = await readLayouts(instance().reader, [fact("Default view")], signal);
     expect(state).toEqual({

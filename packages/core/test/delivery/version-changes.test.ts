@@ -6,6 +6,7 @@ import {
   type Row,
   readUnits,
   unitDigest,
+  type VersionDependencies,
   versionChanges,
   withEntries,
 } from "@snagentic/core";
@@ -47,17 +48,51 @@ const onInstance = (fields: Partial<Row> = {}): Row => ({
 
 const SHIPPED = rule("Copy the location to the ticket");
 
-// The workspace as installed (`before`), the new version beside it (`after`), and the instance.
+// The record's versions, the newest first: what the install loaded, which holds only the fields
+// its definition names, and a save by each of these people since.
+function historyOf(
+  payloads: ReturnType<typeof unitSetup>["payloads"],
+  savedBy: readonly string[] = [],
+) {
+  const people = ["admin", ...savedBy];
+  const loaded = {
+    ...SHIPPED.head.fields,
+    sys_mod_count: "1",
+    sys_updated_on: "2026-10-16 06:30:48",
+  };
+  return people
+    .map((person, i): Row => {
+      const fields = i === 0 ? loaded : { ...loaded, sys_mod_count: String(i + 1) };
+      payloads.set(`v${i}`, {
+        unit: { ...SHIPPED, head: { ...SHIPPED.head, fields } },
+        published: true,
+      });
+      return {
+        sys_id: `v${i}`,
+        name: RULE,
+        payload: `v${i}`,
+        source_table: "sys_update_set",
+        sys_created_by: person,
+        sys_recorded_at: `a${i}`,
+      };
+    })
+    .reverse();
+}
+
+// The new version beside the workspace (`after`), and the instance.
 function versions(options: {
   readonly after: readonly BuiltUnit[];
   readonly row?: Row | null;
   readonly ledger?: Partial<LedgerEntry>;
   // What the modules installed outside the plan still have.
   readonly installed?: readonly BuiltUnit[];
+  // Who saved the record since it was installed.
+  readonly savedBy?: readonly string[];
 }) {
   const context = unitSetup();
   const row = options.row === undefined ? onInstance() : options.row;
   context.tables["sys_script"] = row === null ? [] : [row];
+  context.tables["sys_update_version"] = historyOf(context.payloads, options.savedBy);
   const helpers = scriptInclude("Helpers.");
   const entry = { build: unitDigest(SHIPPED), instance: VERSION, losses: [], ...options.ledger };
   const ledger = withEntries(
@@ -80,13 +115,22 @@ function versions(options: {
     reader: context.deps.reader,
     queries: context.fake.queries,
     signal,
-    before: workspaceOf([helpers, SHIPPED]),
+    decodeCapture: context.deps.decodeCapture,
     after: workspaceOf([helpers, ...options.after]),
     ...(installed === undefined ? {} : { installed: async () => workspaceOf(installed) }),
   };
 }
 
-const changesOf = (deps: ReturnType<typeof versions>) =>
+// That workspace, whose projects do not build.
+const broken = (authoring: VersionDependencies["after"]) => ({
+  ...authoring,
+  toolchain: {
+    ...authoring.toolchain,
+    build: async () => ({ ok: false as const, message: "ts2304: no such name" }),
+  },
+});
+
+const changesOf = (deps: VersionDependencies) =>
   versionChanges(deps, { instance: "dev", projects: [PROJECT] });
 
 describe("what a new version changes", () => {
@@ -130,19 +174,54 @@ describe("a record of ours the new version no longer has", () => {
     );
   });
 
-  it("goes when it was saved again with what it held, or put back as it was", async () => {
+  // What the record held when it was installed, as the ledger keeps it.
+  const contentThen = async () => {
     const context = unitSetup();
     context.tables["sys_script"] = [onInstance()];
     const copy = (await readUnits(context.deps.reader, [SHIPPED], signal)).get(RULE);
-    const content = copy == null ? "" : contentOf(copy);
-    const row = onInstance({ sys_mod_count: "4" });
-    const saved = await changesOf(versions({ after: [], row, ledger: { content } }));
+    return copy == null ? "" : contentOf(copy);
+  };
+
+  it("goes when only the account that installed it saved it again, holding what we wrote", async () => {
+    const content = await contentThen();
+    const row = onInstance({ sys_mod_count: "4", sys_updated_by: "admin" });
+    const savedBy = ["admin"];
+    const saved = await changesOf(versions({ after: [], row, savedBy, ledger: { content } }));
+    expect(saved.problems).toEqual([]);
     expect(saved.deletions.map((d) => d.approved)).toMatchObject([
       { sysId: RULE_ID, version: "4|2026-10-16 06:30:48" },
     ]);
-    const edited = onInstance({ sys_mod_count: "4", active: "false" });
-    const changed = await changesOf(versions({ after: [], row: edited, ledger: { content } }));
+    const edited = { ...row, active: "false" };
+    const changed = await changesOf(
+      versions({ after: [], row: edited, savedBy, ledger: { content } }),
+    );
     expect(changed.problems).toHaveLength(1);
+  });
+
+  it("stops when somebody else saved it, even where our definition says nothing", async () => {
+    const content = await contentThen();
+    const row = onInstance({
+      sys_mod_count: "4",
+      sys_updated_by: "admin",
+      filter_condition: "priority=1",
+    });
+    const savedBy = ["client.admin", "admin"];
+    const { deletions, problems } = await changesOf(
+      versions({ after: [], row, savedBy, ledger: { content } }),
+    );
+    expect(deletions).toEqual([]);
+    expect(problems).toMatchObject([{ kind: "drift", updateName: RULE }]);
+  });
+
+  it("stops when the record's history does not show what we installed", async () => {
+    const content = await contentThen();
+    const row = onInstance({ sys_mod_count: "4", sys_updated_by: "admin" });
+    const deps = versions({
+      after: [],
+      row,
+      ledger: { content, instance: "2|2026-10-16 06:30:48" },
+    });
+    expect((await changesOf(deps)).problems).toHaveLength(1);
   });
 
   it("is nothing when the instance no longer holds it", async () => {
@@ -157,6 +236,29 @@ describe("a record of ours the new version no longer has", () => {
   it("stays when a module installed outside the plan still has it: the record moved there", async () => {
     const { deletions, problems } = await changesOf(versions({ after: [], installed: [SHIPPED] }));
     expect({ deletions, problems }).toEqual({ deletions: [], problems: [] });
+  });
+
+  it("is never planned to go while the modules left out do not build", async () => {
+    const deps = versions({ after: [], installed: [SHIPPED] });
+    const installed = async () => ({ ...(await deps.installed?.()), ...broken(deps.after) });
+    const { deletions, problems } = await changesOf({ ...deps, installed });
+    expect(deletions).toEqual([]);
+    expect(problems).toEqual([
+      {
+        project: PROJECT,
+        updateName: "",
+        kind: "build",
+        reason: "with the installed modules this plan leaves out: ts2304: no such name",
+      },
+    ]);
+  });
+
+  it("is refused when it was the client's, adopted and then taken out of the source", async () => {
+    const { deletions, problems } = await changesOf(
+      versions({ after: [], ledger: { adopted: true } }),
+    );
+    expect(deletions).toEqual([]);
+    expect(problems).toMatchObject([{ kind: "removed", updateName: RULE }]);
   });
 });
 
@@ -186,19 +288,39 @@ describe("a record a Now.del names", () => {
 describe("a record of ServiceNow's the version no longer changes", () => {
   it("goes back to ServiceNow, and is never a deletion", async () => {
     const row = onInstance({ sys_package: "b".repeat(32) });
-    const { deletions, returned } = await changesOf(versions({ after: [], row }));
+    const { deletions, returned, released } = await changesOf(versions({ after: [], row }));
     expect(deletions).toEqual([]);
     expect(returned).toEqual([
       { table: "sys_script", name: "Copy the location to the ticket", restored: false },
     ]);
+    expect(released).toEqual([RULE]);
+  });
+
+  it("stays ours when a module installed outside the plan still changes it", async () => {
+    const row = onInstance({ sys_package: "b".repeat(32) });
+    const changes = await changesOf(versions({ after: [], row, installed: [SHIPPED] }));
+    expect(changes).toMatchObject({ returned: [], released: [], deletions: [] });
   });
 });
 
 describe("a version that does not build", () => {
+  it("is a problem when the workspace lost its project, and never an empty plan", async () => {
+    const deps = versions({ after: [SHIPPED] });
+    const projects = [PROJECT, "source/global"];
+    const changes = await versionChanges(deps, { instance: "dev", projects });
+    expect(changes.problems).toEqual([
+      {
+        project: "source/global",
+        updateName: "",
+        kind: "build",
+        reason: "the workspace has no Fluent project there: its now.config.json is missing",
+      },
+    ]);
+  });
+
   it("is a problem, with what the build said", async () => {
     const deps = versions({ after: [] });
-    const broken = { build: async () => ({ ok: false as const, message: "ts2304: no such name" }) };
-    const after = { ...deps.after, toolchain: { ...deps.after.toolchain, ...broken } };
+    const after = broken(deps.after);
     const { problems } = await versionChanges(
       { ...deps, after },
       { instance: "dev", projects: [PROJECT] },

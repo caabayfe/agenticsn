@@ -1,6 +1,12 @@
 import type { PackWorkspace, SourceVersion, VersionFacts, VersionRehearsal } from "@snagentic/core";
 
-const NOTHING: VersionFacts = { built: [], deletions: [], returned: [], problems: [] };
+const NOTHING: VersionFacts = {
+  built: [],
+  deletions: [],
+  returned: [],
+  released: [],
+  problems: [],
+};
 
 // The build of a version beside the workspace, in memory: it finds `facts`, and keeps what it
 // was asked.

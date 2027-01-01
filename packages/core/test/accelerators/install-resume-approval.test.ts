@@ -206,10 +206,20 @@ describe("resuming an install runs the approved plan (spec 014, F7)", () => {
       const more = { ...deps({ steps, journal }), ...deleting(other) };
       await expect(installPack(more, confirmed)).rejects.toMatchObject({
         code: "install-resume-changed",
-        message: expect.stringContaining("it would delete 1 record(s) nobody approved"),
+        message: expect.stringContaining(
+          "it would delete or give back 1 record(s) nobody approved",
+        ),
       });
       expect(calls).toEqual([]);
     }
+  });
+
+  it("refuses to resume when it would give back a record nobody approved (ADR-0095)", async () => {
+    const { journal, confirmed } = await stoppedDeleting();
+    const { rehearsal } = memoryRehearsal({ released: ["sys_script_four"] });
+    await expect(installPack({ ...deps({ journal }), rehearsal }, confirmed)).rejects.toMatchObject(
+      { code: "install-resume-changed" },
+    );
   });
 
   it("still resumes when only the instance moved on since the plan was approved", async () => {

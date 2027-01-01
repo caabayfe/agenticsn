@@ -58,6 +58,7 @@ export interface VersionFacts {
   readonly built: readonly BuiltRecord[];
   readonly deletions: readonly PlannedDeletion[];
   readonly returned: readonly ReturnedRecord[];
+  readonly released: readonly string[];
   // What keeps the version from being compared, or a record of it from going.
   readonly problems: readonly { readonly kind: "build" | "record"; readonly reason: string }[];
 }

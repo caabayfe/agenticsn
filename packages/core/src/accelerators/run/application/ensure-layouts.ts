@@ -8,6 +8,7 @@ import {
   isFormFieldFact,
   isListFact,
   type ListFact,
+  withoutDropped,
 } from "../../layouts/domain/ensure";
 import type { InstallSteps } from "../ports";
 import { ensureForms, type FormDelivery } from "./ensure-forms";
@@ -68,11 +69,12 @@ async function ensureLists(
   readonly written: readonly string[];
   readonly recheckUnits: readonly string[];
 }> {
-  const { written, recheckUnits } =
+  const { written, recheckUnits, without } =
     facts.length === 0
-      ? { written: [], recheckUnits: [] }
+      ? { written: [], recheckUnits: [], without: [] }
       : await writeEntries(deps, pack, facts, signal);
-  const empty = modules.filter((id) => !facts.some((fact) => fact.capability === id));
+  const none = modules.filter((id) => !facts.some((fact) => fact.capability === id));
+  const empty = [...none, ...without];
   const removed = [...(await removeContainerFiles(deps)), ...(await removeLists(deps, empty))];
   if (written.length + removed.length > 0) {
     await deps.steps.commit(
@@ -83,34 +85,44 @@ async function ensureLists(
   return { adoptions: [], written, recheckUnits };
 }
 
+// Writes each module's entries: the files written, the units to read again, and the modules whose
+// file holds none any more.
 async function writeEntries(
   deps: { readonly steps: ListSteps },
   pack: string,
   facts: readonly ListFact[],
   signal: AbortSignal,
-): Promise<{ written: string[]; recheckUnits: string[] }> {
+): Promise<{ written: string[]; recheckUnits: string[]; without: string[] }> {
   const states = await deps.steps.layouts(facts, signal);
   const resolved = facts.flatMap((fact, i) => {
     const state = states[i];
     return state === undefined ? [] : [{ fact, state }];
   });
   const written: string[] = [];
+  const without: string[] = [];
   for (const module of [...new Set(facts.map((f) => f.capability))]) {
     const source = ensureSource(
       pack,
       module,
       resolved.filter((r) => r.fact.capability === module),
     );
-    if (source.text === "") continue;
     const path = ensureFilePath(module);
-    await deps.steps.writeFile(path, source.text);
-    written.push(path);
+    const held = await deps.steps.readFile(path);
+    // Nothing to add, where somebody else adds every list: the file keeps the entries it has,
+    // without those of the lists the module dropped (ADR-0095).
+    const own = facts.filter((f) => f.capability === module).map((f) => ensureEntryId(pack, f));
+    const text = source.text || withoutDropped(held ?? "", new Set(own));
+    if (text === null) without.push(module);
+    else if (source.text !== "" || text !== held) {
+      await deps.steps.writeFile(path, text);
+      written.push(path);
+    }
   }
   const recheckUnits = resolved.flatMap(({ fact, state }) => {
     const id = ensureEntryId(pack, fact);
     return factStatus(fact, state, id) === "missing" ? [`sys_ui_related_list_entry_${id}`] : [];
   });
-  return { written, recheckUnits };
+  return { written, recheckUnits, without };
 }
 
 const FLUENT = "source/global/src/fluent";

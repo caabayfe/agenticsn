@@ -131,15 +131,20 @@ export async function plannedVersion(
   const installed = await installedIn(deps, query.instance.name);
   const planned = modules.map((m) => m.id);
   const files = await dropped(deps, manifest, planned, installed);
+  const removed = files.removed.map((file) => file.path);
   const edited = new Set(
-    files.removed.length === 0 ? [] : await deps.workspace.edited(manifest.id, files.removed),
+    removed.length === 0 ? [] : await deps.workspace.edited(manifest.id, removed),
   );
   const branch = deps.workspace.branch(manifest.id);
   const version: SourceVersion = {
     pack: manifest.id,
     files: await shippedBy(deps, manifest.id, planned),
-    removed: files.removed.filter((path) => !edited.has(path)),
-    rewritten: rewritten(manifest.id, modules, files.modules),
+    removed: removed.filter((path) => !edited.has(path)),
+    rewritten: rewritten(
+      manifest.id,
+      modules,
+      files.modules.map((m) => m.id),
+    ),
   };
   const aside = await leftAside(deps, manifest.id, planned, installed);
   const found = await deps.rehearsal.compare(version, aside, query.signal);

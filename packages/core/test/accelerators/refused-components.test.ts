@@ -32,6 +32,7 @@ const PLAN = {
       { entity: "eb", module: "b" },
     ],
   },
+  dropped: { removed: [], waiting: [], modules: [] },
 } as unknown as InstallPlan;
 
 describe("the plan without refused components", () => {

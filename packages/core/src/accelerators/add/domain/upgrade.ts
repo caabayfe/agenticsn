@@ -10,6 +10,8 @@ export interface PreviousAdd {
   readonly kept: readonly string[];
   // The module each of them came with; absent for what snagentic 2.45 and earlier wrote.
   readonly owners?: ReadonlyMap<string, string>;
+  // Paths earlier adds wrote that a later one took away.
+  readonly dropped?: readonly string[];
 }
 
 export interface Carried {
@@ -41,14 +43,19 @@ const isSource = (path: string) => /^source\/[^/]+\/src\//.test(path);
 export const noLongerShipped = (previous: PreviousAdd, shipped: readonly string[]) =>
   carried(previous, shipped).keep.filter(isSource);
 
+// The modules this version delivers that something leaves the workspace with.
+interface Leaving {
+  readonly with: readonly string[];
+}
+
 export interface DroppedFiles {
   // Those the install takes away.
-  readonly removed: readonly string[];
+  readonly removed: readonly (Leaving & { readonly path: string })[];
   // Those that stay until the plan holds the modules they came with.
   readonly waiting: readonly string[];
   // The installed modules this version no longer has at all, once the plan holds all the others:
   // what the install generated for them goes too.
-  readonly modules: readonly string[];
+  readonly modules: readonly (Leaving & { readonly id: string })[];
 }
 
 // A dropped file goes with its module's new version, never before it: the workspace's source for
@@ -68,18 +75,30 @@ export function droppedFiles(
 ): DroppedFiles {
   const planned = new Set(plan.planned);
   const shipped = new Set(plan.shipped);
-  const whole = plan.installed.every((id) => planned.has(id) || !shipped.has(id));
-  const goes = (path: string) => {
+  const whole = plan.installed.filter((id) => shipped.has(id));
+  const comesWith = (path: string) => {
     const owner = plan.owners.get(path);
-    return owner !== undefined && shipped.has(owner) ? planned.has(owner) : whole;
+    return owner !== undefined && shipped.has(owner) ? [owner] : whole;
   };
-  const sorted = [...paths].sort();
+  const retired = plan.installed.filter((id) => !shipped.has(id) && !plan.elsewhere.includes(id));
+  const all: DroppedFiles = {
+    removed: [...paths].sort().map((path) => ({ path, with: comesWith(path) })),
+    waiting: [],
+    modules: [...retired].sort().map((id) => ({ id, with: whole })),
+  };
+  const missing = [...new Set([...whole, ...plan.owners.values()])].filter((m) => !planned.has(m));
+  return withoutDelivery(all, new Set(missing.filter((m) => shipped.has(m))));
+}
+
+// What still goes when these modules are not delivered: a module left out while the install runs
+// keeps the source it had, so the files its new version drops wait with it.
+export function withoutDelivery(files: DroppedFiles, left: ReadonlySet<string>): DroppedFiles {
+  const goes = (item: Leaving) => !item.with.some((id) => left.has(id));
+  const stay = files.removed.filter((file) => !goes(file)).map((file) => file.path);
   return {
-    removed: sorted.filter(goes),
-    waiting: sorted.filter((path) => !goes(path)),
-    modules: whole
-      ? plan.installed.filter((id) => !shipped.has(id) && !plan.elsewhere.includes(id)).sort()
-      : [],
+    removed: files.removed.filter(goes),
+    waiting: [...files.waiting, ...stay].sort(),
+    modules: files.modules.filter(goes),
   };
 }
 

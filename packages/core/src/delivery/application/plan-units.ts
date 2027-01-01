@@ -9,7 +9,7 @@ import {
   type RecordHolder,
   type UpdateSetDependencies,
 } from "../../updatesets/index";
-import type { ApprovedDeletion } from "../domain/approved-deletions";
+import type { ApprovedRemovals } from "../domain/approved-deletions";
 import { batchUpdateSets, inBatch } from "../domain/batch";
 import type { GateResult } from "../domain/gate";
 import { type PlannedUnit, type UnitProblem, unitPlanId } from "../domain/unit-plan";
@@ -39,8 +39,9 @@ export interface UnitPlanQuery {
 export interface UnitPlanDependencies {
   // Live ensure facts already observed missing by the installer (ADR-0042).
   readonly recheckUnits?: readonly string[];
-  // The deletions an installer's approved plan lists: no other deletion is sent (ADR-0038).
-  readonly approvedDeletions?: readonly ApprovedDeletion[];
+  // What an installer's approved plan does with the records its version no longer has: no other is
+  // deleted, given back or forgotten (ADR-0038, ADR-0095).
+  readonly approvedRemovals?: ApprovedRemovals;
   readonly authoring: {
     readonly workspace: AuthoringWorkspace;
     readonly toolchain: FluentToolchain;
@@ -82,7 +83,8 @@ export interface UnitPushPlan {
   readonly label: string;
   readonly updateSets: readonly string[];
   readonly units: readonly PlannedUnit[];
-  // Deletions the installer's approved plan does not list: not sent, still pending.
+  // What the installer's approved plan does not list of the records the source no longer has: not
+  // sent, still pending.
   readonly withheld?: readonly PlannedUnit[];
   readonly problems: readonly UnitProblem[];
   readonly gate: GateResult;
@@ -207,7 +209,7 @@ export async function computeUnitPlan(
   problems.push(...scoped.problems);
   const valued = await withoutCutValues(deps.reader, scoped.loads, deps.signal);
   problems.push(...valued.problems);
-  const { loads, withheld, ...approval } = withinApproved(valued.loads, deps.approvedDeletions);
+  const { loads, withheld, ...approval } = withinApproved(valued.loads, deps.approvedRemovals);
   problems.push(...approval.problems);
   const units = loads.flatMap((load) => load.units);
   const base = (await deps.workspace.mirrorCommit()) ?? "HEAD";

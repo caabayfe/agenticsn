@@ -7,7 +7,7 @@ import type { FormFieldFact, SectionState } from "../layouts/domain/ensure-form"
 import type { PlatformAction } from "../pack/domain/manifest-types";
 import type { OpenSet } from "../plan/domain/earlier-sets";
 import type { InstallRecord } from "../plan/domain/install-record";
-import type { ApprovedRecord } from "../plan/domain/planned-changes";
+import type { PlannedRemovals } from "../plan/domain/planned-changes";
 import type { AffectedCounter, SettingRow } from "../plan/ports";
 import type { StopKind } from "./domain/install-stop";
 import type { SavedRecord } from "./domain/saved-since";
@@ -105,14 +105,14 @@ export interface InstallSteps extends ComponentSteps {
   ): Promise<readonly { readonly table: string; readonly sysId: string }[]>;
   // plan_push under `label`. A record held only in update sets of `own` labels (this install's
   // own, from an earlier run) is no collision: the install changes its own records. The plan
-  // builds the whole workspace, which other packs and modules share: it deletes only the records
-  // `scope.deletions` names, those the approved install plan lists.
+  // builds the whole workspace, which other packs and modules share: of the records the build no
+  // longer has, it touches only those `scope.removals` names, as the approved install plan does.
   planPush(
     label: string,
     signal: AbortSignal,
     own: readonly string[],
     scope: {
-      readonly deletions: readonly ApprovedRecord[];
+      readonly removals: PlannedRemovals;
       // Units observed missing on the instance, planned whatever their ledger says (ADR-0042).
       readonly recheckUnits?: readonly string[];
     },
@@ -123,8 +123,8 @@ export interface InstallSteps extends ComponentSteps {
     readonly problems: readonly string[];
     // What those problems mean for the person; "other" where there are none.
     readonly stop: StopKind;
-    // Deletions the workspace holds that `scope.deletions` does not name, as "<table> <name>":
-    // not pushed, left pending for the install that lists them.
+    // Those `scope.removals` does not name, as "<table> <name>": not pushed, left pending for the
+    // install that lists them.
     readonly withheld: readonly string[];
   }>;
   push(

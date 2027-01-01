@@ -20,13 +20,13 @@ export function unitPlanDependencies(
   // An install's observations for its step (never a command's input).
   observed: InstallHints = {},
 ): UnitPlanDependencies {
-  const { recheckUnits, approvedDeletions } = observed;
+  const { recheckUnits, approvedRemovals } = observed;
   const { root, reader, pager } = connection;
   const instance = InstanceName.parse(connection.name);
   return {
     authoring: context.authoring(root),
     ...(recheckUnits === undefined ? {} : { recheckUnits }),
-    ...(approvedDeletions === undefined ? {} : { approvedDeletions }),
+    ...(approvedRemovals === undefined ? {} : { approvedRemovals }),
     reader,
     journal: context.pushJournal(root, instance),
     url: connection.profile.url,

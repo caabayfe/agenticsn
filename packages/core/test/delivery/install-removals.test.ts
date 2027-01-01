@@ -52,9 +52,16 @@ function withRemoved(modCount = "1") {
   return context;
 }
 
-const approving = (context: ReturnType<typeof withRemoved>, version: string) => ({
+const approving = (
+  context: ReturnType<typeof withRemoved>,
+  version: string,
+  released: readonly string[] = [],
+) => ({
   ...context.deps,
-  approvedDeletions: [{ table: "sys_script", sysId: RULE_ID, version }],
+  approvedRemovals: {
+    deletions: [{ table: "sys_script", sysId: RULE_ID, version }],
+    released,
+  },
 });
 
 describe("a record an accelerator's new version no longer has", () => {
@@ -103,9 +110,21 @@ describe("a record of ServiceNow's the new version no longer changes", () => {
     context.tables["sys_update_version"] = [
       { sys_id: "v1", name: RULE, source_table: "sys_upgrade_history", payload: "" },
     ];
-    const { plan } = await computeUnitPlan(approving(context, VERSION), QUERY);
+    const { plan } = await computeUnitPlan(approving(context, VERSION, [RULE]), QUERY);
     expect(plan.units).toMatchObject([{ operation: "forget", updateName: RULE }]);
     expect(plan.units[0]?.reason).toContain("left as it is");
+  });
+
+  // It moved to a module a later step brings, or one the plan leaves out: giving it back here
+  // would undo that module's change, and its next install would take the record for a client's.
+  it("is neither given back nor forgotten when the approved plan does not say so", async () => {
+    const context = withRemoved();
+    context.tables["sys_update_version"] = [
+      { sys_id: "v1", name: RULE, source_table: "sys_upgrade_history", payload: "" },
+    ];
+    const { plan } = await computeUnitPlan(approving(context, VERSION), QUERY);
+    expect(plan.units).toEqual([]);
+    expect(plan.withheld?.map((u) => u.updateName).sort()).toEqual([OTHER, RULE]);
   });
 
   it("is refused when its history cannot be read: nothing says whose it is", async () => {
@@ -121,6 +140,50 @@ describe("a record of ServiceNow's the new version no longer changes", () => {
     const { plan } = await computeUnitPlan({ ...approving(context, VERSION), reader }, QUERY);
     expect(plan.units).toEqual([]);
     expect(plan.problems.map((p) => p.kind)).toEqual(["removed", "removed"]);
+  });
+});
+
+// The push loaded the deletion, and stopped before it read the instance back.
+describe("a deletion that arrived and was never confirmed", () => {
+  const interrupted = async (captured: boolean) => {
+    const context = withRemoved();
+    const deps = approving(context, VERSION);
+    const { plan } = await computeUnitPlan(deps, QUERY);
+    const load = context.deps.installer.load;
+    const installer = {
+      ...context.deps.installer,
+      load: async (...args: Parameters<typeof load>) => {
+        await load(...args);
+        throw new Error("the connection was lost");
+      },
+    };
+    const push = { ...QUERY, planId: plan.planId, confirm: true };
+    await expect(pushUnits({ ...deps, installer }, push)).rejects.toThrow("connection was lost");
+    if (!captured) context.tables["sys_update_xml"] = [];
+    return { context, deps };
+  };
+
+  it("is finished by the next plan: the record is gone and its update set holds the deletion", async () => {
+    for (const recoverPending of [false, true]) {
+      const { context, deps } = await interrupted(true);
+      const query = { ...QUERY, recoverPending };
+      const { plan } = await computeUnitPlan(deps, query);
+      expect(plan.problems).toEqual([]);
+      expect(plan.units.map((u) => [u.operation, u.updateName])).toEqual([["forget", RULE]]);
+      const pushed = await pushUnits(deps, { ...query, planId: plan.planId, confirm: true });
+      expect(pushed).toMatchObject({ notApplied: 0, notCaptured: 0 });
+      expect(await context.journal.read()).toBeNull();
+      const ledger = await context.authoring.workspace.readLedger(context.project);
+      expect(ledger.get("dev")?.has(RULE)).toBe(false);
+    }
+  });
+
+  it("stops, with the way out, when its update set does not hold the deletion", async () => {
+    const { deps } = await interrupted(false);
+    const { plan } = await computeUnitPlan(deps, QUERY);
+    expect(plan.ready).toBe(false);
+    expect(plan.problems).toMatchObject([{ updateName: RULE, cause: "unfinished-delivery" }]);
+    expect(plan.problems[0]?.reason).toContain("--abandon-pending");
   });
 });
 

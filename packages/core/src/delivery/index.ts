@@ -69,7 +69,7 @@ export {
   versionChanges,
 } from "./application/version-changes";
 export type { AbandonedOutcome, AbandonedUnit } from "./domain/abandoned-delivery";
-export type { ApprovedDeletion } from "./domain/approved-deletions";
+export type { ApprovedDeletion, ApprovedRemovals } from "./domain/approved-deletions";
 export { inBatch } from "./domain/batch";
 export { deletionOf } from "./domain/deletion-unit";
 export {

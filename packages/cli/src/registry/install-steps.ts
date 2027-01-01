@@ -141,7 +141,7 @@ function deliverySteps(
     async planPush(label, _signal, own, scope) {
       observed.set(label, {
         recheckUnits: scope.recheckUnits ?? [],
-        approvedDeletions: scope.deletions,
+        approvedRemovals: scope.removals,
       });
       let out = await call(planPush, { instance, label }, observed.get(label));
       const ours = out.collisions.every((c) =>

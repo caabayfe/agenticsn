@@ -81,6 +81,8 @@ describe("adopt (ADR-0031 item 3)", () => {
       ?.get("pdi2")
       ?.get(`sys_script_include_${SCRIPT_INCLUDE_ID}`);
     expect(entry?.instance).toBe("1|2026-10-16 06:30:48");
+    // The client's own: no accelerator's install may take it for one it put there (ADR-0095).
+    expect(entry?.adopted).toBe(true);
   });
 
   it("accepts the SDK's known losses and records them", async () => {

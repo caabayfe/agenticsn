@@ -49,7 +49,11 @@ function refusal(project: SourceProject, name: string): UnitProblem {
   };
 }
 
-function forget(project: SourceProject, { record, entry, row = {} }: Kept): PlannedUnit {
+function forget(
+  project: SourceProject,
+  { record, entry, row = {} }: Kept,
+  released?: PlannedUnit["released"],
+): PlannedUnit {
   return {
     project: project.path,
     scope: project.scope,
@@ -67,6 +71,7 @@ function forget(project: SourceProject, { record, entry, row = {} }: Kept): Plan
     ledger: entry.instance,
     version: null,
     removes: null,
+    ...(released === undefined ? {} : { released }),
   };
 }
 
@@ -139,7 +144,9 @@ async function sorted(
     const entry = entries.get(record.updateName);
     if (entry === undefined) continue;
     const row = held.get(record.updateName);
-    const outcome = renamed.has(record.updateName) ? "forget" : ownerOf(record.updateName);
+    const owner = renamed.has(record.updateName) ? "forget" : ownerOf(record.updateName);
+    // The client's own record, adopted: no accelerator put it there.
+    const outcome = owner === "own" && entry.adopted === true ? "refuse" : owner;
     result[outcome].push({ record, entry, ...(row ? { row } : {}) });
   }
   return result;
@@ -156,7 +163,10 @@ export async function removedDefinitions(
   const tables = [...new Set([...own, ...shipped].map((kept) => kept.record.table))];
   const unscoped = await unscopedOf(reader, tables, signal);
   const data = own.filter((kept) => unscoped.has(kept.record.table));
-  const planned = [...rest.forget, ...data].map((kept) => forget(project, kept));
+  const planned = [
+    ...rest.forget.map((kept) => forget(project, kept)),
+    ...data.map((kept) => forget(project, kept, "data")),
+  ];
   const built = new Map<string, { unit: BuiltUnit; xml: string }>();
   // The project's own records still on the instance: deleted by the rule, or refused.
   const mine = own.filter((kept) => !unscoped.has(kept.record.table));
@@ -169,7 +179,7 @@ export async function removedDefinitions(
     built.set(unit.updateName, deletion);
   }
   for (const kept of shipped) {
-    const unit = forget(project, kept);
+    const unit = forget(project, kept, "shipped");
     // Data stays data (ADR-0060), and a unit named by its keys has no version to restore.
     const outcome =
       unscoped.has(kept.record.table) || kept.record.sysId === ""

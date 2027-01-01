@@ -9,6 +9,7 @@ const NOTHING: PlannedChanges = {
   updated: { work: 0, lists: 0, tests: 0 },
   theirs: [],
   deletions: [],
+  released: [],
   returned: [],
   unset: [],
 };

@@ -15,7 +15,7 @@ import type { ExistingCount } from "./existing-records";
 import type { MetRequirement } from "./install-requirements";
 import type { PlannedSetting } from "./install-settings";
 import type { PlanWarning } from "./plan-warning";
-import { deletionKeys, type PlannedChanges } from "./planned-changes";
+import { type PlannedChanges, removalKeys } from "./planned-changes";
 import { updateKey } from "./planned-updates";
 
 // The install plan a platform admin approves by its id before anything changes (ADR-0038,
@@ -235,7 +235,7 @@ export function installPlanId(plan: Omit<InstallPlan, "planId">): string {
       ...(plan.data.domain.separated ? { domain: plan.data.domain.sysId } : {}),
     },
     // Absent when none, so those plans keep the ids they had.
-    ...(deletionKeys(plan.changes).length === 0 ? {} : { deletions: deletionKeys(plan.changes) }),
+    ...(removalKeys(plan.changes).length === 0 ? {} : { removals: removalKeys(plan.changes) }),
     basis: { mirrorCommit: plan.basis.mirrorCommit, content: plan.basis.content },
   });
   return sha256Hex(material).slice(0, 16);

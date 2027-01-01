@@ -1,12 +1,20 @@
 import type { AuthoringWorkspace, FluentToolchain } from "../../../authoring/index";
 import type { InstanceReader } from "../../../connection/index";
-import { type CaptureDecoder, versionChanges } from "../../../delivery/index";
+import { type CaptureDecoder, type UnitProblem, versionChanges } from "../../../delivery/index";
 import type { PackWorkspace, SourceCopy, SourceVersion } from "../../add/ports";
 import type { VersionFacts, VersionRehearsal } from "../ports";
 
 interface Authoring {
   readonly workspace: AuthoringWorkspace;
   readonly toolchain: FluentToolchain;
+}
+
+// A problem as the install plan says it: a record whose definition is gone goes by its name.
+function planProblem({ kind, project, updateName, reason }: UnitProblem) {
+  if (kind === "build")
+    return { kind, reason: `${project} does not build with this version: ${reason}` };
+  const what = kind === "removed" ? `${updateName}: ${reason}` : reason;
+  return { kind: "record" as const, reason: what };
 }
 
 // Builds a version in a copy of the workspace's source and compares it with what the workspace
@@ -41,7 +49,6 @@ export function versionRehearsal(deps: {
             reader: deps.reader,
             decodeCapture: deps.decodeCapture,
             signal,
-            before: deps.authoring(deps.root),
             after: deps.authoring(after.root),
             ...(installed.length === 0 ? {} : { installed: withInstalled }),
           },
@@ -49,11 +56,7 @@ export function versionRehearsal(deps: {
         );
         return {
           ...changes,
-          problems: problems.map(({ kind, project, reason }) =>
-            kind === "build"
-              ? { kind, reason: `${project} does not build with this version: ${reason}` }
-              : { kind: "record", reason },
-          ),
+          problems: problems.map(planProblem),
         };
       } finally {
         await Promise.all(copies.map((copy) => copy.close()));

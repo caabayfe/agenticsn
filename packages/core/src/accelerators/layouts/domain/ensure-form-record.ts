@@ -1,5 +1,5 @@
 import { fieldOf, fieldsOf } from "../../../kernel/untyped";
-import type { ListColumnRecord } from "./ensure-column";
+import type { ColumnList, ListColumnRecord } from "./ensure-column";
 import { type FormFieldFact, formFieldId, type SectionState } from "./ensure-form";
 
 // Removal for form_field facts (form-field-plan.md, section 4 item 6): a fact dropped from a
@@ -23,19 +23,30 @@ export interface FormSectionRecord {
 export const formRecordPath = (instance: string, pack: string) =>
   `accelerators/installs/${instance}/${pack}-form-sections.json`;
 
+const sectionFile = (sysId: string) => `ensure-section-${sysId}.now.ts`;
+
+type NamedList = Pick<ColumnList, "table" | "view">;
+
+// A list by its table and view: its id changes each time a person saves its layout (pdi15,
+// 2027-01-02), and a second file for the same list stops the build.
+const columnsFile = ({ table, view }: NamedList) =>
+  `ensure-columns-${table}-${view.replace(/[^A-Za-z0-9_]+/g, "-")}.now.ts`;
+
 // The file an install restates a section or a list in, in the project of the scope that owns it.
 export const sectionFilePath = (project: string, sysId: string) =>
-  `${project}/src/fluent/ensure-section-${sysId}.now.ts`;
+  `${project}/src/fluent/${sectionFile(sysId)}`;
 
-export const columnsFilePath = (project: string, sysId: string) =>
-  `${project}/src/fluent/ensure-columns-${sysId}.now.ts`;
+export const columnsFilePath = (project: string, list: NamedList) =>
+  `${project}/src/fluent/${columnsFile(list)}`;
 
-const RESTATED_FILE =
-  /^source\/[^/]+\/src\/fluent\/ensure-(?:section|columns)-([0-9a-f]{32})\.now\.ts$/;
-
-// The section or list a workspace file restates, when it is one an install writes; null otherwise.
-export const restatedInFile = (path: string): string | null =>
-  RESTATED_FILE.exec(path)?.[1] ?? null;
+// Whether a workspace file is one the installs of this record restated a section or a list in.
+export function restatedBy(record: string | null): (path: string) => boolean {
+  const files = new Set([
+    ...formRecordOf(record).map((r) => sectionFile(r.sysId)),
+    ...listRecordOf(record).map(columnsFile),
+  ]);
+  return (path) => files.has(/^source\/[^/]+\/src\/fluent\/([^/]+)$/.exec(path)?.[1] ?? "");
+}
 
 const SECTION_KEYS = ["module", "sysId", "table", "view", "caption"] as const;
 const LIST_KEYS = ["module", "sysId", "table", "view", "column", "inPlaceOf"] as const;

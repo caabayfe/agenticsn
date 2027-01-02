@@ -1615,7 +1615,7 @@ describe("fields a module adds to shipped forms (ADR-0042 form_field)", () => {
 describe("a module that changes a column of a list (ADR-0042 list_column)", () => {
   const LIST = "31be35ff43985610271d1febb7b8f2ed";
   const RECORD = "accelerators/installs/pdi2/itsm-form-sections.json";
-  const PATH = `source/sn_sow_inc/src/fluent/ensure-columns-${LIST}.now.ts`;
+  const PATH = "source/sn_sow_inc/src/fluent/ensure-columns-incident-sow.now.ts";
   const FACT = {
     kind: "list_column",
     table: "incident",
@@ -1784,6 +1784,27 @@ describe("a module that changes a column of a list (ADR-0042 list_column)", () =
       expect(plan).not.toContain("put back by this install");
       expect(plan).not.toContain("the list shows neither");
     });
+  });
+
+  // Saving a list's layout on pdi15 (2027-01-02) deleted the list and made another, every id new:
+  // a second source for it would stop the build.
+  it("writes a list the client saved again over its earlier source, whatever its id is now", async () => {
+    const saved = "9c5b40a1932d9f1004d5b70b6aba10a5";
+    const { files, result } = await run({
+      columnList: (view: string) => ({
+        ...columnList(["number", "active", "business_service"])(view),
+        sysId: saved,
+      }),
+      workspace: {
+        [RECORD]: JSON.stringify({ sections: [], lists: [SWAP] }),
+        [PATH]: "the list as the last install left it",
+      },
+    });
+    expect(result.stopped).toBeNull();
+    expect([...files.keys()].filter((p) => p.includes("ensure-columns-"))).toEqual([PATH]);
+    expect(files.get(PATH)).toContain("element: 'active', position: 1 }");
+    expect(files.get(PATH)).toContain("element: 'service_offering', position: 2 }");
+    expect(JSON.parse(files.get(RECORD) ?? "{}").lists).toEqual([{ ...SWAP, sysId: saved }]);
   });
 
   it("keeps what another module of the pack changed in the record", async () => {

@@ -54,6 +54,11 @@ stay. It does nothing when the list shows the new column already, or no longer s
 and the plan says which. When a later version drops the fact, the old column
 gets its place back, and the plan names it.
 
+Saving a list's layout on the instance deletes the list and makes another with a new sys_id (seen
+on pdi15, 2027-01-02), and the SDK's `keys.ts` keeps the first one. So the generated source is one
+file per table and view, and its columns name the list by reference: a list the client saved again
+is written over its earlier source, and loads whole.
+
 Nothing else is free-form. A new kind is a small operation, tested on its own, added by a change
 to this ADR's list.
 

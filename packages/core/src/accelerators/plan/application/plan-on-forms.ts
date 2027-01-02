@@ -7,14 +7,17 @@ import {
   isListFact,
 } from "../../layouts/domain/ensure";
 import {
+  type ColumnList,
   droppedSwaps,
   type ListColumnFact,
   type ListColumnRecord,
   listColumnId,
   listColumnStatus,
+  placedColumns,
+  recordedColumnId,
 } from "../../layouts/domain/ensure-column";
 import { formFieldId } from "../../layouts/domain/ensure-form";
-import type { LayoutReader } from "../../layouts/ports";
+import type { LayoutReader, ListTarget } from "../../layouts/ports";
 import type { BuiltRecord, OnForms } from "../domain/planned-changes";
 
 function ownId(pack: string, fact: EnsureFact): string {
@@ -22,29 +25,60 @@ function ownId(pack: string, fact: EnsureFact): string {
   return isFormFieldFact(fact) ? formFieldId(pack, fact) : listColumnId(pack, fact);
 }
 
-// The recorded swaps this version drops, where the list still shows ours.
-async function putBack(
+const targetKey = ({ table, view }: ListTarget) => `${table}\u0000${view}`;
+
+const shows = (list: ColumnList | undefined, column: string, sysId?: string) =>
+  list?.columns.some((c) => c.column === column && (sysId === undefined || c.sysId === sysId)) ??
+  false;
+
+// How each swap leaves its list (ADR-0042), worked out as the install does it: first the swaps
+// this version drops are undone, then the new ones are made. `held` ones are in the build.
+async function plannedColumns(
   reader: LayoutReader | undefined,
   pack: string,
-  swaps: readonly ListColumnRecord[],
+  swaps: {
+    readonly facts: readonly ListColumnFact[];
+    readonly dropped: readonly ListColumnRecord[];
+  },
+  held: (fact: ListColumnFact) => boolean,
   signal: AbortSignal,
 ): Promise<OnForms["columns"]> {
-  const facts = swaps.map(
-    ({ module: capability, sysId: _, ...swap }): ListColumnFact => ({
-      ...swap,
-      capability,
-      kind: "list_column",
-      note: "this version no longer changes it",
-    }),
+  const targets = [...swaps.facts.filter((fact) => !held(fact)), ...swaps.dropped];
+  const wanted = [...new Map(targets.map((target) => [targetKey(target), target])).values()];
+  const read = wanted.length === 0 ? [] : await reader?.columnLists(wanted, signal);
+  const lists = new Map((read ?? []).map((list) => [targetKey(list), list]));
+  const leaving = swaps.dropped.filter((record) =>
+    shows(lists.get(targetKey(record)), record.column, recordedColumnId(pack, record)),
   );
-  if (reader === undefined) return [];
-  const columns = await reader.columnLists(facts, signal);
-  return facts.flatMap((fact, i) => {
+  // Where a new swap takes the place of a dropped one, the column that goes is the dropped one's.
+  const replaced = new Set<ListColumnRecord>();
+  const made = swaps.facts.map((fact): OnForms["columns"][number] => {
+    const list = lists.get(targetKey(fact));
+    if (held(fact)) return { fact, status: "ours" };
+    if (list === undefined) return { fact, status: reader === undefined ? "missing" : "absent" };
+    const here = leaving.filter((record) => targetKey(record) === targetKey(fact));
+    const columns = placedColumns(pack, list, [], here);
     const own = listColumnId(pack, fact);
-    const list = columns[i];
-    const ours = list !== undefined && listColumnStatus(fact, list, own) === "ours";
-    return ours ? [{ fact, status: "put-back" as const }] : [];
+    const status = listColumnStatus(fact, { sysId: list.sysId, columns }, own);
+    const goes = here.find((record) => record.inPlaceOf === fact.inPlaceOf);
+    if (status !== "missing" || goes === undefined || shows(list, fact.inPlaceOf))
+      return { fact, status };
+    replaced.add(goes);
+    return { fact: { ...fact, inPlaceOf: goes.column }, status };
   });
+  const back = leaving.filter((record) => !replaced.has(record));
+  return [
+    ...made,
+    ...back.map(({ module: capability, sysId: _, ...swap }) => ({
+      fact: {
+        ...swap,
+        capability,
+        kind: "list_column" as const,
+        note: "this version no longer changes it",
+      },
+      status: "put-back" as const,
+    })),
+  ];
 }
 
 // What the version puts on ServiceNow's forms and lists (ADR-0095). What an earlier install put
@@ -71,9 +105,8 @@ export async function plannedOnForms(
       .map((record) => record.sysId),
   );
   const held = (fact: EnsureFact) => built.has(ownId(there.pack, fact));
-  const unread = (fact: EnsureFact) =>
-    held(fact) || (!isListColumnFact(fact) && !there.installed.includes(fact.capability));
-  const unsure = facts.filter((fact) => !unread(fact));
+  const unread = (fact: EnsureFact) => held(fact) || !there.installed.includes(fact.capability);
+  const unsure = facts.filter((fact) => !isListColumnFact(fact) && !unread(fact));
   const read = reader === undefined ? [] : await factStatuses(reader, there.pack, unsure, signal);
   const found = new Map(read.map(({ fact, status }) => [fact, status]));
   const statusOf = (fact: EnsureFact) =>
@@ -84,9 +117,6 @@ export async function plannedOnForms(
   return {
     fields: missing.filter(isFormFieldFact).length,
     lists: missing.filter(isListFact).length,
-    columns: [
-      ...swaps.map((fact) => ({ fact, status: statusOf(fact) })),
-      ...(dropped.length === 0 ? [] : await putBack(reader, there.pack, dropped, signal)),
-    ],
+    columns: await plannedColumns(reader, there.pack, { facts: swaps, dropped }, held, signal),
   };
 }

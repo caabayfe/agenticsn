@@ -12,6 +12,7 @@ import {
   installApproval,
   installPack,
   installPlanDocument,
+  type ListColumnFact,
   type ListState,
   listColumnId,
   type OpenSet,
@@ -1631,7 +1632,7 @@ describe("a module that changes a column of a list (ADR-0042 list_column)", () =
     column: "service_offering",
     inPlaceOf: "business_service",
   };
-  const OWN = listColumnId("itsm", {
+  const OWN_FACT: ListColumnFact = {
     capability: "incident",
     kind: "list_column",
     table: "incident",
@@ -1639,7 +1640,8 @@ describe("a module that changes a column of a list (ADR-0042 list_column)", () =
     column: "service_offering",
     inPlaceOf: "business_service",
     note: "",
-  });
+  };
+  const OWN = listColumnId("itsm", OWN_FACT);
   const listDeps = (steps: InstallSteps, facts: readonly object[] = [FACT]) => {
     const files = { ...PACK.files, "modules/incident/ensure.yaml": JSON.stringify(facts) };
     return {
@@ -1734,25 +1736,54 @@ describe("a module that changes a column of a list (ADR-0042 list_column)", () =
     expect(JSON.parse(files.get(RECORD) ?? "{}")).toEqual({ sections: [] });
   });
 
-  it("says in the plan that it gives a column back, only while the list shows ours", async () => {
-    const planned = async (columns: readonly string[]) => {
-      const { steps } = fakeSteps({ columnList: columnList(columns) });
-      const base = listDeps(steps, []);
-      const formRecord = async () => JSON.stringify({ sections: [], lists: [SWAP] });
-      const plan = await planInstall(
-        { ...base, layouts: steps, workspace: { ...base.workspace, formRecord } },
-        QUERY,
-      );
-      return installPlanDocument(plan);
+  describe("a swap an earlier version made and this one drops", () => {
+    // The plan over a list that shows `columns`, ours with the id `module` gave it.
+    const planned = async (
+      columns: readonly string[],
+      { facts = [], module = "incident" }: { facts?: readonly object[]; module?: string } = {},
+    ) => {
+      const own = listColumnId("itsm", { ...OWN_FACT, capability: module });
+      const shown = (view: string) => {
+        const list = columnList(columns)(view);
+        const named = list.columns.map((c) => (c.sysId === OWN ? { ...c, sysId: own } : c));
+        return { ...list, columns: named };
+      };
+      const { steps } = fakeSteps({ columnList: shown });
+      const base = listDeps(steps, facts);
+      const formRecord = async () => JSON.stringify({ sections: [], lists: [{ ...SWAP, module }] });
+      const installedModules = async () =>
+        ["foundation", "incident", module].map((id) => ({ module: id, report: "r.md" }));
+      const workspace = { ...base.workspace, formRecord, installedModules };
+      return installPlanDocument(await planInstall({ ...base, layouts: steps, workspace }, QUERY));
     };
-    const row =
-      "| incident | incident, sow | business_service | service_offering | put back by this install | this version no longer changes it |";
-    const plan = await planned(["number", "service_offering"]);
-    expect(plan).toContain(row);
-    expect(plan).toContain("we put 1 column of its lists back");
-    const left = await planned(["number", "business_service"]);
-    expect(left).not.toContain("put back by this install");
-    expect(left).not.toContain("of its lists back");
+    const BACK =
+      "incident, sow | business_service | service_offering | put back by this install | this version no longer changes it |";
+
+    it("is put back, and the plan says so, only while the list shows ours", async () => {
+      const plan = await planned(["number", "service_offering"]);
+      expect(plan).toContain(`| incident | ${BACK}`);
+      expect(plan).toContain("we put 1 column of its lists back");
+      const left = await planned(["number", "business_service"]);
+      expect(left).not.toContain("put back by this install");
+      expect(left).not.toContain("of its lists back");
+    });
+
+    it("is put back with a module the version no longer has, and the plan says so", async () => {
+      const plan = await planned(["number", "service_offering"], { module: "retired" });
+      expect(plan).toContain(`| retired | ${BACK}`);
+      expect(plan).toContain("we put 1 column of its lists back");
+    });
+
+    it("makes room for the column another fact puts there: the plan names what goes", async () => {
+      const facts = [{ ...FACT, column: "cmdb_ci" }];
+      const plan = await planned(["number", "service_offering"], { facts });
+      expect(plan).toContain(
+        "incident, sow | cmdb_ci | service_offering | changed by this install |",
+      );
+      expect(plan).toContain("we change 1 column in its lists");
+      expect(plan).not.toContain("put back by this install");
+      expect(plan).not.toContain("the list shows neither");
+    });
   });
 
   it("keeps what another module of the pack changed in the record", async () => {

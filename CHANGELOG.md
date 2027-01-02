@@ -4,6 +4,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [2.46.0] - 2027-01-02
+
 ### Added
 
 - An install plan opens with a page of five lines: what it adds, what it changes of ServiceNow's, what

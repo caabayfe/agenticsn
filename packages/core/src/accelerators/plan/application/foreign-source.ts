@@ -1,6 +1,10 @@
 import type { DroppedFiles } from "../../add/domain/upgrade";
 import { ensureFilePath } from "../../layouts/domain/ensure";
-import { formRecordOf, sectionOfFile } from "../../layouts/domain/ensure-form-record";
+import {
+  formRecordOf,
+  listRecordOf,
+  restatedInFile,
+} from "../../layouts/domain/ensure-form-record";
 import type { PlannedModule } from "../domain/install-plan";
 import type { InstallPlanDependencies } from "./install-query";
 
@@ -14,9 +18,9 @@ export const writtenFiles = (modules: readonly PlannedModule[], dropped: Dropped
 ];
 
 // Whether a pending path is a pack's: a file its last add wrote or kept, one an earlier add wrote
-// and a later one took away (its deletion is the pack's change), or a form section its
-// installs restated (ensure-forms), which the pack's record of sections names. A stopped install
-// commits those sections before its push; they are the pack's output, not someone else's
+// and a later one took away (its deletion is the pack's change), or a form section or a list its
+// installs restated (ensure-forms, ensure-columns), which the pack's record names. A stopped
+// install commits those before its push; they are the pack's output, not someone else's
 // (pdi15, 2026-12-09).
 async function claimsOf(
   deps: Reads,
@@ -26,8 +30,8 @@ async function claimsOf(
   const previous = await deps.workspace.previous(pack);
   const files = new Set([...previous.written, ...previous.kept, ...(previous.dropped ?? [])]);
   const record = await deps.workspace.formRecord(pack, instance);
-  const sections = new Set(formRecordOf(record).map((r) => r.sysId));
-  return (path) => files.has(path) || sections.has(sectionOfFile(path) ?? "");
+  const restated = new Set([...formRecordOf(record), ...listRecordOf(record)].map((r) => r.sysId));
+  return (path) => files.has(path) || restated.has(restatedInFile(path) ?? "");
 }
 
 // A step's push plans the whole workspace, so it would load every source change no push has
@@ -36,7 +40,7 @@ async function claimsOf(
 // when a pending change is not this pack's, naming whose it is, and so does each step, for one
 // that came after the plan: it reaches the instance through that pack's install or the
 // developer's own push, in its own update set. The plan could not tell either whose a record is
-// that such a change takes out of the source. A section two packs add to is this pack's: its
+// that such a change takes out of the source. A section or list two packs change is this pack's: its
 // install restates it whole from the instance.
 export async function foreignSource(
   deps: Reads,

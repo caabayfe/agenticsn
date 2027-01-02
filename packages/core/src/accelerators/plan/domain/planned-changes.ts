@@ -1,6 +1,7 @@
 import { canonicalJson } from "../../../kernel/canonical-json";
 import type { BuiltUnit } from "../../../metadata/domain/unit";
 import type { Adoption } from "../../add/domain/materialize";
+import type { ListColumnFact, ListColumnStatus } from "../../layouts/domain/ensure-column";
 
 // What the version a plan installs changes on the instance, from a build of it (ADR-0095). Pure.
 
@@ -12,10 +13,15 @@ export interface RecordCounts {
   readonly tests: number;
 }
 
-// The fields and related lists the modules add to forms they do not own.
-export interface FormCounts {
+// What the modules put on forms and lists they do not own: how many fields and related lists are
+// not there yet, and how each column they swap in a list stands on the instance.
+export interface OnForms {
   readonly fields: number;
   readonly lists: number;
+  readonly columns: readonly {
+    readonly fact: ListColumnFact;
+    readonly status: ListColumnStatus;
+  }[];
 }
 
 // A record of ServiceNow's the version changes, and why.
@@ -68,8 +74,7 @@ export interface PlannedChanges {
   // There already, and built otherwise by this version.
   readonly updated: RecordCounts;
   readonly theirs: readonly TheirRecord[];
-  // What it puts on ServiceNow's forms that is not there yet.
-  readonly onForms: FormCounts;
+  readonly onForms: OnForms;
   readonly deletions: readonly PlannedDeletion[];
   readonly returned: readonly ReturnedRecord[];
   // The update names of every record it stops holding and leaves there: those, and data.
@@ -130,7 +135,7 @@ export function plannedChanges(
     readonly released: readonly string[];
   },
   adoptions: readonly Adoption[],
-  onForms: FormCounts = { fields: 0, lists: 0 },
+  onForms: OnForms = { fields: 0, lists: 0, columns: [] },
 ): PlannedChanges {
   const units = version.built.map((b) => b.unit);
   const byKey = new Map(version.built.map((b) => [keyOf(b.unit.head.table, b.unit.head.sysId), b]));

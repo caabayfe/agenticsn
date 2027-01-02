@@ -13,6 +13,7 @@ import {
   installPack,
   installPlanDocument,
   type ListState,
+  listColumnId,
   type OpenSet,
   type PackWorkspace,
   planInstall,
@@ -1607,6 +1608,175 @@ describe("fields a module adds to shipped forms (ADR-0042 form_field)", () => {
     expect((await run({ ...section([]), sysId: null }))?.detail).toBe(
       '0 of 1 hold; skipped, not on this instance: sc_task sow "Catalog task": field comments (incident)',
     );
+  });
+});
+
+describe("a module that changes a column of a list (ADR-0042 list_column)", () => {
+  const LIST = "31be35ff43985610271d1febb7b8f2ed";
+  const RECORD = "accelerators/installs/pdi2/itsm-form-sections.json";
+  const PATH = `source/sn_sow_inc/src/fluent/ensure-columns-${LIST}.now.ts`;
+  const FACT = {
+    kind: "list_column",
+    table: "incident",
+    view: "sow",
+    column: "service_offering",
+    in_place_of: "business_service",
+    note: "agents see the application",
+  };
+  const SWAP = {
+    module: "incident",
+    sysId: LIST,
+    table: "incident",
+    view: "sow",
+    column: "service_offering",
+    inPlaceOf: "business_service",
+  };
+  const OWN = listColumnId("itsm", {
+    capability: "incident",
+    kind: "list_column",
+    table: "incident",
+    view: "sow",
+    column: "service_offering",
+    inPlaceOf: "business_service",
+    note: "",
+  });
+  const listDeps = (steps: InstallSteps, facts: readonly object[] = [FACT]) => {
+    const files = { ...PACK.files, "modules/incident/ensure.yaml": JSON.stringify(facts) };
+    return {
+      ...deps(ACTIVE, { steps }),
+      packs: memoryPacks({ itsm: packFiles({ ...PACK, files }) }),
+    };
+  };
+  const columnList = (columns: readonly string[]) => (view: string) => ({
+    sysId: LIST,
+    scope: { name: "sn_sow_inc", sysId: "49aff4bb733320103e366238edf6a70f" },
+    table: "incident",
+    view,
+    viewId: "f5c0a49877413010dc2c885d9f5a999e",
+    columns: columns.map((column, position) => ({
+      sysId: column === "service_offering" ? OWN : `c${position}`,
+      column,
+      position,
+      totals: [],
+    })),
+  });
+  const run = async (options: Parameters<typeof fakeSteps>[0], facts?: readonly object[]) => {
+    const fake = fakeSteps(options);
+    const plan = await planInstall(listDeps(fake.steps, facts), QUERY);
+    const result = await installPack(listDeps(fake.steps, facts), {
+      ...QUERY,
+      confirm: plan.planId,
+    });
+    return { ...fake, plan, result };
+  };
+
+  it("lists each column in the plan, by list, with what it takes the place of", async () => {
+    const plan = await planInstall(listDeps(fakeSteps().steps), QUERY);
+    expect(plan.problems).toEqual([]);
+    expect(installPlanDocument(plan)).toContain(
+      "| incident | incident, sow | service_offering | business_service | changed by this install | agents see the application |",
+    );
+    expect(installPlanDocument(plan)).toContain("An update set holding a list replaces that list");
+  });
+
+  it("restates the list in its scope's project, and takes it over though the client changed it", async () => {
+    const { files, calls, result } = await run({
+      columnList: columnList(["number", "u_region", "business_service", "state"]),
+      customized: [LIST],
+    });
+    expect(result.stopped).toBeNull();
+    const generated = files.get(PATH);
+    expect(generated).toContain("element: 'u_region', position: 1 }");
+    expect(generated).toContain("element: 'service_offering', position: 2 }");
+    expect(generated).toContain("element: 'state', position: 3 }");
+    expect(generated).not.toContain("business_service");
+    expect(JSON.parse(files.get(RECORD) ?? "{}")).toEqual({ sections: [], lists: [SWAP] });
+    const at = calls.indexOf("lists 1");
+    expect(calls.slice(at, at + 5)).toEqual([
+      "lists 1",
+      "project sn_sow_inc",
+      // The list and the record of what changed; keys for the list and the module's own file.
+      "commit 2",
+      "keys 2",
+      "take-over 1",
+    ]);
+  });
+
+  it("changes nothing when the list shows the new column already, or neither, or there is none", async () => {
+    const theirs = columnList(["number", "u_region"]);
+    const shown = [
+      (view: string) => {
+        const list = theirs(view);
+        const column = { sysId: "x", column: "service_offering", position: 2, totals: [] };
+        return { ...list, columns: [...list.columns, column] };
+      },
+      theirs,
+      (view: string) => ({ ...theirs(view), sysId: null }),
+    ];
+    for (const list of shown) {
+      const { files, calls } = await run({ columnList: list });
+      expect([...files.keys()].some((p) => p.includes("ensure-columns-"))).toBe(false);
+      expect(calls).not.toContain("project sn_sow_inc");
+    }
+  });
+
+  it("gives the old column its place back once the module no longer names the new one", async () => {
+    const { files, result } = await run(
+      {
+        columnList: columnList(["number", "service_offering", "u_region"]),
+        workspace: { [RECORD]: JSON.stringify({ sections: [], lists: [SWAP] }) },
+      },
+      [],
+    );
+    expect(result.stopped).toBeNull();
+    expect(files.get(PATH)).toContain("element: 'business_service', position: 1 }");
+    expect(files.get(PATH)).not.toContain("service_offering");
+    expect(JSON.parse(files.get(RECORD) ?? "{}")).toEqual({ sections: [] });
+  });
+
+  it("keeps what another module of the pack changed in the record", async () => {
+    const other = { ...SWAP, module: "change-core", table: "change_request" };
+    const sections = [{ ...SWAP, module: "change-core", caption: "Notes" }].map(
+      ({ column: _, inPlaceOf: __, ...section }) => section,
+    );
+    const { files } = await run({
+      columnList: columnList(["business_service"]),
+      workspace: { [RECORD]: JSON.stringify({ sections, lists: [other] }) },
+    });
+    expect(JSON.parse(files.get(RECORD) ?? "{}")).toEqual({ sections, lists: [other, SWAP] });
+  });
+
+  it("checks each column after the install, and names one that is gone or has no place", async () => {
+    const check = async (columns: readonly string[]) => {
+      const { result } = await run({ columnList: columnList(columns) });
+      return result.steps.find((s) => s.step === "check the layouts and forms")?.detail;
+    };
+    expect(await check(["number", "service_offering"])).toBe("1 of 1 hold");
+    const column =
+      "incident sow: column service_offering in the place of business_service (incident)";
+    expect(await check(["number", "business_service"])).toBe(
+      `0 of 1 hold; no longer on the instance: ${column} (install again to add them back)`,
+    );
+    expect(await check(["number"])).toBe(
+      `0 of 1 hold; left as it is, the list shows neither column: ${column}`,
+    );
+  });
+
+  it("goes on with a list a stopped install of this pack restated, and not with another pack's", async () => {
+    const workspaceOf = (owner: string) => {
+      const base = listDeps(fakeSteps().steps, []);
+      return {
+        ...base,
+        workspace: {
+          ...base.workspace,
+          pendingSource: async () => [PATH],
+          formRecord: async (pack: string) =>
+            pack === owner ? JSON.stringify({ sections: [], lists: [SWAP] }) : null,
+        },
+      };
+    };
+    expect((await planInstall(workspaceOf("itsm"), QUERY)).problems).toEqual([]);
+    expect((await planInstall(workspaceOf("ai"), QUERY)).problems.join()).toContain(PATH);
   });
 });
 

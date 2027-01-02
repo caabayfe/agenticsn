@@ -81,41 +81,7 @@ export type {
 export type { DiagramLine, DiagramStep, SheetDiagram } from "./guide/domain/sheet-diagram";
 export type { SheetPart, SheetSection } from "./guide/domain/sheet-sections";
 export type { SheetReader } from "./guide/ports";
-export { readLayouts } from "./layouts/application/read-layouts";
-export { readSections } from "./layouts/application/read-sections";
-export {
-  type EnsureFact,
-  ensureEntryId,
-  ensureFactsOf,
-  ensureFilePath,
-  ensureSource,
-  type FactStatus,
-  factStatus,
-  isFormFieldFact,
-  isListFact,
-  type ListFact,
-  type ListState,
-  withoutDropped,
-} from "./layouts/domain/ensure";
-export {
-  type FormFieldFact,
-  type FormFieldStatus,
-  formFieldFactOf,
-  formFieldId,
-  formFieldStatus,
-  placedElements,
-  type SectionElement,
-  type SectionState,
-  sectionSource,
-} from "./layouts/domain/ensure-form";
-export {
-  droppedElements,
-  type FormSectionRecord,
-  formRecordOf,
-  formRecordPath,
-  formRecordText,
-} from "./layouts/domain/ensure-form-record";
-export type { LayoutReader } from "./layouts/ports";
+export * from "./layouts/index";
 export { checkFields } from "./pack/application/check-fields";
 export {
   checkPack,

@@ -1,5 +1,6 @@
 import type {
   ActivationProgress,
+  ColumnList,
   FormFieldFact,
   InstallJournal,
   InstallRecord,
@@ -32,6 +33,8 @@ export function fakeSteps(
     section?: SectionState;
     // Each fact's section, where facts name different sections.
     sectionOf?: (fact: FormFieldFact) => SectionState;
+    // Each view's list, for the columns the modules swap.
+    columnList?: (view: string) => ColumnList;
     // Workspace files before the install, by path.
     workspace?: Record<string, string>;
     // Scopes the workspace has no project for yet.
@@ -205,6 +208,20 @@ export function fakeSteps(
             header: "",
             elements: [],
             onView: [],
+          },
+      );
+    },
+    columnLists: async (targets) => {
+      calls.push(`lists ${targets.length}`);
+      return targets.map(
+        ({ table, view }) =>
+          options.columnList?.(view) ?? {
+            sysId: null,
+            scope: { name: "global", sysId: "global" },
+            table,
+            view,
+            viewId: "",
+            columns: [],
           },
       );
     },

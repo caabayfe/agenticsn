@@ -20,6 +20,10 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   as long as the client's own working hours. A pack that uses them needs this version (ADR-0094).
 - The install's form lists the files made in the workshop, by client and day, and starts from the ones
   just made. `workshop show` lists them too.
+- A module can show one column in the place of another in a list of ServiceNow's: `list_column` in its
+  `ensure.yaml`, with `column` and `in_place_of`. The install finds the list by its table and view and
+  changes only that column. What another application or the client has in the list stays. The plan
+  lists each one, and says where the list has it already or has no place for it (ADR-0042).
 
 ### Changed
 

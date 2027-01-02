@@ -1,7 +1,8 @@
 # 0042. Modules add to shipped layouts through ensure rules, found by table and view
 
-- Status: Accepted (product owner, 2026-10-22). Built: `related_list` (2026-10-22) and
-  `form_field` (2026-10-26, spec 011 `form-field-plan.md`, decisions D1-D5); `inactive` not yet
+- Status: Accepted (product owner, 2026-10-22). Built: `related_list` (2026-10-22),
+  `form_field` (2026-10-26, spec 011 `form-field-plan.md`, decisions D1-D5) and `list_column`
+  (2027-01-02); `inactive` not yet
 - Date: 2026-10-22
 - Requirements: G1, ASR-01, ASR-15
 - Amends: 0038 (item 8, taking over an out-of-box layout)
@@ -43,7 +44,14 @@ business key, never by sys_id. The first kinds are:
 |---|---|---|
 | `related_list` | table T, view V lists related list R, after the lists already there | table, view, domain (`sys_ui_related_list`) |
 | `form_field` | table T, view V, section S shows field F, after the fields already there | table, view, section caption |
+| `list_column` | table T's list in view V shows column C in the place of column D | table, view (`sys_ui_list` with no parent, relationship or user) |
 | `inactive` | the record of table T with key K is inactive | the table's business key (for example `contract_sla.name`) |
+
+A `list_column` names both columns (`column`, `in_place_of`). ServiceNow records a list only as a
+whole (ADR-0029), so the install reads it live, swaps that one column where it stands and delivers
+the whole list, as `form_field` does with a section: another application's columns and the client's
+stay. It does nothing when the list shows the new column already, or no longer shows the old one,
+and the plan says which. When a later version drops the fact, the old column gets its place back.
 
 Nothing else is free-form. A new kind is a small operation, tested on its own, added by a change
 to this ADR's list.

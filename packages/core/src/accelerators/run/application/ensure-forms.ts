@@ -1,4 +1,3 @@
-import type { Adoption } from "../../add/domain/materialize";
 import {
   type FormFieldFact,
   formFieldId,
@@ -12,10 +11,12 @@ import {
   type FormSectionRecord,
   formRecordOf,
   formRecordText,
+  listRecordOf,
   probeOf,
   sectionFilePath,
 } from "../../layouts/domain/ensure-form-record";
 import type { InstallSteps } from "../ports";
+import { type Restated, type RestateSteps, restateLayouts } from "./restate-layout";
 
 // form_field facts at install time (ADR-0042): each section read live when its module is
 // delivered, restated whole as the instance holds it with the modules' missing fields, in the
@@ -25,9 +26,10 @@ import type { InstallSteps } from "../ports";
 // section (removal, form-field-plan.md section 4 item 6): the record names the sections each
 // module added to.
 
-type FormSteps = Pick<InstallSteps, "sections" | "project" | "writeFile" | "readFile" | "commit">;
+type FormSteps = RestateSteps & Pick<InstallSteps, "sections">;
 
-// The modules this delivery covers, and the workspace path of the pack's record of sections.
+// The modules this delivery covers, and the workspace path of the pack's record of the sections
+// and lists they changed.
 export interface FormDelivery {
   readonly modules: readonly string[];
   readonly record: string;
@@ -115,7 +117,7 @@ export async function ensureForms(
   facts: readonly FormFieldFact[],
   delivery: FormDelivery,
   signal: AbortSignal,
-): Promise<{ readonly adoptions: Adoption[]; readonly written: readonly string[] }> {
+): Promise<Restated> {
   const recordText = await deps.steps.readFile(delivery.record);
   const recorded = formRecordOf(recordText);
   const ours = (r: FormSectionRecord) => delivery.modules.includes(r.module);
@@ -126,44 +128,27 @@ export async function ensureForms(
   const probed = probes.map((record, i) => ({ record, state: states[facts.length + i] }));
   const leaving = dropsOf(pack, facts, probed, groups);
   const kept = addsOf(pack, facts, states, leaving, groups);
-  const { adoptions, written } = await restate(deps, pack, groups, leaving);
-  // The record is committed with the sections, but is no Fluent source: it gets no keys.
-  const text = formRecordText([...recorded.filter((r) => !ours(r)), ...kept]);
-  const record = text === (recordText ?? formRecordText([])) ? [] : [delivery.record];
-  if (record.length > 0) await deps.steps.writeFile(delivery.record, text);
-  if (written.length + record.length > 0) {
-    await deps.steps.commit(
-      [...written, ...record],
-      "chore(snagentic): the form sections the accelerator adds to",
-    );
-  }
-  return { adoptions, written };
-}
-
-// Each section written whole in its scope's project, and taken over as restated.
-async function restate(
-  deps: { readonly steps: FormSteps },
-  pack: string,
-  groups: ReadonlyMap<string, Group>,
-  leaving: ReadonlyMap<string, ReadonlySet<string>>,
-) {
-  const written: string[] = [];
-  const adoptions: Adoption[] = [];
-  for (const [sysId, { state, facts, dropped }] of groups) {
-    const project = await deps.steps.project(state.scope);
-    written.push(...project.written);
-    const path = sectionFilePath(project.path, sysId);
-    const { elements } = placedElements(pack, without(state, leaving), facts, dropped);
-    await deps.steps.writeFile(path, sectionSource(state, elements));
-    written.push(path);
-    adoptions.push({
-      capability: "ensure",
+  return restateLayouts(
+    deps.steps,
+    [...groups.values()].map(({ state, facts: fields, dropped }) => ({
       table: "sys_ui_section",
-      sysId,
+      sysId: state.sysId,
+      scope: state.scope,
+      path: (project) => sectionFilePath(project, state.sysId),
+      text: sectionSource(
+        state,
+        placedElements(pack, without(state, leaving), fields, dropped).elements,
+      ),
       note: `form section "${state.caption}" of ${state.table}, ${state.view}`,
-      whenAbsent: "stop",
-      restated: true,
-    });
-  }
-  return { adoptions, written };
+    })),
+    {
+      path: delivery.record,
+      before: recordText ?? formRecordText([], []),
+      after: formRecordText(
+        [...recorded.filter((r) => !ours(r)), ...kept],
+        listRecordOf(recordText),
+      ),
+    },
+    "chore(snagentic): the form sections the accelerator adds to",
+  );
 }

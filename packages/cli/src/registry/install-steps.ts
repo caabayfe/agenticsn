@@ -208,7 +208,7 @@ async function savedSince(context: UseCaseContext, root: string, instance: Insta
 
 // An install's steps as the use cases that already do them (ADR-0038, item 2): no logic here,
 // only each use case's input and the part of its output the install needs. Completing update
-// sets and reading layouts and sections have no use case of their own: the install wires them
+// sets and reading layouts, sections and lists have no use case of their own: the install wires them
 // on its connection.
 export function installSteps(
   context: UseCaseContext,
@@ -217,6 +217,7 @@ export function installSteps(
 ): Omit<
   InstallSteps,
   | "changedThere"
+  | "columnLists"
   | "completeUpdateSets"
   | "developmentSettings"
   | "layouts"

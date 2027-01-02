@@ -65,14 +65,14 @@ describe("reading ensure.yaml (ADR-0042)", () => {
     );
     expect(facts).toEqual([]);
     expect(problems).toEqual([
-      "modules/m/ensure.yaml: entry 1 kind can only be related_list or form_field",
+      "modules/m/ensure.yaml: entry 1 kind can only be related_list, form_field or list_column",
       "modules/m/ensure.yaml: entry 2 needs table, view, list and note",
       "modules/m/ensure.yaml: entry 3 needs table, view, list and note",
     ]);
     const notAList: string[] = [];
     ensureFactsOf("m", "modules/m/ensure.yaml", { kind: "related_list" }, notAList);
     expect(notAList).toEqual([
-      "modules/m/ensure.yaml: a list of { kind, table, view, list or field, note }",
+      "modules/m/ensure.yaml: a list of { kind, table, view, list, field or column, note }",
     ]);
   });
 });

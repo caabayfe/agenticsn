@@ -12,6 +12,7 @@ import {
   installSettingWriter,
   type LayoutReader,
   openUpdateSets,
+  readColumnLists,
   readLayouts,
   readProgress,
   readSections,
@@ -68,6 +69,7 @@ export function connectedSteps(
 const layoutReader = (reader: InstanceReader): LayoutReader => ({
   layouts: (facts, signal) => readLayouts(reader, facts, signal),
   sections: (facts, signal) => readSections(reader, facts, signal),
+  columnLists: (targets, signal) => readColumnLists(reader, targets, signal),
 });
 
 // What the plan reads live on the instance: update sets in progress (ADR-0018), the store's

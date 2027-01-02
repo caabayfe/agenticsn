@@ -1,4 +1,5 @@
 import { fieldOf, fieldsOf } from "../../../kernel/untyped";
+import type { ListColumnRecord } from "./ensure-column";
 import { type FormFieldFact, formFieldId, type SectionState } from "./ensure-form";
 
 // Removal for form_field facts (form-field-plan.md, section 4 item 6): a fact dropped from a
@@ -6,6 +7,7 @@ import { type FormFieldFact, formFieldId, type SectionState } from "./ensure-for
 // another one. The install records, per module, the sections it added fields to; a section in
 // that record is read again, and an element is the module's only when its sys_id is the one the
 // module would derive for that field, so the client's elements and other modules' never match.
+// The lists it swapped a column of are in the same record (list_column).
 // Pure: the record comes in as text, the sections as SectionState.
 
 export interface FormSectionRecord {
@@ -21,50 +23,81 @@ export interface FormSectionRecord {
 export const formRecordPath = (instance: string, pack: string) =>
   `accelerators/installs/${instance}/${pack}-form-sections.json`;
 
-// The file an install restates a section in, in the project of the scope that owns it.
+// The file an install restates a section or a list in, in the project of the scope that owns it.
 export const sectionFilePath = (project: string, sysId: string) =>
   `${project}/src/fluent/ensure-section-${sysId}.now.ts`;
 
-const SECTION_FILE = /^source\/[^/]+\/src\/fluent\/ensure-section-([0-9a-f]{32})\.now\.ts$/;
+export const columnsFilePath = (project: string, sysId: string) =>
+  `${project}/src/fluent/ensure-columns-${sysId}.now.ts`;
 
-// The section a workspace file restates, when it is one an install writes; null otherwise.
-export const sectionOfFile = (path: string): string | null => SECTION_FILE.exec(path)?.[1] ?? null;
+const RESTATED_FILE =
+  /^source\/[^/]+\/src\/fluent\/ensure-(?:section|columns)-([0-9a-f]{32})\.now\.ts$/;
 
-const STRING_KEYS = ["module", "sysId", "table", "view", "caption"] as const;
+// The section or list a workspace file restates, when it is one an install writes; null otherwise.
+export const restatedInFile = (path: string): string | null =>
+  RESTATED_FILE.exec(path)?.[1] ?? null;
 
-const isRecord = (value: unknown): value is FormSectionRecord => {
-  const entry = fieldsOf(value) ?? {};
-  return STRING_KEYS.every((key) => typeof entry[key] === "string");
-};
+const SECTION_KEYS = ["module", "sysId", "table", "view", "caption"] as const;
+const LIST_KEYS = ["module", "sysId", "table", "view", "column", "inPlaceOf"] as const;
 
-// The recorded sections; none before the first install that added a field. An unreadable record
+type Recorded<K extends string> = Readonly<Record<K, string>>;
+
+const hasKeys =
+  <K extends string>(keys: readonly K[]) =>
+  (value: unknown): value is Recorded<K> => {
+    const entry = fieldsOf(value) ?? {};
+    return keys.every((key) => typeof entry[key] === "string");
+  };
+
+// One part of the record; none before the first install that wrote one. An unreadable record
 // counts as none: what was the module's is never guessed, so nothing is removed.
-export function formRecordOf(text: string | null): FormSectionRecord[] {
+function partOf<K extends string>(
+  text: string | null,
+  part: "sections" | "lists",
+  keys: readonly K[],
+): Recorded<K>[] {
   if (text === null) return [];
   try {
-    const sections = fieldOf(JSON.parse(text), "sections");
-    return Array.isArray(sections) ? sections.filter(isRecord) : [];
+    const entries = fieldOf(JSON.parse(text), part);
+    return Array.isArray(entries) ? entries.filter(hasKeys(keys)) : [];
   } catch {
     return [];
   }
 }
 
-const keyOf = (r: FormSectionRecord) => `${r.module}\u0000${r.sysId}`;
+// The sections an install added fields to.
+export const formRecordOf = (text: string | null): FormSectionRecord[] =>
+  partOf(text, "sections", SECTION_KEYS);
 
-// The record as committed: one entry per module and section, sorted, so it is the same text
-// for the same content.
-export function formRecordText(records: readonly FormSectionRecord[]): string {
-  const unique = new Map(records.map((r) => [keyOf(r), r]));
-  const sections = [...unique.values()]
-    .sort((a, b) => keyOf(a).localeCompare(keyOf(b)))
-    .map((r) => ({
-      module: r.module,
-      sysId: r.sysId,
-      table: r.table,
-      view: r.view,
-      caption: r.caption,
-    }));
-  return `${JSON.stringify({ sections }, null, 2)}\n`;
+// The lists an install swapped a column of, one entry per column.
+export const listRecordOf = (text: string | null): ListColumnRecord[] =>
+  partOf(text, "lists", LIST_KEYS);
+
+// One entry per `id`, sorted by it, with these keys in this order.
+function sorted<K extends string>(
+  records: readonly Recorded<K>[],
+  keys: readonly K[],
+  id: readonly K[],
+): object[] {
+  const idOf = (r: Recorded<K>) => id.map((key) => r[key]).join("\u0000");
+  return [...new Map(records.map((r) => [idOf(r), r])).entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, r]) => Object.fromEntries(keys.map((key) => [key, r[key]])));
+}
+
+// The record as committed: one entry per module and section, and per module and column of a list,
+// so it is the same text for the same content. Without the lists while there are none.
+export function formRecordText(
+  records: readonly FormSectionRecord[],
+  lists: readonly ListColumnRecord[],
+): string {
+  const record = {
+    sections: sorted(records, SECTION_KEYS, ["module", "sysId"]),
+    ...(lists.length === 0
+      ? {}
+      : { lists: sorted(lists, LIST_KEYS, ["module", "sysId", "column", "inPlaceOf"]) }),
+  };
+  return `${JSON.stringify(record, null, 2)}\n`;
 }
 
 // A recorded section as a fact to read it by: its table, view and caption.

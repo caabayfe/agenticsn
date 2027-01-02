@@ -130,3 +130,34 @@ describe("taking over when the source does not build", () => {
     ).rejects.toBeInstanceOf(TakeOverBuildFailedError);
   });
 });
+
+// The install restates a form section or a list from the instance each time. What the client
+// changed in it since the last install is in its source, so it is no reason to stop.
+describe("taking a restated record again", () => {
+  const again = async (restated: readonly (typeof asked)[number][], touched: boolean) => {
+    const first = setup({ sys_update_xml: [] });
+    await takeOver(first.deps, { instance: "pdi2", records: asked });
+    const row = touched ? { ...shippedRow, sys_mod_count: "1" } : shippedRow;
+    const reader = fakeInstance({ sys_ui_section: [row], sys_ui_element: [], sys_update_xml: [] });
+    const deps = { ...first.deps, reader: reader.reader };
+    const result = await takeOver(deps, { instance: "pdi2", records: asked, restated });
+    const entry = first.ledgers.get("source/global")?.get("pdi2")?.get(`sys_ui_section_${BUILT}`);
+    return { result, entry };
+  };
+
+  it("agrees with the version its source was read from, when someone changed it since", async () => {
+    const { result, entry } = await again(asked, true);
+    expect(result.taken).toMatchObject([{ sysId: SHIPPED, project: "source/global" }]);
+    expect(entry?.instance).toBe("1|2018-02-26 11:36:25");
+  });
+
+  it("writes nothing when nobody changed it", async () => {
+    expect((await again(asked, false)).result.taken).toEqual([]);
+  });
+
+  it("leaves one whose source does not restate it to the plan, which stops for it", async () => {
+    const { result, entry } = await again([], true);
+    expect(result.taken).toEqual([]);
+    expect(entry?.instance).toBe("0|2018-02-26 11:36:25");
+  });
+});

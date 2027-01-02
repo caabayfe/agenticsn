@@ -75,8 +75,8 @@ describe("the record of sections a pack's modules add to", () => {
 
   it("is the same text for the same entries, sorted and once each", () => {
     const other = { ...RECORD, module: "problem-fix" };
-    const text = formRecordText([RECORD, other, RECORD]);
-    expect(text).toBe(formRecordText([other, RECORD]));
+    const text = formRecordText([RECORD, other, RECORD], []);
+    expect(text).toBe(formRecordText([other, RECORD], []));
     expect(formRecordOf(text)).toEqual([other, RECORD]);
     expect(text.endsWith("}\n")).toBe(true);
   });

@@ -551,7 +551,7 @@ describe("accelerator install (ADR-0038)", () => {
     expect(installed.instance.installs).toEqual([]);
   });
 
-  it("reads the layouts and form sections its modules add to from the instance, live (ADR-0042)", async () => {
+  it("reads the layouts, form sections and lists its modules change from the instance, live (ADR-0042)", async () => {
     const SOW = "f5c0a49877413010dc2c885d9f5a999e";
     const installed = await installing({
       sys_ui_view: [{ sys_id: SOW, name: "sow" }],
@@ -567,6 +567,19 @@ describe("accelerator install (ADR-0038)", () => {
         },
       ],
       sys_ui_element: [{ sys_id: "e1", sys_ui_section: "s1", element: "comments", position: "0" }],
+      sys_ui_list: [
+        {
+          sys_id: "l1",
+          name: "sc_task",
+          view: SOW,
+          parent: "",
+          relationship: "",
+          sys_domain: "global",
+          sys_user: "",
+          sys_scope: "global",
+        },
+      ],
+      sys_ui_list_element: [{ sys_id: "c1", list_id: "l1", element: "number", position: "0" }],
     });
     const files = new Map([
       [
@@ -592,6 +605,14 @@ describe("accelerator install (ADR-0038)", () => {
             section: "Catalog task",
             field: "comments",
             note: "compose",
+          },
+          {
+            kind: "list_column",
+            table: "sc_task",
+            view: "sow",
+            column: "service_offering",
+            in_place_of: "business_service",
+            note: "the application",
           },
         ]),
       ],
@@ -619,7 +640,15 @@ describe("accelerator install (ADR-0038)", () => {
     const input = { pack: "forms", instance: "pdi", demo: true };
     const { output: plan } = await executeUseCase(acceleratorInstall, input, context);
     const planId = (plan as { planId: string }).planId;
-    await executeUseCase(acceleratorInstall, { ...input, confirm: planId }, context);
+    const { output: done } = await executeUseCase(
+      acceleratorInstall,
+      { ...input, confirm: planId },
+      context,
+    );
+    const { steps } = done as { steps: readonly { step: string; detail: string }[] };
+    expect(steps.find((s) => s.step === "check the layouts and forms")?.detail).toContain(
+      "left as it is, the list shows neither column: sc_task sow: column service_offering",
+    );
     expect(read).toContain("sys_ui_related_list");
     expect(read).toContain("sys_ui_section");
     expect(read).toContain("sys_ui_element");

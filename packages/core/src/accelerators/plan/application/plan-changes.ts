@@ -12,6 +12,7 @@ import {
   isListFact,
   withoutDropped,
 } from "../../layouts/domain/ensure";
+import { listRecordOf } from "../../layouts/domain/ensure-form-record";
 import type { Manifest } from "../../pack/domain/manifest-types";
 import type { PlannedModule } from "../domain/install-plan";
 import { type PlannedChanges, plannedChanges } from "../domain/planned-changes";
@@ -125,6 +126,18 @@ async function leftAside(
   return versions;
 }
 
+// The columns earlier installs swapped in lists for the modules this install delivers. A module
+// the version no longer has is one of them: it leaves the lists too.
+async function earlierSwaps(
+  deps: Pick<InstallPlanDependencies, "workspace">,
+  pack: string,
+  instance: string,
+  modules: readonly string[],
+) {
+  const recorded = listRecordOf(await deps.workspace.formRecord(pack, instance));
+  return recorded.filter((swap) => modules.includes(swap.module));
+}
+
 export async function plannedVersion(
   deps: InstallPlanDependencies,
   query: InstallQuery,
@@ -135,6 +148,7 @@ export async function plannedVersion(
   const planned = modules.map((m) => m.id);
   const files = await dropped(deps, manifest, planned, installed);
   const removed = files.removed.map((file) => file.path);
+  const gone = files.modules.map((m) => m.id);
   const edited = new Set(
     removed.length === 0 ? [] : await deps.workspace.edited(manifest.id, removed),
   );
@@ -149,11 +163,7 @@ export async function plannedVersion(
     pack: manifest.id,
     files: shipped,
     removed: [...removed.filter((path) => !edited.has(path)), ...before],
-    rewritten: rewritten(
-      manifest.id,
-      modules,
-      files.modules.map((m) => m.id),
-    ),
+    rewritten: rewritten(manifest.id, modules, gone),
   };
   const aside = await leftAside(deps, manifest.id, planned, installed);
   const found = await deps.rehearsal.compare(version, aside, query.signal);
@@ -171,6 +181,7 @@ export async function plannedVersion(
       pack: manifest.id,
       installed: installed.get(manifest.id) ?? [],
       built: found.built,
+      swaps: await earlierSwaps(deps, manifest.id, query.instance.name, [...planned, ...gone]),
     },
     query.signal,
   );

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { firstPage, type InstallPlan, type PlannedChanges } from "@snagentic/core";
+import {
+  firstPage,
+  type InstallPlan,
+  type ListColumnStatus,
+  type PlannedChanges,
+} from "@snagentic/core";
 
 // The first page of an install plan (ADR-0095): five lines for a person who decides and does not
 // know the pack.
@@ -12,7 +17,7 @@ const NOTHING: PlannedChanges = {
   released: [],
   returned: [],
   unset: [],
-  onForms: { fields: 0, lists: 0 },
+  onForms: { fields: 0, lists: 0, columns: [] },
 };
 
 const PLAN: InstallPlan = {
@@ -124,12 +129,35 @@ describe("the first page of an install plan", () => {
   });
 
   it("says how many fields and lists it puts on ServiceNow's forms, the new ones only", () => {
-    expect(page({ onForms: { fields: 6, lists: 1 } })["change"]?.text).toBe(
+    expect(page({ onForms: { fields: 6, lists: 1, columns: [] } })["change"]?.text).toBe(
       "nothing of ServiceNow's, but we put 6 fields and 1 related list on its forms",
     );
-    const changed = { theirs: theirs("sys_script", 2), onForms: { fields: 1, lists: 0 } };
+    const onForms = { fields: 1, lists: 0, columns: [] };
+    const changed = { theirs: theirs("sys_script", 2), onForms };
     expect(page(changed)["change"]?.text).toBe(
       "2 of ServiceNow's records: 2 rules. The list says why for each one. We put 1 field on its forms",
+    );
+  });
+
+  it("says how many columns of ServiceNow's lists it changes, only those that do change", () => {
+    const column = (status: ListColumnStatus) => ({
+      fact: {
+        capability: "incident-core",
+        kind: "list_column" as const,
+        table: "incident",
+        view: "sow",
+        column: "service_offering",
+        inPlaceOf: "business_service",
+        note: "why",
+      },
+      status,
+    });
+    const columns = (["missing", "missing", "ours", "no-place"] as const).map(column);
+    expect(page({ onForms: { fields: 6, lists: 0, columns } })["change"]?.text).toBe(
+      "nothing of ServiceNow's, but we put 6 fields on its forms. We change 2 columns in its lists",
+    );
+    expect(page({ onForms: { fields: 0, lists: 0, columns } })["change"]?.text).toBe(
+      "nothing of ServiceNow's, but we change 2 columns in its lists",
     );
   });
 

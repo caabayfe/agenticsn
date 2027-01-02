@@ -86,13 +86,19 @@ function byKind(
 const nameOrCount = (records: readonly Pick<PlannedDeletion, "table" | "name" | "column">[]) =>
   records.length > NAMED ? byKind(records) : joined(records.map(namedRecord));
 
-// What the version puts on ServiceNow's own forms, and is not there yet.
-function formsText({ onForms: { fields, lists } }: PlannedChanges): string[] {
+// What the version puts on ServiceNow's own forms and lists, and is not there yet.
+function formsText({ onForms: { fields, lists, columns } }: PlannedChanges): string[] {
   const parts = [
     ...(fields > 0 ? [counted(fields, "field")] : []),
     ...(lists > 0 ? [counted(lists, "related list")] : []),
   ];
-  return parts.length === 0 ? [] : [`we put ${joined(parts)} on its forms`];
+  const count = (wanted: string) => columns.filter(({ status }) => status === wanted).length;
+  const [swapped, back] = [count("missing"), count("put-back")];
+  return [
+    ...(parts.length === 0 ? [] : [`we put ${joined(parts)} on its forms`]),
+    ...(swapped === 0 ? [] : [`we change ${counted(swapped, "column")} in its lists`]),
+    ...(back === 0 ? [] : [`we put ${counted(back, "column")} of its lists back`]),
+  ];
 }
 
 function returnedText({ returned }: PlannedChanges): string[] {

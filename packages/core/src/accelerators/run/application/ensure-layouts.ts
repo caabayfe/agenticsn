@@ -6,11 +6,13 @@ import {
   ensureSource,
   factStatus,
   isFormFieldFact,
+  isListColumnFact,
   isListFact,
   type ListFact,
   withoutDropped,
 } from "../../layouts/domain/ensure";
 import type { InstallSteps } from "../ports";
+import { ensureColumns } from "./ensure-columns";
 import { ensureForms, type FormDelivery } from "./ensure-forms";
 
 // Ensure rules at install time (ADR-0042): the layouts a module adds to are read live, after any
@@ -20,6 +22,7 @@ type EnsureSteps = Pick<
   InstallSteps,
   | "layouts"
   | "sections"
+  | "columnLists"
   | "project"
   | "writeFile"
   | "readFile"
@@ -28,7 +31,8 @@ type EnsureSteps = Pick<
   | "commit"
 >;
 
-// The layouts and forms the modules add to (ADR-0042): related lists, then form fields.
+// The layouts and forms the modules add to (ADR-0042): related lists, then form fields, then the
+// columns they swap in lists.
 export async function ensureLayouts(
   deps: { readonly steps: EnsureSteps },
   pack: string,
@@ -42,9 +46,11 @@ export async function ensureLayouts(
 }> {
   const lists = await ensureLists(deps, pack, facts.filter(isListFact), delivery.modules, signal);
   const forms = await ensureForms(deps, pack, facts.filter(isFormFieldFact), delivery, signal);
+  const swaps = facts.filter(isListColumnFact);
+  const columns = await ensureColumns(deps, pack, swaps, delivery, signal);
   return {
-    adoptions: [...lists.adoptions, ...forms.adoptions],
-    written: [...lists.written, ...forms.written],
+    adoptions: [...lists.adoptions, ...forms.adoptions, ...columns.adoptions],
+    written: [...lists.written, ...forms.written, ...columns.written],
     recheckUnits: lists.recheckUnits,
   };
 }

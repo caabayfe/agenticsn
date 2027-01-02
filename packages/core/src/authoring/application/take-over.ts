@@ -12,7 +12,8 @@ import { readUnits } from "./read-units";
 // version over it. A record the client customized is refused and nothing is written: merging
 // is the admin's decision, never the install's. A restated record is the exception: its source
 // is the instance's copy as it is now plus the module's change (a form section a module adds a
-// field to, ADR-0042 form_field), so the client's customization is kept, not overwritten.
+// field to or a list it swaps a column of, ADR-0042), so the client's customization is kept, not
+// overwritten, also one made since this branch took the record over.
 
 export interface TakeOverDependencies {
   readonly reader: InstanceReader;
@@ -52,7 +53,8 @@ interface Match {
   readonly unit: BuiltUnit;
   readonly copy: InstanceCopy;
   readonly target: TransformTarget;
-  readonly owned: boolean;
+  // What the ledger holds of it, when it is this branch's already.
+  readonly entry: LedgerEntry | undefined;
 }
 
 // Each project's units that are, on the instance, one of the records asked for.
@@ -74,7 +76,7 @@ async function matches(
       const target =
         copy === null ? undefined : wanted.get(`${unit.head.table}:${copy.head["sys_id"]}`);
       if (copy === null || target === undefined) continue;
-      found.push({ project, unit, copy, target, owned: entries?.has(unit.updateName) ?? false });
+      found.push({ project, unit, copy, target, entry: entries?.get(unit.updateName) });
     }
   }
   return found;
@@ -86,10 +88,13 @@ export async function takeOver(
 ): Promise<TakeOverResult> {
   const wanted = new Map(input.records.map((target) => [key(target), target]));
   const found = await matches(deps, input.instance, wanted);
-  const open = found.filter((m) => !m.owned);
+  const restated = new Set((input.restated ?? []).map(key));
+  // A restated record's source was just read from the instance: it agrees with this version of it.
+  const settled = ({ entry, copy, target }: Match) =>
+    entry !== undefined && (entry.instance === copy.version || !restated.has(key(target)));
+  const open = found.filter((m) => !settled(m));
   const nameOf = (m: Match) => m.copy.head["sys_update_name"] ?? "";
   const changed = await customized(deps.reader, open.map(nameOf).filter(Boolean), deps.signal);
-  const restated = new Set((input.restated ?? []).map(key));
   const refused = (m: Match) => changed.has(nameOf(m)) && !restated.has(key(m.target));
   const taken = open.filter((m) => !refused(m));
   for (const [project, group] of Map.groupBy(taken, (m) => m.project)) {
@@ -106,7 +111,7 @@ export async function takeOver(
       updateName: m.unit.updateName,
       project: m.project.path,
     })),
-    owned: found.filter((m) => m.owned).map((m) => m.unit.updateName),
+    owned: found.filter(settled).map((m) => m.unit.updateName),
     customized: open
       .filter(refused)
       .map((m) => ({ ...m.target, updateName: nameOf(m), project: "" })),

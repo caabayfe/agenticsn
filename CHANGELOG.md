@@ -34,6 +34,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
   a note says who assessed it and what they decided.
 - On the workshop's page, why a condition is asked and the names of other clients are folded: the
   client often reads the same screen.
+- An install no longer stops at a form section the client changed since the last one, when the new
+  version adds a field to it: the section is read from the instance first, so the change stays.
 - An empty progress bar no longer looks full in the dark theme, and a process nobody has read yet says
   *not read yet* in place of *not ready*.
 

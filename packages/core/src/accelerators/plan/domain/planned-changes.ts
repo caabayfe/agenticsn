@@ -14,13 +14,14 @@ export interface RecordCounts {
 }
 
 // What the modules put on forms and lists they do not own: how many fields and related lists are
-// not there yet, and how each column they swap in a list stands on the instance.
+// not there yet, and how each column they swap in a list stands on the instance. A swap an earlier
+// version made and this one drops is put back.
 export interface OnForms {
   readonly fields: number;
   readonly lists: number;
   readonly columns: readonly {
     readonly fact: ListColumnFact;
-    readonly status: ListColumnStatus;
+    readonly status: ListColumnStatus | "put-back";
   }[];
 }
 

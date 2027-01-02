@@ -1734,6 +1734,27 @@ describe("a module that changes a column of a list (ADR-0042 list_column)", () =
     expect(JSON.parse(files.get(RECORD) ?? "{}")).toEqual({ sections: [] });
   });
 
+  it("says in the plan that it gives a column back, only while the list shows ours", async () => {
+    const planned = async (columns: readonly string[]) => {
+      const { steps } = fakeSteps({ columnList: columnList(columns) });
+      const base = listDeps(steps, []);
+      const formRecord = async () => JSON.stringify({ sections: [], lists: [SWAP] });
+      const plan = await planInstall(
+        { ...base, layouts: steps, workspace: { ...base.workspace, formRecord } },
+        QUERY,
+      );
+      return installPlanDocument(plan);
+    };
+    const row =
+      "| incident | incident, sow | business_service | service_offering | put back by this install | this version no longer changes it |";
+    const plan = await planned(["number", "service_offering"]);
+    expect(plan).toContain(row);
+    expect(plan).toContain("we put 1 column of its lists back");
+    const left = await planned(["number", "business_service"]);
+    expect(left).not.toContain("put back by this install");
+    expect(left).not.toContain("of its lists back");
+  });
+
   it("keeps what another module of the pack changed in the record", async () => {
     const other = { ...SWAP, module: "change-core", table: "change_request" };
     const sections = [{ ...SWAP, module: "change-core", caption: "Notes" }].map(

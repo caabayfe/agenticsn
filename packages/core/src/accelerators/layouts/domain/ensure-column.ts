@@ -109,6 +109,16 @@ export const listColumnId = (pack: string, fact: ListColumnFact): string =>
 export const recordedColumnId = (pack: string, record: ListColumnRecord): string =>
   swapId(pack, record.module, record);
 
+// The recorded swaps no fact makes any more: the next install undoes them.
+export function droppedSwaps(
+  pack: string,
+  recorded: readonly ListColumnRecord[],
+  facts: readonly ListColumnFact[],
+): readonly ListColumnRecord[] {
+  const named = new Set(facts.map((fact) => listColumnId(pack, fact)));
+  return recorded.filter((record) => !named.has(recordedColumnId(pack, record)));
+}
+
 export function listColumnStatus(
   fact: ListColumnFact,
   list: Pick<ColumnList, "sysId" | "columns">,

@@ -92,10 +92,12 @@ function formsText({ onForms: { fields, lists, columns } }: PlannedChanges): str
     ...(fields > 0 ? [counted(fields, "field")] : []),
     ...(lists > 0 ? [counted(lists, "related list")] : []),
   ];
-  const swapped = columns.filter(({ status }) => status === "missing").length;
+  const count = (wanted: string) => columns.filter(({ status }) => status === wanted).length;
+  const [swapped, back] = [count("missing"), count("put-back")];
   return [
     ...(parts.length === 0 ? [] : [`we put ${joined(parts)} on its forms`]),
     ...(swapped === 0 ? [] : [`we change ${counted(swapped, "column")} in its lists`]),
+    ...(back === 0 ? [] : [`we put ${counted(back, "column")} of its lists back`]),
   ];
 }
 

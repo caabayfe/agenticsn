@@ -51,7 +51,8 @@ A `list_column` names both columns (`column`, `in_place_of`). ServiceNow records
 whole (ADR-0029), so the install reads it live, swaps that one column where it stands and delivers
 the whole list, as `form_field` does with a section: another application's columns and the client's
 stay. It does nothing when the list shows the new column already, or no longer shows the old one,
-and the plan says which. When a later version drops the fact, the old column gets its place back.
+and the plan says which. When a later version drops the fact, the old column
+gets its place back, and the plan names it.
 
 Nothing else is free-form. A new kind is a small operation, tested on its own, added by a change
 to this ADR's list.

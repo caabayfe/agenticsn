@@ -104,6 +104,7 @@ const there = (built: readonly ReturnType<typeof section>[], installed = ["incid
   pack: "itsm",
   installed,
   built,
+  swaps: [],
 });
 
 describe("what a version puts on ServiceNow's forms", () => {

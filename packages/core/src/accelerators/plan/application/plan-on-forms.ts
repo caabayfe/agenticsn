@@ -6,7 +6,13 @@ import {
   isListColumnFact,
   isListFact,
 } from "../../layouts/domain/ensure";
-import { listColumnId } from "../../layouts/domain/ensure-column";
+import {
+  droppedSwaps,
+  type ListColumnFact,
+  type ListColumnRecord,
+  listColumnId,
+  listColumnStatus,
+} from "../../layouts/domain/ensure-column";
 import { formFieldId } from "../../layouts/domain/ensure-form";
 import type { LayoutReader } from "../../layouts/ports";
 import type { BuiltRecord, OnForms } from "../domain/planned-changes";
@@ -14,6 +20,31 @@ import type { BuiltRecord, OnForms } from "../domain/planned-changes";
 function ownId(pack: string, fact: EnsureFact): string {
   if (isListFact(fact)) return ensureEntryId(pack, fact);
   return isFormFieldFact(fact) ? formFieldId(pack, fact) : listColumnId(pack, fact);
+}
+
+// The recorded swaps this version drops, where the list still shows ours.
+async function putBack(
+  reader: LayoutReader | undefined,
+  pack: string,
+  swaps: readonly ListColumnRecord[],
+  signal: AbortSignal,
+): Promise<OnForms["columns"]> {
+  const facts = swaps.map(
+    ({ module: capability, sysId: _, ...swap }): ListColumnFact => ({
+      ...swap,
+      capability,
+      kind: "list_column",
+      note: "this version no longer changes it",
+    }),
+  );
+  if (reader === undefined) return [];
+  const columns = await reader.columnLists(facts, signal);
+  return facts.flatMap((fact, i) => {
+    const own = listColumnId(pack, fact);
+    const list = columns[i];
+    const ours = list !== undefined && listColumnStatus(fact, list, own) === "ours";
+    return ours ? [{ fact, status: "put-back" as const }] : [];
+  });
 }
 
 // What the version puts on ServiceNow's forms and lists (ADR-0095). What an earlier install put
@@ -28,6 +59,8 @@ export async function plannedOnForms(
     readonly pack: string;
     readonly installed: readonly string[];
     readonly built: readonly BuiltRecord[];
+    // The swaps its earlier installs made for these modules.
+    readonly swaps: readonly ListColumnRecord[];
   },
   signal: AbortSignal,
 ): Promise<OnForms> {
@@ -46,9 +79,14 @@ export async function plannedOnForms(
   const statusOf = (fact: EnsureFact) =>
     held(fact) ? ("ours" as const) : (found.get(fact) ?? ("missing" as const));
   const missing = facts.filter((fact) => statusOf(fact) === "missing");
+  const swaps = facts.filter(isListColumnFact);
+  const dropped = droppedSwaps(there.pack, there.swaps, swaps);
   return {
     fields: missing.filter(isFormFieldFact).length,
     lists: missing.filter(isListFact).length,
-    columns: facts.filter(isListColumnFact).map((fact) => ({ fact, status: statusOf(fact) })),
+    columns: [
+      ...swaps.map((fact) => ({ fact, status: statusOf(fact) })),
+      ...(dropped.length === 0 ? [] : await putBack(reader, there.pack, dropped, signal)),
+    ],
   };
 }

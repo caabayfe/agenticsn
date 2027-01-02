@@ -23,7 +23,8 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 - A module can show one column in the place of another in a list of ServiceNow's: `list_column` in its
   `ensure.yaml`, with `column` and `in_place_of`. The install finds the list by its table and view and
   changes only that column. What another application or the client has in the list stays. The plan
-  lists each one, and says where the list has it already or has no place for it (ADR-0042).
+  lists each one, and says where the list has it already or has no place for it. A version that drops
+  the fact puts the old column back, and its plan says so (ADR-0042).
 
 ### Changed
 

@@ -49,19 +49,20 @@ function formFields(plan: InstallPlan): string[] {
   ];
 }
 
-const COLUMN_STATES: Readonly<Record<ListColumnStatus, string>> = {
+const COLUMN_STATES: Readonly<Record<ListColumnStatus | "put-back", string>> = {
   missing: "changed by this install",
   ours: "there already",
   present: "there already",
   "no-place": "left as it is: the list shows neither",
   absent: "skipped: no such list",
+  "put-back": "put back by this install",
 };
 
 // Columns the modules swap in lists they do not own (ADR-0042 list_column), and how each stands.
 function listColumns(plan: InstallPlan): string[] {
   const facts = plan.modules.flatMap((m) => m.ensures.filter(isListColumnFact));
-  if (facts.length === 0) return [];
   const columns = plan.changes?.onForms.columns ?? facts.map((fact) => ({ fact, status: null }));
+  if (columns.length === 0) return [];
   return [
     "",
     `**Columns the modules change in lists**, found by table and view when each module is delivered. Only that column changes, where it stands: every other one stays, the client's own included. ${replacesWhole("list")}`,
@@ -71,8 +72,7 @@ function listColumns(plan: InstallPlan): string[] {
       columns.map(({ fact: f, status }) => [
         f.capability,
         `${f.table}, ${f.view}`,
-        f.column,
-        f.inPlaceOf,
+        ...(status === "put-back" ? [f.inPlaceOf, f.column] : [f.column, f.inPlaceOf]),
         status === null ? "not known" : COLUMN_STATES[status],
         f.note,
       ]),

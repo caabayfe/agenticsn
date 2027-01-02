@@ -1,6 +1,7 @@
 import {
   type ColumnList,
   columnListSource,
+  droppedSwaps,
   type ListColumnFact,
   type ListColumnRecord,
   listColumnId,
@@ -39,10 +40,9 @@ function restatedList(
   facts: readonly ListColumnFact[],
   recorded: readonly ListColumnRecord[],
 ) {
-  const named = new Set(facts.map((fact) => listColumnId(pack, fact)));
-  const dropped = recorded.filter((record) => {
+  const dropped = droppedSwaps(pack, recorded, facts).filter((record) => {
     const id = recordedColumnId(pack, record);
-    return !named.has(id) && list.columns.some((c) => c.sysId === id && c.column === record.column);
+    return list.columns.some((c) => c.sysId === id && c.column === record.column);
   });
   const columns = placedColumns(pack, list, facts, dropped);
   const ours = facts.filter(

@@ -12,6 +12,7 @@ import {
   isListFact,
   withoutDropped,
 } from "../../layouts/domain/ensure";
+import { listRecordOf } from "../../layouts/domain/ensure-form-record";
 import type { Manifest } from "../../pack/domain/manifest-types";
 import type { PlannedModule } from "../domain/install-plan";
 import { type PlannedChanges, plannedChanges } from "../domain/planned-changes";
@@ -164,6 +165,7 @@ export async function plannedVersion(
     instance: query.instance.name,
     files: writtenFiles(modules, files),
   });
+  const swaps = listRecordOf(await deps.workspace.formRecord(manifest.id, query.instance.name));
   const onForms = await plannedOnForms(
     deps.layouts,
     unbuilt ? [] : modules.flatMap((m) => m.ensures),
@@ -171,6 +173,7 @@ export async function plannedVersion(
       pack: manifest.id,
       installed: installed.get(manifest.id) ?? [],
       built: found.built,
+      swaps: swaps.filter((swap) => planned.includes(swap.module)),
     },
     query.signal,
   );

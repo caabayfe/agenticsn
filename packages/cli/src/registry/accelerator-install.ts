@@ -177,7 +177,7 @@ export const acceleratorInstall = defineUseCase({
           workspace: context.packWorkspace(root, name),
           templates: context.dataTemplates,
           schema,
-          ...liveFacts(connection, context.clock),
+          ...liveFacts(connection, context, run),
           steps: {
             ...installSteps(
               context,

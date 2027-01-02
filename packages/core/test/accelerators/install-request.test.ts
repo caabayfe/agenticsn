@@ -8,6 +8,7 @@ import {
 } from "@snagentic/core";
 import { fakeSteps, memoryJournal } from "../support/install-fakes";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // A stopped install continues without the person retyping what it was asked (ADR-0071).
 const PACK: PackFixture = {
@@ -74,6 +75,7 @@ function world(
     workspace: {
       pendingSource: async () => [],
       mirrorCommit: async () => "m1",
+      ...unedited,
       installReports: async () => [],
       installedModules: async (pack: string) =>
         (installed[pack] ?? []).map((module) => ({ module, report: "r.md" })),
@@ -84,6 +86,7 @@ function world(
       commit: async () => "c",
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
+    rehearsal: memoryRehearsal().rehearsal,
     updateSets: { open: async () => [] },
     catalog: { available: async () => [], installed: async () => [] },
     templates: {

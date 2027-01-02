@@ -119,28 +119,32 @@ function fakes() {
 }
 
 const signal = new AbortController().signal;
+const NONE = { deletions: [], released: [] };
 
 describe("an install's steps are the existing use cases (ADR-0038, item 2)", () => {
   it("carries observed missing entries into both planning and push without exposing a command override", async () => {
     const { steps, observations, calls } = fakes();
     const names = [`sys_ui_related_list_entry_${"e".repeat(32)}`];
-    await steps.planPush("L", signal, ["L"], { deletions: [], recheckUnits: names });
+    await steps.planPush("L", signal, ["L"], { removals: NONE, recheckUnits: names });
     await steps.push("p1", "L", signal);
     expect(observations).toEqual([
-      { recheckUnits: names, approvedDeletions: [] },
-      { recheckUnits: names, approvedDeletions: [] },
+      { recheckUnits: names, approvedRemovals: NONE },
+      { recheckUnits: names, approvedRemovals: NONE },
     ]);
     expect(calls[0]?.[1]).toEqual({ instance: "pdi", label: "L" });
   });
 
-  it("plans and pushes deleting only the records the approved install plan lists, never as a command override", async () => {
+  it("plans and pushes removing only the records the approved install plan lists, never as a command override", async () => {
     const { steps, observations, calls } = fakes();
-    const deletions = [{ table: "sys_properties", sysId: "f".repeat(32) }];
-    await steps.planPush("L", signal, ["L"], { deletions });
+    const removals = {
+      deletions: [{ table: "sys_properties", sysId: "f".repeat(32) }],
+      released: [`sys_script_${"e".repeat(32)}`],
+    };
+    await steps.planPush("L", signal, ["L"], { removals });
     await steps.push("p1", "L", signal);
     expect(observations).toEqual([
-      { recheckUnits: [], approvedDeletions: deletions },
-      { recheckUnits: [], approvedDeletions: deletions },
+      { recheckUnits: [], approvedRemovals: removals },
+      { recheckUnits: [], approvedRemovals: removals },
     ]);
     expect(calls.map(([, input]) => input)).toEqual([
       { instance: "pdi", label: "L" },
@@ -231,7 +235,7 @@ describe("an install's steps are the existing use cases (ADR-0038, item 2)", () 
 
   it("adds modules, then writes and commits the keys of the projects they changed", async () => {
     const { steps, calls, commits } = fakes();
-    const added = await steps.add(["foundation"], signal);
+    const added = await steps.add(["foundation"], ["source/global/src/fluent/old.now.ts"], signal);
     // A property the merge set twice stops the install as a conflict does.
     expect(added.conflicts).toEqual([
       "source/global/src/fluent/a.now.ts",
@@ -254,7 +258,7 @@ describe("an install's steps are the existing use cases (ADR-0038, item 2)", () 
 
   it("plans and pushes a module under its label, naming every reason it is not ready", async () => {
     const { steps, calls } = fakes();
-    expect(await steps.planPush("L", signal, ["L"], { deletions: [] })).toEqual({
+    expect(await steps.planPush("L", signal, ["L"], { removals: NONE })).toEqual({
       planId: "p1",
       ready: false,
       units: 2,
@@ -264,7 +268,6 @@ describe("an install's steps are the existing use cases (ADR-0038, item 2)", () 
         "sys_y_2 is held in another update set",
       ],
       stop: "changed-there",
-      changedDeletions: ["sys_properties acc.old"],
       withheld: ["sys_properties sys_properties_2439fef67885caf4e0ed244eacd6a012"],
     });
     expect(await steps.push("p1", "L", signal)).toEqual({
@@ -402,7 +405,7 @@ async function planAgainHeldBy(heldBy: string, own: readonly string[]) {
     { root: "/w", instance: InstanceName.parse("pdi"), pack: "itsm" },
     call,
   );
-  expect((await steps.planPush("U", signal, own, { deletions: [] })).problems).toEqual([]);
+  expect((await steps.planPush("U", signal, own, { removals: NONE })).problems).toEqual([]);
   await steps.push("p2", "U", signal);
   return calls;
 }

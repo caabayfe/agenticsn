@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { installPlanDocument, parseManifest, planInstall } from "@snagentic/core";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // The platform team states the client's licences, and the install installs only what they cover (ADR-0059).
 const PACK: PackFixture = {
@@ -71,6 +72,7 @@ const deps = () => ({
   },
   workspace: {
     mirrorCommit: async () => "m1",
+    ...unedited,
     installReports: async () => [],
     installedModules: async () => [],
     includes: async () => true,
@@ -81,6 +83,7 @@ const deps = () => ({
     commit: async () => "c",
     merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
   },
+  rehearsal: memoryRehearsal().rehearsal,
   updateSets: { open: async () => [] },
   catalog: { available: async () => [], installed: async () => [] },
   templates: {

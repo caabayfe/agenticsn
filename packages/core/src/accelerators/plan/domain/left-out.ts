@@ -1,3 +1,4 @@
+import { withoutDelivery } from "../../add/domain/upgrade";
 import type { InstallPlan, SkippedModule } from "./install-plan";
 import type { InstallRecord } from "./install-record";
 
@@ -30,8 +31,8 @@ function leftOut(
   return out;
 }
 
-// The plan the rest of the run follows: without those modules, their fields and their data. The
-// plan that was approved keeps its id; the report names what was left out.
+// The plan the rest of the run follows: without those modules, their fields and their data, and
+// with the files their new version drops left where they are. The plan that was approved keeps its id; the report names what was left out.
 export function withoutModules(
   plan: InstallPlan,
   own: (module: string) => string | undefined,
@@ -47,6 +48,7 @@ export function withoutModules(
       skipped: [...plan.skipped, ...skipped],
       fields: plan.fields.filter((f) => !gone.has(f.module)),
       data: { ...plan.data, entities: plan.data.entities.filter((e) => !gone.has(e.module)) },
+      dropped: withoutDelivery(plan.dropped, gone),
     },
     skipped,
   };

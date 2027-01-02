@@ -1,7 +1,9 @@
 import { formRecordPath } from "../../layouts/domain/ensure-form-record";
+import { writtenFiles } from "../../plan/application/foreign-source";
 import type { InstallPlan, PlannedModule } from "../../plan/domain/install-plan";
 import type { InstallRecord } from "../../plan/domain/install-record";
 import { modulesBefore } from "../../plan/domain/install-requirements";
+import { approvedRemovals } from "../domain/install-approval";
 import { deliverAs } from "./deliver-module";
 import { type InstallRunDependencies, step, UPGRADE_STEP, upgradeLabel } from "./install-step";
 
@@ -19,24 +21,24 @@ async function installedBefore(
   return plan.modules.filter((m) => m.files.some((f) => present.has(f)));
 }
 
-// What a step delivers for its modules: their records, and only the deletions the approved plan
-// lists for them. The files of every module the plan installs are the pack's own source.
+// What a step delivers for its modules, and what the person approved for the records the version no
+// longer has.
 const stepChanges = (
   plan: InstallPlan,
   modules: readonly PlannedModule[],
   record: InstallRecord,
 ) => ({
   pack: plan.pack,
-  unread: record.limits !== undefined,
   instance: plan.instance.name,
   adoptions: modules.flatMap((m) => m.adoptions),
   ensures: modules.flatMap((m) => m.ensures),
   forms: {
-    modules: modules.map((m) => m.id),
+    modules: [...modules.map((m) => m.id), ...plan.dropped.modules.map((m) => m.id)],
     record: formRecordPath(plan.instance.name, plan.pack),
   },
-  deletions: modules.flatMap((m) => m.deletions),
-  files: plan.modules.flatMap((m) => m.files),
+  removals: approvedRemovals(record),
+  dropped: plan.dropped.removed.map((file) => file.path),
+  files: writtenFiles(plan.modules, plan.dropped),
 });
 
 // Each new module goes into its own update set, in dependency order. Modules already in the

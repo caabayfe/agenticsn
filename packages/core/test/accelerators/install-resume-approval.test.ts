@@ -10,6 +10,7 @@ import {
 } from "@snagentic/core";
 import { fakeSteps, memoryJournal } from "../support/install-fakes";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // A resumed install runs the plan the admin approved (ADR-0038, item 2; spec 014, F7): the
 // journal records what identifies that plan apart from the instance, and a resume refuses when
@@ -62,6 +63,7 @@ function deps(
     },
     workspace: {
       mirrorCommit: async () => options.mirror ?? "m1",
+      ...unedited,
       installReports: async () => [],
       installedModules: async () => [],
       includes: async () => true,
@@ -72,6 +74,7 @@ function deps(
       commit: async () => "c",
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
+    rehearsal: memoryRehearsal().rehearsal,
     updateSets: { open: async () => [] },
     catalog: { available: async () => [], installed: async () => [] },
     templates: {
@@ -170,6 +173,66 @@ describe("resuming an install runs the approved plan (spec 014, F7)", () => {
       installPack(deps({ plugins: {}, steps, journal }), { ...QUERY, confirm: plan.planId }),
     ).rejects.toBeInstanceOf(InstallBlockedError);
     expect(calls).toEqual([]);
+  });
+
+  const gone = (name: string, version = "v1") => ({
+    table: "sys_script",
+    name,
+    approved: { table: "sys_script", sysId: name, version },
+  });
+  const deleting = (...deletions: ReturnType<typeof gone>[]) => ({
+    rehearsal: memoryRehearsal({ deletions }).rehearsal,
+  });
+  async function stoppedDeleting() {
+    const { journal } = memoryJournal();
+    const deletions = [gone("one"), gone("two")];
+    const both = memoryRehearsal({ deletions, released: ["sys_script_back"] });
+    const plan = await planInstall({ ...deps(), ...both }, QUERY);
+    const { steps } = fakeSteps({ notApplied: { incident: 1 } });
+    const confirmed = { ...QUERY, confirm: plan.planId };
+    await installPack({ ...deps({ steps, journal }), ...both }, confirmed);
+    return { journal, confirmed };
+  }
+
+  it("resumes with fewer deletions: what an earlier run deleted is gone from the plan (ADR-0095)", async () => {
+    const { journal, confirmed } = await stoppedDeleting();
+    const left = { ...deps({ journal }), ...deleting(gone("two")) };
+    expect((await installPack(left, confirmed)).stopped).toBeNull();
+  });
+
+  // pdi15, 2027-01-01: the plan made again no longer saw a record still to give back, so the step
+  // left it, and the install said it was done.
+  it("lets its steps handle every record approved, though the plan made again lists fewer", async () => {
+    const { journal, confirmed } = await stoppedDeleting();
+    const { steps, approved } = fakeSteps();
+    await installPack({ ...deps({ steps, journal }), ...deleting() }, confirmed);
+    expect(approved.get("ITSM: incident 0.1.0")).toEqual({
+      deletions: [gone("one").approved, gone("two").approved],
+      released: ["sys_script_back"],
+    });
+  });
+
+  it("refuses to resume when it would delete a record nobody approved (ADR-0095)", async () => {
+    for (const other of [gone("three"), gone("two", "v2")]) {
+      const { journal, confirmed } = await stoppedDeleting();
+      const { steps, calls } = fakeSteps();
+      const more = { ...deps({ steps, journal }), ...deleting(other) };
+      await expect(installPack(more, confirmed)).rejects.toMatchObject({
+        code: "install-resume-changed",
+        message: expect.stringContaining(
+          "it would delete or give back 1 record(s) nobody approved",
+        ),
+      });
+      expect(calls).toEqual([]);
+    }
+  });
+
+  it("refuses to resume when it would give back a record nobody approved (ADR-0095)", async () => {
+    const { journal, confirmed } = await stoppedDeleting();
+    const { rehearsal } = memoryRehearsal({ released: ["sys_script_four"] });
+    await expect(installPack({ ...deps({ journal }), rehearsal }, confirmed)).rejects.toMatchObject(
+      { code: "install-resume-changed" },
+    );
   });
 
   it("still resumes when only the instance moved on since the plan was approved", async () => {

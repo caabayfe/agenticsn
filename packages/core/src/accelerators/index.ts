@@ -9,8 +9,22 @@ export {
   type MaterializeInput,
   materialize,
 } from "./add/domain/materialize";
-export { type Carried, carried, leftoverProblem, type PreviousAdd } from "./add/domain/upgrade";
-export type { InstalledModule, PackMerge, PackWorkspace, RepeatedProperty } from "./add/ports";
+export {
+  type Carried,
+  carried,
+  type DroppedFiles,
+  droppedFiles,
+  type PreviousAdd,
+  withoutDelivery,
+} from "./add/domain/upgrade";
+export type {
+  InstalledModule,
+  PackMerge,
+  PackWorkspace,
+  RepeatedProperty,
+  SourceCopy,
+  SourceVersion,
+} from "./add/ports";
 export { type EntityLoad, type LoadResult, loadData } from "./data/application/load-data";
 export { type DataQuery, type DataSource, validateData } from "./data/application/validate-data";
 export {
@@ -73,6 +87,7 @@ export {
   type EnsureFact,
   ensureEntryId,
   ensureFactsOf,
+  ensureFilePath,
   ensureSource,
   type FactStatus,
   factStatus,
@@ -80,6 +95,7 @@ export {
   isListFact,
   type ListFact,
   type ListState,
+  withoutDropped,
 } from "./layouts/domain/ensure";
 export {
   type FormFieldFact,
@@ -96,8 +112,10 @@ export {
   droppedElements,
   type FormSectionRecord,
   formRecordOf,
+  formRecordPath,
   formRecordText,
 } from "./layouts/domain/ensure-form-record";
+export type { LayoutReader } from "./layouts/ports";
 export { checkFields } from "./pack/application/check-fields";
 export {
   checkPack,
@@ -176,6 +194,7 @@ export {
   type InstallQuery,
   planInstall,
 } from "./plan/application/plan-install";
+export { versionRehearsal } from "./plan/application/rehearse-version";
 export {
   deliveredDetail,
   earlierSets,
@@ -188,6 +207,7 @@ export {
   InstallPlanChangedError,
   RequiredModulesMissingError,
 } from "./plan/domain/errors";
+export { FIRST_PAGE_PARTS, type FirstPage, firstPage } from "./plan/domain/first-page";
 export { installPlanDocument } from "./plan/domain/install-document";
 export { PACES, type Pace, paceFor } from "./plan/domain/install-pace";
 export {
@@ -231,6 +251,12 @@ export {
   type InstallTime,
   installMeter,
 } from "./plan/domain/install-time";
+export {
+  type BuiltRecord,
+  type PlannedChanges,
+  type PlannedDeletion,
+  plannedChanges,
+} from "./plan/domain/planned-changes";
 export { type PlannedSetupJob, setupJobs } from "./plan/domain/setup-jobs";
 export type {
   AffectedCounter,
@@ -238,6 +264,8 @@ export type {
   InstanceSettings,
   SettingRow,
   StoreCatalog,
+  VersionFacts,
+  VersionRehearsal,
 } from "./plan/ports";
 export { ensureLayouts } from "./run/application/ensure-layouts";
 export { installPatiently, type Patience } from "./run/application/install-patiently";

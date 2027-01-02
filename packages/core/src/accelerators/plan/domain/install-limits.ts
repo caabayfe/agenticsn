@@ -3,6 +3,7 @@ import { plannedActions } from "./install-actions";
 import type { InstallPlan, PlannedComponent } from "./install-plan";
 import type { AgreedLimits, InstallLimit } from "./install-request";
 import type { PlanWarning } from "./plan-warning";
+import { namedRecord } from "./record-words";
 
 // What a person lets a set-up do without asking again (ADR-0082), and what in a plan goes past
 // it. Nothing is allowed until it is named, and what no limit covers always asks. Pure.
@@ -81,6 +82,7 @@ export function outsideLimits(plan: InstallPlan, allow: readonly InstallLimit[])
     ...updatesOutside(plan, allows),
     ...settingsOutside(plan, allows),
     ...actionsOutside(plan, allows),
+    ...(plan.changes?.deletions ?? []).map((d) => `deletes ${namedRecord(d)}`),
     ...plan.earlierSets.map((s) => `completes the update set ${s.name} of an earlier install`),
     ...plan.skipped.map((m) => `leaves out ${m.id}: ${m.reason}`),
     ...plan.warnings.filter((w) => !HARMLESS.has(w.kind)).map((w) => w.text),

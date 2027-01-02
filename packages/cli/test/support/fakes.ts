@@ -9,6 +9,7 @@ import {
   type WorkspaceStore,
 } from "@snagentic/core";
 import { z } from "zod";
+import { unedited } from "../../../core/test/support/memory-rehearsal";
 import { workspaceSpills } from "../../src/adapters/fs/file-spill";
 import type { CliIo } from "../../src/cli/run-cli";
 import {
@@ -123,6 +124,7 @@ export const FAKE_CONTEXT: UseCaseContext = {
   },
   // No packs in the fake context, so nothing reaches the pack workspace.
   packWorkspace: () => ({
+    ...unedited,
     installReports: async () => [],
     installedModules: async () => [],
     mirrorCommit: async () => null,

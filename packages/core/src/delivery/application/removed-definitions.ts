@@ -1,94 +1,37 @@
 import type { LedgerEntry, SourceProject } from "../../authoring/index";
-import { carriedNames, keyedTableOf, namedLists } from "../../authoring/index";
+import { carriedNames, namedLists } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
-import { TableName } from "../../kernel/table-name";
+import type { Row } from "../../kernel/row";
 import type { BuiltUnit } from "../../metadata/domain/unit";
-import { deletionFor, type PlannedUnit, recordOf, type UnitProblem } from "../domain/unit-plan";
+import { deletionFor, type PlannedUnit, recordName, type UnitProblem } from "../domain/unit-plan";
 import type { CaptureDecoder } from "../ports";
-import { releasedShipped, SHIPPED_SOURCES } from "./restore-shipped";
+import { deletedUnits, type Kept, type RemovalRule } from "./delete-removed";
+import { holdings, lookupOf, shippedAmong } from "./removed-holdings";
+import { releasedShipped } from "./restore-shipped";
 import { unscopedOf } from "./unscoped-changes";
 
 // Definitions the ledger holds that the build no longer makes, with no Now.del for them
-// (ADR-0031 item 7): a configuration project never deletes, so a record still on the instance
-// would silently stay, and the plan refuses. A record gone from the instance too (a plugin
-// activation can remove one without a trace) is forgotten: push drops its ledger entry and loads
-// nothing (ADR-0033 as amended, 2026-10-22). So is a record a plugin ships, which the source
-// stopped restating: deleting it would remove the platform's own record, so the branch releases
-// it and the instance keeps it as it is (ADR-0038 section 8, amended 2026-10-25). A project in
-// a plugin's scope shares that scope's package with the plugin's own records, so there a record
-// counts as shipped when one of its versions came with a store app, a plugin or an upgrade.
-// A record of a table with no application scope is data: the platform refuses to delete it
-// through a load, so the branch releases it too and it stays as data (ADR-0060). A released
-// shipped record of another table gets its newest shipped version back when the instance still
-// holds what the branch wrote (ADR-0061).
+// (ADR-0031 item 7). One of the project's own, still on the instance, would silently stay: the
+// plan refuses, or, for an accelerator's new version, deletes it by name (ADR-0095). A record gone
+// from the instance too (a plugin activation can remove one without a trace) is forgotten: push
+// drops its ledger entry and loads nothing (ADR-0033 as amended, 2026-10-22). So is a record
+// ServiceNow ships, which the source stopped restating: deleting it would remove the platform's
+// own record, so the branch releases it (ADR-0038 section 8, amended 2026-10-25). A record of a
+// table with no application scope is data: the platform refuses to delete it through a load, so
+// the branch releases it too and it stays as data (ADR-0060). A released shipped record of another
+// table gets its newest shipped version back when the instance still holds what the branch wrote
+// (ADR-0061).
 
-type Held = "absent" | "shipped" | "own" | "unknown";
+type Removed = "forget" | "shipped" | "own" | "refuse";
 
-// How the instance finds a removed unit's record: by sys_id, or, for a unit named by its keys
-// (a dictionary entry, a label), by the update name the platform stores on every record.
-// A wiped PDI holds neither (pdi3, 2026-11-02).
-interface Lookup {
-  readonly table: string;
-  readonly sysId: string;
-  readonly query: string;
-}
-
-function lookupOf(updateName: string): Lookup | null {
-  const record = recordOf(updateName);
-  if (record !== null) return { ...record, query: `sys_id=${record.sysId}` };
-  const table = keyedTableOf(updateName);
-  return table === null ? null : { table, sysId: "", query: `sys_update_name=${updateName}` };
-}
-
-// Whether the instance holds the record, and whose it is: a plugin's package, or this project's
-// (its scope, or global for a project in the global scope).
-async function held(
-  reader: InstanceReader,
-  project: SourceProject,
-  record: Lookup,
-  updateName: string,
-  signal: AbortSignal,
-): Promise<Held> {
-  const rows = await reader
-    .query(
-      {
-        table: TableName.parse(record.table),
-        query: record.query,
-        fields: ["sys_id", "sys_package"],
-        limit: 1,
-      },
-      signal,
-    )
-    // An unreadable table proves nothing: the definition stays a problem.
-    .catch(() => null);
-  if (rows === null) return "unknown";
-  const [row] = rows;
-  if (row === undefined) return "absent";
-  const sysPackage = row["sys_package"] ?? "";
-  if (sysPackage === "" || sysPackage === "global") return "own";
-  if (sysPackage !== project.scopeId) return "shipped";
-  return shippedVersion(reader, updateName, signal);
-}
-
-// A record in the project's own scope: shipped when a version of it came from one of those.
-async function shippedVersion(
-  reader: InstanceReader,
-  updateName: string,
-  signal: AbortSignal,
-): Promise<Held> {
-  const versions = await reader
-    .query(
-      {
-        table: TableName.parse("sys_update_version"),
-        query: `name=${updateName}^source_tableIN${SHIPPED_SOURCES.join(",")}`,
-        fields: ["sys_id"],
-        limit: 1,
-      },
-      signal,
-    )
-    .catch(() => null);
-  if (versions === null) return "unknown";
-  return versions.length > 0 ? "shipped" : "own";
+interface RemovalContext {
+  readonly reader: InstanceReader;
+  readonly signal: AbortSignal;
+  readonly project: SourceProject;
+  readonly decode?: CaptureDecoder | undefined;
+  // Whether a record of the project's own goes: an accelerator's install. Absent, it never does
+  // without its Now.del.
+  readonly rule?: RemovalRule | undefined;
 }
 
 function refusal(project: SourceProject, name: string): UnitProblem {
@@ -108,19 +51,18 @@ function refusal(project: SourceProject, name: string): UnitProblem {
 
 function forget(
   project: SourceProject,
-  name: string,
-  record: { table: string; sysId: string },
-  entry: LedgerEntry,
+  { record, entry, row = {} }: Kept,
+  released?: PlannedUnit["released"],
 ): PlannedUnit {
   return {
     project: project.path,
     scope: project.scope,
     scopeId: project.scopeId,
-    updateName: name,
+    updateName: record.updateName,
     file: "",
     table: record.table,
     sysId: record.sysId,
-    name,
+    name: recordName(row, record.updateName),
     operation: "forget",
     changes: [],
     losses: [],
@@ -129,52 +71,52 @@ function forget(
     ledger: entry.instance,
     version: null,
     removes: null,
+    ...(released === undefined ? {} : { released }),
   };
 }
 
-type Removed = "forget" | "shipped" | "own" | "refuse";
-
-// What becomes of one removed definition, before the unscoped tables are known.
-async function removedOutcome(
-  reader: InstanceReader,
-  signal: AbortSignal,
-  project: SourceProject,
-  name: string,
-  record: Lookup | null,
-  renamed: ReadonlySet<string>,
-): Promise<Removed> {
-  if (record === null) return "refuse";
-  if (renamed.has(name)) return "forget";
-  const where = await held(reader, project, record, name, signal);
-  if (where === "absent") return "forget";
-  return where === "unknown" ? "refuse" : where;
-}
-
 export interface RemovedDefinitions {
-  readonly forgotten: PlannedUnit[];
-  readonly problems: UnitProblem[];
-  // The shipped versions restores load, by update name (ADR-0061).
-  readonly restored: ReadonlyMap<string, { readonly unit: BuiltUnit; readonly xml: string }>;
+  // What push drops from the ledger, and the deletions of an accelerator's install.
+  readonly units: readonly PlannedUnit[];
+  readonly problems: readonly UnitProblem[];
+  // What those units load, by update name: the shipped version a restore puts back (ADR-0061),
+  // and the deletions.
+  readonly built: ReadonlyMap<string, { readonly unit: BuiltUnit; readonly xml: string }>;
 }
 
-interface Kept {
-  readonly name: string;
-  readonly record: Lookup;
-  readonly entry: LedgerEntry;
+export const NOTHING_REMOVED: RemovedDefinitions = { units: [], problems: [], built: new Map() };
+
+// Whose each record is that the instance still holds: ServiceNow's when another package than the
+// project's holds it, or when a version of it came from ServiceNow.
+async function ownersOf(
+  context: RemovalContext,
+  held: ReadonlyMap<string, Row | null>,
+): Promise<(name: string) => Removed> {
+  const { project } = context;
+  const packageOf = (name: string) => held.get(name)?.["sys_package"] ?? "";
+  const elsewhere = (name: string) => !["", "global", project.scopeId].includes(packageOf(name));
+  const mine = [...held].filter(([name, row]) => row !== null && !elsewhere(name));
+  const shipped = await shippedAmong(
+    context,
+    mine.map(([name]) => name),
+  );
+  return (name) => {
+    if (!held.has(name)) return "refuse";
+    if (held.get(name) === null) return "forget";
+    if (elsewhere(name)) return "shipped";
+    if (shipped === null) return "refuse";
+    return shipped.has(name) ? "shipped" : "own";
+  };
 }
 
-interface Sorted {
-  readonly forgotten: PlannedUnit[];
-  readonly own: Kept[];
-  readonly shipped: Kept[];
-  readonly problems: UnitProblem[];
-}
+type Sorted = Readonly<Record<Removed, Kept[]>> & {
+  // Names snagentic can tie to no table.
+  readonly unnamed: readonly string[];
+};
 
 // Each ledger entry the build no longer makes, sorted by what the instance holds for it.
 async function sorted(
-  reader: InstanceReader,
-  signal: AbortSignal,
-  project: SourceProject,
+  context: RemovalContext,
   entries: ReadonlyMap<string, LedgerEntry>,
   units: readonly BuiltUnit[],
   deleting: ReadonlySet<string | null>,
@@ -182,52 +124,73 @@ async function sorted(
   const built = new Set(units.map((unit) => unit.updateName));
   // Names the SDK no longer builds whose records are still built, or still needed (ADR-0046).
   const renamed = new Set([...carriedNames(units), ...namedLists(units)]);
-  const result: Sorted = { forgotten: [], own: [], shipped: [], problems: [] };
-  for (const [name, entry] of entries) {
-    if (built.has(name) || deleting.has(name)) continue;
-    const record = lookupOf(name);
-    const outcome = await removedOutcome(reader, signal, project, name, record, renamed);
-    if (record === null || outcome === "refuse") result.problems.push(refusal(project, name));
-    else if (outcome === "forget") result.forgotten.push(forget(project, name, record, entry));
-    else result[outcome].push({ name, record, entry });
+  const gone = [...entries].filter(([name]) => !built.has(name) && !deleting.has(name));
+  const lookups = gone.flatMap(([name]) => lookupOf(name) ?? []);
+  const held = await holdings(
+    context.reader,
+    lookups.filter((l) => !renamed.has(l.updateName)),
+    context.signal,
+  );
+  const ownerOf = await ownersOf(context, held);
+  const result: Sorted = {
+    forget: [],
+    shipped: [],
+    own: [],
+    refuse: [],
+    unnamed: gone.map(([name]) => name).filter((name) => lookupOf(name) === null),
+  };
+  for (const record of lookups) {
+    const entry = entries.get(record.updateName);
+    if (entry === undefined) continue;
+    const row = held.get(record.updateName);
+    const owner = renamed.has(record.updateName) ? "forget" : ownerOf(record.updateName);
+    // The client's own record, adopted: no accelerator put it there.
+    const outcome = owner === "own" && entry.adopted === true ? "refuse" : owner;
+    result[outcome].push({ record, entry, ...(row ? { row } : {}) });
   }
   return result;
 }
 
 export async function removedDefinitions(
-  reader: InstanceReader,
-  signal: AbortSignal,
-  project: SourceProject,
+  context: RemovalContext,
   entries: ReadonlyMap<string, LedgerEntry>,
   units: readonly BuiltUnit[],
   deleting: ReadonlySet<string | null>,
-  decode?: CaptureDecoder,
 ): Promise<RemovedDefinitions> {
-  const { forgotten, own, shipped, problems } = await sorted(
-    reader,
-    signal,
-    project,
-    entries,
-    units,
-    deleting,
-  );
+  const { reader, signal, project, decode, rule } = context;
+  const { own, shipped, ...rest } = await sorted(context, entries, units, deleting);
   const tables = [...new Set([...own, ...shipped].map((kept) => kept.record.table))];
   const unscoped = await unscopedOf(reader, tables, signal);
-  // The project's own records still on the instance: refused, unless their table is unscoped.
-  for (const { name, record, entry } of own) {
-    if (unscoped.has(record.table)) forgotten.push(forget(project, name, record, entry));
-    else problems.push(refusal(project, name));
+  const data = own.filter((kept) => unscoped.has(kept.record.table));
+  const planned = [
+    ...rest.forget.map((kept) => forget(project, kept)),
+    ...data.map((kept) => forget(project, kept, "data")),
+  ];
+  const built = new Map<string, { unit: BuiltUnit; xml: string }>();
+  // The project's own records still on the instance: deleted by the rule, or refused.
+  const mine = own.filter((kept) => !unscoped.has(kept.record.table));
+  const deleted =
+    rule === undefined
+      ? { units: [], problems: mine.map((kept) => refusal(project, kept.record.updateName)) }
+      : await deletedUnits({ reader, signal, project }, mine, rule);
+  for (const { planned: unit, built: deletion } of deleted.units) {
+    planned.push(unit);
+    built.set(unit.updateName, deletion);
   }
-  const restored = new Map<string, { unit: BuiltUnit; xml: string }>();
-  for (const { name, record, entry } of shipped) {
-    const unit = forget(project, name, record, entry);
+  for (const kept of shipped) {
+    const unit = forget(project, kept, "shipped");
     // Data stays data (ADR-0060), and a unit named by its keys has no version to restore.
     const outcome =
-      unscoped.has(record.table) || record.sysId === ""
+      unscoped.has(kept.record.table) || kept.record.sysId === ""
         ? { unit }
-        : await releasedShipped({ reader, signal, decode }, unit, entry);
-    forgotten.push(outcome.unit);
-    if (outcome.built !== undefined) restored.set(name, outcome.built);
+        : await releasedShipped({ reader, signal, decode }, unit, kept.entry);
+    planned.push(outcome.unit);
+    if (outcome.built !== undefined) built.set(unit.updateName, outcome.built);
   }
-  return { forgotten, problems, restored };
+  const refused = [...rest.refuse.map((kept) => kept.record.updateName), ...rest.unnamed];
+  return {
+    units: planned,
+    problems: [...refused.map((name) => refusal(project, name)), ...deleted.problems],
+    built,
+  };
 }

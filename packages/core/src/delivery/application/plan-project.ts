@@ -13,10 +13,17 @@ import {
 } from "../../authoring/index";
 import type { InstanceReader } from "../../connection/index";
 import { type BuiltUnit, isDeletion } from "../../metadata/domain/unit";
+import type { ApprovedRemovals } from "../domain/approved-deletions";
 import type { PlannedUnit, UnitProblem } from "../domain/unit-plan";
 import type { CaptureDecoder, PendingDelivery } from "../ports";
+import { arrivedDeletions } from "./arrived-deletions";
+import { asPlanned } from "./delete-removed";
 import { planCandidate } from "./plan-candidate";
-import { type RemovedDefinitions, removedDefinitions } from "./removed-definitions";
+import {
+  NOTHING_REMOVED,
+  type RemovedDefinitions,
+  removedDefinitions,
+} from "./removed-definitions";
 import { isUnnamedDeletion, unnamedDeletionProblem } from "./unnamed-deletions";
 
 interface ProjectDependencies {
@@ -27,6 +34,9 @@ interface ProjectDependencies {
   readonly reader: InstanceReader;
   readonly recheckUnits?: readonly string[];
   readonly decodeCapture?: CaptureDecoder;
+  // An accelerator's install: what its new version no longer has is deleted, as its approved plan
+  // lists it (ADR-0095).
+  readonly approvedRemovals?: ApprovedRemovals;
   readonly signal: AbortSignal;
 }
 
@@ -37,6 +47,8 @@ export interface ProjectLoad {
   readonly units: readonly PlannedUnit[];
   // Built units and their XML, by update name, for the units planned.
   readonly built: ReadonlyMap<string, { readonly unit: BuiltUnit; readonly xml: string }>;
+  // Deletions an unfinished push sent without a definition, which this plan found done.
+  readonly arrived?: readonly string[];
 }
 
 const problem = (project: string, kind: UnitProblem["kind"], reason: string) => ({
@@ -90,33 +102,34 @@ function deletionNames(units: readonly BuiltUnit[], copies: Awaited<ReturnType<t
 }
 
 // The units a load sends, with their XML: the candidates' builds, and the shipped versions
-// restores load (ADR-0061).
+// restores load (ADR-0061), and the deletions of what an accelerator no longer has (ADR-0095).
 function builtOf(
   candidates: readonly BuiltUnit[],
   files: ReadonlyMap<string, string>,
-  restored: RemovedDefinitions["restored"],
+  removed: RemovedDefinitions["built"],
 ): ProjectLoad["built"] {
   return new Map([
     ...candidates.map(
       (unit) => [unit.updateName, { unit, xml: files.get(unit.file) ?? "" }] as const,
     ),
-    ...restored,
+    ...removed,
   ]);
 }
 
-// The ledger's definitions the build no longer makes; none while recovering pending deliveries.
+// The ledger's definitions the build no longer makes; while recovering pending deliveries, only
+// those whose deletion arrived.
 async function removedOf(
   deps: ProjectDependencies,
   project: SourceProject,
   entries: ReadonlyMap<string, LedgerEntry>,
   units: readonly BuiltUnit[],
   deleted: ReadonlyMap<string, string | null>,
-  recoverPending: boolean,
 ): Promise<RemovedDefinitions> {
-  if (recoverPending) return { forgotten: [], problems: [], restored: new Map() };
-  const { reader, signal, decodeCapture } = deps;
-  const deleting = new Set(deleted.values());
-  return removedDefinitions(reader, signal, project, entries, units, deleting, decodeCapture);
+  if (entries.size === 0) return NOTHING_REMOVED;
+  const { reader, signal, decodeCapture: decode, approvedRemovals: approved } = deps;
+  const rule = approved === undefined ? undefined : asPlanned;
+  const context = { reader, signal, project, decode, rule };
+  return removedDefinitions(context, entries, units, new Set(deleted.values()));
 }
 
 export async function planProject(
@@ -142,9 +155,15 @@ export async function planProject(
   );
   const copies = await readUnits(deps.reader, candidates, deps.signal);
   const deleted = deletionNames(candidates, copies);
-  const removed = await removedOf(deps, project, entries, build.units, deleted, recoverPending);
-  const units: PlannedUnit[] = [...removed.forgotten];
-  const problems = removed.problems;
+  const { reader, signal, decodeCapture: decode } = deps;
+  const sent = await arrivedDeletions({ reader, signal, project, decode }, pending, build.units);
+  const arrived = sent.filter((name) => entries.has(name));
+  const removable = recoverPending
+    ? new Map([...entries].filter(([name]) => arrived.includes(name)))
+    : entries;
+  const removed = await removedOf(deps, project, removable, build.units, deleted);
+  const units: PlannedUnit[] = [...removed.units];
+  const problems = [...removed.problems];
   const draftSchemas = new Map<string, Promise<ReadonlySet<string>>>();
   for (const unit of candidates) {
     const copy = copies.get(unit.updateName) ?? null;
@@ -170,6 +189,6 @@ export async function planProject(
     if (!("operation" in outcome)) problems.push(outcome);
     else units.push(outcome);
   }
-  const built = builtOf(candidates, build.files, removed.restored);
-  return { load: { project, ledger, units, built }, problems };
+  const built = builtOf(candidates, build.files, removed.built);
+  return { load: { project, ledger, units, built, arrived }, problems };
 }

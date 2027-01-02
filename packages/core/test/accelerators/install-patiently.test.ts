@@ -10,6 +10,7 @@ import {
 } from "@snagentic/core";
 import { fakeSteps, memoryJournal } from "../support/install-fakes";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 const PACK: PackFixture = {
   pack: { id: "itsm", version: "0.1.0", requires: { snagentic: ">=2.1.0" } },
@@ -60,6 +61,7 @@ async function installing(
     },
     workspace: {
       mirrorCommit: async () => "m1",
+      ...unedited,
       installReports: async () => [],
       installedModules: async () => [],
       includes: async () => true,
@@ -70,6 +72,7 @@ async function installing(
       commit: async () => "c",
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
+    rehearsal: memoryRehearsal().rehearsal,
     updateSets: { open: async () => [] },
     catalog: { available: async () => [], installed: async () => [] },
     templates: {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { InstallRecord } from "@snagentic/core";
 import { JsonInstallJournal } from "../../../src/adapters/state/json-install-journal";
 
 const fresh = () => new JsonInstallJournal(join(mkdtempSync(join(tmpdir(), "install-")), "pdi"));
@@ -43,6 +44,31 @@ describe("the install journal (ADR-0038, item 2.5)", () => {
       version: "0.17.2",
       modules: ["foundation", "incident"],
       content: "a".repeat(64),
+    };
+    await journal.write({ planId: "p", startedAt: "s", steps: [], approved });
+    expect((await journal.read())?.approved).toEqual(approved);
+  });
+
+  it("keeps the updates and the deletions that were approved, so a stopped install resumes", async () => {
+    const journal = fresh();
+    // `Required`: a field added to what is approved must be added here, and kept.
+    const approved: Required<NonNullable<InstallRecord["approved"]>> = {
+      pack: "itsm",
+      version: "1.1",
+      modules: ["incident-core"],
+      content: "c".repeat(64),
+      updates: ["sn_sow 7.1.0"],
+      removals: {
+        deletions: [
+          {
+            table: "sys_script",
+            sysId: "fb44f61c7063b8ebf489767e236ae1f0",
+            version: "1|2026-10-16 06:30:48",
+          },
+          { table: "sys_ui_related_list", keys: { name: "incident", view: "Default view" } },
+        ],
+        released: ["sys_script_0ce84229cfb6c310df173a6e5d851caf"],
+      },
     };
     await journal.write({ planId: "p", startedAt: "s", steps: [], approved });
     expect((await journal.read())?.approved).toEqual(approved);

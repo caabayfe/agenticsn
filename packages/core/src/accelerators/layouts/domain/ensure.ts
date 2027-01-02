@@ -161,6 +161,21 @@ function entriesOf(pack: string, resolved: readonly { fact: ListFact; state: Lis
   return entries;
 }
 
+// The workspace file that holds a module's related lists.
+export const ensureFilePath = (module: string): string =>
+  `source/global/src/fluent/ensure-${module}.now.ts`;
+
+// That file without the entries no fact names any more (`ids`: those the facts name); null when
+// none is left, so the file goes.
+export function withoutDropped(text: string, ids: ReadonlySet<string>): string | null {
+  const [head = "", ...records] = text.split(/^(?=Record\(\{$)/m);
+  const kept = records.filter((record) => {
+    const id = /^ {4}\$id: '([0-9a-f]{32})',$/m.exec(record)?.[1];
+    return id === undefined || ids.has(id);
+  });
+  return kept.length === 0 ? null : `${[head, ...kept].join("").trimEnd()}\n`;
+}
+
 const HEADER = "import { Record } from '@servicenow/sdk/core'";
 
 // The generated Fluent for one module's facts: its entries only, each naming its container by

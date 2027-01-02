@@ -1,18 +1,20 @@
 import { fitUpdateSetName } from "../../../kernel/update-set-name";
 import { isFormFieldFact, isListFact } from "../../layouts/domain/ensure";
+import { type FirstPageLine, firstPage } from "./first-page";
 import { actionsSection, actionsSummary } from "./install-actions";
 import {
   componentNotes,
   dataSection,
   deletionsSection,
   demoSettingsNote,
+  droppedSection,
   fieldsSection,
-  leftoverSections,
   requirementsSection,
   selectionFlags,
   selectionText,
   storeChanges,
   table,
+  theirsSection,
 } from "./install-document-sections";
 import { outsideSection } from "./install-limits";
 import type { InstallPlan, PlannedComponent } from "./install-plan";
@@ -37,16 +39,43 @@ const dataChange = (source: InstallPlan["data"]["source"], rows: number) =>
     ? "no data loaded"
     : `${rows} ${source === "demo" ? "fictional demo" : "customer"} data row(s) loaded`;
 
+// Where a person reads how to do what is left to them.
+const howTo = (pack: string, module: string) =>
+  `\`snagentic accelerator describe ${pack} ${module}\``;
+
+const pageLine = (pack: string, line: FirstPageLine): string[] => [
+  `- **${line.title}** ${line.text}`,
+  ...(line.items ?? []).map((item) => `  - ${item}`),
+  ...(line.steps ?? []).map((step) => `  - ${step.text} (${howTo(pack, step.module)})`),
+];
+
+// What a person who decides reads (ADR-0095): what stops it, and five lines.
+function page(plan: InstallPlan, outside: readonly string[]): string[] {
+  const { title, lines } = firstPage(plan);
+  return [
+    `# ${title}`,
+    "",
+    ...(plan.problems.length === 0
+      ? []
+      : ["**It cannot start yet:**", "", ...plan.problems.map((p) => `- ${p}`), ""]),
+    ...lines.flatMap((line) => pageLine(plan.pack, line)),
+    ...outsideSection(outside),
+    "",
+    plan.problems.length === 0
+      ? `To approve it: \`snagentic accelerator install ${plan.pack} ${plan.instance.name} ${selectionFlags(plan)}--confirm ${plan.planId}\``
+      : "Fix what stops it, then plan again.",
+  ];
+}
+
 function summary(plan: InstallPlan): string[] {
   const activations = plan.components.filter((c) => c.action === "activate").length;
   const installed = storeChanges(plan);
   const rows = plan.data.entities.reduce((n, e) => n + e.rows, 0);
   const files = plan.modules.reduce((n, m) => n + m.files.length, 0);
-  const listed = plan.modules.some((m) => m.deletions.length > 0)
-    ? 'those listed under "Records the modules delete" (the pack\'s own) and '
-    : "";
+  const listed =
+    (plan.changes?.deletions.length ?? 0) > 0 ? 'those under "Our records it deletes" and ' : "";
   return [
-    `# Install plan: ${plan.pack} ${plan.version} on ${plan.instance.name}`,
+    "## The plan in full",
     "",
     `- **Plan id:** \`${plan.planId}\``,
     `- **Instance:** ${plan.instance.name} (${plan.instance.kind})`,
@@ -101,7 +130,6 @@ function components(plan: InstallPlan): string[] {
 }
 
 function modules(plan: InstallPlan): string[] {
-  const adoptions = plan.modules.flatMap((m) => m.adoptions.map((a) => ({ ...a, module: m.id })));
   return [
     "## 2. Customizations, by module",
     "",
@@ -120,21 +148,11 @@ function modules(plan: InstallPlan): string[] {
     ...skippedSection(plan),
     ...requirementsSection(plan),
     ...promotionOrder(plan),
-    "",
-    "**Out-of-box records changed** (an upgrade skips a customized record: review each):",
-    "",
-    ...table(
-      ["Module", "Record", "What changes"],
-      adoptions.map((a) => [
-        a.module,
-        `${a.table} ${a.sysId}`,
-        a.whenAbsent === "create" ? `${a.note} (created where the instance lacks it)` : a.note,
-      ]),
-    ),
+    ...theirsSection(plan),
     ...layouts(plan),
     ...formFields(plan),
     ...deletionsSection(plan),
-    ...leftoverSections(plan),
+    ...droppedSection(plan),
     ...setupSection(setupJobs(plan.modules)),
     ...settingsSection(plan),
     ...actionsSection(plan),
@@ -220,7 +238,7 @@ function promotionOrder(plan: InstallPlan): string[] {
   ];
 }
 
-function risks(plan: InstallPlan, outside: readonly string[]): string[] {
+function risks(plan: InstallPlan): string[] {
   return [
     "## 4. Risks and recovery",
     "",
@@ -230,21 +248,6 @@ function risks(plan: InstallPlan, outside: readonly string[]): string[] {
     ...(plan.warnings.length === 0
       ? []
       : ["", "**Warnings:**", "", ...plan.warnings.map((w) => `- ${w.text}`)]),
-    ...(plan.problems.length === 0
-      ? []
-      : [
-          "",
-          "**Blocking problems (the install refuses until they are fixed):**",
-          "",
-          ...plan.problems.map((p) => `- ${p}`),
-        ]),
-    "",
-    "## 5. Approval",
-    ...outsideSection(outside),
-    "",
-    plan.problems.length === 0
-      ? `Approve by running: \`snagentic accelerator install ${plan.pack} ${plan.instance.name} ${selectionFlags(plan)}--confirm ${plan.planId}\``
-      : "Not approvable: fix the blocking problems, then plan again.",
     "",
     `Built from mirror commit \`${plan.basis.mirrorCommit.slice(0, 12)}\`; any change on the instance or in the pack makes a new plan id.`,
   ];
@@ -253,6 +256,8 @@ function risks(plan: InstallPlan, outside: readonly string[]): string[] {
 // `outside`: what it does past the limits it was asked with (ADR-0082).
 export function installPlanDocument(plan: InstallPlan, outside: readonly string[] = []): string {
   return [
+    ...page(plan, outside),
+    "",
     ...summary(plan),
     "",
     ...components(plan),
@@ -261,7 +266,7 @@ export function installPlanDocument(plan: InstallPlan, outside: readonly string[
     "",
     ...dataSection(plan),
     "",
-    ...risks(plan, outside),
+    ...risks(plan),
     "",
   ].join("\n");
 }

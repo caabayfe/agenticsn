@@ -10,6 +10,7 @@ import {
 } from "@snagentic/core";
 import { fakeSteps, memoryJournal } from "../support/install-fakes";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // A fresh instance (pdi3) lacks the fields a plugin brings until the install activates it: such a
 // field is checked again after the activation, not a reason to refuse the plan (spec 011, §15).
@@ -64,6 +65,7 @@ const templates: DataTemplates = {
   },
 };
 const workspace: PackWorkspace = {
+  ...unedited,
   installReports: async () => [],
   installedModules: async () => [],
   mirrorCommit: async () => "m1",
@@ -89,6 +91,7 @@ const plan = (mim: "active" | "inactive", tables: Record<string, readonly string
       inventory: inventory(mim),
       workspace,
       templates,
+      rehearsal: memoryRehearsal().rehearsal,
       updateSets: { open: async () => [] },
       catalog: { available: async () => [], installed: async () => [] },
       schema: schema(tables),
@@ -189,6 +192,7 @@ async function run(after: Record<string, readonly string[]>, mystery = true) {
     },
     workspace,
     templates,
+    rehearsal: memoryRehearsal().rehearsal,
     updateSets: { open: async () => [] },
     catalog: { available: async () => [], installed: async () => [] },
     schema: mirror.reader,

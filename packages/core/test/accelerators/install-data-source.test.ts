@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { DataSourceRequiredError, installPlanDocument, planInstall } from "@snagentic/core";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // --data or --demo names where an install's data comes from. A selection that loads no data has
 // nothing to choose, so it installs with neither; one that has data still needs the choice.
@@ -41,6 +42,7 @@ function deps(pack: PackFixture) {
     inventory: { read: async () => [] },
     workspace: {
       mirrorCommit: async () => "m1",
+      ...unedited,
       installReports: async () => [],
       installedModules: async () => [],
       includes: async () => true,
@@ -51,6 +53,7 @@ function deps(pack: PackFixture) {
       commit: async () => "c",
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
+    rehearsal: memoryRehearsal().rehearsal,
     updateSets: { open: async () => [] },
     catalog: { available: async () => [], installed: async () => [] },
     templates: {

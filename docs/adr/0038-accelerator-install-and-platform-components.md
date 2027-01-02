@@ -225,6 +225,9 @@ so we can have the right support from ServiceNow".
   the project made still needs a `Now.del` or a restore (ADR-0031 item 7).
   Amended 2026-11-30 by ADR-0061: the released record also gets its newest shipped version
   back, when the instance still holds what the pack wrote.
+  Amended 2026-12-31 by ADR-0095: a record the project made that a version no longer has needs no
+  `Now.del`. The install deletes it, by name and once the plan is approved. The plan opens with a first
+  page of five lines.
 
   Proposed amendment, 2026-10-30 (pdi2): a project in a plugin's scope (major-incident in
   `sn_major_inc_mgmt`) shares that scope's package with the plugin's records, so the package

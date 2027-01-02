@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { type InstanceSettings, planInstall } from "@snagentic/core";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // The plan checks the platform release (ADR-0038, item 2.1) against those the pack was tested on.
 
@@ -33,6 +34,7 @@ async function warningsOn(tested: readonly string[], settings?: InstanceSettings
       workspace: {
         pendingSource: async () => [],
         mirrorCommit: async () => "m1",
+        ...unedited,
         installReports: async () => [],
         installedModules: async () => [],
         includes: async () => true,
@@ -42,6 +44,7 @@ async function warningsOn(tested: readonly string[], settings?: InstanceSettings
         commit: async () => "c",
         merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
       },
+      rehearsal: memoryRehearsal().rehearsal,
       updateSets: { open: async () => [] },
       catalog: { available: async () => [], installed: async () => [] },
       templates: {

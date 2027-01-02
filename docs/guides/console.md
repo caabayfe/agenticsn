@@ -201,8 +201,11 @@ Press **Install**. A panel opens over the page and everything happens in it:
    and what is in the way. A module you chose that would be left out is named first, with the
    reason. When something blocks the install, or none of what you chose would be installed, it
    cannot be confirmed.
-   For a large install the totals come first: modules, plugins turned on for good, rows of data
-   and about how long it takes. The modules are folded by process.
+   The totals come first: modules, plugins turned on for good, rows of data and about how long it
+   takes. Then the plan's first page
+   ([ADR-0095](../adr/0095-an-install-deletes-what-the-new-version-no-longer-has.md)): what it adds,
+   what it changes of ServiceNow's, what it deletes, by name, what cannot be undone, and what is left
+   to you, each with **See how**. The modules are folded by process.
 4. **Install on …** runs exactly what the check showed. The steps appear as they finish.
    **Stop** cancels the run; what finished is kept. You can close the panel: the install goes on.
 5. **The result.** Done, with the report's path and **See what is left to do**, which opens the

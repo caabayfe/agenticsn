@@ -29,7 +29,15 @@ interface SettingView {
   readonly onInstance: string;
 }
 
+interface PageLineView {
+  readonly title: string;
+  readonly text: string;
+  readonly items?: readonly string[] | undefined;
+  readonly steps?: readonly { readonly text: string; readonly module: string }[] | undefined;
+}
+
 interface InstallView extends UnattendedView {
+  readonly page: { readonly title: string; readonly lines: readonly PageLineView[] };
   readonly pack: string;
   readonly version: string;
   readonly instance: string;
@@ -150,10 +158,6 @@ function contentSections(view: InstallView): string[] {
       bullets(view.skipped.map((m) => `${m.id}: ${m.reason}`)),
     ),
     ...section("Already on the instance", existingLines(view.existing)),
-    ...section(
-      `After the install, run once (${view.setup.length}): Execute Now on each, in this order`,
-      setupLines(view.setup),
-    ),
     ...section("Settings", [
       ...view.settings.flatMap((s) => [
         `  ${s.property}   for ${s.module}`,
@@ -164,6 +168,16 @@ function contentSections(view: InstallView): string[] {
   ];
 }
 
+// The plan's first page (ADR-0095): its five lines, each record or step under its own.
+const pageLines = ({ pack, page }: InstallView): string[] =>
+  page.lines.flatMap(({ title, text: said, items = [], steps = [] }) => [
+    ...text(`${title} ${said}`, "  "),
+    ...[
+      ...items,
+      ...steps.map((s) => `${s.text} (snagentic accelerator describe ${pack} ${s.module})`),
+    ].flatMap((item) => text(item, "      ").map((l, i) => (i === 0 ? `    - ${l.trim()}` : l))),
+  ]);
+
 export function renderPlan(view: InstallView): string {
   const blocking = view.missingFields.filter((f) => f.blocking);
   const lacking = view.missingFields.filter((f) => !f.blocking);
@@ -171,9 +185,11 @@ export function renderPlan(view: InstallView): string {
   const others = view.problems.filter((p) => ![...fieldProblems].some((f) => p.includes(` ${f} `)));
   const ready = view.problems.length === 0;
   return [
-    `Install plan ${view.planId}: ${view.pack} ${view.version} on ${view.instance}`,
+    `Install plan ${view.planId}: ${view.page.title}`,
     `  review: ${view.planPath}`,
     timeLine(view),
+    "",
+    ...pageLines(view),
     ...contentSections(view),
     ...section(`Blocked (${view.problems.length})`, [
       ...bullets(others),

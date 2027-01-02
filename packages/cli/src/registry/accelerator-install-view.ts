@@ -1,4 +1,12 @@
-import { type InstallPlan, PACES, STOP_KINDS, settingRows, setupJobs } from "@snagentic/core";
+import {
+  FIRST_PAGE_PARTS,
+  firstPage,
+  type InstallPlan,
+  PACES,
+  STOP_KINDS,
+  settingRows,
+  setupJobs,
+} from "@snagentic/core";
 import { z } from "zod";
 import { ExistingOutput } from "./accelerator-install-existing";
 import { AppUpdatesOutput, shownUpdates } from "./apps-update";
@@ -8,7 +16,24 @@ import { AppUpdatesOutput, shownUpdates } from "./apps-update";
 
 const Range = z.object({ low: z.number(), high: z.number() });
 
+const PageLine = z.object({
+  part: z.enum(FIRST_PAGE_PARTS),
+  title: z.string(),
+  text: z.string(),
+  items: z.array(z.string()).readonly().optional(),
+  steps: z
+    .array(z.object({ text: z.string(), module: z.string() }))
+    .readonly()
+    .optional()
+    .describe("what a person does, and the module whose sheet says how"),
+});
+
 export const InstallViewOutput = {
+  page: z
+    .object({ title: z.string(), lines: z.array(PageLine).readonly() })
+    .describe(
+      "the plan's first page: what it adds, changes and deletes, what cannot be undone and what is left to a person (ADR-0095)",
+    ),
   rows: z.number().describe("the rows of data the install loads"),
   existing: ExistingOutput,
   pace: z.enum(PACES).describe("the pace it runs at (ADR-0079)"),
@@ -141,6 +166,7 @@ export const notesOf = (plan: Pick<InstallPlan, "warnings">): string[] =>
 
 export function installView(plan: InstallPlan) {
   return {
+    page: firstPage(plan),
     pack: plan.pack,
     version: plan.version,
     instance: plan.instance.name,

@@ -8,6 +8,7 @@ import {
 } from "@snagentic/core";
 import { fakeSteps, memoryJournal } from "../support/install-fakes";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // Modules whose configuration a platform admin applies once, by running an on-demand job, since
 // no job or rule may apply it by itself (owner, 2026-12-01): the plan and the report name the jobs
@@ -56,6 +57,7 @@ function deps(extra: { offer?: readonly AvailableApp[] } = {}) {
     inventory: { read: async () => [] },
     workspace: {
       mirrorCommit: async () => "m1",
+      ...unedited,
       installReports: async () => [],
       installedModules: async () => [],
       includes: async () => true,
@@ -66,6 +68,7 @@ function deps(extra: { offer?: readonly AvailableApp[] } = {}) {
       commit: async () => "c",
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
+    rehearsal: memoryRehearsal().rehearsal,
     updateSets: { open: async () => [] },
     catalog: { available: async () => extra.offer ?? OFFER, installed: async () => [] },
     templates: {

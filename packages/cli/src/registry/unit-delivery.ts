@@ -7,7 +7,8 @@ import {
   VERSION,
 } from "@snagentic/core";
 import type { connect, connectForWrite } from "./connect";
-import type { RunControl, UseCaseContext } from "./use-case";
+import type { InstallHints } from "./install-hints";
+import type { UseCaseContext } from "./use-case";
 
 type Connection = Awaited<ReturnType<typeof connect>>;
 
@@ -17,15 +18,15 @@ export function unitPlanDependencies(
   connection: Connection,
   signal: AbortSignal,
   // An install's observations for its step (never a command's input).
-  observed: Pick<RunControl, "recheckUnits" | "approvedDeletions"> = {},
+  observed: InstallHints = {},
 ): UnitPlanDependencies {
-  const { recheckUnits, approvedDeletions } = observed;
+  const { recheckUnits, approvedRemovals } = observed;
   const { root, reader, pager } = connection;
   const instance = InstanceName.parse(connection.name);
   return {
     authoring: context.authoring(root),
     ...(recheckUnits === undefined ? {} : { recheckUnits }),
-    ...(approvedDeletions === undefined ? {} : { approvedDeletions }),
+    ...(approvedRemovals === undefined ? {} : { approvedRemovals }),
     reader,
     journal: context.pushJournal(root, instance),
     url: connection.profile.url,

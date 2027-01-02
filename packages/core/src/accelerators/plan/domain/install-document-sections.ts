@@ -1,8 +1,7 @@
-import { blocksInstall } from "../../add/domain/upgrade";
 import { existingSection } from "./existing-records";
 import type { InstallPlan, PlannedField } from "./install-plan";
 import { table } from "./markdown-table";
-import type { PlannedDeletion } from "./module-deletions";
+import { wordsOf } from "./record-words";
 
 // Sections of the install plan document (ADR-0038, item 2.1): the platform fields the modules
 // read, the records they delete, and the data the install loads.
@@ -88,23 +87,62 @@ function domainNote(plan: InstallPlan): string[] {
       ];
 }
 
-// Records the modules' source deletes (Now.del): the pack's own, such as a test step it replaced,
-// deleted where the instance still holds them. A record a plugin ships is never deleted (ADR-0038
-// section 8).
-export function deletionsSection(plan: InstallPlan): string[] {
-  const record = (d: PlannedDeletion) =>
-    "sysId" in d
-      ? d.sysId
-      : `by keys: ${Object.entries(d.keys)
-          .map(([key, value]) => `${key} ${value}`)
-          .join(", ")}`;
-  const rows = plan.modules.flatMap((m) => m.deletions.map((d) => [m.id, d.table, record(d)]));
-  if (rows.length === 0) return [];
+const marks = (of: readonly (string | false)[]) => {
+  const said = of.filter((mark) => mark !== false);
+  return said.length === 0 ? "" : ` (${said.join(", ")})`;
+};
+
+// ServiceNow's records the version changes, each with why; by their sys_id where it was not built.
+export function theirsSection(plan: InstallPlan): string[] {
+  const adopted = plan.modules.flatMap((m) =>
+    m.adoptions.map((a) => ({ ...a, module: m.id, name: a.sysId, off: false, already: false })),
+  );
+  const created = new Set(adopted.filter((a) => a.whenAbsent === "create").map((a) => a.sysId));
   return [
     "",
-    "**Records the modules delete**, the pack's own records its source removes, deleted where the instance still holds them (none of the platform's):",
+    "**ServiceNow's records it changes** (an upgrade of ServiceNow skips a changed record: review each):",
     "",
-    ...table(["Module", "Table", "sys_id"], rows),
+    ...table(
+      ["Module", "Table", "Record", "What changes and why"],
+      (plan.changes?.theirs ?? adopted).map((r) => [
+        r.module,
+        r.table,
+        r.name + marks([r.off && "switched off", r.already && "already done"]),
+        created.has(r.sysId) ? `${r.note} (created where the instance lacks it)` : r.note,
+      ]),
+    ),
+    ...returnedSection(plan),
+  ];
+}
+
+function returnedSection({ changes }: InstallPlan): string[] {
+  if (changes === null || changes.returned.length === 0) return [];
+  return [
+    "",
+    "**ServiceNow's records this version no longer changes**:",
+    "",
+    ...table(
+      ["Table", "Record", "What happens"],
+      changes.returned.map((r) => [
+        r.table,
+        r.name,
+        r.restored ? "back to ServiceNow's newest version" : "left as it is",
+      ]),
+    ),
+  ];
+}
+
+// Our records the version no longer has, by name: what the install deletes, and nothing else.
+export function deletionsSection({ changes }: InstallPlan): string[] {
+  if (changes === null || changes.deletions.length === 0) return [];
+  return [
+    "",
+    "**Our records it deletes**: this version no longer has them, and nobody changed them on the instance since we installed them.",
+    "",
+    ...table(
+      ["What", "Name", "Table"],
+      changes.deletions.map((d) => [wordsOf(d).one, d.name, d.table]),
+    ),
   ];
 }
 
@@ -183,33 +221,29 @@ export function selectionFlags(plan: InstallPlan): string {
   ].join("");
 }
 
-// Files an earlier version wrote that this one dropped (ADR-0026, M8): kept, so the user removes
-// them; Fluent files before the install runs, scripts after it (blocksInstall says why).
-export function leftoverSections(plan: InstallPlan): string[] {
-  const before = plan.leftovers.filter(blocksInstall);
-  const after = plan.leftovers.filter((path) => !blocksInstall(path));
-  const rows = (paths: readonly string[]) =>
-    table(
-      ["File"],
-      paths.map((path) => [`\`${path}\``]),
-    );
+// Files an earlier version wrote that this one dropped (ADR-0095).
+export function droppedSection({ dropped }: InstallPlan): string[] {
+  const list = (title: string, paths: readonly string[]) =>
+    paths.length === 0
+      ? []
+      : [
+          "",
+          title,
+          "",
+          ...table(
+            ["File"],
+            paths.map((path) => [`\`${path}\``]),
+          ),
+        ];
   return [
-    ...(before.length === 0
-      ? []
-      : [
-          "",
-          "**Files this version no longer ships**, still in the workspace from an earlier add. snagentic never deletes them; remove each (`git rm`), commit, then plan again:",
-          "",
-          ...rows(before),
-        ]),
-    ...(after.length === 0
-      ? []
-      : [
-          "",
-          "**Scripts this version no longer ships**, still in the workspace from an earlier add. Nothing includes them once the install has replaced the module's source; remove each (`git rm`) and commit after the install:",
-          "",
-          ...rows(after),
-        ]),
+    ...list(
+      "**Files this version no longer has**: the install takes them out of the workspace.",
+      dropped.removed.map((file) => file.path),
+    ),
+    ...list(
+      "**Files that stay for now**: this version no longer has them, and they go when a plan holds every installed module they came with.",
+      dropped.waiting,
+    ),
   ];
 }
 

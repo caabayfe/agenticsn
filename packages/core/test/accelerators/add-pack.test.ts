@@ -10,6 +10,7 @@ import {
   type RepeatedProperty,
 } from "@snagentic/core";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { unedited } from "../support/memory-rehearsal";
 
 const SLA = "3d5fd9f1c0a8016400cbc76ea0b4c9a4";
 
@@ -57,6 +58,7 @@ function fakeWorkspace(
     message?: string;
   } = {};
   const workspace: PackWorkspace = {
+    ...unedited,
     installReports: async () => [],
     installedModules: async () => [],
     mirrorCommit: async () => (state.mirror === undefined ? "m1" : state.mirror),

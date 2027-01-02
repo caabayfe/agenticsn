@@ -12,6 +12,7 @@ import {
 } from "@snagentic/core";
 import { fakeSteps, memoryJournal } from "../support/install-fakes";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // An install whose component outcome was lost is resumed by reading that outcome, never by asking
 // again (spec 011, section 5, I3 criterion c).
@@ -55,6 +56,7 @@ function deps(steps: InstallSteps, journal = memoryJournal().journal) {
     },
     workspace: {
       mirrorCommit: async () => "m1",
+      ...unedited,
       installReports: async () => [],
       installedModules: async () => [],
       includes: async () => true,
@@ -65,6 +67,7 @@ function deps(steps: InstallSteps, journal = memoryJournal().journal) {
       commit: async () => "c",
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
+    rehearsal: memoryRehearsal().rehearsal,
     updateSets: { open: async () => [] },
     catalog: {
       available: async () => [{ scope: "sn_dex", version: "5.3.2", blocked: false }],

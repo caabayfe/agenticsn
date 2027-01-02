@@ -1,7 +1,6 @@
 // A use case is the single definition of one operation (ADR-0003). The CLI command, the MCP
 // tool and the JSON output are all generated from it; nothing is defined twice by hand.
 import type {
-  ApprovedDeletion,
   AuthoringWorkspace,
   CaptureDecoder,
   CredentialStore,
@@ -47,6 +46,7 @@ import type {
   WorkspaceStore,
 } from "@snagentic/core";
 import type { z } from "zod";
+import type { InstallHints } from "./install-hints";
 import type { UseCaseHelp } from "./use-case-help";
 import type { WorkshopTools } from "./workshop-tools";
 
@@ -214,12 +214,7 @@ export interface ProgressEvent {
 
 // Per-run controls. Cancelling the signal must stop all further work, including requests
 // to an instance (ADR-0016).
-export interface RunControl {
-  // Internal install observations; never a CLI or MCP override.
-  readonly recheckUnits?: readonly string[];
-  // The deletions an install's approved plan lists for the step: the plan deletes no other
-  // (ADR-0038). Absent for plan-push and push, whose own plan the user approves.
-  readonly approvedDeletions?: readonly ApprovedDeletion[];
+export interface RunControl extends InstallHints {
   readonly signal: AbortSignal;
   progress(event: ProgressEvent): void;
 }

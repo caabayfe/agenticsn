@@ -158,6 +158,25 @@ describe("accelerator manifest (ADR-0026, ADR-0038)", () => {
     ]);
   });
 
+  it("reads what a module leaves to the client, in one sentence (ADR-0095)", () => {
+    const { capabilities } = parsed(
+      withModules({ "on-call": { afterwards: " Say who is on call in each team " }, plain: {} }),
+    );
+    expect(capabilities[0]?.afterwards).toBe("Say who is on call in each team");
+    expect(capabilities[1]).not.toHaveProperty("afterwards");
+    const wrong = {
+      a: { afterwards: ["x"] },
+      b: { afterwards: "One.\nTwo." },
+      c: { afterwards: "" },
+    };
+    expect(problems(withModules(wrong))).toEqual(
+      ["a", "b", "c"].map(
+        (id) =>
+          `module ${id}: afterwards is one sentence, on one line: what the client does once it is installed`,
+      ),
+    );
+  });
+
   it("names a module without a label after its pack", () => {
     expect(parsed(withModules({ base: {} })).capabilities[0]?.label).toBe("itsm/base");
   });

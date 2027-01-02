@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DataSourceRequiredError } from "@snagentic/core";
 import { parse } from "yaml";
+import { unedited } from "../../../core/test/support/memory-rehearsal";
 import { CsvDataTemplates } from "../../src/adapters/accelerators/csv-data-templates";
 import { DirectoryPackSource } from "../../src/adapters/accelerators/directory-pack-source";
 import { acceleratorAdd } from "../../src/registry/accelerator-add";
@@ -198,6 +199,7 @@ describe("accelerator use cases", () => {
       installReports: async () => [],
       installedModules: async () => [],
       mirrorCommit: async () => "m1",
+      ...unedited,
       includes: async () => true,
       present: async () => [],
       parse: (text: string): unknown => parse(text),
@@ -266,7 +268,7 @@ describe("accelerator use cases", () => {
       removed: ["x/old--a9.yaml"],
     };
     expect(acceleratorAdd.render(upgraded as never, "text")).toContain(
-      "no longer in the pack, kept: x/old--a9.yaml (snagentic never deletes; remove it yourself)",
+      "no longer in the pack, kept: x/old--a9.yaml (an install takes it out)",
     );
     const withoutDemo = {
       ...(output as never as Record<string, unknown>),

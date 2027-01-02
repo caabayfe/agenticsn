@@ -8,6 +8,10 @@ import type { FluentBuildOutcome } from "./sdk-runtime";
 // Build output and installed dependencies are never part of a project's source.
 const NOT_SOURCE = new Set(["node_modules", "dist", ".now"]);
 
+// Whether a path is a project's source: `depth` folders down is the project's own.
+export const isSourceFolder = (path: string, depth: number): boolean =>
+  !NOT_SOURCE.has(path.split(/[\\/]/)[depth] ?? "");
+
 // Fills an empty folder with a project's source.
 export type ProjectSource = (copy: string) => Promise<void>;
 
@@ -17,7 +21,7 @@ export const fromWorkingTree =
   (copy) =>
     cp(source, copy, {
       recursive: true,
-      filter: (path) => !NOT_SOURCE.has(path.slice(source.length + 1).split(/[\\/]/)[0] ?? ""),
+      filter: (path) => isSourceFolder(path.slice(source.length + 1), 0),
     });
 
 // The project as the index holds it (the pre-commit hook): a partial commit is built as it

@@ -49,10 +49,8 @@ const checking = (state: State, panel: Extract<Panel, { kind: "planning" }>): Pa
 const confirming = (state: State, panel: Extract<Panel, { kind: "plan" }>): Parts => {
   const { plan } = panel;
   const off = state.working !== null || plan.problems.length > 0;
-  const has = (id: string) => state.board?.modules.find((m) => m.id === id)?.installed === true;
-  const there = plan.modules.filter(has).length;
   return {
-    body: html`${pastLimits(plan)}${notInstalled(plan, panel.chosen)}${totals(state, plan, panel.pace)}${paceChoice(panel.pace, state.working !== null)}${planBody(plan, panel.text, { there, chosen: panel.chosen })}${covers(state, panel.chosen, plan.modules)}`,
+    body: html`${pastLimits(plan)}${notInstalled(plan, panel.chosen)}${totals(state, plan, panel.pace)}${paceChoice(panel.pace, state.working !== null)}${planBody(state, plan, panel)}${covers(state, panel.chosen, plan.modules)}`,
     foot: html`<button type="button" class="write big" data-do="approve"${flag("disabled", off)}>Install on ${plan.instance}</button>
       ${button("plan", "Check again", state)}
       ${pickAgain(state, panel)}`,

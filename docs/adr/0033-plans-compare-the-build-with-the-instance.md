@@ -74,7 +74,8 @@ indexed requests.
      overwrites a record it hasn't adopted;
    - **not in the ledger and absent:** create.
 5. **Deletion.** A `Now.del` deletes when the record exists. A ledger entry with no definition in
-   the build and no `Now.del` is a blocking finding.
+   the build and no `Now.del` is a blocking finding. *Amended by ADR-0095 for an accelerator's
+   install, whose approved plan names it.*
 6. **Push** re-reads each unit just before its scope's load, and refuses if the hash moved since
    the plan. After the load, it reads the units back and requires them to equal the build. This
    is the capture check for content; the update set check stays.

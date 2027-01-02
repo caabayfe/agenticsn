@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
+  type ApprovedDeletion,
   type BuiltUnit,
   computeUnitPlan,
   type LedgerEntry,
@@ -102,11 +103,12 @@ function sharedProject(extra: readonly BuiltUnit[] = []) {
 
 // What the itsm install plan 3fde93c36918e4b4 listed for its modules: the itsm record only.
 const ITSM_PLAN = [{ table: "sys_properties", sysId: ITSM_ID }];
+const only = (deletions: readonly ApprovedDeletion[]) => ({ deletions, released: [] });
 
 describe("a plan scoped to an approved install plan's deletions", () => {
   it("deletes only the records the approved plan lists, leaving another pack's deletion pending", async () => {
     const context = sharedProject();
-    const deps = { ...context.deps, approvedDeletions: ITSM_PLAN };
+    const deps = { ...context.deps, approvedRemovals: only(ITSM_PLAN) };
     const { plan } = await computeUnitPlan(deps, QUERY);
     expect(plan.ready).toBe(true);
     expect(plan.units.map((u) => [u.operation, u.updateName])).toEqual([["delete", ITSM_UNIT]]);
@@ -125,7 +127,7 @@ describe("a plan scoped to an approved install plan's deletions", () => {
 
   it("withholds every deletion when the approved plan lists none", async () => {
     const context = sharedProject();
-    const deps = { ...context.deps, approvedDeletions: [] };
+    const deps = { ...context.deps, approvedRemovals: only([]) };
     const { plan } = await computeUnitPlan(deps, QUERY);
     expect(plan.units).toEqual([]);
     expect(plan.withheld?.map((u) => u.updateName)).toEqual([ITSM_UNIT, AI_UNIT]);
@@ -134,7 +136,10 @@ describe("a plan scoped to an approved install plan's deletions", () => {
   it("deletes a record changed on the instance when the approved plan lists it", async () => {
     const context = sharedProject();
     const approved = [...ITSM_PLAN, { table: "sys_properties", sysId: AI_ID }];
-    const { plan } = await computeUnitPlan({ ...context.deps, approvedDeletions: approved }, QUERY);
+    const { plan } = await computeUnitPlan(
+      { ...context.deps, approvedRemovals: only(approved) },
+      QUERY,
+    );
     expect(plan.units).toContainEqual(
       expect.objectContaining({ updateName: AI_UNIT, changedOnInstance: true }),
     );
@@ -150,10 +155,16 @@ describe("a plan scoped to an approved install plan's deletions", () => {
     };
     const other = { ...listed, keys: { ...listed.keys, relationship: "0".repeat(32) } };
 
-    const scoped = await computeUnitPlan({ ...context.deps, approvedDeletions: [listed] }, QUERY);
+    const scoped = await computeUnitPlan(
+      { ...context.deps, approvedRemovals: only([listed]) },
+      QUERY,
+    );
     expect(scoped.plan.units.map((u) => u.updateName)).toEqual([LIST_UNIT]);
 
-    const elsewhere = await computeUnitPlan({ ...context.deps, approvedDeletions: [other] }, QUERY);
+    const elsewhere = await computeUnitPlan(
+      { ...context.deps, approvedRemovals: only([other]) },
+      QUERY,
+    );
     expect(elsewhere.plan.units).toEqual([]);
     expect(elsewhere.plan.withheld?.map((u) => u.updateName)).toContain(LIST_UNIT);
   });
@@ -163,8 +174,8 @@ describe("a plan scoped to an approved install plan's deletions", () => {
   it("matches a deletion by keys on a table whose key fields it does not know", async () => {
     const context = sharedProject([deletion("sys_atf_test_suite_test", PLACE_ID, PLACE)]);
     const names = async (keys: Record<string, string>) => {
-      const approvedDeletions = [{ table: "sys_atf_test_suite_test", keys }];
-      const { plan } = await computeUnitPlan({ ...context.deps, approvedDeletions }, QUERY);
+      const approvedRemovals = only([{ table: "sys_atf_test_suite_test", keys }]);
+      const { plan } = await computeUnitPlan({ ...context.deps, approvedRemovals }, QUERY);
       return plan.units.map((u) => u.updateName);
     };
     expect(await names(PLACE)).toEqual([`sys_atf_test_suite_test_${PLACE_ID}`]);

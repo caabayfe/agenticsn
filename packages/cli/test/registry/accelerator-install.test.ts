@@ -9,6 +9,7 @@ import {
   type InstallRecord,
   InstallSyncConfirmedError,
 } from "@snagentic/core";
+import { unedited } from "../../../core/test/support/memory-rehearsal";
 import { CsvDataTemplates } from "../../src/adapters/accelerators/csv-data-templates";
 import { DirectoryPackSource } from "../../src/adapters/accelerators/directory-pack-source";
 import { fsWorkspaceFiles } from "../../src/adapters/fs/fs-workspace-files";
@@ -37,6 +38,7 @@ async function installing(data: Parameters<typeof instanceWorkspace>[0] = {}) {
             : [],
       },
       packWorkspace: () => ({
+        ...unedited,
         installReports: async () => [],
         installedModules: async () => [],
         mirrorCommit: async () => "m1",
@@ -200,7 +202,8 @@ describe("accelerator install (ADR-0038)", () => {
     expect(said[0]).toBe("pull and integrate before planning");
     expect(said).toContain("pulling the instance into the mirror");
     expect(said).toContain("merging the mirror into the working branch");
-    expect(said.at(-1)).toContain("pull and integrate before planning (");
+    expect(said.at(-2)).toContain("pull and integrate before planning (");
+    expect(said.at(-1)).toBe("building this version to see what it adds, changes and deletes");
     expect(output).toMatchObject({ modules: ["base", "extra"], reportPath: null, steps: [] });
     await expect(
       executeUseCase(acceleratorInstall, { ...input, confirm: "abc123" }, context),
@@ -640,6 +643,24 @@ describe("accelerator install (ADR-0038)", () => {
 
   // The plan pdi3 gave on 2026-10-24, shortened.
   const VIEW = {
+    page: {
+      title: "5 modules, itsm 0.8.1 on pdi3 (development)",
+      lines: [
+        {
+          part: "delete" as const,
+          title: "We delete",
+          text: "1 of ours, which version 0.8.1 no longer has",
+          items: ['the rule "Copy the location to the ticket"'],
+        },
+        { part: "no-undo" as const, title: "Can't be undone:", text: "nothing" },
+        {
+          part: "afterwards" as const,
+          title: "You do afterwards:",
+          text: "1 thing",
+          steps: [{ text: "Give the name of your mail gateway", module: "incident-core" }],
+        },
+      ],
+    },
     rows: 0,
     existing: [],
     pace: "gentle" as const,
@@ -693,11 +714,18 @@ describe("accelerator install (ADR-0038)", () => {
     commit: null,
   };
 
-  it("shows the plan in sections: modules, activations, missing fields, warnings, then the next step", () => {
+  it("shows the plan's first page, then its sections: modules, activations, missing fields, warnings and the next step", () => {
     expect(acceleratorInstall.render(VIEW, "text").split("\n")).toEqual([
-      "Install plan adc383e455869b0c: itsm 0.8.1 on pdi3",
+      "Install plan adc383e455869b0c: 5 modules, itsm 0.8.1 on pdi3 (development)",
       "  review: accelerators/installs/pdi3/itsm-adc383e455869b0c/plan.md",
       "  time: about 2 h to 4.5 h, resting between modules (--pace steady goes straight on)",
+      "",
+      "  We delete 1 of ours, which version 0.8.1 no longer has",
+      '    - the rule "Copy the location to the ticket"',
+      "  Can't be undone: nothing",
+      "  You do afterwards: 1 thing",
+      "    - Give the name of your mail gateway (snagentic accelerator describe itsm",
+      "      incident-core)",
       "",
       "Modules (5)",
       "  foundation, incident-core, incident-problem, incident-analytics, major-incident",
@@ -785,19 +813,6 @@ describe("accelerator install (ADR-0038)", () => {
       modules: ["incident-analytics"],
     },
   ];
-
-  it("shows the setup jobs to run once after the install, in order (ADR-0062)", () => {
-    const lines = acceleratorInstall.render({ ...VIEW, setup: SETUP }, "text").split("\n");
-    const at = lines.indexOf("After the install, run once (2): Execute Now on each, in this order");
-    expect(lines.slice(at, at + 6)).toEqual([
-      "After the install, run once (2): Execute Now on each, in this order",
-      "  1. ACC setup: major incident   for major-incident",
-      "       sets the platform's major incident group, so the decision notices reach it",
-      "  2. ACC setup: AI enablement   for incident-analytics",
-      "       turns on the skills",
-      "",
-    ]);
-  });
 
   it("after a finished install, names the setup jobs to run next, but not those of a module it left out (ADR-0062)", () => {
     const step = (name: string, outcome: "done" | "skipped" | "stopped") => ({

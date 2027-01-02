@@ -3,6 +3,8 @@
 // as an attribute; empty fields are self-closing. A value with markup characters is wrapped
 // in CDATA, unless it contains "]]>" (which cannot appear in CDATA): then it is escaped.
 
+import { escapeXml, escapeXmlAttribute } from "../../kernel/xml-text";
+
 export interface UnloadField {
   readonly name: string;
   readonly value: string;
@@ -16,21 +18,16 @@ export interface UnloadRecord {
   readonly fields: readonly UnloadField[];
 }
 
-const escapeText = (text: string) =>
-  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-
-const escapeAttribute = (text: string) => escapeText(text).replaceAll('"', "&quot;");
-
 function renderValue(value: string): string {
   if (!/[<>&]/.test(value)) {
     return value;
   }
-  return value.includes("]]>") ? escapeText(value) : `<![CDATA[${value}]]>`;
+  return value.includes("]]>") ? escapeXml(value) : `<![CDATA[${value}]]>`;
 }
 
 function renderField(field: UnloadField): string {
   const attribute =
-    field.display === undefined ? "" : ` display_value="${escapeAttribute(field.display)}"`;
+    field.display === undefined ? "" : ` display_value="${escapeXmlAttribute(field.display)}"`;
   return field.value === ""
     ? `<${field.name}${attribute}/>`
     : `<${field.name}${attribute}>${renderValue(field.value)}</${field.name}>`;

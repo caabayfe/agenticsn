@@ -6,11 +6,27 @@ All notable changes to snagentic. Versions follow [semantic versioning](https://
 
 ### Added
 
+- An install plan opens with a page of five lines: what it adds, what it changes of ServiceNow's, what
+  it deletes, what cannot be undone and what is left to you. The document, the terminal and the
+  console show the same page, and the long lists come after it. It counts only what the version
+  changes anew. A module says what it leaves to the client in one sentence of its `module.yaml`
+  (`afterwards`), and the page prints it (ADR-0095).
+- An accelerator's install works out by itself what the new version no longer has. It deletes those
+  records by name once you approve the plan, and takes the files out of the workspace. It stops and
+  names what somebody changed. A pack needs no `Now.del` for them any more. Any other push still
+  does (ADR-0095).
 - An accelerator's workshop can say what an answer of None brings (`ifNone`): work for a person, and
   the answers of ours that no longer fit. It can also give targets in working days (`days`), which are
   as long as the client's own working hours. A pack that uses them needs this version (ADR-0094).
 - The install's form lists the files made in the workshop, by client and day, and starts from the ones
   just made. `workshop show` lists them too.
+
+### Changed
+
+- Making an install plan takes up to a minute more for a large pack: it builds the new version first,
+  so a version that does not build is found before you approve anything.
+- The install plan stops when the workspace holds source that is not the pack's and that no push
+  delivered yet, and names the files. Before, the install stopped there after you approved the plan.
 
 ### Fixed
 

@@ -2,12 +2,11 @@ import type { AppUpdate } from "../../kernel/app-updates";
 import type { ActivationProgress, StoreUpdateOutcome } from "../../plugins/index";
 import type { RowProblem, RowsLeft } from "../data/domain/row-problems";
 import type { ImportStatus } from "../data/ports";
-import type { ListFact, ListState } from "../layouts/domain/ensure";
-import type { FormFieldFact, SectionState } from "../layouts/domain/ensure-form";
+import type { LayoutReader } from "../layouts/ports";
 import type { PlatformAction } from "../pack/domain/manifest-types";
 import type { OpenSet } from "../plan/domain/earlier-sets";
 import type { InstallRecord } from "../plan/domain/install-record";
-import type { PlannedDeletion } from "../plan/domain/module-deletions";
+import type { PlannedRemovals } from "../plan/domain/planned-changes";
 import type { AffectedCounter, SettingRow } from "../plan/ports";
 import type { StopKind } from "./domain/install-stop";
 import type { SavedRecord } from "./domain/saved-since";
@@ -52,7 +51,7 @@ export interface PlatformActions {
 
 // The steps an install runs, each one an existing use case (ADR-0038, item 2): the install only
 // orders them, skips what is done and records what happened. Every write goes through these.
-export interface InstallSteps extends ComponentSteps {
+export interface InstallSteps extends ComponentSteps, LayoutReader {
   // pull, then integrate: the mirror (and its component inventory) catches up with the instance.
   refresh(signal: AbortSignal): Promise<void>;
   // The records this workspace delivered that the mirror shows saved on the instance since.
@@ -72,10 +71,11 @@ export interface InstallSteps extends ComponentSteps {
     target: { readonly label: string; readonly property: SettingRow; readonly value: string },
     signal: AbortSignal,
   ): Promise<void>;
-  // accelerator add for these modules: the workspace files it wrote, and those the merge left in
-  // conflict.
+  // accelerator add for these modules, taking the `drop` files out of the workspace (ADR-0095):
+  // the workspace files it wrote, and those the merge left in conflict.
   add(
     modules: readonly string[],
+    drop: readonly string[],
     signal: AbortSignal,
   ): Promise<{ readonly copied: readonly string[]; readonly conflicts: readonly string[] }>;
   // fluent-keys for the projects holding these files, committed (rule SN-MNT-010).
@@ -104,14 +104,14 @@ export interface InstallSteps extends ComponentSteps {
   ): Promise<readonly { readonly table: string; readonly sysId: string }[]>;
   // plan_push under `label`. A record held only in update sets of `own` labels (this install's
   // own, from an earlier run) is no collision: the install changes its own records. The plan
-  // builds the whole workspace, which other packs and modules share: it deletes only the records
-  // `scope.deletions` names, those the approved install plan lists for the step's modules.
+  // builds the whole workspace, which other packs and modules share: of the records the build no
+  // longer has, it touches only those `scope.removals` names, as the approved install plan does.
   planPush(
     label: string,
     signal: AbortSignal,
     own: readonly string[],
     scope: {
-      readonly deletions: readonly PlannedDeletion[];
+      readonly removals: PlannedRemovals;
       // Units observed missing on the instance, planned whatever their ledger says (ADR-0042).
       readonly recheckUnits?: readonly string[];
     },
@@ -122,11 +122,8 @@ export interface InstallSteps extends ComponentSteps {
     readonly problems: readonly string[];
     // What those problems mean for the person; "other" where there are none.
     readonly stop: StopKind;
-    // Records the plan deletes although someone changed them on the instance since they agreed
-    // with source, as "<table> <name>" (ADR-0063): the report names them.
-    readonly changedDeletions: readonly string[];
-    // Deletions the workspace holds that `scope.deletions` does not name, as "<table> <name>":
-    // not pushed, left pending for the install that lists them.
+    // Those `scope.removals` does not name, as "<table> <name>": not pushed, left pending for the
+    // install that lists them.
     readonly withheld: readonly string[];
   }>;
   push(
@@ -170,10 +167,6 @@ export interface InstallSteps extends ComponentSteps {
   // Sets these update sets (top-level) to complete on the development instance; their scope
   // children follow (spec 011, spike S-U).
   completeUpdateSets(sets: readonly OpenSet[], signal: AbortSignal): Promise<void>;
-  // The related-list layouts the facts name, read live, one per fact in order (ADR-0042).
-  layouts(facts: readonly ListFact[], signal: AbortSignal): Promise<readonly ListState[]>;
-  // The form sections the facts name, read live, one per fact in order (ADR-0042 form_field).
-  sections(facts: readonly FormFieldFact[], signal: AbortSignal): Promise<readonly SectionState[]>;
   // The workspace's project for an application scope, made when it has none (a workspace's
   // section belongs to the workspace application); the files it made, to commit.
   project(scope: {

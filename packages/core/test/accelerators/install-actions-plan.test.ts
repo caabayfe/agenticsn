@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { installPlanDocument, planInstall } from "@snagentic/core";
 import { fakeSteps, memoryJournal } from "../support/install-fakes";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // The plan lists each module's platform actions, where and when each runs on the planned
 // instance, so approving the plan approves them (ADR-0066, decisions 5, 7 and 8, and the split of
@@ -64,6 +65,7 @@ function deps() {
     inventory: { read: async () => [] },
     workspace: {
       mirrorCommit: async () => "m1",
+      ...unedited,
       installReports: async () => [],
       installedModules: async () => [],
       includes: async () => true,
@@ -74,6 +76,7 @@ function deps() {
       commit: async () => "c",
       merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
     },
+    rehearsal: memoryRehearsal().rehearsal,
     updateSets: { open: async () => [] },
     catalog: { available: async () => [], installed: async () => [] },
     templates: {

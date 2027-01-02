@@ -9,6 +9,7 @@ import {
 } from "@snagentic/core";
 import { fakeSteps, memoryJournal } from "../support/install-fakes";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // The install performs each module's platform actions on a development instance, after the
 // modules, their data and their settings: check, apply, check again, each in snagentic's own
@@ -93,6 +94,7 @@ function deps(
       inventory: { read: async () => [] },
       workspace: {
         mirrorCommit: async () => "m1",
+        ...unedited,
         installReports: async () => reports,
         installedModules: async () => [],
         includes: async () => true,
@@ -103,6 +105,7 @@ function deps(
         commit: async () => "c",
         merge: async () => ({ branch: "b", conflicts: [], repeated: [] }),
       },
+      rehearsal: memoryRehearsal().rehearsal,
       updateSets: { open: async () => [] },
       catalog: { available: async () => [], installed: async () => [] },
       templates: {

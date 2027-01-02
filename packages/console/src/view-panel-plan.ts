@@ -1,8 +1,9 @@
-// The install's plan and its result, as `accelerator install` gives them. What the person
-// confirms is in the open; the rest, and the text the command prints, are folded under it.
+// The install's plan, as `accelerator install` gives it. What the person confirms is in the open;
+// the rest, and the text the command prints, are folded under it.
 import type { Plan } from "./api";
 import { counted, duration, flag, html, listed, type Markup, NOTHING } from "./html";
 import { icon } from "./icons";
+import { whileWorking } from "./in-use";
 import type { State } from "./state";
 import { inProcesses } from "./view-panel-covers";
 
@@ -16,7 +17,7 @@ function missingField(field: Plan["missingFields"][number]): Markup {
   )}</ul>`;
 }
 
-// What no module's update set takes back: said where the person confirms, never folded.
+// What no module's update set takes back: the first page counts them, and this names what for.
 const components = (plan: Plan): Markup[] => [
   ...plan.activates.map((c) => html`Activates <code>${c.id}</code> ${forModules(c.modules)}`),
   ...plan.installs.map(
@@ -27,6 +28,7 @@ const components = (plan: Plan): Markup[] => [
 
 // The plan's other sections, under a fold: read by whoever wants all of it before confirming.
 const sections = (plan: Plan): Markup[] => [
+  listed("Turned on or installed for good", components(plan)),
   listed(
     "Store applications brought to their latest version",
     plan.updates.map(
@@ -147,48 +149,38 @@ function leftOut(plan: Plan, chosen: readonly string[]): Markup {
   return all.length === 0 ? NOTHING : check("warn", "Left out", items(all));
 }
 
-// The update sets and settings a plan makes, in one sentence.
-function creates(plan: Plan, there: number): string {
-  const fresh = plan.modules.length - there;
-  const parts = [
-    ...(fresh > 0 ? [counted(fresh, "update set")] : []),
-    ...(there > 0 ? ["one update set for what is already there, brought up to this version"] : []),
-    ...(plan.settings.length > 0 ? [counted(plan.settings.length, "setting")] : []),
-  ];
-  const last = parts.at(-1) ?? "Nothing";
-  return `${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${last}` : last}.`;
-}
+// The plan's first page (ADR-0095): the five lines a person decides on, as the use case says them.
+// What is left to a person opens how it works, without leaving the plan.
+const page = (state: State, { page: { title, lines } }: Plan): Markup =>
+  html`<h3>${title}</h3><ul class="page">${lines.map(
+    ({ title: said, text, items = [], steps = [] }) =>
+      html`<li><b>${said}</b> ${text}${
+        items.length + steps.length === 0
+          ? NOTHING
+          : html`<ul>${items.map((item) => html`<li>${item}</li>`)}${steps.map(
+              (step) =>
+                html`<li>${step.text} <button type="button" class="link" data-do="how" data-value="${step.module}"${whileWorking(state)}>See how</button></li>`,
+            )}</ul>`
+      }</li>`,
+  )}</ul>`;
 
-// What is in the way, what cannot be undone and where the data comes from. `there`: how many of
-// the plan's modules the instance already has.
+// What is in the way, the first page, where the data comes from, and the rest under a fold.
 export function planBody(
+  state: State,
   plan: Plan,
-  text: string,
-  at: { readonly there: number; readonly chosen: readonly string[] },
+  panel: { readonly text: string; readonly chosen: readonly string[] },
 ): Markup {
-  const changes = components(plan);
-  const more =
-    plan.updates.length + plan.missingFields.length + plan.settings.length + plan.notes.length;
+  const more = components(plan).length + plan.updates.length + plan.missingFields.length;
+  const others = plan.settings.length + plan.notes.length;
   return html`${blocked(plan.problems)}
+    ${page(state, plan)}
     <h3>Before it installs</h3>
     <ul class="checks">
       ${plan.problems.length > 0 ? NOTHING : check("ok", "Instance", html`${plan.instance} was read again just now. Nothing is in the way.`)}
-      ${
-        changes.length === 0
-          ? check("ok", "Plugins", html`Nothing to activate or install from the store.`)
-          : check(
-              "warn",
-              "Plugins",
-              html`<p>As in ServiceNow, this cannot be undone.</p>${items(changes)}`,
-            )
-      }
       ${dataLine(plan)}
-      ${leftOut(plan, at.chosen)}
+      ${leftOut(plan, panel.chosen)}
     </ul>
-    <h3>What it creates on ${plan.instance}</h3>
-    <p>${creates(plan, at.there)}</p>
-    ${setup(plan)}
-    ${more === 0 ? NOTHING : html`<details><summary>Store updates, settings, warnings and missing fields (${more})</summary>${sections(plan)}</details>`}
-    ${fullText(text)}
+    ${more + others === 0 ? NOTHING : html`<details><summary>Plugins, store applications, settings, warnings and missing fields (${more + others})</summary>${sections(plan)}</details>`}
+    ${fullText(panel.text)}
     <p class="hint">Plan <code>${plan.planId}</code>, kept in <code>${plan.planPath}</code></p>`;
 }

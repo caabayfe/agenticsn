@@ -234,7 +234,10 @@ describe("plan on built units (ADR-0031, ADR-0033)", () => {
       const { deps, fake } = keyedSetup();
       await computeUnitPlan(deps, QUERY);
       expect(fake.queries).toContainEqual(
-        expect.objectContaining({ table: "sys_dictionary", query: `sys_update_name=${FIELD}` }),
+        expect.objectContaining({
+          table: "sys_dictionary",
+          query: `sys_update_nameIN${FIELD}^ORDERBYsys_id`,
+        }),
       );
     });
 
@@ -298,7 +301,10 @@ describe("plan on built units (ADR-0031, ADR-0033)", () => {
         const { deps, fake } = choiceSetup();
         await computeUnitPlan(deps, QUERY);
         expect(fake.queries).toContainEqual(
-          expect.objectContaining({ table: "sys_choice_set", query: `sys_update_name=${CHOICES}` }),
+          expect.objectContaining({
+            table: "sys_choice_set",
+            query: `sys_update_nameIN${CHOICES}^ORDERBYsys_id`,
+          }),
         );
       });
 

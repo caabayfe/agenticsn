@@ -8,9 +8,11 @@ import {
   InstanceUnreachableError,
   installPack,
   installPatiently,
+  type VersionFacts,
 } from "@snagentic/core";
 import { fakeSteps, memoryJournal, memorySettings } from "../support/install-fakes";
 import { memoryPacks, type PackFixture, packFiles } from "../support/memory-packs";
+import { memoryRehearsal, unedited } from "../support/memory-rehearsal";
 
 // A set-up approved once (ADR-0082): the person says what it may do, and it confirms its own plan
 // only when the plan stays inside that.
@@ -54,6 +56,8 @@ interface World {
   readonly fields?: readonly string[];
   // The store applications installed now, each with the store's version (ADR-0088).
   readonly storeApps?: readonly InstalledStoreApp[];
+  // What the version changes on the instance.
+  readonly version?: Partial<VersionFacts>;
 }
 
 function world(options: World = {}) {
@@ -67,6 +71,7 @@ function world(options: World = {}) {
   const fake = fakeSteps({ instanceSettings: properties });
   const memory = memoryJournal();
   const deps = {
+    rehearsal: memoryRehearsal(options.version).rehearsal,
     packs: memoryPacks({ itsm: packFiles(options.pack ?? pack()) }),
     inventory: {
       read: async (_root: string, _instance: string, file: string) =>
@@ -74,6 +79,7 @@ function world(options: World = {}) {
     },
     workspace: {
       mirrorCommit: async () => "m1",
+      ...unedited,
       installReports: async () => [],
       installedModules: async () => [],
       includes: async () => true,
@@ -345,13 +351,13 @@ describe("an install told what it may do (ADR-0082)", () => {
     expect(pushed(other.calls)).toHaveLength(2);
   });
 
-  it("never deletes a record someone changed, as nobody saw that it would", async () => {
-    const fake = fakeSteps({ changedDeletions: { base: ["sys_script Old rule"] } });
-    const { deps } = world({ steps: fake.steps });
+  it("never deletes a record without a person's yes, whatever the limits allow", async () => {
+    const approved = { table: "sys_script", sysId: "a".repeat(32), version: "v1" };
+    const version = { deletions: [{ table: "sys_script", name: "Old rule", approved }] };
+    const { deps, calls } = world({ version });
     const result = await installPack(deps, asked(["plugins"]));
-    expect(result.stopped?.code).toBe("changed-there");
-    expect(result.stopped?.detail).toContain("Old rule");
-    expect(pushed(fake.calls)).toEqual([]);
+    expect(result.outside).toEqual(['deletes the rule "Old rule"']);
+    expect(calls).toEqual([]);
   });
 
   it("refuses limits together with an approved plan's id", async () => {

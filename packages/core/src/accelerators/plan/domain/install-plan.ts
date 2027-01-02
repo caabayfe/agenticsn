@@ -2,10 +2,11 @@ import type { AppUpdate } from "../../../kernel/app-updates";
 import { canonicalJson } from "../../../kernel/canonical-json";
 import { sha256Hex } from "../../../kernel/sha256";
 import type { Adoption } from "../../add/domain/materialize";
+import type { DroppedFiles } from "../../add/domain/upgrade";
 import type { DataDomain } from "../../data/domain/data-domain";
 import type { EnsureFact } from "../../layouts/domain/ensure";
 import type { Selection } from "../../pack/domain/choice";
-import type { PlatformAction, SetupJob } from "../../pack/domain/manifest-types";
+import type { ModuleSetting, PlatformAction, SetupJob } from "../../pack/domain/manifest-types";
 import type { ComponentCheck, PreflightReport } from "../../pack/domain/preflight";
 import type { FieldCheck } from "../../pack/domain/required-fields";
 import { actionOf, type ComponentAction } from "./component-actions";
@@ -13,8 +14,8 @@ import type { OpenSet } from "./earlier-sets";
 import type { ExistingCount } from "./existing-records";
 import type { MetRequirement } from "./install-requirements";
 import type { PlannedSetting } from "./install-settings";
-import type { PlannedDeletion } from "./module-deletions";
 import type { PlanWarning } from "./plan-warning";
+import { type PlannedChanges, removalKeys, removalsOf } from "./planned-changes";
 import { updateKey } from "./planned-updates";
 
 // The install plan a platform admin approves by its id before anything changes (ADR-0038,
@@ -33,6 +34,8 @@ export interface PlannedComponent extends ComponentCheck {
 
 export interface PlannedModule {
   readonly id: string;
+  // What a person calls it.
+  readonly name: string;
   // Names the module's update sets ("snagentic: <label>", one child per scope).
   readonly label: string;
   // The selected modules it depends on: skipped with them when the instance refuses a component.
@@ -43,8 +46,10 @@ export interface PlannedModule {
   readonly adoptions: readonly Adoption[];
   // Layouts the module adds to, found by table and view when it is delivered (ADR-0042).
   readonly ensures: readonly EnsureFact[];
-  // Records its source deletes (Now.del): the pack's own, deleted where the instance holds them.
-  readonly deletions: readonly PlannedDeletion[];
+  // The settings it ships itself, for the client to decide (ADR-0085); absent when none.
+  readonly own?: readonly (ModuleSetting & { readonly module: string })[];
+  // What it leaves to the client, in one sentence; absent when nothing.
+  readonly afterwards?: string;
   // The on-demand jobs the admin runs once after the install, from its module.yaml (ADR-0062).
   // Not in the plan id: module.yaml is part of the content it hashes.
   readonly setup?: readonly SetupJob[];
@@ -89,6 +94,8 @@ export interface InstallPlan {
   readonly planId: string;
   readonly pack: string;
   readonly version: string;
+  // What it installs, in words.
+  readonly title: string;
   readonly instance: { readonly name: string; readonly kind: string };
   readonly selection: Selection;
   // The client's licences as --licences stated them, sorted; absent: not stated (ADR-0059).
@@ -132,9 +139,11 @@ export interface InstallPlan {
     // The client's rows that find a record already there; absent when none was read (ADR-0087).
     readonly existing?: readonly ExistingCount[];
   };
-  // Files an earlier version wrote that this one no longer ships, still in the workspace: named,
-  // never deleted; a problem until the user removes them (ADR-0026, M8).
-  readonly leftovers: readonly string[];
+  // What the version adds, changes and deletes on the instance (ADR-0095); null where it could not
+  // be built, which a problem says.
+  readonly changes: PlannedChanges | null;
+  // Files an earlier version wrote that this one dropped, still in the workspace.
+  readonly dropped: DroppedFiles;
   // Any problem stops the install before it changes anything.
   readonly problems: readonly string[];
   readonly warnings: readonly PlanWarning[];
@@ -191,6 +200,7 @@ export const selectionContent = (selection: Selection) => ({
 
 // The plan's id: its content and the facts it was built from, so any change makes a new plan.
 export function installPlanId(plan: Omit<InstallPlan, "planId">): string {
+  const removals = removalKeys(removalsOf(plan.changes));
   const material = canonicalJson({
     pack: plan.pack,
     version: plan.version,
@@ -225,6 +235,8 @@ export function installPlanId(plan: Omit<InstallPlan, "planId">): string {
       // Absent without domain separation, so those plans keep the ids they had.
       ...(plan.data.domain.separated ? { domain: plan.data.domain.sysId } : {}),
     },
+    // Absent when none, so those plans keep the ids they had.
+    ...(removals.length === 0 ? {} : { removals }),
     basis: { mirrorCommit: plan.basis.mirrorCommit, content: plan.basis.content },
   });
   return sha256Hex(material).slice(0, 16);

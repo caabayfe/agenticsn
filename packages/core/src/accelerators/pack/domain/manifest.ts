@@ -172,6 +172,16 @@ function setupOf(fields: Fields, say: (problem: string) => void) {
   return jobs.length === 0 ? {} : { setup: jobs };
 }
 
+// What a module leaves to the client, as the install plan's first page says it (ADR-0095).
+function afterwardsOf(fields: Fields, say: (problem: string) => void) {
+  const declared = fields["afterwards"];
+  if (declared === undefined || declared === null) return {};
+  const afterwards = trimmedText(declared);
+  if (afterwards !== "" && !afterwards.includes("\n")) return { afterwards };
+  say("afterwards is one sentence, on one line: what the client does once it is installed");
+  return {};
+}
+
 interface PackHead {
   readonly id: string;
   readonly licences: Readonly<Record<string, string>>;
@@ -204,6 +214,7 @@ function capability(pack: PackHead, id: string, value: unknown, problems: string
     fields: required.filter((f): f is RequiredField => f !== null),
     ...(fields["demo"] === true ? { demo: true as const } : {}),
     ...demoSettingsOf(fields, say),
+    ...afterwardsOf(fields, say),
     ...setupOf(fields, say),
     ...settingsOf(fields, say),
     ...actionsOf(fields, say),

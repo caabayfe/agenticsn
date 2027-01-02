@@ -92,7 +92,7 @@ export async function ensureColumns(
       table: "sys_ui_list",
       sysId: list.sysId,
       scope: list.scope,
-      path: (project) => columnsFilePath(project, list.sysId),
+      path: (project) => columnsFilePath(project, list),
       text,
       note: `list of ${list.table}, ${list.view}`,
     })),

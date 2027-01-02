@@ -1,10 +1,6 @@
 import type { DroppedFiles } from "../../add/domain/upgrade";
 import { ensureFilePath } from "../../layouts/domain/ensure";
-import {
-  formRecordOf,
-  listRecordOf,
-  restatedInFile,
-} from "../../layouts/domain/ensure-form-record";
+import { restatedBy } from "../../layouts/domain/ensure-form-record";
 import type { PlannedModule } from "../domain/install-plan";
 import type { InstallPlanDependencies } from "./install-query";
 
@@ -29,9 +25,8 @@ async function claimsOf(
 ): Promise<(path: string) => boolean> {
   const previous = await deps.workspace.previous(pack);
   const files = new Set([...previous.written, ...previous.kept, ...(previous.dropped ?? [])]);
-  const record = await deps.workspace.formRecord(pack, instance);
-  const restated = new Set([...formRecordOf(record), ...listRecordOf(record)].map((r) => r.sysId));
-  return (path) => files.has(path) || restated.has(restatedInFile(path) ?? "");
+  const restated = restatedBy(await deps.workspace.formRecord(pack, instance));
+  return (path) => files.has(path) || restated(path);
 }
 
 // A step's push plans the whole workspace, so it would load every source change no push has

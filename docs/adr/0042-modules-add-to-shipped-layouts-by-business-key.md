@@ -50,9 +50,19 @@ business key, never by sys_id. The first kinds are:
 A `list_column` names both columns (`column`, `in_place_of`). ServiceNow records a list only as a
 whole (ADR-0029), so the install reads it live, swaps that one column where it stands and delivers
 the whole list, as `form_field` does with a section: another application's columns and the client's
-stay. It does nothing when the list shows the new column already, or no longer shows the old one,
-and the plan says which. When a later version drops the fact, the old column
-gets its place back, and the plan names it.
+stay. It does nothing when the list shows the new column already, or no longer shows the old one.
+The plan reads each of these lists every time and says which, also for a swap an earlier install
+made: where the client has put the old column back since, the install swaps it again, and the plan
+says so before. When a later version drops the fact, the old column gets its place back, and the
+plan names it.
+
+Saving a list's layout on the instance deletes the list and makes another with a new sys_id (seen
+on pdi15, 2027-01-02), and the SDK's `keys.ts` keeps the first one. So the generated source is one
+file per table and view, and its columns name the list by reference: a list the client saved again
+is written over its earlier source, and loads whole.
+
+A form's section keeps its sys_id when its layout is saved; only its fields get new ones (seen on
+pdi15, 2027-01-02). So a section's source stays named by the section's id.
 
 Nothing else is free-form. A new kind is a small operation, tested on its own, added by a change
 to this ADR's list.

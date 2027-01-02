@@ -157,10 +157,9 @@ describe("the list in the module's build", () => {
     expect(text).toContain(
       `data: { name: 'incident', view: Now.ref('sys_ui_view', '${SOW}', { name: 'sow' }), sys_domain: 'global' },`,
     );
-    expect(text).toContain(`data: { list_id: '${LIST}', element: 'number', position: 0 },`);
-    expect(text).toContain(
-      `data: { list_id: '${LIST}', element: 'u_cost', position: 1, sum: true },`,
-    );
+    expect(text).toContain(`const list = Record({\n    $id: '${LIST}',`);
+    expect(text).toContain("data: { list_id: list, element: 'number', position: 0 },");
+    expect(text).toContain("data: { list_id: list, element: 'u_cost', position: 1, sum: true },");
   });
 
   it("names the default view as ServiceNow does", () => {

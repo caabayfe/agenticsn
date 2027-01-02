@@ -65,7 +65,12 @@ const list = (view: string, viewId: string): ColumnList & { readonly sysId: stri
   })),
 });
 
-async function built(state: ReturnType<typeof list>) {
+const SOURCE = "src/fluent/ensure-columns-incident-sow.now.ts";
+
+const sourceOf = (state: ReturnType<typeof list>) =>
+  columnListSource(state, placedColumns("itsm", state, [FACT], []));
+
+function projectWith(state: ReturnType<typeof list>) {
   const root = mkdtempSync(join(tmpdir(), "snagentic-list-"));
   const dir = join(root, PROJECT.path);
   mkdirSync(join(dir, "src/fluent"), { recursive: true });
@@ -77,12 +82,17 @@ async function built(state: ReturnType<typeof list>) {
   };
   writeFileSync(join(dir, "now.config.json"), JSON.stringify(config));
   writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "x", version: "0.0.1" }));
-  const text = columnListSource(state, placedColumns("itsm", state, [FACT], []));
-  writeFileSync(join(dir, `src/fluent/ensure-columns-${LIST}.now.ts`), text);
+  writeFileSync(join(dir, SOURCE), sourceOf(state));
+  return { root, dir };
+}
+
+async function unitsOf(root: string) {
   const outcome = await new SdkToolchain(root, loadInProcessRuntime).build(PROJECT);
   if (!outcome.ok) throw new Error(outcome.message);
   return outcome.units;
 }
+
+const built = (state: ReturnType<typeof list>) => unitsOf(projectWith(state).root);
 
 describe("a list restated with one column swapped, as the SDK builds it", () => {
   it(
@@ -103,6 +113,34 @@ describe("a list restated with one column swapped, as the SDK builds it", () => 
       );
       expect(unit?.children[7]?.sysId).toBe(listColumnId("itsm", FACT));
       expect(unit?.children.filter((c) => c.fields["sum"] === "true")).toHaveLength(1);
+    },
+    SDK_BUILD_TIMEOUT,
+  );
+
+  // Saving a list's layout deletes it and makes another, every id new, while the project's keys.ts
+  // still names the list by its first id: the SDK builds that one, and its columns go with it.
+  it(
+    "keeps every column of a list the client saved again after its keys were generated",
+    async () => {
+      const { root, dir } = projectWith(list("sow", VIEW));
+      expect((await (await loadInProcessRuntime()).build(dir)).success).toBe(true);
+      const shipped = list("sow", VIEW);
+      const theirs = { sysId: "f".repeat(32), column: "active", position: 12, totals: [] };
+      const saved = {
+        ...shipped,
+        sysId: "9c5b40a1932d9f1004d5b70b6aba10a5",
+        columns: [...shipped.columns.map((c) => ({ ...c, sysId: `b${c.sysId.slice(1)}` })), theirs],
+      };
+      writeFileSync(join(dir, SOURCE), sourceOf(saved));
+      const [unit, ...others] = await unitsOf(root);
+      expect(others).toEqual([]);
+      expect(unit?.updateName).toBe("sys_ui_list_incident_sow");
+      expect(unit?.children.map((c) => c.fields["element"])).toEqual([
+        ...SHIPPED.map((column) => (column === "business_service" ? "service_offering" : column)),
+        "active",
+      ]);
+      const owners = new Set(unit?.children.map((c) => c.fields["list_id"]));
+      expect([...owners]).toEqual([unit?.head.sysId ?? ""]);
     },
     SDK_BUILD_TIMEOUT,
   );

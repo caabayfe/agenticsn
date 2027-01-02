@@ -32,7 +32,9 @@ const shows = (list: ColumnList | undefined, column: string, sysId?: string) =>
   false;
 
 // How each swap leaves its list (ADR-0042), worked out as the install does it: first the swaps
-// this version drops are undone, then the new ones are made. `held` ones are in the build.
+// this version drops are undone, then the others are made. Every list is read, also for a swap an
+// earlier install made: the client may have put the other column back since, or taken both off.
+// Where nobody can look, `held` says which swaps an earlier install made.
 async function plannedColumns(
   reader: LayoutReader | undefined,
   pack: string,
@@ -43,7 +45,7 @@ async function plannedColumns(
   held: (fact: ListColumnFact) => boolean,
   signal: AbortSignal,
 ): Promise<OnForms["columns"]> {
-  const targets = [...swaps.facts.filter((fact) => !held(fact)), ...swaps.dropped];
+  const targets = [...swaps.facts, ...swaps.dropped];
   const wanted = [...new Map(targets.map((target) => [targetKey(target), target])).values()];
   const read = wanted.length === 0 ? [] : await reader?.columnLists(wanted, signal);
   const lists = new Map((read ?? []).map((list) => [targetKey(list), list]));
@@ -53,9 +55,9 @@ async function plannedColumns(
   // Where a new swap takes the place of a dropped one, the column that goes is the dropped one's.
   const replaced = new Set<ListColumnRecord>();
   const made = swaps.facts.map((fact): OnForms["columns"][number] => {
+    if (reader === undefined) return { fact, status: held(fact) ? "ours" : "missing" };
     const list = lists.get(targetKey(fact));
-    if (held(fact)) return { fact, status: "ours" };
-    if (list === undefined) return { fact, status: reader === undefined ? "missing" : "absent" };
+    if (list === undefined) return { fact, status: "absent" };
     const here = leaving.filter((record) => targetKey(record) === targetKey(fact));
     const columns = placedColumns(pack, list, [], here);
     const own = listColumnId(pack, fact);
@@ -84,8 +86,7 @@ async function plannedColumns(
 // What the version puts on ServiceNow's forms and lists (ADR-0095). What an earlier install put
 // there is in the build. The forms are read only for the rest of a module that is already
 // installed: somebody else has that field there, or this version brings it. Reading all of them
-// takes a second each. The lists are read for a new module too, as there are few of them: the plan
-// says where a column has no place.
+// takes a second each. The lists whose columns it changes are always read, as there are few of them.
 export async function plannedOnForms(
   reader: LayoutReader | undefined,
   facts: readonly EnsureFact[],

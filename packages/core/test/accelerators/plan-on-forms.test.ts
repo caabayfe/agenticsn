@@ -59,8 +59,14 @@ const section = (facts: readonly FormFieldFact[], change: "new" | "same" = "same
   return { unit, name: "incident", change };
 };
 
-// The instance's form: these fields are on it, whoever put them there.
-function form(onView: readonly string[]) {
+const BARE = [["number", "number"]] as const;
+const BOTH = [...BARE, ["business_service", "business_service"]] as const;
+
+// The instance's form: these fields are on it, whoever put them there. And the columns its lists show.
+function form(
+  onView: readonly string[],
+  shown?: readonly (readonly [column: string, sysId: string])[],
+) {
   const asked: EnsureFact[] = [];
   const views: string[] = [];
   const reader: LayoutReader = {
@@ -72,9 +78,12 @@ function form(onView: readonly string[]) {
         table,
         view,
         viewId: SECTION,
-        columns: (view === "bare" ? ["number"] : ["number", "business_service"]).map(
-          (column, position) => ({ sysId: column, column, position, totals: [] }),
-        ),
+        columns: (shown ?? (view === "bare" ? BARE : BOTH)).map(([column, sysId], position) => ({
+          sysId,
+          column,
+          position,
+          totals: [],
+        })),
       }));
     },
     layouts: async (facts) => {
@@ -171,23 +180,36 @@ describe("what a version puts on ServiceNow's forms", () => {
     expect(asked).toEqual([]);
   });
 
-  it("reads no list for a column an earlier install swapped", async () => {
+  describe("for a column an earlier install swapped", () => {
     const swapped = column("sow");
+    const own = listColumnId("itsm", swapped);
     const { unit } = section([]);
     const row = { table: "sys_ui_list_element", action: "INSERT_OR_UPDATE" } as const;
-    const list = {
-      unit: {
-        ...unit,
-        children: [
-          { ...row, sysId: listColumnId("itsm", swapped), fields: {}, referenceNames: {} },
-        ],
-      },
-      name: "incident",
-      change: "same" as const,
+    const children = [{ ...row, sysId: own, fields: {}, referenceNames: {} }];
+    const earlier = there([{ unit: { ...unit, children }, name: "incident", change: "same" }]);
+    const planned = async (columns: readonly (readonly [column: string, sysId: string])[]) => {
+      const { reader, views } = form([], columns);
+      const found = await plannedOnForms(reader, [swapped], earlier, signal);
+      expect(views).toEqual(["sow"]);
+      return found.columns.map(({ status }) => status);
     };
-    const { reader, views } = form([]);
-    const found = await plannedOnForms(reader, [swapped], there([list]), signal);
-    expect(found.columns).toEqual([{ fact: swapped, status: "ours" }]);
-    expect(views).toEqual([]);
+
+    it("says it is there while the list shows it, also after the client saved the list again", async () => {
+      expect(await planned([["service_offering", own]])).toEqual(["ours"]);
+      expect(await planned([["service_offering", "b".repeat(32)]])).toEqual(["present"]);
+    });
+
+    it("says it changes the list again where the client put the other column back", async () => {
+      expect(await planned([["business_service", "b".repeat(32)]])).toEqual(["missing"]);
+    });
+
+    it("says it leaves the list as it is where the client took both columns off", async () => {
+      expect(await planned([["number", "b".repeat(32)]])).toEqual(["no-place"]);
+    });
+
+    it("says it is there where nobody can look", async () => {
+      const found = await plannedOnForms(undefined, [swapped], earlier, signal);
+      expect(found.columns).toEqual([{ fact: swapped, status: "ours" }]);
+    });
   });
 });
